@@ -25,10 +25,15 @@ export interface FetchOrdersParams {
   toDate?: string;
   page?: number;
   size?: number;
+  /** BE PERF-06: `detail` nhúng chi tiết đơn (như GET /api/orders/{id}) vào từng item. BE cũ bỏ qua tham số này. */
+  expand?: "detail";
 }
 
+/** Summary đơn của khách, có `detail` khi gọi với `expand=detail` và BE đã hỗ trợ. */
+export type CustomerOrderSummary = OrderSummaryItem & { detail?: OrderDetailResponse | null };
+
 export async function fetchMyOrders(params: FetchOrdersParams = {}): Promise<{
-  items: OrderSummaryItem[];
+  items: CustomerOrderSummary[];
   totalElements: number;
   totalPages: number;
 }> {
@@ -41,9 +46,10 @@ export async function fetchMyOrders(params: FetchOrdersParams = {}): Promise<{
       toDate: params.toDate,
       page: params.page ?? 0,
       size: params.size ?? 50,
+      expand: params.expand,
     },
   });
-  const items = res.data ?? [];
+  const items: CustomerOrderSummary[] = res.data ?? [];
   return {
     items,
     totalElements: res.meta?.totalElements ?? items.length,
@@ -169,6 +175,8 @@ export interface BackendStaffOrderSummary {
   primaryProductThumbnail?: string;
   createdAt: string;
   updatedAt?: string;
+  /** BE PERF-01: chi tiết đơn khi danh sách được gọi với `expand=detail`. */
+  detail?: BackendStaffOrderDetail | null;
 }
 
 export interface BackendStaffOrderDetail {
@@ -238,11 +246,26 @@ const ALL_STAFF_ORDER_STATUSES = [
   "CANCELED",
 ] as const;
 
+type StaffOrderPage = { data: BackendStaffOrderSummary[]; meta?: { totalPages?: number; totalElements?: number } };
+
+/** BE chưa có PERF-01 (status nhận nhiều giá trị) trả 400; nhớ lại để không thử lại trong phiên. */
+let multiStatusUnsupported = false;
+
+function sortNewestFirst(items: BackendStaffOrderSummary[]): BackendStaffOrderSummary[] {
+  return items.sort((a, b) => {
+    const timeDiff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
+    if (Number.isFinite(timeDiff) && timeDiff !== 0) return timeDiff;
+    return b.orderId - a.orderId;
+  });
+}
+
 export async function fetchStaffOrders(params: {
   status?: string;
   paymentStatus?: string;
   deliveryStatus?: string;
   allStatuses?: boolean;
+  /** BE PERF-01: nhúng chi tiết từng đơn (chỉ áp dụng khi tải mọi trạng thái). */
+  expandDetail?: boolean;
   page?: number;
   size?: number;
 } = {}): Promise<{
@@ -250,6 +273,32 @@ export async function fetchStaffOrders(params: {
   totalElements: number;
   totalPages: number;
 }> {
+  if (params.allStatuses !== false && !params.status && !multiStatusUnsupported) {
+    // Một request cho mọi trạng thái (trước: 9 trạng thái × số trang).
+    try {
+      const items = await fetchAllPages(async (page) => {
+        const res = await request<StaffOrderPage>(OpenAPI, {
+          method: "GET",
+          url: "/api/management/staff/orders",
+          query: {
+            status: ALL_STAFF_ORDER_STATUSES.join(","),
+            paymentStatus: params.paymentStatus,
+            deliveryStatus: params.deliveryStatus,
+            expand: params.expandDetail ? "detail" : undefined,
+            page,
+            size: params.size ?? 50,
+          },
+        });
+        return { items: res.data ?? [], totalPages: res.meta?.totalPages ?? 1 };
+      });
+      const unique = Array.from(new Map(items.map((item) => [item.orderId, item])).values());
+      return { items: sortNewestFirst(unique), totalElements: unique.length, totalPages: 1 };
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 400)) throw error;
+      multiStatusUnsupported = true;
+    }
+  }
+
   if (params.allStatuses !== false && !params.status) {
     const responses = await Promise.all(
       ALL_STAFF_ORDER_STATUSES.map((orderStatus) =>
@@ -277,11 +326,7 @@ export async function fetchStaffOrders(params: {
       }
     }
 
-    const items = Array.from(uniqueById.values()).sort((a, b) => {
-      const timeDiff = Date.parse(b.createdAt) - Date.parse(a.createdAt);
-      if (Number.isFinite(timeDiff) && timeDiff !== 0) return timeDiff;
-      return b.orderId - a.orderId;
-    });
+    const items = sortNewestFirst(Array.from(uniqueById.values()));
 
     return {
       items,
@@ -646,5 +691,67 @@ export async function apiUnlinkOrderFulfillmentDevice(
     });
   } catch (error) {
     throw new Error(getFulfillmentDeviceErrorMessage(error));
+  }
+}
+
+/** BE PERF-05: một thiết bị LED trong `fulfillment-options`. */
+export interface FulfillmentOptionDevice {
+  instanceId: number;
+  modelId: number;
+  modelName?: string | null;
+  serialNumber: string;
+  macAddress: string;
+  status: string;
+  /** Mục đơn đang gắn thiết bị (null với thiết bị trong kho). */
+  orderItemId?: number | null;
+}
+
+/** BE PERF-05: trạng thái gán thiết bị của một mục đơn có phần cứng LED. */
+export interface FulfillmentOptionItem {
+  orderItemId: number;
+  productId: number;
+  productName: string;
+  productType: string;
+  requiredCount: number;
+  linkedCount: number;
+  modelIds: number[];
+  linkedDevices: FulfillmentOptionDevice[];
+  /** Thiết bị IN_STOCK của các model hợp lệ (BE giới hạn số lượng mỗi model). */
+  inStockCandidates: FulfillmentOptionDevice[];
+  inStockCount: number;
+}
+
+export interface OrderFulfillmentOptions {
+  orderId: number;
+  status: string;
+  linkable: boolean;
+  orderRequiredCount: number;
+  orderLinkedCount: number;
+  items: FulfillmentOptionItem[];
+}
+
+let fulfillmentOptionsUnsupported = false;
+
+/**
+ * Mọi dữ liệu màn gán thiết bị trong 1 request (BE PERF-05). Trả `null` khi BE chưa có endpoint này → trang dùng
+ * cách cũ (models + bundle + instances theo từng model).
+ */
+export async function fetchOrderFulfillmentOptions(orderId: number | string): Promise<OrderFulfillmentOptions | null> {
+  const numericId = Number(orderId);
+  if (fulfillmentOptionsUnsupported || !Number.isFinite(numericId) || numericId <= 0) return null;
+  try {
+    const res = await request<{ data: OrderFulfillmentOptions }>(OpenAPI, {
+      method: "GET",
+      url: "/api/management/staff/orders/{id}/fulfillment-options",
+      path: { id: numericId },
+    });
+    return res.data ?? null;
+  } catch (error) {
+    // BE cũ: không có route (404/405, hoặc 500 từ handler chung). Lỗi quyền vẫn ném ra.
+    if (error instanceof ApiError && error.status !== 401 && error.status !== 403) {
+      fulfillmentOptionsUnsupported = true;
+      return null;
+    }
+    throw error;
   }
 }

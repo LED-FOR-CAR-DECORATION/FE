@@ -13,6 +13,22 @@ Nhánh: `perf/api-fetch-optimization` → PR vào `dev`. Mỗi mục là một c
 - [x] F. Manager / Admin / Staff khác + địa chỉ chỉ tải khi cần (monitoring giữ nguyên: poll 15s là đúng)
 - [x] G. Build production OK, tổng kết, mở PR
 
+## Đợt 2: API BE mới (P0 + P1)
+
+BE: nhánh `feat/perf-api-batch` → `develop`. FE: nhánh `perf/use-new-be-apis` → `dev`. **Deploy BE trước**; FE tự quay về cách cũ khi BE chưa có API mới (400/404/405).
+
+- [x] Nhóm 1: websocket + chat
+  - BE: heart-beat STOMP 10s/10s (#0a); `GET /api/commissions/conversations` và `GET /api/management/commissions/conversations?assigned=` kèm tin cuối (#3); `GET /api/commissions/{id}/messages?after=&before=&limit=` (#4)
+  - FE: hộp thư 1 request (trước 1 + N); phòng chat chỉ tải tin mới; bỏ vòng đối chiếu 60s khi server có heart-beat
+- [x] Nhóm 2: đơn hàng
+  - BE: `status=A,B` + `expand=detail` cho `/api/management/staff/orders` (#1); `/status-counts` (#2); `/{id}/fulfillment-options` (#5); `expand=detail` cho `/api/orders` của khách (#6)
+  - FE: danh sách đơn staff 1 request cho mọi trạng thái (trước 9 trạng thái × số trang) và không tải chi tiết từng đơn; đơn của khách không tải chi tiết từng đơn; màn gán thiết bị 1 request (trước models + bundle + instances theo từng model × số trang)
+  - Chưa dùng ở FE: `status-counts` (các trang vẫn cần cả danh sách để lọc/tìm phía client, danh sách giờ chỉ tốn 1 request). Dùng khi chuyển `/staff/orders` sang phân trang phía server
+  - Không làm: `q`/`fromDate`/`toDate`/`sort` phía server cho đơn staff (chưa có màn dùng); #8 thay bằng `expand=detail`
+- [ ] Nhóm 3: gallery + store (#7, #9, #15)
+- [ ] Nhóm 4: designer + giá commission (#12, #22) + swagger (0b)
+- [ ] Kiểm tra trực tiếp (BE local + FE) và đo lại
+
 ## Tổng kết (lần tải đầu, dev, 28/11)
 
 | Trang | Trước | Sau | Quay lại trong thời gian cache |

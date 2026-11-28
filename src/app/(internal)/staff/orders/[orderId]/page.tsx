@@ -42,7 +42,9 @@ import { fetchStoreProductDetail } from "@/lib/api/products";
 import {
   apiLinkOrderFulfillmentDevice,
   apiUnlinkOrderFulfillmentDevice,
+  fetchOrderFulfillmentOptions,
   fetchStaffOrderDetail,
+  type FulfillmentOptionDevice,
   type LinkOrderFulfillmentDeviceResponse,
   type UpdateStaffDeliveryAddressRequest,
 } from "@/lib/api/orders";
@@ -213,6 +215,22 @@ const REFERENCE_STALE_MS = 5 * 60_000;
 const INSTANCES_STALE_MS = 30_000;
 const LED_MODELS_KEY = ["led", "managedModels"] as const;
 const ledInstancesKey = (modelId: number, status: string) => ["led", "instances", modelId, status] as const;
+// Cùng tiền tố ["led", "instances"] để gán/gỡ thiết bị làm mới luôn.
+const fulfillmentOptionsKey = (orderId: number) => ["led", "instances", "fulfillment-options", orderId] as const;
+
+/** Thiết bị từ `fulfillment-options` (BE PERF-05) → dạng LedInstanceItem mà phần hiển thị đang dùng. */
+function optionDeviceToInstance(device: FulfillmentOptionDevice, orderId: number): LedInstanceItem {
+  return {
+    instanceId: device.instanceId,
+    modelId: device.modelId,
+    modelName: device.modelName,
+    serialNumber: device.serialNumber,
+    macAddress: device.macAddress,
+    status: device.status as LedInstanceItem.status,
+    fulfillment: device.orderItemId != null ? { orderId, orderItemId: device.orderItemId } : undefined,
+    createdAt: "",
+  };
+}
 
 export default function OrderDetailPage({
   params,
@@ -268,6 +286,35 @@ export default function OrderDetailPage({
 
     setLoadingFulfillment(true);
     try {
+      // BE PERF-05: một request thay cho models + bundle + instances theo từng model × số trang.
+      const numericOrderId = Number(staffDetail.orderId);
+      const options = await queryClient
+        .fetchQuery({
+          queryKey: fulfillmentOptionsKey(numericOrderId),
+          queryFn: () => fetchOrderFulfillmentOptions(numericOrderId),
+          staleTime: INSTANCES_STALE_MS,
+        })
+        .catch(() => null);
+      if (options) {
+        const nextItemModelIds: Record<number, number[]> = {};
+        const nextInStockByModel: Record<number, LedInstanceItem[]> = {};
+        const linked: LedInstanceItem[] = [];
+        for (const item of options.items) {
+          nextItemModelIds[item.orderItemId] = item.modelIds;
+          for (const device of item.inStockCandidates) {
+            const list = (nextInStockByModel[device.modelId] ??= []);
+            if (!list.some((existing) => existing.instanceId === device.instanceId)) {
+              list.push(optionDeviceToInstance(device, numericOrderId));
+            }
+          }
+          for (const device of item.linkedDevices) linked.push(optionDeviceToInstance(device, numericOrderId));
+        }
+        setItemModelIdsMap(nextItemModelIds);
+        setInStockByModelId(nextInStockByModel);
+        setWarehouseInstances(linked);
+        return;
+      }
+
       const managedModels = await queryClient
         .fetchQuery({ queryKey: LED_MODELS_KEY, queryFn: () => fetchManagedLedModels(), staleTime: REFERENCE_STALE_MS })
         .catch(() => []);

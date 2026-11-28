@@ -3,10 +3,11 @@
 /**
  * Dữ liệu đơn hàng qua TanStack Query (không còn Provider).
  *
- * - Danh sách: chỉ tải summary, cache dùng chung giữa các trang (staleTime 30s).
- * - Chi tiết: mỗi đơn một query riêng theo id, chỉ tải khi trang cần (`details`), đơn đã kết thúc
- *   (COMPLETED/CANCELED/REFUNDED) cache suốt phiên. Trước đây mỗi lần vào layout staff/manager/profile
- *   là tải lại toàn bộ đơn + chi tiết từng đơn.
+ * - Danh sách: cache dùng chung giữa các trang (staleTime 30s). BE PERF-01/06 nhúng chi tiết vào từng item
+ *   (`expand=detail`) nên không cần tải chi tiết từng đơn; chi tiết nhúng cũng được ghi vào cache chi tiết để
+ *   trang chi tiết đơn mở ngay.
+ * - BE chưa hỗ trợ: chi tiết mỗi đơn một query riêng theo id, chỉ tải khi trang cần (`details`), đơn đã kết thúc
+ *   (COMPLETED/CANCELED/REFUNDED) cache suốt phiên.
  * - Thao tác (đổi trạng thái, giao hàng, huỷ…) chỉ làm mới đúng đơn đó + danh sách.
  */
 
@@ -30,6 +31,7 @@ import {
   fetchOrderDetail,
   fetchStaffOrderDetail,
   type BackendStaffOrderDetail,
+  type CustomerOrderSummary,
   type BackendStaffOrderSummary,
   type DispatchOrderRequest,
   type DispatchOrderResponse,
@@ -117,6 +119,17 @@ function invalidateOrder(queryClient: QueryClient, role: Role, orderId?: string 
   ]);
 }
 
+/** Chi tiết nhúng trong danh sách → cache chi tiết theo id (trang chi tiết đơn không phải tải lại). */
+function seedDetails<D>(
+  queryClient: QueryClient,
+  items: ReadonlyArray<{ orderId: number; detail?: D | null }>,
+  keyOf: (orderId: number) => readonly unknown[],
+): void {
+  for (const item of items) {
+    if (item.detail) queryClient.setQueryData(keyOf(item.orderId), item.detail);
+  }
+}
+
 function errorMessage(error: unknown): string | null {
   if (!error) return null;
   return error instanceof Error ? error.message : "Không tải được danh sách đơn hàng.";
@@ -128,7 +141,7 @@ export interface UseOrdersOptions {
 }
 
 const NO_DETAILS: readonly StaffDetailNeed[] = [];
-const NO_CUSTOMER_SUMMARIES: OrderSummaryItem[] = [];
+const NO_CUSTOMER_SUMMARIES: CustomerOrderSummary[] = [];
 const NO_STAFF_SUMMARIES: BackendStaffOrderSummary[] = [];
 
 /** Gộp kết quả useQueries thành giá trị ổn định (TanStack memo theo cấu trúc) để `orders` không đổi tham chiếu mỗi render. */
@@ -145,26 +158,40 @@ export function useOrders(options: UseOrdersOptions = {}) {
   const role = isAuthenticated ? resolveRole(user) : null;
   const needs = options.details ?? NO_DETAILS;
 
+  const queryClient = useQueryClient();
   const customerList = useQuery({
     queryKey: queryKeys.orders.customer(),
-    queryFn: () => orderService.fetchCustomerOrderSummaries(),
+    queryFn: async () => {
+      const items = await orderService.fetchCustomerOrderSummaries();
+      seedDetails(queryClient, items, queryKeys.orders.customerDetail);
+      return items;
+    },
     enabled: !authLoading && role === "CUSTOMER",
   });
   const staffList = useQuery({
     queryKey: queryKeys.orders.staff(),
-    queryFn: () => orderService.fetchStaffOrderSummaries(),
+    queryFn: async () => {
+      const items = await orderService.fetchStaffOrderSummaries();
+      seedDetails(queryClient, items, queryKeys.orders.staffDetail);
+      return items;
+    },
     enabled: !authLoading && role === "STAFF",
   });
 
   const customerSummaries = role === "CUSTOMER" ? customerList.data ?? NO_CUSTOMER_SUMMARIES : NO_CUSTOMER_SUMMARIES;
   const staffSummaries = role === "STAFF" ? staffList.data ?? NO_STAFF_SUMMARIES : NO_STAFF_SUMMARIES;
+  // Chỉ tải riêng chi tiết của đơn mà danh sách không nhúng sẵn (BE cũ).
+  const customerDetailTargets = useMemo(
+    () => customerSummaries.filter((summary) => !summary.detail),
+    [customerSummaries],
+  );
   const staffDetailTargets = useMemo(
-    () => staffSummaries.filter((summary) => staffNeedsDetail(summary, needs)),
+    () => staffSummaries.filter((summary) => !summary.detail && staffNeedsDetail(summary, needs)),
     [staffSummaries, needs],
   );
 
   const customerDetails = useQueries({
-    queries: customerSummaries.map((summary) => customerDetailQuery(summary.orderId, summary.status)),
+    queries: customerDetailTargets.map((summary) => customerDetailQuery(summary.orderId, summary.status)),
     combine: combineDetails<OrderDetailResponse>,
   });
   const staffDetails = useQueries({
@@ -174,8 +201,12 @@ export function useOrders(options: UseOrdersOptions = {}) {
 
   const orders = useMemo<MockOrder[]>(() => {
     if (role === "CUSTOMER") {
-      return customerSummaries.map((summary, index) =>
-        mapOrderSummaryAndDetailToOrder(summary, customerDetails.data[index] ?? null, user),
+      const detailById = new Map<number, OrderDetailResponse | null>();
+      customerDetailTargets.forEach((summary, index) => {
+        detailById.set(summary.orderId, customerDetails.data[index] ?? null);
+      });
+      return customerSummaries.map((summary) =>
+        mapOrderSummaryAndDetailToOrder(summary, summary.detail ?? detailById.get(summary.orderId) ?? null, user),
       );
     }
     if (role === "STAFF") {
@@ -184,18 +215,17 @@ export function useOrders(options: UseOrdersOptions = {}) {
         detailById.set(summary.orderId, staffDetails.data[index] ?? null);
       });
       return staffSummaries.map((summary) =>
-        mapStaffOrderSummaryAndDetailToOrder(summary, detailById.get(summary.orderId) ?? null),
+        mapStaffOrderSummaryAndDetailToOrder(summary, summary.detail ?? detailById.get(summary.orderId) ?? null),
       );
     }
     return [];
-  }, [role, user, customerSummaries, customerDetails, staffSummaries, staffDetailTargets, staffDetails]);
+  }, [role, user, customerSummaries, customerDetailTargets, customerDetails, staffSummaries, staffDetailTargets, staffDetails]);
 
   const list = role === "CUSTOMER" ? customerList : staffList;
   const details = role === "CUSTOMER" ? customerDetails : staffDetails;
   const isLoading = authLoading || (role !== null && (list.isPending || details.isPending));
 
   const actions = useOrderActions();
-  const queryClient = useQueryClient();
   const refreshOrders = useCallback(async () => {
     if (!role) return;
     await invalidateOrder(queryClient, role);

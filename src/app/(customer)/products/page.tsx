@@ -925,6 +925,7 @@ function StorefrontContent() {
                       canBuy={isAuthenticated}
                       isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
                       isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
+                    cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
                       compact={isDesktopSplit}
                     />
                   ))}

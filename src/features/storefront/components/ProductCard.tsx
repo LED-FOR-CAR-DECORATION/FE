@@ -10,6 +10,7 @@ import type {
   CustomerGalleryItem,
 } from "@/lib/api/customerCharacters";
 import { formatPrice } from "@/lib/currency";
+import { isSingleUnit } from "@/features/cart/quantity";
 
 /**
  * Checks whether a catalog product is already owned by the customer
@@ -78,6 +79,8 @@ export interface ProductCardProps {
   canBuy: boolean;
   isOwned?: boolean;
   isAlreadyInCart?: boolean;
+  /** `maxQuantity` of this product's cart line, which knows the limit even when the list item does not. */
+  cartMaxQuantity?: number | null;
   /** Compact viewport-fitted mode for 1-screen storefront grid (no fixed aspect-square). */
   compact?: boolean;
 }
@@ -92,12 +95,14 @@ export function ProductCard({
   canBuy,
   isOwned = false,
   isAlreadyInCart = false,
+  cartMaxQuantity,
   compact = false,
 }: ProductCardProps) {
   const isCharacter = product.productType === "CHARACTER";
   const isBundle = product.productType === "BUNDLE";
   const isSubscription = product.productType === "SUBSCRIPTION";
-  const isDigitalSingle = (isCharacter || isSubscription) && isAlreadyInCart;
+  // Characters, plans and bundles that include a character are bought once.
+  const isDigitalSingle = isAlreadyInCart && (cartMaxQuantity === 1 || isSingleUnit(product));
   const isBlockedFromAdd = !canBuy || isOwned || isDigitalSingle;
 
   const buttonTitle = !canBuy
@@ -105,7 +110,9 @@ export function ProductCard({
     : isOwned
       ? "Bạn đã sở hữu nhân vật này"
       : isDigitalSingle
-        ? "Sản phẩm kỹ thuật số đã có trong giỏ hàng"
+        ? isBundle
+          ? "Gói có nhân vật đã có trong giỏ hàng (chỉ mua 1)"
+          : "Sản phẩm kỹ thuật số đã có trong giỏ hàng"
         : undefined;
 
   const typeLabel = isSubscription
@@ -118,7 +125,7 @@ export function ProductCard({
 
   return (
     <article className="neo-box group relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white transition-all">
-      <Link href={`/products/${product.id}`} className="flex min-h-0 flex-1 cursor-pointer flex-col">
+      <Link href={`/products/${product.id}`} prefetch={false} className="flex min-h-0 flex-1 cursor-pointer flex-col">
         {/* Image Area */}
         <div
           className={`relative overflow-hidden border-b-2 border-black bg-gray-50 ${

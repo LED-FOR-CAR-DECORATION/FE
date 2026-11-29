@@ -36,6 +36,40 @@ BE: nhánh `feat/perf-api-batch` → `develop`. FE: nhánh `perf/use-new-be-apis
   - Chưa làm: thay các lời gọi `request(...)` viết tay bằng service sinh sẵn (đổi nhiều file, không giảm request)
 - [ ] Kiểm tra trực tiếp (BE local + FE) và đo lại
 
+## Đợt 3: luồng mua hàng + request thừa phía khách
+
+BE: nhánh `fix/cart-quantity-rules` → `develop`. FE: nhánh `fix/cart-flow-and-fetches` → `dev`. FE vẫn chạy với BE cũ (thiếu `maxQuantity`/`requiresShipping`/`subscriptionDetails` thì quay về cách cũ).
+
+- [x] Giỏ hàng: bấm nhanh không còn mất số lượng
+  - `CartContext` đọc giỏ mới nhất qua ref; +/- và "thêm nhanh" cập nhật UI ngay, gộp click trong 350/300ms thành 1 request; các lần ghi chạy nối tiếp, chỉ áp response cuối; lỗi thì tải lại giỏ và hiện thông báo
+  - Đo (BE local): bấm + 5 lần → UI hiện ngay, **1 PUT** (trước 5 PUT cùng giá trị cũ, nhiều 400); bấm thêm nhanh LED 3 lần → **1 POST** `quantity: 3`
+- [x] Bundle có nhân vật chỉ mua 1
+  - BE: thêm/cập nhật/checkout chặn số lượng > 1 (`DigitalItemQuantityLimitException`); dòng cũ > 1 bị đánh dấu `QUANTITY_LIMIT`, chỉ đặt lại về 1; cart item có `maxQuantity` và `requiresShipping`
+  - FE: giỏ/checkout/chi tiết sản phẩm ẩn chọn số lượng; dòng cũ vượt giới hạn có nút "Đặt lại về 1"; bấm thêm nhanh bundle chưa rõ thành phần gửi 1 cái trước rồi mới gửi phần còn lại
+- [x] `/subscriptions`: BE trả `subscriptionDetails` trong danh sách gói (1 query theo lô, key cache `:v=2`) → **1 request** (trước 1 + N chi tiết gói); không tải `characters/owned` ở trang này và form commission
+- [x] Checkout dùng `requiresShipping` của giỏ → không gọi chi tiết từng bundle (#11)
+- [x] `GalleryProvider` không còn tải dữ liệu ở mọi trang; chỉ trang gọi `useGallery()` mới tải. Giỏ hàng: **2 request** (trước 4), checkout, hồ sơ, đơn hàng, tin nhắn cũng bỏ `characters/owned` + `subscriptions/active/all`
+- [x] Link sản phẩm (thẻ sản phẩm, gói, gallery, sản phẩm liên quan, banner trang chủ) `prefetch={false}`: bỏ RSC prefetch `/products/{id}` (mỗi link 2 lượt). Menu Header vẫn prefetch
+- [x] Marquee Header chạy tiếp khi đổi trang (lệch `animation-delay` theo `performance.now()`)
+
+Request BE khi tải từng trang (khách đã đăng nhập, BE local):
+
+| Trang | Request |
+|---|---|
+| `/` | `users/me`, `owned`, `subscriptions/active/all`, `store/products`, `cart` |
+| `/products` | như trên + `store/tags` |
+| `/products/{id}` | `users/me`, `store/products/{id}`, `store/products` (liên quan), `owned`, `subscriptions/active/all`, `cart` |
+| `/subscriptions` | `users/me`, `store/products?productType=SUBSCRIPTION`, `subscriptions/active/all`, `cart` |
+| `/cart` | `users/me`, `cart` |
+| `/checkout` (từ giỏ) | + `users/me/addresses` |
+| `/profile` | `users/me`, `users/me/addresses`, `cart` |
+| `/profile/gallery` | `users/me`, `owned`, `subscriptions/active/all`, `cart` |
+| `/profile/orders` | `users/me`, `orders?expand=detail`, `cart` |
+| `/messages` | `users/me`, `commissions/conversations`, `cart` |
+| `/commission/new` | `users/me`, `subscriptions/active/all`, `commissions/pricing`, `cart` |
+
+Ghi lại, chưa làm: 2 lỗi 5xx ở `/api/store/products` trên monitoring (xem log BE khi bản deploy mới chạy); PUT cart TB 1,46s vì BE tính lại availability của mọi dòng sau mỗi lần ghi.
+
 ## Tổng kết (lần tải đầu, dev, 28/11)
 
 | Trang | Trước | Sau | Quay lại trong thời gian cache |

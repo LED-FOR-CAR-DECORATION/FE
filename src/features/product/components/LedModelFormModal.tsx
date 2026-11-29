@@ -28,7 +28,7 @@ import {
 import {
   apiCreateStoreProduct,
   apiUpdateProductStatus,
-  fetchManagedStoreProducts,
+  fetchManagedStoreProductDetail,
   fetchStoreProductDetail,
   fetchStoreTags,
 } from "@/lib/api/products";
@@ -176,9 +176,7 @@ export default function LedModelFormModal({
     setIsHydratingProduct(true);
 
     Promise.all([
-      fetchManagedStoreProducts({ productType: "LED", size: 200 })
-        .then((res) => res.items.find((item) => Number(item.productId) === Number(linkedProductId)) ?? null)
-        .catch(() => null),
+      fetchManagedStoreProductDetail(Number(linkedProductId), "LED").catch(() => null),
       fetchStoreProductDetail(linkedProductId).catch(() => null),
       fetchStoreTags().catch(() => [] as TagItem[]),
     ])

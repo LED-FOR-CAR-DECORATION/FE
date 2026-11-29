@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import {
-  fetchManagedStoreProducts,
+  fetchManagedStoreProductDetail,
   type ManagedStoreProductItem,
 } from "@/lib/api/products";
 import StatusBadge from "@/features/store-listing/components/StatusBadge";
@@ -1885,10 +1885,9 @@ function LinkedProductDetailModal({
     let active = true;
     setLoading(true);
     setError(null);
-    fetchManagedStoreProducts({ productType: "LED", size: 200 })
-      .then((res) => {
+    fetchManagedStoreProductDetail(productId, "LED")
+      .then((found) => {
         if (!active) return;
-        const found = res.items.find((item) => item.productId === productId) ?? null;
         if (!found) {
           setError(`Không tìm thấy sản phẩm #${productId} trong cửa hàng.`);
         } else {

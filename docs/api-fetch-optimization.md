@@ -25,7 +25,10 @@ BE: nhánh `feat/perf-api-batch` → `develop`. FE: nhánh `perf/use-new-be-apis
   - FE: danh sách đơn staff 1 request cho mọi trạng thái (trước 9 trạng thái × số trang) và không tải chi tiết từng đơn; đơn của khách không tải chi tiết từng đơn; màn gán thiết bị 1 request (trước models + bundle + instances theo từng model × số trang)
   - Chưa dùng ở FE: `status-counts` (các trang vẫn cần cả danh sách để lọc/tìm phía client, danh sách giờ chỉ tốn 1 request). Dùng khi chuyển `/staff/orders` sang phân trang phía server
   - Không làm: `q`/`fromDate`/`toDate`/`sort` phía server cho đơn staff (chưa có màn dùng); #8 thay bằng `expand=detail`
-- [ ] Nhóm 3: gallery + store (#7, #9, #15)
+- [x] Nhóm 3: gallery + store (#7, #9, #15)
+  - BE: `GET /api/customer/characters/owned?includeCommissions=true` kèm ảnh commission đã nhận (`sourceType`, `commissionId`, `submissionId`) (#7); `q`, `tags` (nhiều, OR), `sort` cho `/api/store/products` + `GET /api/store/products/facets?productType=` (cache `store:product-facets`, xoá cùng cache danh sách) (#9); `GET /api/management/admin/store/products/{id}` + `/status-counts?productType=`; danh sách bundle/gói kèm `thumbnailUrl`, `updatedAt` (#15)
+  - FE: gallery 1 request (trước owned + `commissions/my` × số trang + chi tiết từng commission); bảng bundle/gói bỏ lượt `admin/store/products` để lấy ảnh; 2 màn sản phẩm LED lấy 1 sản phẩm thay vì cả danh sách
+  - Chưa dùng ở FE: tìm kiếm/lọc/sort/facets phía server cho `/products`. Catalogue đã được tải 1 lần và dùng chung với trang chủ và "sản phẩm liên quan", nên chuyển sang server sẽ thêm request mỗi lần đổi bộ lọc. Dùng khi catalogue lớn tới mức không tải hết được. `status-counts` sản phẩm cũng chưa dùng (bảng đang lọc trên danh sách đã tải)
 - [ ] Nhóm 4: designer + giá commission (#12, #22) + swagger (0b)
 - [ ] Kiểm tra trực tiếp (BE local + FE) và đo lại
 

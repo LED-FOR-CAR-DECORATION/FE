@@ -44,7 +44,8 @@ const GALLERY_STALE_MS = 60_000;
 /**
  * Dữ liệu sở hữu của khách qua TanStack Query.
  * Trước đây tải lại mỗi lần focus cửa sổ VÀ mỗi lần đổi visibility (2 lần/lần quay lại), mỗi lần gọi chi tiết từng
- * commission đã hoàn thành. Giờ: chỉ refetch khi dữ liệu cũ hơn GALLERY_STALE_MS, chi tiết commission COMPLETED cache cả phiên.
+ * commission đã hoàn thành. Giờ: chỉ refetch khi dữ liệu cũ hơn GALLERY_STALE_MS; BE mới trả ảnh commission ngay trong
+ * `characters/owned?includeCommissions=true` (1 request). `loadCommissionDetail` chỉ dùng khi BE chưa có API đó.
  */
 export function GalleryProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();

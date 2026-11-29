@@ -132,14 +132,14 @@ export default function BundleListingTable({
     setIsLoading(true);
     setError(null);
     try {
-      const [bundlesRes, productsRes] = await Promise.all([
-        fetchManagedBundles({ size: 100 }),
-        fetchManagedStoreProducts({ productType: "BUNDLE", size: 200 }).catch(() => ({
-          items: [],
-          totalElements: 0,
-          totalPages: 0,
-        })),
-      ]);
+      const bundlesRes = await fetchManagedBundles({ size: 100 });
+      // BE mới trả sẵn thumbnailUrl/updatedAt (API #15); BE cũ thì ghép với danh sách sản phẩm như trước.
+      const hasEmbeddedProductInfo = bundlesRes.items.every((bundle) => "thumbnailUrl" in bundle);
+      const productsRes = hasEmbeddedProductInfo
+        ? { items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"] }
+        : await fetchManagedStoreProducts({ productType: "BUNDLE", size: 200 }).catch(() => ({
+            items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
+          }));
 
       const productById = new Map(
         productsRes.items.map((product) => [product.productId, product]),
@@ -149,8 +149,8 @@ export default function BundleListingTable({
         const linked = productById.get(bundle.productId);
         return {
           ...bundle,
-          thumbnailUrl: linked?.thumbnailUrl || linked?.galleryUrls?.[0] || undefined,
-          updatedAt: linked?.updatedAt ?? linked?.createdAt ?? undefined,
+          thumbnailUrl: bundle.thumbnailUrl || linked?.thumbnailUrl || linked?.galleryUrls?.[0] || undefined,
+          updatedAt: bundle.updatedAt ?? linked?.updatedAt ?? linked?.createdAt ?? undefined,
         };
       });
 

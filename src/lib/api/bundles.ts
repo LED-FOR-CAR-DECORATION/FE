@@ -169,6 +169,9 @@ export interface ManagedBundleItem {
   bundlePrice: number;
   status: "UNPUBLISHED" | "PUBLISHED" | "ARCHIVED" | "DELETED";
   itemCount: number;
+  /** API #15: có khi BE đã deploy (ảnh và lần sửa cuối của sản phẩm liên kết). */
+  thumbnailUrl?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface ManagedBundleDetail {

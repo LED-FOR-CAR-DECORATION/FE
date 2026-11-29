@@ -233,6 +233,40 @@ async function fetchManagedStoreProductsUncached(params?: {
   };
 }
 
+/** BE chưa có GET managed product/{id} (route chỉ có PUT/DELETE → 405): nhớ để khỏi thử lại. */
+let managedDetailUnsupported = false;
+
+/**
+ * GET /api/management/admin/store/products/{id} (API #15): một sản phẩm ở mọi trạng thái, không phải tải cả danh sách.
+ * BE cũ trả 405 → tìm trong danh sách quản lý như trước. 404 = sản phẩm không tồn tại → null.
+ */
+export async function fetchManagedStoreProductDetail(
+  productId: number,
+  fallbackType?: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION",
+): Promise<ManagedStoreProductItem | null> {
+  if (!managedDetailUnsupported) {
+    try {
+      const token = await getSessionToken();
+      const { data: envelope } = await axios.get<{ data?: ManagedStoreProductItem }>(
+        `/api/management/admin/store/products/${productId}`,
+        {
+          baseURL: getApiBaseUrl(),
+          withCredentials: OpenAPI.WITH_CREDENTIALS,
+          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        },
+      );
+      return envelope?.data ?? null;
+    } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined;
+      if (status === 404) return null;
+      if (status !== 405) throw err;
+      managedDetailUnsupported = true;
+    }
+  }
+  const res = await fetchManagedStoreProducts({ productType: fallbackType, size: 200 });
+  return res.items.find((item) => Number(item.productId) === Number(productId)) ?? null;
+}
+
 /** Có cache ngắn hạn dùng chung (lib/query/manager-store.ts). */
 export function fetchManagedStoreProducts(params?: Parameters<typeof fetchManagedStoreProductsUncached>[0]) {
   return cachedManagerStore("products", params, () => fetchManagedStoreProductsUncached(params));

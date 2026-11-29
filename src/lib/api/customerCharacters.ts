@@ -104,19 +104,34 @@ export function formatOwnedCharactersError(
   return fallbackMessage;
 }
 
-export async function fetchCustomerOwnedCharacters(): Promise<
-  CustomerOwnedCharacterItem[]
-> {
-  const res = await request<ApiEnvelope<CustomerOwnedCharacterItem[]>>(OpenAPI, {
+/** Item thô từ BE; BE mới có thêm sourceType/commissionId/submissionId (API #7). */
+type RawOwnedItem = Omit<CustomerOwnedCharacterItem, "sourceType" | "characterId"> & {
+  characterId: number | null;
+  sourceType?: string;
+  commissionId?: number | null;
+  submissionId?: number | null;
+};
+
+async function fetchRawOwnedItems(includeCommissions: boolean): Promise<RawOwnedItem[]> {
+  const res = await request<ApiEnvelope<RawOwnedItem[]>>(OpenAPI, {
     method: "GET",
     url: "/api/customer/characters/owned",
+    query: includeCommissions ? { includeCommissions: true } : undefined,
     errors: {
       401: "Authentication is required.",
       403: "Access is denied.",
     },
   });
+  return Array.isArray(res.data) ? res.data : [];
+}
 
-  const rawItems = Array.isArray(res.data) ? res.data : [];
+export async function fetchCustomerOwnedCharacters(): Promise<
+  CustomerOwnedCharacterItem[]
+> {
+  return mapOwnedItems(await fetchRawOwnedItems(false));
+}
+
+function mapOwnedItems(rawItems: RawOwnedItem[]): CustomerOwnedCharacterItem[] {
   return rawItems.map((item) => ({
     sourceType: item.orderId == null ? "OTHER" : "ORDER",
     characterId: Number(item.characterId),
@@ -175,18 +190,41 @@ async function fetchAcceptedCommissionArtwork(
 
 /**
  * `loadCommissionDetail` cho phép cache chi tiết commission (đã COMPLETED thì ảnh được duyệt không đổi),
- * để mỗi lần làm mới gallery không phải gọi lại chi tiết từng commission. BE chưa có API gộp (docs: API #7).
+ * để mỗi lần làm mới gallery không phải gọi lại chi tiết từng commission. Chỉ dùng khi BE chưa có API #7.
  */
 export async function fetchCustomerGallery(
   options: { loadCommissionDetail?: CommissionDetailLoader } = {},
 ): Promise<CustomerGalleryItem[]> {
-  const [purchases, commissions] = await Promise.all([
-    fetchCustomerOwnedCharacters(),
-    fetchAcceptedCommissionArtwork(options.loadCommissionDetail),
-  ]);
+  // API #7: 1 request trả cả nhân vật đã mua lẫn ảnh commission đã nhận. BE cũ bỏ qua tham số và không có
+  // `sourceType`; khi đó (hoặc danh sách rỗng, không phân biệt được) lấy ảnh commission theo cách cũ.
+  const raw = await fetchRawOwnedItems(true);
+  const purchases = mapOwnedItems(raw.filter((item) => item.sourceType !== "COMMISSION"));
+  const beSupportsCommissions = raw.length > 0 && raw.every((item) => typeof item.sourceType === "string");
+  const commissions = beSupportsCommissions
+    ? raw.filter((item) => item.sourceType === "COMMISSION").map(mapCommissionItem)
+    : await fetchAcceptedCommissionArtwork(options.loadCommissionDetail);
   return [...purchases, ...commissions].sort((a, b) =>
     (Date.parse(b.purchasedAt) || 0) - (Date.parse(a.purchasedAt) || 0),
   );
+}
+
+function mapCommissionItem(item: RawOwnedItem): CustomerAcceptedCommissionItem {
+  return {
+    sourceType: "COMMISSION",
+    commissionId: Number(item.commissionId),
+    submissionId: Number(item.submissionId),
+    characterId: null,
+    characterName: item.characterName ?? "Commission",
+    previewGifUrl: item.previewGifUrl ?? "",
+    frameCount: null,
+    frameDelayMs: null,
+    orderId: null,
+    storeProductId: null,
+    productName: item.productName ?? "Commission",
+    purchasedPrice: item.purchasedPrice == null ? null : Number(item.purchasedPrice),
+    purchasedAt: item.purchasedAt ?? "",
+    unlockedBySubscription: false,
+  };
 }
 
 function normalizeActiveSubscription(

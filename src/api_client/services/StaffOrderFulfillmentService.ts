@@ -2,15 +2,19 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { ApiResponseDeliveryDetail } from '../models/ApiResponseDeliveryDetail';
 import type { ApiResponseDispatchOrderResponse } from '../models/ApiResponseDispatchOrderResponse';
 import type { ApiResponseLinkOrderFulfillmentDeviceResponse } from '../models/ApiResponseLinkOrderFulfillmentDeviceResponse';
 import type { ApiResponseListStaffOrderSummaryItem } from '../models/ApiResponseListStaffOrderSummaryItem';
+import type { ApiResponseMapOrderStatusLong } from '../models/ApiResponseMapOrderStatusLong';
+import type { ApiResponseOrderFulfillmentOptionsResponse } from '../models/ApiResponseOrderFulfillmentOptionsResponse';
 import type { ApiResponseStaffOrderDetailResponse } from '../models/ApiResponseStaffOrderDetailResponse';
 import type { ApiResponseStaffOrderStatusResponse } from '../models/ApiResponseStaffOrderStatusResponse';
 import type { ApiResponseVoid } from '../models/ApiResponseVoid';
 import type { DispatchOrderRequest } from '../models/DispatchOrderRequest';
 import type { LinkOrderFulfillmentDeviceRequest } from '../models/LinkOrderFulfillmentDeviceRequest';
 import type { StaffOrderFilterRequest } from '../models/StaffOrderFilterRequest';
+import type { UpdateStaffOrderDeliveryAddressRequest } from '../models/UpdateStaffOrderDeliveryAddressRequest';
 import type { UpdateStaffOrderStatusRequest } from '../models/UpdateStaffOrderStatusRequest';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
@@ -72,7 +76,7 @@ export class StaffOrderFulfillmentService {
     }
     /**
      * Update order fulfillment status
-     * Manually transitions an order across staff-permitted lifecycle transitions: PENDING_PAYMENT -> CANCELED (accepts CANCELLED alias and restores LED hardware stocks) and DELIVERY_FAILED -> PROCESSING.
+     * Manually transitions an order across staff-permitted lifecycle transitions: PENDING_PAYMENT -> CANCELED (accepts CANCELLED alias and restores LED hardware stocks), DELIVERY_FAILED -> PROCESSING (when redelivery attempts remain, max 2 redeliveries), and DELIVERY_FAILED -> REFUNDED (restores LED stocks, releases linked LED instances back to IN_STOCK, revokes owned characters, and marks delivery RETURNED).
      * @param id Numeric purchase order identifier
      * @param requestBody
      * @returns ApiResponseStaffOrderStatusResponse Order status transitioned successfully
@@ -98,6 +102,28 @@ export class StaffOrderFulfillmentService {
                 409: `Conflict: order status cannot transition from its current state to the requested target state`,
                 500: `Internal server error`,
             },
+        });
+    }
+    /**
+     * Update order delivery contact and address
+     * Allows staff to update recipient name, phone number, street address, and optional WGS84 coordinates for orders in PENDING_PAYMENT, PROCESSING, PARTIALLY_FULFILLED, or DELIVERY_FAILED status without an active shipment.
+     * @param id Numeric purchase order identifier
+     * @param requestBody
+     * @returns ApiResponseDeliveryDetail OK
+     * @throws ApiError
+     */
+    public static updateDeliveryAddress(
+        id: number,
+        requestBody: UpdateStaffOrderDeliveryAddressRequest,
+    ): CancelablePromise<ApiResponseDeliveryDetail> {
+        return __request(OpenAPI, {
+            method: 'PATCH',
+            url: '/api/management/staff/orders/{id}/delivery-address',
+            path: {
+                'id': id,
+            },
+            body: requestBody,
+            mediaType: 'application/json',
         });
     }
     /**
@@ -146,6 +172,45 @@ export class StaffOrderFulfillmentService {
                 403: `Forbidden: caller is not an active internal STAFF, MANAGER, or ADMIN account`,
                 404: `Not Found: order does not exist`,
                 500: `Internal server error`,
+            },
+        });
+    }
+    /**
+     * Get device-linking options of an order
+     * For each order line carrying LED hardware: required and linked unit counts, allowed LED models, linked devices, and IN_STOCK candidates of those models (capped per model, with the uncapped in-stock total).
+     * @param id Numeric purchase order identifier
+     * @returns ApiResponseOrderFulfillmentOptionsResponse Fulfillment options retrieved successfully
+     * @throws ApiError
+     */
+    public static getFulfillmentOptions(
+        id: number,
+    ): CancelablePromise<ApiResponseOrderFulfillmentOptionsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/management/staff/orders/{id}/fulfillment-options',
+            path: {
+                'id': id,
+            },
+            errors: {
+                401: `Unauthorized`,
+                403: `Forbidden: caller is not an active internal STAFF, MANAGER, or ADMIN account`,
+                404: `Not Found: order does not exist`,
+            },
+        });
+    }
+    /**
+     * Count staff orders by status
+     * Returns the number of physical fulfillment orders (orders with an order_delivery record, same scope as the list) for every order status, including statuses with 0 orders.
+     * @returns ApiResponseMapOrderStatusLong Counts retrieved successfully
+     * @throws ApiError
+     */
+    public static countOrdersByStatus(): CancelablePromise<ApiResponseMapOrderStatusLong> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/management/staff/orders/status-counts',
+            errors: {
+                401: `Unauthorized`,
+                403: `Forbidden: caller is not an active internal STAFF, MANAGER, or ADMIN account`,
             },
         });
     }

@@ -15,12 +15,21 @@ export type CreateCharacterRequest = {
      */
     description?: string;
     /**
-     * Target usage type of character (STORE or COMMISSION)
+     * Purpose of this character: STORE for commercial catalog sale, COMMISSION for custom commission work
      */
-    characterType?: 'STORE' | 'COMMISSION';
+    characterType?: CreateCharacterRequest.characterType;
     /**
-     * Optional commission request ID when characterType is COMMISSION
+     * Optional linked commission ID (only valid when characterType is COMMISSION)
      */
-    commissionId?: number;
+    commissionId?: number | null;
 };
+export namespace CreateCharacterRequest {
+    /**
+     * Purpose of this character: STORE for commercial catalog sale, COMMISSION for custom commission work
+     */
+    export enum characterType {
+        STORE = 'STORE',
+        COMMISSION = 'COMMISSION',
+    }
+}
 

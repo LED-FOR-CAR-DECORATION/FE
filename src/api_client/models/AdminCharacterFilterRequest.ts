@@ -17,7 +17,7 @@ export type AdminCharacterFilterRequest = {
     /**
      * Optional filter by character type (STORE or COMMISSION)
      */
-    characterType?: 'STORE' | 'COMMISSION';
+    characterType?: AdminCharacterFilterRequest.characterType;
     /**
      * Optional filter by linked commission ID
      */
@@ -31,4 +31,13 @@ export type AdminCharacterFilterRequest = {
      */
     size?: number;
 };
+export namespace AdminCharacterFilterRequest {
+    /**
+     * Optional filter by character type (STORE or COMMISSION)
+     */
+    export enum characterType {
+        STORE = 'STORE',
+        COMMISSION = 'COMMISSION',
+    }
+}
 

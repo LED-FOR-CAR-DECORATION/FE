@@ -14,6 +14,7 @@ export type CreatedSubscriptionResponse = {
     durationDays?: number;
     allAccessCharacters?: boolean;
     maxCommissionRevisions?: number;
+    maxMobileProfiles?: number;
     status?: CreatedSubscriptionResponse.status;
     createdAt?: string;
     tagIds?: Array<number>;

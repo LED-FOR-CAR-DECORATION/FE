@@ -19,6 +19,10 @@ export type OrderFilterRequest = {
      */
     toDate?: string | null;
     /**
+     * Embed extra data in each item. `detail` attaches the same payload as GET /api/orders/{id} (items, delivery, payment)
+     */
+    expand?: string | null;
+    /**
      * Zero-based page index (min 0)
      */
     page?: number;

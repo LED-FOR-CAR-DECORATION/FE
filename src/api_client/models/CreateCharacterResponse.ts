@@ -19,20 +19,29 @@ export type CreateCharacterResponse = {
      */
     description?: string;
     /**
+     * Character type classification (STORE or COMMISSION)
+     */
+    characterType?: CreateCharacterResponse.characterType;
+    /**
+     * Optional linked commission ID when characterType is COMMISSION
+     */
+    commissionId?: number | null;
+    /**
      * Employee ID of the creator designer
      */
     creatorEmployeeId?: number;
-    /**
-     * Character usage type (STORE or COMMISSION)
-     */
-    characterType?: 'STORE' | 'COMMISSION';
-    /**
-     * Bound commission request ID if applicable
-     */
-    commissionId?: number | null;
     /**
      * Timestamp when character was created
      */
     createdAt?: string;
 };
+export namespace CreateCharacterResponse {
+    /**
+     * Character type classification (STORE or COMMISSION)
+     */
+    export enum characterType {
+        STORE = 'STORE',
+        COMMISSION = 'COMMISSION',
+    }
+}
 

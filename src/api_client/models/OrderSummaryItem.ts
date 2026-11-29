@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { OrderDetailResponse } from './OrderDetailResponse';
 /**
  * Summary card of a customer purchase order
  */
@@ -42,6 +43,10 @@ export type OrderSummaryItem = {
      * ISO-8601 UTC timestamp when the order was created
      */
     createdAt: string;
+    /**
+     * Full order detail (same payload as GET /api/orders/{id}); only present when the list is requested with expand=detail
+     */
+    detail?: OrderDetailResponse;
 };
 export namespace OrderSummaryItem {
     /**

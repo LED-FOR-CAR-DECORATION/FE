@@ -8,10 +8,12 @@ export type CreateSubscriptionRequest = {
     basePrice: number;
     description?: string;
     thumbnailUrl?: string;
+    galleryUrls?: Array<string>;
     isLifetime: boolean;
     durationDays?: number;
     allAccessCharacters: boolean;
     maxCommissionRevisions?: number;
+    maxMobileProfiles?: number;
     tagIds?: Array<number>;
 };
 

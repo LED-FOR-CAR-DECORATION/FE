@@ -4,6 +4,7 @@
 /* eslint-disable */
 import type { ApiResponseListProductItem } from '../models/ApiResponseListProductItem';
 import type { ApiResponseProductDetailResponse } from '../models/ApiResponseProductDetailResponse';
+import type { ApiResponseProductFacetsResponse } from '../models/ApiResponseProductFacetsResponse';
 import type { ProductFilterRequest } from '../models/ProductFilterRequest';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
@@ -45,6 +46,24 @@ export class StoreProductsService {
                 400: `Bad Request: invalid or non-positive product id path parameter`,
                 404: `Not Found: product does not exist, is UNPUBLISHED, or is DELETED`,
                 500: `Internal server error`,
+            },
+        });
+    }
+    /**
+     * Catalog facets
+     * PERF-09: published product count per type, per tag (within productType) and the price range (within productType), for the storefront filter panel. Cached and cleared with the product list.
+     * @param productType Limit tag counts and price range to one product type
+     * @returns ApiResponseProductFacetsResponse OK
+     * @throws ApiError
+     */
+    public static getProductFacets(
+        productType?: 'LED' | 'CHARACTER' | 'BUNDLE' | 'SUBSCRIPTION',
+    ): CancelablePromise<ApiResponseProductFacetsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/store/products/facets',
+            query: {
+                'productType': productType,
             },
         });
     }

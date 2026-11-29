@@ -4,11 +4,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, AlertOctagon, Cpu, Database, Gauge, ListOrdered, Server, Timer, Zap } from "lucide-react";
 import {
   describeMonitoringError,
+  fetchLiveEndpointMetrics,
   fetchLiveSystemMetrics,
-  type LiveSort,
+  type EndpointListQuery,
   type LiveSystemMetrics,
   type LiveWindow,
 } from "@/lib/api/monitoring";
+import EndpointMetricsTable from "./EndpointMetricsTable";
 import {
   TONE_BADGE,
   TONE_TEXT,
@@ -22,7 +24,6 @@ import {
   formatUptime,
 } from "../format";
 import {
-  EndpointTable,
   ErrorBanner,
   InfoTip,
   LATENCY_EXPLANATION,
@@ -41,18 +42,12 @@ const WINDOW_OPTIONS: { value: LiveWindow; label: string }[] = [
   { value: "60m", label: "60 phút" },
 ];
 
-const SORT_OPTIONS: { value: LiveSort; label: string }[] = [
-  { value: "p95Ms", label: "p95" },
-  { value: "avgMs", label: "Trung bình" },
-  { value: "count", label: "Lượt gọi" },
-  { value: "errorRate", label: "Tỉ lệ lỗi" },
-];
-
 const TONE_LABEL = { ok: "Ổn định", warn: "Cần chú ý", bad: "Cảnh báo", none: "Chưa có dữ liệu" } as const;
 
 export default function LiveMetricsSection({ refreshSignal }: { refreshSignal: number }) {
   const [liveWindow, setLiveWindow] = useState<LiveWindow>("15m");
-  const [sort, setSort] = useState<LiveSort>("p95Ms");
+  // Bumped after every successful load so the endpoint table refreshes with the cards.
+  const [pollCount, setPollCount] = useState(0);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [data, setData] = useState<LiveSystemMetrics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,17 +58,18 @@ export default function LiveMetricsSection({ refreshSignal }: { refreshSignal: n
     const id = ++requestId.current;
     setLoading(true);
     try {
-      const result = await fetchLiveSystemMetrics({ window: liveWindow, sort, limit: 10 });
+      const result = await fetchLiveSystemMetrics({ window: liveWindow });
       if (id !== requestId.current) return;
       setData(result);
       setError("");
+      setPollCount((n) => n + 1);
     } catch (err) {
       if (id !== requestId.current) return;
       setError(describeMonitoringError(err, "Không thể tải số liệu trực tiếp."));
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, [liveWindow, sort]);
+  }, [liveWindow]);
 
   useEffect(() => {
     void load();
@@ -86,6 +82,11 @@ export default function LiveMetricsSection({ refreshSignal }: { refreshSignal: n
     }, POLL_INTERVAL_MS);
     return () => globalThis.clearInterval(timer);
   }, [autoRefresh, load]);
+
+  const fetchEndpointPage = useCallback(
+    (query: EndpointListQuery) => fetchLiveEndpointMetrics(liveWindow, query),
+    [liveWindow],
+  );
 
   const overview = data?.overview;
   const initialLoading = loading && !data;
@@ -258,18 +259,8 @@ export default function LiveMetricsSection({ refreshSignal }: { refreshSignal: n
       </Panel>
 
       {/* Endpoint table */}
-      <Panel
-        label="Endpoint nổi bật"
-        icon={ListOrdered}
-        title="Endpoint nổi bật"
-        actions={<PillGroup label="Sắp xếp" options={SORT_OPTIONS} value={sort} onChange={setSort} />}
-      >
-        <EndpointTable
-          items={data?.endpoints ?? []}
-          loading={initialLoading}
-          emptyTitle="Chưa có lượt gọi API"
-          emptyHint="Không có yêu cầu nào được ghi nhận trong khoảng thời gian này."
-        />
+      <Panel label="Endpoint" icon={ListOrdered} title="Endpoint">
+        <EndpointMetricsTable fetchPage={fetchEndpointPage} reloadSignal={pollCount} />
       </Panel>
     </div>
   );

@@ -568,7 +568,7 @@ export default function CommissionPricingConfigPage() {
   }, [loadAttempt, queryClient]);
 
   return (
-    <main className="manager-neo-dashboard w-full pb-10 font-sans text-text-main">
+    <main className="manager-neo-dashboard mx-auto w-full max-w-[1440px] pb-10 font-sans text-text-main">
       <div className="flex flex-col gap-6">
         {/* Top Header Banner */}
         <header className="border-2 border-black border-l-8 border-l-primary bg-white p-5 shadow-[4px_4px_0_0_#000] sm:p-6">

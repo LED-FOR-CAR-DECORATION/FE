@@ -189,7 +189,7 @@ export default function StoreListingDashboard() {
   };
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-text-main xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard mx-auto flex min-h-[calc(100dvh-114px)] w-full max-w-[1440px] flex-col gap-3 font-sans text-text-main xl:h-[calc(100dvh-114px)]">
       <header className="shrink-0 border-2 border-black border-l-8 border-l-primary bg-white px-4 py-2.5 shadow-[4px_4px_0_0_#000] sm:px-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
           <div className="min-w-0">

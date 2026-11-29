@@ -1,5 +1,6 @@
 "use client";
 
+import CommissionPagination from "@/features/commission/components/CommissionPagination";
 import { useOrders } from "@/features/order/context/OrderContext";
 import { isCharacterOnlyOrder } from "@/features/order/fulfillment";
 import { MockOrder, OrderStatus } from "@/features/order/types";
@@ -7,8 +8,6 @@ import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import {
   AlertCircle,
   ArrowDownUp,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   Package,
   RefreshCw,
@@ -199,9 +198,6 @@ export default function StaffOrdersPage() {
     () => filtered.slice((safePage - 1) * autoPageSize, safePage * autoPageSize),
     [filtered, safePage, autoPageSize],
   );
-
-  const rangeStart = filtered.length === 0 ? 0 : (safePage - 1) * autoPageSize + 1;
-  const rangeEnd = filtered.length === 0 ? 0 : Math.min(filtered.length, safePage * autoPageSize);
 
   const counts = useMemo(() => {
     const map: Record<string, number> = { All: orders.length };
@@ -532,10 +528,14 @@ export default function StaffOrdersPage() {
                       <td className="whitespace-nowrap py-2.5 pl-4 pr-5 text-right">
                         <Link
                           href={`/staff/orders/${order.id}`}
-                          className="btn-secondary inline-flex items-center gap-1.5 px-2.5! py-1! text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
+                          aria-label={`Xem chi tiết đơn hàng #${order.id}`}
+                          title="Chi tiết"
+                          className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                         >
-                          <Eye className="h-3.5 w-3.5" />
-                          Chi tiết
+                          <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                          <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 motion-reduce:transition-none group-hover/btn:ml-1.5 group-hover/btn:max-w-[96px] group-hover/btn:opacity-100 group-focus-visible/btn:ml-1.5 group-focus-visible/btn:max-w-[96px] group-focus-visible/btn:opacity-100">
+                            Chi tiết
+                          </span>
                         </Link>
                       </td>
                     </tr>
@@ -545,44 +545,17 @@ export default function StaffOrdersPage() {
             </tbody>
           </table>
         </div>
-
-        {/* Bottom-pinned Pagination Bar */}
-        <div className="mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-black bg-[#f7fbf8] px-4 py-2 text-xs sm:px-5">
-          <span className="font-bold text-black">
-            {filtered.length > 0 && (
-              <>
-                <strong className="font-mono">
-                  {rangeStart}–{rangeEnd}
-                </strong>{" "}
-                / {filtered.length} ·{" "}
-              </>
-            )}
-            Trang <strong className="font-mono">{safePage}</strong> / {totalPages}
-          </span>
-
-          <nav aria-label="Phân trang danh sách đơn hàng" className="flex items-center gap-2">
-            <button
-              type="button"
-              disabled={safePage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="btn-secondary inline-flex items-center gap-1 px-3! py-1! text-xs font-black uppercase disabled:opacity-40"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              Trước
-            </button>
-
-            <button
-              type="button"
-              disabled={safePage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="btn-secondary inline-flex items-center gap-1 px-3! py-1! text-xs font-black uppercase disabled:opacity-40"
-            >
-              Sau
-              <ChevronRight className="h-3.5 w-3.5" />
-            </button>
-          </nav>
-        </div>
       </div>
+
+      {/* Detached Bottom Pagination Card */}
+      <CommissionPagination
+        page={safePage - 1}
+        size={autoPageSize}
+        totalElements={filtered.length}
+        totalPages={totalPages}
+        onPageChange={(nextZeroBased) => setPage(nextZeroBased + 1)}
+        className="mt-auto shrink-0"
+      />
     </div>
   );
 }

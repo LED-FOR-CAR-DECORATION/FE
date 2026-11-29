@@ -327,6 +327,7 @@ function HeroShowcase({
                   </div>
                   <Link
                     href={visual.product ? `/products/${visual.product.id}` : slide.href}
+                    prefetch={false}
                     className="btn-primary shrink-0 px-3 py-1.5 text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
                   >
                     Xem ngay
@@ -536,6 +537,7 @@ export default function LandingPage() {
                     canBuy={isAuthenticated}
                     isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
                     isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
+                    cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
                   />
                 ))}
               </div>

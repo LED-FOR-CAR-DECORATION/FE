@@ -22,6 +22,7 @@ import { BundleContentsSection } from "@/features/storefront/components/BundleCo
 import { ProductCompatibilityCard } from "@/features/storefront/components/ProductCompatibilityCard";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice } from "@/lib/currency";
+import { isSingleUnit } from "@/features/cart/quantity";
 
 export default function ProductDetailPage() {
   const router = useRouter();
@@ -108,7 +109,8 @@ export default function ProductDetailPage() {
   const isCharacter = item.productType === "CHARACTER";
   const isSubscription = item.productType === "SUBSCRIPTION";
   const isBundle = item.productType === "BUNDLE";
-  const isDigital = isCharacter || isSubscription;
+  // Bought once: characters, plans and bundles that include a character (no quantity picker, no second add).
+  const isDigital = isSingleUnit(item);
   const hasAllAccess = hasAllAccessCharacters;
   const ownedCharIdSet = new Set(
     ownedCharacters
@@ -529,6 +531,7 @@ export default function ProductDetailPage() {
                   <Link
                     key={p.id}
                     href={`/products/${p.id}`}
+                    prefetch={false}
                     className="cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5"
                   >
                     <div className="relative aspect-square border-2 border-black bg-gray-50 flex items-center justify-center overflow-hidden">

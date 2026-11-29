@@ -2,6 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchStoreProductDetailCached } from "@/lib/query/store";
+import { maxQuantityOf } from "@/features/cart/quantity";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -36,7 +37,7 @@ export default function CheckoutPage() {
     selectedItems: items,
     selectedSubtotal: subtotal,
     isLoading: cartLoading,
-    updateQuantity,
+    adjustQuantity,
   } = useCart();
   const {
     addresses: allAddresses,
@@ -63,6 +64,7 @@ export default function CheckoutPage() {
     .filter(
       (i) =>
         i.productType === "BUNDLE" &&
+        i.requiresShipping === undefined &&
         !i.components?.length &&
         !i.bundleDetails?.items?.length &&
         bundleHasLedById[i.id] === undefined,
@@ -75,6 +77,7 @@ export default function CheckoutPage() {
     const targets = items.filter(
       (i) =>
         i.productType === "BUNDLE" &&
+        i.requiresShipping === undefined &&
         !i.components?.length &&
         !i.bundleDetails?.items?.length &&
         bundleHasLedById[i.id] === undefined,
@@ -119,6 +122,8 @@ export default function CheckoutPage() {
 
   const address = addresses.find((entry) => entry.id === selectedAddressId);
   const hasLedItems = items.some((i) => {
+    // The BE cart says whether a line ships hardware; the checks below are for an older BE.
+    if (i.requiresShipping !== undefined) return i.requiresShipping;
     if (i.productType === "LED_MODEL") return true;
     if (i.productType === "BUNDLE") {
       if (i.components?.length) {
@@ -362,8 +367,8 @@ export default function CheckoutPage() {
 
                   <div className="space-y-3">
                     {items.map((item) => {
-                      const isDigital =
-                        item.productType === "CHARACTER" || item.productType === "SUBSCRIPTION";
+                      const max = maxQuantityOf(item);
+                      const isDigital = max === 1;
 
                       return (
                         <div
@@ -382,7 +387,7 @@ export default function CheckoutPage() {
                                   type="button"
                                   onClick={() => {
                                     if (item.quantity > 1) {
-                                      updateQuantity(item.id, item.quantity - 1);
+                                      void adjustQuantity(item.id, -1).catch(() => undefined);
                                     }
                                   }}
                                   disabled={item.quantity <= 1 || processing}
@@ -396,8 +401,8 @@ export default function CheckoutPage() {
                                 </span>
                                 <button
                                   type="button"
-                                  onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                  disabled={processing}
+                                  onClick={() => void adjustQuantity(item.id, 1).catch(() => undefined)}
+                                  disabled={processing || (max !== null && item.quantity >= max)}
                                   className="cursor-pointer disabled:cursor-not-allowed flex h-full w-6 items-center justify-center border-l border-black hover:bg-gray-100 disabled:opacity-40"
                                   aria-label={`Tăng số lượng ${item.name}`}
                                 >

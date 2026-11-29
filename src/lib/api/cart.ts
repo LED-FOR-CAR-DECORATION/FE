@@ -4,7 +4,13 @@ import type { CartItem } from "@/features/cart/types";
 import { mapBackendProductType } from "./products";
 import "./client";
 
-export function mapCartItemResponseToCartItem(item: CartItemResponse): CartItem {
+/** Fields added by the BE after the generated client; absent when the BE is older. */
+type CartItemResponseWithLimits = CartItemResponse & {
+  maxQuantity?: number | null;
+  requiresShipping?: boolean;
+};
+
+export function mapCartItemResponseToCartItem(item: CartItemResponseWithLimits): CartItem {
   return {
     id: String(item.productId),
     productId: item.productId,
@@ -16,6 +22,9 @@ export function mapCartItemResponseToCartItem(item: CartItemResponse): CartItem 
     previewUrl: item.thumbnailUrl || undefined,
     isAvailable: item.isAvailable,
     unavailableReason: item.unavailableReason,
+    // `maxQuantity` is omitted (NON_NULL) when unlimited, so its absence means "no limit" only when the BE sends requiresShipping.
+    maxQuantity: "requiresShipping" in item ? (item.maxQuantity ?? null) : undefined,
+    requiresShipping: item.requiresShipping,
   };
 }
 

@@ -298,6 +298,7 @@ export default function GalleryPage() {
                         </button>
                         {item.storeProductId !== null && <Link
                           href={`/products/${item.storeProductId}`}
+                          prefetch={false}
                           className="inline-flex items-center justify-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50"
                           title="Xem sản phẩm trên Store"
                         >

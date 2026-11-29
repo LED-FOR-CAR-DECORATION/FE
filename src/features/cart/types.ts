@@ -34,4 +34,8 @@ export interface CartItem extends ProductDefinition {
   quantity: number;
   isAvailable?: boolean;
   unavailableReason?: string | null;
+  /** From the BE cart: 1 for digital items and bundles with a character, null when only stock limits it; undefined on an old BE. */
+  maxQuantity?: number | null;
+  /** From the BE cart: the line ships hardware (LED or a bundle with LED); undefined on an old BE. */
+  requiresShipping?: boolean;
 }

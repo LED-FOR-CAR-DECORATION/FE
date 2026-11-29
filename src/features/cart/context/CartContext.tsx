@@ -1,8 +1,19 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import type { CartItem } from "@/features/cart/types";
+import { isSingleUnit, maxQuantityOf } from "@/features/cart/quantity";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { getApiErrorMessage } from "@/lib/api/auth";
 import {
   apiAddCartItem,
   apiClearCart,
@@ -12,15 +23,25 @@ import {
 } from "@/lib/api/cart";
 
 const SELECTED_KEY = "led_controller_cart_selected";
+/** Clicks on "add" for the same product within this window become one POST with the summed quantity. */
+const ADD_COALESCE_MS = 300;
+/** Clicks on +/- for the same line within this window become one PUT with the final quantity. */
+const QUANTITY_COALESCE_MS = 350;
 
 interface CartContextValue {
   items: CartItem[];
   isLoading: boolean;
-  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => Promise<void> | void;
-  updateQuantity: (id: string, quantity: number) => Promise<void> | void;
-  removeItem: (id: string) => Promise<void> | void;
-  clearItems: (ids?: string[]) => Promise<void> | void;
+  addItem: (item: Omit<CartItem, "quantity">, quantity?: number) => Promise<void>;
+  /** Sets a line's quantity (clamped to 1..maxQuantity). The UI updates at once; the server write is batched. */
+  updateQuantity: (id: string, quantity: number) => Promise<void>;
+  /** Adds `delta` to the latest quantity of a line, safe for fast repeated clicks. */
+  adjustQuantity: (id: string, delta: number) => Promise<void>;
+  removeItem: (id: string) => Promise<void>;
+  clearItems: (ids?: string[]) => Promise<void>;
   refreshCart: () => Promise<void>;
+  /** Message of the last failed cart write (the cart has been reloaded from the server). */
+  mutationError: string | null;
+  clearMutationError: () => void;
   subtotal: number;
   itemCount: number;
   /** Danh sách id sản phẩm đang được tick chọn để thanh toán */
@@ -38,13 +59,85 @@ interface CartContextValue {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
+interface Waiter {
+  resolve: () => void;
+  reject: (err: unknown) => void;
+}
+
+interface PendingAdd {
+  timer: ReturnType<typeof setTimeout>;
+  quantity: number;
+  waiters: Waiter[];
+}
+
+interface PendingQuantity {
+  timer: ReturnType<typeof setTimeout>;
+  waiters: Waiter[];
+}
+
+function settle(waiters: Waiter[], err?: unknown) {
+  for (const waiter of waiters) {
+    if (err === undefined) waiter.resolve();
+    else waiter.reject(err);
+  }
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
-  const [items, setItems] = useState<CartItem[]>([]);
+  const [items, setItemsState] = useState<CartItem[]>([]);
   const [selectedIds, setSelectedIdsState] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [mutationError, setMutationError] = useState<string | null>(null);
 
   const isCustomer = isAuthenticated && user?.role === "CUSTOMER";
+
+  // Always the latest items, so rapid clicks never act on a stale render.
+  const itemsRef = useRef<CartItem[]>([]);
+  const setItems = useCallback((next: CartItem[] | ((current: CartItem[]) => CartItem[])) => {
+    const resolved = typeof next === "function" ? next(itemsRef.current) : next;
+    itemsRef.current = resolved;
+    setItemsState(resolved);
+  }, []);
+
+  // Writes run one after another; only the response of the last one is applied, and only when no batched click is
+  // still waiting, so an older response never overwrites newer optimistic state.
+  const writeChainRef = useRef<Promise<unknown>>(Promise.resolve());
+  const runningWritesRef = useRef(0);
+  const pendingAddsRef = useRef(new Map<number, PendingAdd>());
+  const pendingQuantitiesRef = useRef(new Map<number, PendingQuantity>());
+  /** Last add sent per product, resolving to the cart it returned (null on error), so the next one can read the limit. */
+  const inflightAddsRef = useRef(new Map<number, Promise<CartItem[] | null>>());
+
+  const hasQueuedClicks = () => pendingAddsRef.current.size > 0 || pendingQuantitiesRef.current.size > 0;
+
+  const resyncFromServer = useCallback(async () => {
+    try {
+      setItems(await apiViewCart());
+    } catch {
+      // Keep the optimistic state; the next successful write or page load reconciles it.
+    }
+  }, [setItems]);
+
+  const runWrite = useCallback(
+    (write: () => Promise<CartItem[]>): Promise<void> => {
+      runningWritesRef.current += 1;
+      const result = writeChainRef.current.then(write).then(
+        (serverItems) => {
+          runningWritesRef.current -= 1;
+          if (runningWritesRef.current === 0 && !hasQueuedClicks()) setItems(serverItems);
+        },
+        async (err: unknown) => {
+          runningWritesRef.current -= 1;
+          setMutationError(getApiErrorMessage(err, "Không thể cập nhật giỏ hàng. Vui lòng thử lại."));
+          await resyncFromServer();
+          throw err;
+        },
+      );
+      writeChainRef.current = result.catch(() => undefined);
+      return result;
+    },
+    [resyncFromServer, setItems],
+  );
 
   const refreshCart = useCallback(async () => {
     if (!isCustomer) {
@@ -65,7 +158,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } finally {
       setIsLoading(false);
     }
-  }, [isCustomer]);
+  }, [isCustomer, setItems]);
 
   useEffect(() => {
     if (authLoading) return;
@@ -78,100 +171,191 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [selectedIds, isLoading]);
 
+  // Batched clicks must not fire after logout / unmount.
+  useEffect(() => {
+    const adds = pendingAddsRef.current;
+    const quantities = pendingQuantitiesRef.current;
+    return () => {
+      adds.forEach((pending) => clearTimeout(pending.timer));
+      quantities.forEach((pending) => clearTimeout(pending.timer));
+      adds.clear();
+      quantities.clear();
+    };
+  }, [isCustomer]);
+
   const addItem = useCallback(
-    async (item: Omit<CartItem, "quantity">, quantity = 1) => {
+    (item: Omit<CartItem, "quantity">, quantity = 1): Promise<void> => {
       const productId = item.productId ?? Number(item.id);
-      if (isCustomer && Number.isFinite(productId) && productId > 0) {
-        try {
-          const updated = await apiAddCartItem(productId, quantity);
-          setItems(updated);
-          return;
-        } catch (err) {
-          console.error("Failed to add item to backend cart:", err);
-          throw err;
+      const existing = itemsRef.current.find((entry) => entry.id === item.id);
+      const singleUnit = isSingleUnit({ ...item, maxQuantity: existing?.maxQuantity ?? item.maxQuantity });
+      // A character, plan or bundle with a character is bought once: a second click is a no-op, not a 400.
+      if (singleUnit && existing) return Promise.resolve();
+      const amount = singleUnit ? 1 : Math.max(1, quantity);
+
+      setItems((current) =>
+        existing
+          ? current.map((entry) => (entry.id === item.id ? { ...entry, quantity: entry.quantity + amount } : entry))
+          : [{ ...item, productId: Number.isFinite(productId) ? productId : undefined, quantity: amount }, ...current],
+      );
+
+      if (!isCustomer || !Number.isFinite(productId) || productId <= 0) return Promise.resolve();
+      setMutationError(null);
+
+      return new Promise<void>((resolve, reject) => {
+        const pending = pendingAddsRef.current.get(productId);
+        if (pending) {
+          clearTimeout(pending.timer);
+          pending.quantity += amount;
+          pending.waiters.push({ resolve, reject });
         }
-      }
-      setItems((current) => {
-        const existing = current.find((entry) => entry.id === item.id);
-        if (existing) {
-          return current.map((entry) =>
-            entry.id === item.id ? { ...entry, ...item, quantity: entry.quantity + quantity } : entry,
-          );
-        }
-        return [...current, { ...item, quantity }];
+        const entry: PendingAdd = pending ?? { timer: undefined as never, quantity: amount, waiters: [{ resolve, reject }] };
+        entry.timer = setTimeout(() => {
+          pendingAddsRef.current.delete(productId);
+          // A list item does not say whether a bundle has a character: add one first and read the limit the cart
+          // returns before sending the rest, instead of getting a 400 for the whole batch.
+          const limitUnknown =
+            item.productType === "BUNDLE" &&
+            (existing?.maxQuantity ?? item.maxQuantity) === undefined &&
+            !item.bundleDetails?.items?.length &&
+            !item.components?.length;
+          const send = async (count: number) => {
+            let serverItems: CartItem[] = [];
+            await runWrite(async () => {
+              serverItems = await apiAddCartItem(productId, count);
+              return serverItems;
+            });
+            return serverItems;
+          };
+          const keepServerLine = (serverItems: CartItem[] | null) => {
+            const line = serverItems?.find((entryLine) => entryLine.productId === productId);
+            if (!line || maxQuantityOf(line) !== 1) return false;
+            setItems((current) => current.map((entryLine) => (entryLine.productId === productId ? line : entryLine)));
+            return true;
+          };
+          const previous = inflightAddsRef.current.get(productId) ?? Promise.resolve(null);
+          const job = previous.then(async (previousItems) => {
+            if (keepServerLine(previousItems)) return previousItems;
+            if (limitUnknown && entry.quantity > 1) {
+              const first = await send(1);
+              if (keepServerLine(first)) return first;
+              return send(entry.quantity - 1);
+            }
+            return send(entry.quantity);
+          });
+          const tracked = job.catch(() => null);
+          inflightAddsRef.current.set(productId, tracked);
+          job.then(
+            () => settle(entry.waiters),
+            (err) => settle(entry.waiters, err),
+          ).finally(() => {
+            if (inflightAddsRef.current.get(productId) === tracked) inflightAddsRef.current.delete(productId);
+          });
+        }, ADD_COALESCE_MS);
+        pendingAddsRef.current.set(productId, entry);
       });
     },
-    [isCustomer],
+    [isCustomer, runWrite, setItems],
   );
 
   const updateQuantity = useCallback(
-    async (id: string, quantity: number) => {
-      if (quantity < 1) return;
-      const target = items.find((item) => item.id === id);
-      if (isCustomer && target?.cartItemId) {
-        try {
-          const updated = await apiUpdateCartItemQuantity(target.cartItemId, quantity);
-          setItems(updated);
-          return;
-        } catch (err) {
-          console.error("Failed to update item quantity in backend cart:", err);
-          return;
-        }
-      }
-      setItems((current) => current.map((item) => (item.id === id ? { ...item, quantity } : item)));
+    (id: string, quantity: number): Promise<void> => {
+      const target = itemsRef.current.find((item) => item.id === id);
+      if (!target) return Promise.resolve();
+      const max = maxQuantityOf(target);
+      // Above the limit (an old cart line) the quantity may only go down, towards the limit.
+      const ceiling = max === null ? Infinity : Math.max(max, Math.min(target.quantity, quantity));
+      const next = Math.min(Math.max(1, Math.floor(quantity)), ceiling);
+      if (next === target.quantity) return Promise.resolve();
+
+      setItems((current) => current.map((item) => (item.id === id ? { ...item, quantity: next } : item)));
+
+      const cartItemId = target.cartItemId;
+      if (!isCustomer || !cartItemId) return Promise.resolve();
+      setMutationError(null);
+
+      return new Promise<void>((resolve, reject) => {
+        const pending = pendingQuantitiesRef.current.get(cartItemId);
+        if (pending) clearTimeout(pending.timer);
+        const entry: PendingQuantity = pending ?? { timer: undefined as never, waiters: [] };
+        entry.waiters.push({ resolve, reject });
+        entry.timer = setTimeout(() => {
+          pendingQuantitiesRef.current.delete(cartItemId);
+          // Send the latest quantity on screen, whatever click produced it.
+          const latest = itemsRef.current.find((item) => item.cartItemId === cartItemId);
+          if (!latest) {
+            settle(entry.waiters);
+            return;
+          }
+          runWrite(() => apiUpdateCartItemQuantity(cartItemId, latest.quantity)).then(
+            () => settle(entry.waiters),
+            (err) => settle(entry.waiters, err),
+          );
+        }, QUANTITY_COALESCE_MS);
+        pendingQuantitiesRef.current.set(cartItemId, entry);
+      });
     },
-    [isCustomer, items],
+    [isCustomer, runWrite, setItems],
   );
 
+  const adjustQuantity = useCallback(
+    (id: string, delta: number) => {
+      const target = itemsRef.current.find((item) => item.id === id);
+      return target ? updateQuantity(id, target.quantity + delta) : Promise.resolve();
+    },
+    [updateQuantity],
+  );
+
+  const dropPendingQuantity = useCallback((cartItemId?: number) => {
+    if (!cartItemId) return;
+    const pending = pendingQuantitiesRef.current.get(cartItemId);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingQuantitiesRef.current.delete(cartItemId);
+    settle(pending.waiters);
+  }, []);
+
   const removeItem = useCallback(
-    async (id: string) => {
-      const target = items.find((item) => item.id === id);
-      if (isCustomer && target?.cartItemId) {
-        try {
-          const updated = await apiRemoveCartItem(target.cartItemId);
-          setItems(updated);
-          setSelectedIdsState((current) => current.filter((selectedId) => selectedId !== id));
-          return;
-        } catch (err) {
-          console.error("Failed to remove item from backend cart:", err);
-          return;
-        }
-      }
+    (id: string): Promise<void> => {
+      const target = itemsRef.current.find((item) => item.id === id);
       setItems((current) => current.filter((item) => item.id !== id));
       setSelectedIdsState((current) => current.filter((selectedId) => selectedId !== id));
+      if (!isCustomer || !target?.cartItemId) return Promise.resolve();
+      dropPendingQuantity(target.cartItemId);
+      setMutationError(null);
+      const cartItemId = target.cartItemId;
+      return runWrite(() => apiRemoveCartItem(cartItemId));
     },
-    [isCustomer, items],
+    [dropPendingQuantity, isCustomer, runWrite, setItems],
   );
 
   const clearItems = useCallback(
-    async (ids?: string[]) => {
-      if (isCustomer) {
-        try {
-          if (!ids) {
-            await apiClearCart();
-            setItems([]);
-            setSelectedIdsState([]);
-            return;
-          }
-          const toRemove = items.filter((item) => ids.includes(item.id) && item.cartItemId);
-          for (const entry of toRemove) {
-            if (entry.cartItemId) {
-              await apiRemoveCartItem(entry.cartItemId);
-            }
-          }
-          const refreshed = await apiViewCart();
-          setItems(refreshed);
-          setSelectedIdsState((current) => current.filter((id) => !ids.includes(id)));
-          return;
-        } catch (err) {
-          console.error("Failed to clear items from backend cart:", err);
-        }
-      }
+    (ids?: string[]): Promise<void> => {
+      const targets = ids ? itemsRef.current.filter((item) => ids.includes(item.id)) : itemsRef.current;
       setItems((current) => (ids ? current.filter((item) => !ids.includes(item.id)) : []));
       setSelectedIdsState((current) => (ids ? current.filter((id) => !ids.includes(id)) : []));
+      if (!isCustomer) return Promise.resolve();
+      targets.forEach((item) => dropPendingQuantity(item.cartItemId));
+      setMutationError(null);
+      if (!ids) {
+        return runWrite(async () => {
+          await apiClearCart();
+          return [];
+        });
+      }
+      const cartItemIds = targets.map((item) => item.cartItemId).filter((value): value is number => Boolean(value));
+      if (!cartItemIds.length) return Promise.resolve();
+      return runWrite(async () => {
+        let latest: CartItem[] = itemsRef.current;
+        for (const cartItemId of cartItemIds) {
+          latest = await apiRemoveCartItem(cartItemId);
+        }
+        return latest;
+      });
     },
-    [isCustomer, items],
+    [dropPendingQuantity, isCustomer, runWrite, setItems],
   );
+
+  const clearMutationError = useCallback(() => setMutationError(null), []);
 
   const isSelected = useCallback((id: string) => selectedIds.includes(id), [selectedIds]);
   const toggleSelect = useCallback((id: string) => {
@@ -207,9 +391,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         isLoading,
         addItem,
         updateQuantity,
+        adjustQuantity,
         removeItem,
         clearItems,
         refreshCart,
+        mutationError,
+        clearMutationError,
         subtotal,
         itemCount,
         selectedIds,

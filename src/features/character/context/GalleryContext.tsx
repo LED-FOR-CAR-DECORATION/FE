@@ -34,7 +34,8 @@ interface GalleryContextValue {
   refresh: () => void;
 }
 
-const GalleryContext = createContext<GalleryContextValue | null>(null);
+/** Only marks that the provider (and its invalidation listeners) is mounted; the data lives in TanStack Query. */
+const GalleryContext = createContext<boolean>(false);
 
 const EMPTY_OWNED: CustomerGalleryItem[] = [];
 const EMPTY_SUBSCRIPTIONS: CustomerActiveSubscription[] = [];
@@ -42,12 +43,40 @@ const EMPTY_SUBSCRIPTIONS: CustomerActiveSubscription[] = [];
 const GALLERY_STALE_MS = 60_000;
 
 /**
- * Dữ liệu sở hữu của khách qua TanStack Query.
- * Trước đây tải lại mỗi lần focus cửa sổ VÀ mỗi lần đổi visibility (2 lần/lần quay lại), mỗi lần gọi chi tiết từng
- * commission đã hoàn thành. Giờ: chỉ refetch khi dữ liệu cũ hơn GALLERY_STALE_MS; BE mới trả ảnh commission ngay trong
- * `characters/owned?includeCommissions=true` (1 request). `loadCommissionDetail` chỉ dùng khi BE chưa có API đó.
+ * Keeps gallery data fresh after purchases. It no longer fetches anything itself: it sits in the root layout, so
+ * fetching here loaded `characters/owned` and `subscriptions/active/all` on every customer page (cart, checkout,
+ * messages…) even where nothing showed them. Pages that need the data call `useGallery()`, which runs the queries;
+ * TanStack Query shares one request between all callers.
  */
 export function GalleryProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
+
+  // Mua hàng / thanh toán / commission được duyệt → làm mới ngay (bỏ qua staleTime).
+  useEffect(() => {
+    const invalidate = () => void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
+    window.addEventListener(ENTITLEMENTS_CHANGED_EVENT, invalidate);
+    window.addEventListener(ORDERS_CHANGED_EVENT, invalidate);
+    return () => {
+      window.removeEventListener(ENTITLEMENTS_CHANGED_EVENT, invalidate);
+      window.removeEventListener(ORDERS_CHANGED_EVENT, invalidate);
+    };
+  }, [queryClient]);
+
+  return <GalleryContext.Provider value={true}>{children}</GalleryContext.Provider>;
+}
+
+/**
+ * Dữ liệu sở hữu của khách qua TanStack Query: chỉ refetch khi dữ liệu cũ hơn GALLERY_STALE_MS; BE mới trả ảnh
+ * commission ngay trong `characters/owned?includeCommissions=true` (1 request). `loadCommissionDetail` chỉ dùng khi
+ * BE chưa có API đó.
+ */
+export function useGallery({ includeOwned = true }: {
+  /** false for screens that only read plan benefits: skips the owned-characters request. */
+  includeOwned?: boolean;
+} = {}): GalleryContextValue {
+  if (!useContext(GalleryContext)) {
+    throw new Error("useGallery must be used inside <GalleryProvider>");
+  }
   const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   const queryClient = useQueryClient();
   const isCustomer = !isAuthLoading && isAuthenticated && user?.role === "CUSTOMER";
@@ -65,7 +94,7 @@ export function GalleryProvider({ children }: { children: ReactNode }) {
             staleTime: Infinity,
           }),
       }),
-    enabled: isCustomer,
+    enabled: isCustomer && includeOwned,
     staleTime: GALLERY_STALE_MS,
   });
   const subscriptionsQuery = useQuery({
@@ -75,24 +104,13 @@ export function GalleryProvider({ children }: { children: ReactNode }) {
     staleTime: GALLERY_STALE_MS,
   });
 
-  // Mua hàng / thanh toán / commission được duyệt → làm mới ngay (bỏ qua staleTime).
-  useEffect(() => {
-    const invalidate = () => void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
-    window.addEventListener(ENTITLEMENTS_CHANGED_EVENT, invalidate);
-    window.addEventListener(ORDERS_CHANGED_EVENT, invalidate);
-    return () => {
-      window.removeEventListener(ENTITLEMENTS_CHANGED_EVENT, invalidate);
-      window.removeEventListener(ORDERS_CHANGED_EVENT, invalidate);
-    };
-  }, [queryClient]);
-
   const refresh = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
   }, [queryClient]);
 
   const ownedCharacters = isCustomer && !ownedQuery.error ? ownedQuery.data ?? EMPTY_OWNED : EMPTY_OWNED;
   const activeSubscriptions = isCustomer && !ownedQuery.error ? subscriptionsQuery.data ?? EMPTY_SUBSCRIPTIONS : EMPTY_SUBSCRIPTIONS;
-  const isLoading = isCustomer && (ownedQuery.isPending || subscriptionsQuery.isPending);
+  const isLoading = isCustomer && ((includeOwned && ownedQuery.isPending) || subscriptionsQuery.isPending);
   const error = isCustomer && ownedQuery.error ? formatOwnedCharactersError(ownedQuery.error) : null;
 
   const entitlements = useMemo<UserEntitlement[]>(() => {
@@ -145,32 +163,18 @@ export function GalleryProvider({ children }: { children: ReactNode }) {
   const ownedAllAccessOnlyPrice =
     ownedAllAccessOnlyPrices.length > 0 ? Math.max(...ownedAllAccessOnlyPrices) : null;
 
-  return (
-    <GalleryContext.Provider
-      value={{
-        ownedCharacters,
-        activeSubscription,
-        activeSubscriptions,
-        hasAllAccessCharacters,
-        maxCommissionRevisions,
-        extraCommissionRevisions,
-        maxMobileProfiles,
-        ownedAllAccessOnlyPrice,
-        entitlements,
-        isLoading,
-        error,
-        refresh,
-      }}
-    >
-      {children}
-    </GalleryContext.Provider>
-  );
-}
-
-export function useGallery() {
-  const context = useContext(GalleryContext);
-  if (!context) {
-    throw new Error("useGallery must be used inside <GalleryProvider>");
-  }
-  return context;
+  return {
+    ownedCharacters,
+    activeSubscription,
+    activeSubscriptions,
+    hasAllAccessCharacters,
+    maxCommissionRevisions,
+    extraCommissionRevisions,
+    maxMobileProfiles,
+    ownedAllAccessOnlyPrice,
+    entitlements,
+    isLoading,
+    error,
+    refresh,
+  };
 }

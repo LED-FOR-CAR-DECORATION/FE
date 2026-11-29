@@ -275,22 +275,40 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
       : Math.min(todoTotal, todoRangeStart + todoItems.length - 1);
 
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-112px)] w-full max-w-7xl flex-col gap-3.5 xl:h-[calc(100dvh-112px)]">
-      {/* 1. Compact Word-style "New" Quick Create Strip */}
-      <section aria-label="Khởi tạo file pixel art nhanh" className="shrink-0 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-xs font-black uppercase tracking-wider text-black">
-            Tạo mới (Quick Start)
+    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)] xl:overflow-hidden">
+      {/* 3-Tier Workspace Header */}
+      <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
+            Designer Workspace
+          </p>
+          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+            Tổng quan thiết kế
           </h1>
-          <Link
-            href="/designer/characters"
-            className="inline-flex items-center gap-1 border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase text-black shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5 hover:bg-primary"
-          >
-            Tất cả nhân vật <ArrowRight size={12} />
-          </Link>
+          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
+            Khởi tạo bản vẽ Pixel Art nhanh, quản lý nhân vật gần đây và xử lý commission được phân công.
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/designer/commissions"
+            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
+          >
+            Commission ({todoTotal}) <ArrowRight size={13} />
+          </Link>
+          <Link
+            href="/designer/characters"
+            className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
+          >
+            Tất cả nhân vật <ArrowRight size={13} />
+          </Link>
+        </div>
+      </header>
+
+      {/* 1. Compact Word-style "New" Quick Create Strip */}
+      <section aria-label="Khởi tạo file pixel art nhanh" className="shrink-0">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
           {NEW_TEMPLATES.map((tpl) => (
             <button
               key={tpl.key}

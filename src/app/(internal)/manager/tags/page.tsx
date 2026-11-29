@@ -174,36 +174,17 @@ export default function StoreTagsPage() {
   );
 
   return (
-    <div className="manager-neo-dashboard mx-auto flex min-h-[calc(100dvh-114px)] w-full max-w-[1440px] flex-col gap-3 font-sans text-text-main xl:h-[calc(100dvh-114px)]">
-      {/* Top Header Banner */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-2 border-black border-l-8 border-l-primary bg-white px-4 py-3 shadow-[4px_4px_0_0_#000] sm:px-5">
+    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)] xl:overflow-hidden">
+      {/* 3-Tier Workspace Header & Toolbar */}
+      <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="border border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-              PHÂN LOẠI CỬA HÀNG
-            </span>
-            <nav
-              aria-label="Đường dẫn"
-              className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted"
-            >
-              <span>Quản lý</span>
-              <ChevronRight className="h-3.5 w-3.5 text-black" aria-hidden="true" />
-              <span className="text-black">Thẻ sản phẩm</span>
-            </nav>
-          </div>
-
-          <div className="mt-1 flex items-center gap-2">
-            <TagIcon
-              size={20}
-              className="shrink-0 text-primary-ink"
-              aria-hidden="true"
-            />
-            <h1 className="text-lg font-black uppercase tracking-tight text-black sm:text-xl">
-              Quản lý thẻ sản phẩm
-            </h1>
-          </div>
-
-          <p className="mt-0.5 text-xs font-medium text-text-muted">
+          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
+            Manager Workspace
+          </p>
+          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+            Quản lý thẻ sản phẩm
+          </h1>
+          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
             Tạo, chỉnh sửa và quản lý các thẻ danh mục phân loại cho Cửa hàng.
           </p>
         </div>
@@ -213,7 +194,7 @@ export default function StoreTagsPage() {
             type="button"
             onClick={loadTags}
             disabled={isLoading}
-            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
           >
             <RefreshCw
               size={14}
@@ -225,7 +206,7 @@ export default function StoreTagsPage() {
           <button
             type="button"
             onClick={openCreateModal}
-            className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+            className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
           >
             <Plus size={14} strokeWidth={2.5} aria-hidden="true" />
             Tạo thẻ mới

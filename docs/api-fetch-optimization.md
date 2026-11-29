@@ -29,7 +29,11 @@ BE: nhánh `feat/perf-api-batch` → `develop`. FE: nhánh `perf/use-new-be-apis
   - BE: `GET /api/customer/characters/owned?includeCommissions=true` kèm ảnh commission đã nhận (`sourceType`, `commissionId`, `submissionId`) (#7); `q`, `tags` (nhiều, OR), `sort` cho `/api/store/products` + `GET /api/store/products/facets?productType=` (cache `store:product-facets`, xoá cùng cache danh sách) (#9); `GET /api/management/admin/store/products/{id}` + `/status-counts?productType=`; danh sách bundle/gói kèm `thumbnailUrl`, `updatedAt` (#15)
   - FE: gallery 1 request (trước owned + `commissions/my` × số trang + chi tiết từng commission); bảng bundle/gói bỏ lượt `admin/store/products` để lấy ảnh; 2 màn sản phẩm LED lấy 1 sản phẩm thay vì cả danh sách
   - Chưa dùng ở FE: tìm kiếm/lọc/sort/facets phía server cho `/products`. Catalogue đã được tải 1 lần và dùng chung với trang chủ và "sản phẩm liên quan", nên chuyển sang server sẽ thêm request mỗi lần đổi bộ lọc. Dùng khi catalogue lớn tới mức không tải hết được. `status-counts` sản phẩm cũng chưa dùng (bảng đang lọc trên danh sách đã tải)
-- [ ] Nhóm 4: designer + giá commission (#12, #22) + swagger (0b)
+- [x] Nhóm 4: designer + giá commission (#12, #22) + swagger (0b)
+  - BE: `GET /api/management/characters/{id}` trả nhân vật + mọi phiên bản (designer sở hữu, hoặc MANAGER/ADMIN) (#12); `GET /api/management/commissions/pricing?expand=rules` kèm `ruleDetails` (options, mã rule/option cha), options lấy cùng rule trong 1 query, option cha lấy theo lô (#22)
+  - FE: studio 1 request (trước toàn bộ danh sách nhân vật + versions); trang cấu hình giá 1 request (trước 1 + 1 lượt `rules/{id}` mỗi tiêu chí)
+  - 0b: `swagger.json` và `src/api_client` (models, services) sinh lại từ BE nhánh này bằng `openapi-typescript-codegen --client axios`; `core` giữ nguyên (giống hệt bản sinh mới). Sửa theo: `CommissionDetailDialog` dùng `estimatedDeliveryAt` (BE đã bỏ `slaDueAt` khỏi response của khách nên mục "Hạn bàn giao dự kiến" trước giờ không hiện); bỏ một dòng export trùng `ApiResponseStoreTagResponse` trong `index.ts` (BE có cả `ApiResponseStoreTagResponse` và `ApiResponseStoreTagResponse[]`, sinh ra cùng tên file)
+  - Chưa làm: thay các lời gọi `request(...)` viết tay bằng service sinh sẵn (đổi nhiều file, không giảm request)
 - [ ] Kiểm tra trực tiếp (BE local + FE) và đo lại
 
 ## Tổng kết (lần tải đầu, dev, 28/11)

@@ -2,10 +2,15 @@
  * Danh sách nhân vật của designer trong cache TanStack, dùng chung giữa studio, đăng bán, đăng tải phiên bản
  * và workspace commission. Mọi thao tác ghi trong lib/api/designerCharacters.ts tự invalidate cache này.
  *
- * BE chưa có GET nhân vật theo id (docs/api-fetch-optimization.md, API #12) nên studio vẫn tìm trong danh sách —
- * nhưng danh sách chỉ tải một lần cho mọi trang designer.
+ * Studio dùng GET nhân vật theo id (API #12, 1 request kèm versions); BE chưa có thì tìm trong danh sách như cũ.
  */
-import { fetchCharacterVersions, fetchMyCharacters, type DesignerCharacterItem } from "@/lib/api/designerCharacters";
+import {
+  fetchCharacterDetail,
+  fetchCharacterVersions,
+  fetchMyCharacters,
+  type CharacterVersionItem,
+  type DesignerCharacterItem,
+} from "@/lib/api/designerCharacters";
 import { fetchAllPages } from "@/lib/api/paging";
 import { getQueryClient } from "@/lib/query/client";
 
@@ -48,4 +53,28 @@ export function fetchCharacterVersionsCached(characterId: number, { force = fals
     queryFn: () => fetchCharacterVersions(characterId),
     staleTime: force ? 0 : 30_000,
   });
+}
+
+/**
+ * Một nhân vật + phiên bản cho studio. BE mới: 1 request, versions được ghi vào cache versions để các trang khác dùng.
+ * BE cũ: danh sách (cache chung) + versions. `character` là null khi nhân vật không thuộc designer này.
+ */
+export async function fetchCharacterWithVersionsCached(
+  characterId: number,
+): Promise<{ character: DesignerCharacterItem | null; versions: CharacterVersionItem[] }> {
+  const queryClient = getQueryClient();
+  const detail = await queryClient.fetchQuery({
+    queryKey: [...DESIGNER_CHARACTERS_KEY, characterId, "detail"],
+    queryFn: () => fetchCharacterDetail(characterId),
+    staleTime: 30_000,
+  });
+  if (detail) {
+    queryClient.setQueryData([...DESIGNER_CHARACTERS_KEY, characterId, "versions"], detail.versions);
+    return detail;
+  }
+  const [characters, versions] = await Promise.all([
+    fetchAllMyCharactersCached(),
+    fetchCharacterVersionsCached(characterId),
+  ]);
+  return { character: characters.find((c) => c.characterId === characterId) ?? null, versions };
 }

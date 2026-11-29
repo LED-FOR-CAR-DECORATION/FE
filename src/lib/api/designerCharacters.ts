@@ -326,6 +326,34 @@ export async function fetchCharacterVersions(
   return res.data ?? [];
 }
 
+/** BE chưa có GET nhân vật theo id (route chỉ có PUT/DELETE → 405): nhớ để khỏi thử lại. */
+let characterDetailUnsupported = false;
+
+/**
+ * GET /api/management/characters/{id} (API #12): nhân vật + mọi phiên bản trong 1 request.
+ * Trả `null` khi BE chưa có endpoint (405) để nơi gọi quay về danh sách + versions như cũ.
+ */
+export async function fetchCharacterDetail(
+  characterId: number,
+): Promise<{ character: DesignerCharacterItem; versions: CharacterVersionItem[] } | null> {
+  if (characterDetailUnsupported) return null;
+  try {
+    const res = await request<ApiEnvelope<{ character: DesignerCharacterItem; versions: CharacterVersionItem[] }>>(OpenAPI, {
+      method: "GET",
+      url: "/api/management/characters/{id}",
+      path: { id: characterId },
+    });
+    if (!res.data?.character) return null;
+    return { character: res.data.character, versions: res.data.versions ?? [] };
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 405) {
+      characterDetailUnsupported = true;
+      return null;
+    }
+    throw err;
+  }
+}
+
 export async function createCharacterVersion(
   characterId: number,
   payload: CreateCharacterVersionPayload,

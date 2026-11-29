@@ -818,7 +818,7 @@ export default function ManagerDashboard() {
   const growthPositive = kpi.revenueGrowthPercent >= 0;
 
   return (
-    <div className="manager-neo-dashboard w-full font-sans text-text-main">
+    <div className="manager-neo-dashboard mx-auto w-full max-w-[1440px] font-sans text-text-main">
       {/* Storefront-matched Toast Notification */}
       {toastMessage && (
         <div

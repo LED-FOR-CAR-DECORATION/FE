@@ -10,14 +10,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { TagItem } from "@/api_client";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { fetchAllPages } from "@/lib/api/paging";
-import {
-  fetchBestSellingProducts,
-  fetchNewLedArrivals,
-  fetchStoreProductDetail,
-  fetchStoreProducts,
-  fetchStoreTags,
-  type RecommendedCatalogProduct,
-} from "@/lib/api/products";
+import { fetchStoreProductDetail, fetchStoreProducts, fetchStoreTags } from "@/lib/api/products";
 import { queryKeys } from "./keys";
 
 export const STORE_STALE_MS = 5 * 60_000;
@@ -48,30 +41,6 @@ export function fetchStoreProductDetailCached(
   return queryClient.fetchQuery({
     queryKey: queryKeys.store.productDetail(productId),
     queryFn: () => fetchStoreProductDetail(productId),
-    staleTime: force ? 0 : STORE_STALE_MS,
-  });
-}
-
-export function fetchBestSellersCached(
-  queryClient: QueryClient,
-  limit = 8,
-  { force = false }: ForceOption = {},
-): Promise<RecommendedCatalogProduct[]> {
-  return queryClient.fetchQuery({
-    queryKey: queryKeys.store.bestSellers(limit),
-    queryFn: () => fetchBestSellingProducts(limit),
-    staleTime: force ? 0 : STORE_STALE_MS,
-  });
-}
-
-export function fetchNewLedArrivalsCached(
-  queryClient: QueryClient,
-  limit = 5,
-  { force = false }: ForceOption = {},
-): Promise<RecommendedCatalogProduct[]> {
-  return queryClient.fetchQuery({
-    queryKey: queryKeys.store.newLedArrivals(limit),
-    queryFn: () => fetchNewLedArrivals(limit),
     staleTime: force ? 0 : STORE_STALE_MS,
   });
 }

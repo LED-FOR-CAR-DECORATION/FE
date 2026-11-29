@@ -83,10 +83,6 @@ export interface ProductCardProps {
   cartMaxQuantity?: number | null;
   /** Compact viewport-fitted mode for 1-screen storefront grid (no fixed aspect-square). */
   compact?: boolean;
-  /** Optional highlight ribbon (e.g. "TOP #1", "Đã bán 12") displayed at top-right when not owned. */
-  highlightBadge?: string;
-  /** Optional short Vietnamese explanation for why this product is recommended. */
-  recommendationReason?: string;
 }
 
 /**
@@ -101,8 +97,6 @@ export function ProductCard({
   isAlreadyInCart = false,
   cartMaxQuantity,
   compact = false,
-  highlightBadge,
-  recommendationReason,
 }: ProductCardProps) {
   const isCharacter = product.productType === "CHARACTER";
   const isBundle = product.productType === "BUNDLE";
@@ -142,15 +136,11 @@ export function ProductCard({
           <span className="absolute left-2 top-2 border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
             {typeLabel}
           </span>
-          {isOwned ? (
+          {isOwned && (
             <span className="absolute right-2 top-2 border border-black bg-emerald-300 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
               Đã sở hữu
             </span>
-          ) : highlightBadge ? (
-            <span className="absolute right-2 top-2 border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
-              {highlightBadge}
-            </span>
-          ) : null}
+          )}
         </div>
 
         {/* Details */}
@@ -174,11 +164,6 @@ export function ProductCard({
             >
               {product.name}
             </h3>
-            {recommendationReason && (
-              <p className="mt-1.5 inline-block max-w-full truncate border border-black bg-[#eef8f0] px-1.5 py-0.5 text-[10px] font-bold text-primary-ink">
-                {recommendationReason}
-              </p>
-            )}
             {product.tags && product.tags.length > 0 && (
               <div
                 className={

@@ -40,24 +40,7 @@ export function mapFrontendToBackendProductType(
 }
 
 /** Plan items of the list carry their benefits on a newer BE (absent on an older one). */
-type ProductItemWithPlan = ProductItem & {
-  subscriptionDetails?: ProductDetailResponse["subscriptionDetails"];
-  ledDetails?: ProductDetailResponse["ledDetails"];
-};
-
-export interface RecommendedProductApiItem extends ProductItemWithPlan {
-  soldCount?: number;
-  rank?: number | null;
-  reason?: string | null;
-  latestStockedAt?: string | null;
-}
-
-export interface RecommendedCatalogProduct extends CatalogProduct {
-  soldCount?: number;
-  rank?: number;
-  reason?: string;
-  latestStockedAt?: string;
-}
+type ProductItemWithPlan = ProductItem & { subscriptionDetails?: ProductDetailResponse["subscriptionDetails"] };
 
 export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProduct {
   const numericId = item.productId ?? 0;
@@ -71,18 +54,7 @@ export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProdu
     previewUrl: item.thumbnailUrl || item.galleryUrls?.[0] || undefined,
     galleryUrls: item.galleryUrls ?? [],
     tags: item.tags ?? [],
-    ...(item.ledDetails ? { ledDetails: item.ledDetails } : {}),
     ...(item.subscriptionDetails ? { subscriptionDetails: item.subscriptionDetails } : {}),
-  };
-}
-
-export function mapRecommendedItemToCatalog(item: RecommendedProductApiItem): RecommendedCatalogProduct {
-  return {
-    ...mapProductItemToCatalog(item),
-    soldCount: typeof item.soldCount === "number" ? item.soldCount : 0,
-    rank: item.rank ?? undefined,
-    reason: item.reason ?? undefined,
-    latestStockedAt: item.latestStockedAt ?? undefined,
   };
 }
 
@@ -175,54 +147,6 @@ export async function fetchStoreTags(): Promise<TagItem[]> {
   } catch {
     return [];
   }
-}
-
-export async function fetchBestSellingProducts(limit = 8): Promise<RecommendedCatalogProduct[]> {
-  const { data } = await axios.get<{ data?: RecommendedProductApiItem[] }>(
-    "/api/store/products/best-sellers",
-    {
-      baseURL: getApiBaseUrl(),
-      withCredentials: OpenAPI.WITH_CREDENTIALS,
-      params: { limit },
-    },
-  );
-  return (data.data ?? []).map(mapRecommendedItemToCatalog);
-}
-
-export async function fetchNewLedArrivals(limit = 5): Promise<RecommendedCatalogProduct[]> {
-  const { data } = await axios.get<{ data?: RecommendedProductApiItem[] }>(
-    "/api/store/products/new-led-arrivals",
-    {
-      baseURL: getApiBaseUrl(),
-      withCredentials: OpenAPI.WITH_CREDENTIALS,
-      params: { limit },
-    },
-  );
-  return (data.data ?? []).map(mapRecommendedItemToCatalog);
-}
-
-export async function fetchCartRecommendations(
-  cartProductIds: Array<string | number> = [],
-  limit = 8,
-): Promise<RecommendedCatalogProduct[]> {
-  const token = await getSessionToken();
-  if (!token) return [];
-  const numericIds = cartProductIds
-    .map((id) => Number(id))
-    .filter((id) => Number.isFinite(id) && id > 0);
-  const { data } = await axios.get<{ data?: RecommendedProductApiItem[] }>(
-    "/api/store/products/recommendations/cart",
-    {
-      baseURL: getApiBaseUrl(),
-      withCredentials: OpenAPI.WITH_CREDENTIALS,
-      headers: { Authorization: `Bearer ${token}` },
-      params: {
-        ...(numericIds.length > 0 ? { cartProductIds: numericIds.join(",") } : {}),
-        limit,
-      },
-    },
-  );
-  return (data.data ?? []).map(mapRecommendedItemToCatalog);
 }
 
 export async function apiCreateStoreTag(payload: { name: string; description?: string }): Promise<TagItem> {

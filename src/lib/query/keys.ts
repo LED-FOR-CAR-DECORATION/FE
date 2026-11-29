@@ -21,10 +21,6 @@ export const queryKeys = {
     products: () => ["store", "products"] as const,
     productDetail: (productId: string | number) => ["store", "product", String(productId)] as const,
     tags: () => ["store", "tags"] as const,
-    bestSellers: (limit = 8) => ["store", "best-sellers", limit] as const,
-    newLedArrivals: (limit = 5) => ["store", "new-led-arrivals", limit] as const,
-    cartRecommendations: (userId: string, cartIdsKey: string, limit = 8) =>
-      ["store", "cart-recommendations", userId, cartIdsKey, limit] as const,
   },
   commissions: {
     all: ["commissions"] as const,

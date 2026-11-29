@@ -95,30 +95,16 @@ export default function FirmwareReleasesPage() {
   const selectedModel = models.find((model) => model.modelId === selectedId) ?? null;
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black">
-      <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Admin Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
-            Quản lý firmware
-          </h1>
-          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
-            Chọn một mẫu LED để phát hành, theo dõi và thu hồi firmware OTA của mẫu đó.
-          </p>
+    <div className="mx-auto flex w-full max-w-7xl flex-col gap-5">
+      <div className="flex items-center gap-2">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-[#0F5B38]">
+          <Cpu size={22} />
         </div>
-
-        <button
-          type="button"
-          onClick={() => void loadModels()}
-          disabled={modelsLoading}
-          className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${modelsLoading ? "animate-spin" : ""}`} aria-hidden="true" />
-          Làm mới
-        </button>
-      </header>
+        <div>
+          <h1 className="text-2xl font-black text-gray-900">Quản lý firmware</h1>
+          <p className="text-xs text-gray-500">Chọn một mẫu LED để phát hành, theo dõi và thu hồi firmware OTA của mẫu đó</p>
+        </div>
+      </div>
 
       <div className="grid items-start gap-5 lg:grid-cols-[320px_minmax(0,1fr)]">
         <div className={selectedModel ? "hidden lg:block" : ""}>
@@ -179,8 +165,8 @@ function ModelList({
   }, [models, query, statusFilter]);
 
   return (
-    <section aria-label="Mẫu LED" className="neo-box-no-hover flex flex-col overflow-hidden bg-white lg:max-h-[calc(100dvh-13rem)]">
-      <div className="flex flex-col gap-2.5 border-b-2 border-black bg-[#f7fbf8] p-3">
+    <section aria-label="Mẫu LED" className="flex flex-col overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm lg:max-h-[calc(100dvh-11rem)]">
+      <div className="flex flex-col gap-2.5 border-b border-gray-100 p-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-black uppercase tracking-wider text-gray-500">Mẫu LED</h2>
           <button
@@ -285,12 +271,12 @@ function ModelList({
 
 function SelectModelPrompt({ missing }: { missing: boolean }) {
   return (
-    <div className="neo-box-no-hover flex min-h-80 flex-col items-center justify-center gap-2 bg-white p-10 text-center">
-      <MousePointerClick size={30} className="text-black/40" />
-      <p className="text-sm font-black uppercase text-black">
+    <div className="flex min-h-80 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 bg-white/60 p-10 text-center">
+      <MousePointerClick size={30} className="text-gray-300" />
+      <p className="text-sm font-bold text-gray-700">
         {missing ? "Không tìm thấy mẫu LED này" : "Chọn một mẫu LED để xem và quản lý firmware"}
       </p>
-      <p className="max-w-sm text-xs text-text-muted">
+      <p className="max-w-sm text-xs text-gray-500">
         Mỗi mẫu LED có lịch sử phát hành riêng và đúng một bản đang phát hành mà ứng dụng sẽ đề nghị khách cài.
       </p>
     </div>
@@ -386,8 +372,8 @@ function ModelReleases({
   };
 
   return (
-    <section aria-label={`Firmware của ${model.modelName}`} className="flex flex-col gap-3">
-      <div className="neo-box-no-hover bg-white p-4">
+    <section aria-label={`Firmware của ${model.modelName}`} className="flex flex-col gap-4">
+      <div className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
         <button type="button" onClick={onBack} className="mb-3 inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-800 lg:hidden">
           <ArrowLeft size={14} /> Danh sách mẫu LED
         </button>
@@ -450,8 +436,8 @@ function ModelReleases({
         </div>
       )}
 
-      <div className="neo-box-no-hover overflow-hidden bg-white">
-        <div className="flex items-center justify-between border-b-2 border-black bg-[#f7fbf8] px-4 py-2.5">
+      <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+        <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
           <h3 className="text-xs font-black uppercase tracking-wider text-gray-500">Lịch sử phát hành</h3>
           {!loadError && <span className="text-[11px] font-semibold text-gray-400">{totalElements} bản</span>}
         </div>

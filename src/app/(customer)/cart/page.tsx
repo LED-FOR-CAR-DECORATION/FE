@@ -15,7 +15,6 @@ import { bundleIncludesCharacter, maxQuantityOf } from "@/features/cart/quantity
 import { STORE_STALE_MS } from "@/lib/query/store";
 import { queryKeys } from "@/lib/query/keys";
 import { fetchStoreProductDetail } from "@/lib/api/products";
-import { CartRecommendationsSection } from "@/features/storefront/components/CartRecommendationsSection";
 
 import { formatPrice } from "@/lib/currency";
 
@@ -212,10 +211,6 @@ export default function CartPage() {
               </div>
             </div>
           )}
-
-          <CartRecommendationsSection
-            cartProductIds={visibleItems.map((item) => String(item.productId ?? item.id))}
-          />
         </div>
       </main>
       <UndoToast message={itemUndo.pending ? `Đã xóa “${itemUndo.pending.label}” khỏi giỏ` : null} onUndo={undoRemove} />

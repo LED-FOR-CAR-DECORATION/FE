@@ -1,64 +1,39 @@
 "use client";
 
-import CommissionPagination from "@/features/commission/components/CommissionPagination";
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, CheckCircle, ChevronDown, Circle, Clock3, Copy, Eye, Filter, MapPin, Package, RefreshCw, Search, Truck, UserRound, X } from "lucide-react";
 import { useOrders } from "@/features/order/context/OrderContext";
 import type { OrderStatus } from "@/features/order/types";
-import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
-import {
-  ArrowLeft,
-  CheckCircle,
-  Circle,
-  Copy,
-  Eye,
-  Package,
-  RefreshCw,
-  Search,
-  Truck,
-  UserRound,
-  X,
-} from "lucide-react";
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
 
 type StatusFilter = OrderStatus | "All";
 type Delivery = {
-  id: string;
-  orderId: string;
-  trackingCode: string;
-  customer: string;
-  phone: string;
-  address: string;
-  service: string;
-  createdAt: string;
-  expectedAt: string;
-  cod: number;
-  status: OrderStatus;
-  lastUpdate: string;
-  failureReason?: string;
-  attemptCount?: number;
-  maxAttempts?: number;
+  id: string; orderId: string; trackingCode: string; customer: string; phone: string; address: string; service: string;
+  createdAt: string; expectedAt: string; cod: number; status: OrderStatus; lastUpdate: string;
+  failureReason?: string; attemptCount?: number; maxAttempts?: number;
 };
 
 const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  PENDING_PAYMENT: { label: "Chờ thanh toán", className: "bg-[#fef08a] text-black" },
-  PROCESSING: { label: "Chờ đóng hàng", className: "bg-[#e0f2fe] text-black" },
-  PARTIALLY_FULFILLED: { label: "Đã cấp NV & chờ đóng", className: "bg-[#ede9fe] text-black" },
-  SHIPPING: { label: "Đang vận chuyển", className: "bg-[#cffafe] text-black" },
-  DELIVERED: { label: "Đã giao", className: "bg-[#d1fae5] text-black" },
-  COMPLETED: { label: "Đã hoàn thành", className: "bg-primary text-black" },
-  DELIVERY_FAILED: { label: "Giao thất bại", className: "bg-[#fed7aa] text-black" },
-  REFUNDED: { label: "Đã hoàn tiền", className: "bg-gray-200 text-black" },
-  CANCELED: { label: "Đã hủy", className: "bg-[#fecaca] text-black" },
-  PendingPayment: { label: "Chờ thanh toán", className: "bg-[#fef08a] text-black" },
-  Preparing: { label: "Chờ đóng hàng", className: "bg-[#e0f2fe] text-black" },
-  HandedOver: { label: "Đã cấp NV & chờ đóng", className: "bg-[#ede9fe] text-black" },
-  Shipping: { label: "Đang vận chuyển", className: "bg-[#cffafe] text-black" },
-  Delivered: { label: "Đã giao", className: "bg-[#d1fae5] text-black" },
-  Completed: { label: "Đã hoàn thành", className: "bg-primary text-black" },
-  Cancelled: { label: "Đã hủy", className: "bg-[#fecaca] text-black" },
-  Pending: { label: "Chờ thanh toán", className: "bg-[#fef08a] text-black" },
-  Confirmed: { label: "Chờ đóng hàng", className: "bg-[#e0f2fe] text-black" },
-  Created: { label: "Chờ đóng hàng", className: "bg-[#e0f2fe] text-black" },
+  PENDING_PAYMENT: { label: "Chờ thanh toán", className: "border-amber-300 bg-amber-50 text-amber-800" },
+  PROCESSING: { label: "Chờ đóng hàng", className: "border-blue-300 bg-blue-50 text-blue-800" },
+  PARTIALLY_FULFILLED: { label: "Đã cấp nhân vật và chờ đóng hàng", className: "border-purple-300 bg-purple-50 text-purple-800" },
+  SHIPPING: { label: "Đang vận chuyển", className: "border-cyan-300 bg-cyan-50 text-cyan-800" },
+  DELIVERED: { label: "Đã giao", className: "border-teal-300 bg-teal-50 text-teal-800" },
+  COMPLETED: { label: "Đã hoàn thành", className: "border-emerald-300 bg-emerald-50 text-emerald-800" },
+  DELIVERY_FAILED: { label: "Vận chuyển thất bại", className: "border-orange-300 bg-orange-50 text-orange-800" },
+  REFUNDED: { label: "Đã hoàn tiền", className: "border-gray-300 bg-gray-50 text-gray-800" },
+  CANCELED: { label: "Đã hủy", className: "border-red-300 bg-red-50 text-red-800" },
+  // Aliases for compatibility
+  PendingPayment: { label: "Chờ thanh toán", className: "border-amber-300 bg-amber-50 text-amber-800" },
+  Preparing: { label: "Chờ đóng hàng", className: "border-blue-300 bg-blue-50 text-blue-800" },
+  HandedOver: { label: "Đã cấp nhân vật và chờ đóng hàng", className: "border-purple-300 bg-purple-50 text-purple-800" },
+  Shipping: { label: "Đang vận chuyển", className: "border-cyan-300 bg-cyan-50 text-cyan-800" },
+  Delivered: { label: "Đã giao", className: "border-teal-300 bg-teal-50 text-teal-800" },
+  Completed: { label: "Đã hoàn thành", className: "border-emerald-300 bg-emerald-50 text-emerald-800" },
+  Cancelled: { label: "Đã hủy", className: "border-red-300 bg-red-50 text-red-800" },
+  Pending: { label: "Chờ thanh toán", className: "border-amber-300 bg-amber-50 text-amber-800" },
+  Confirmed: { label: "Chờ đóng hàng", className: "border-blue-300 bg-blue-50 text-blue-800" },
+  Created: { label: "Chờ đóng hàng", className: "border-blue-300 bg-blue-50 text-blue-800" },
 };
 
 const FILTER_STATUS_KEYS: OrderStatus[] = [
@@ -74,18 +49,8 @@ const FILTER_STATUS_KEYS: OrderStatus[] = [
 ];
 
 function StatusBadge({ status }: { status: string }) {
-  const config = STATUS_CONFIG[status] ?? {
-    label: status,
-    className: "bg-gray-100 text-black",
-  };
-  return (
-    <span
-      title={config.label}
-      className={`inline-flex max-w-full items-center truncate border-2 border-black px-2 py-0.5 text-xs font-black uppercase leading-normal ${config.className}`}
-    >
-      {config.label}
-    </span>
-  );
+  const config = STATUS_CONFIG[status] ?? { label: status, className: "border-gray-200 bg-gray-50 text-gray-700" };
+  return <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold ${config.className}`}><span className="h-1.5 w-1.5 rounded-full bg-current" />{config.label}</span>;
 }
 
 function formatMoney(value: number) {
@@ -103,52 +68,27 @@ function ActivityTimeline({ delivery }: { delivery: Delivery }) {
         : "Chờ đóng hàng",
       done: delivery.status !== "PENDING_PAYMENT",
     },
-    {
-      label: "Đang vận chuyển (AhaMove)",
-      done: ["SHIPPING", "DELIVERED", "COMPLETED"].includes(delivery.status),
-    },
+    { label: "Đang vận chuyển (AhaMove)", done: ["SHIPPING", "DELIVERED", "COMPLETED"].includes(delivery.status) },
     { label: "Đã giao", done: ["DELIVERED", "COMPLETED"].includes(delivery.status) },
     { label: "Đã hoàn thành", done: delivery.status === "COMPLETED" },
   ];
   return (
     <div className="space-y-1">
       {steps.map((step, index) => {
-        const isCurrent =
-          step.done && (index === steps.length - 1 || !steps[index + 1].done);
+        const isCurrent = step.done && (index === steps.length - 1 || !steps[index + 1].done);
         return (
-          <div
-            key={step.label}
-            className={`relative flex gap-3 border-2 p-2.5 ${
-              isCurrent ? "border-black bg-[#fef9c3]" : "border-transparent"
-            }`}
-          >
+          <div key={step.label} className={`relative flex gap-3 rounded-lg p-3 ${isCurrent ? "bg-amber-50" : ""}`}>
             <div className="relative flex w-5 shrink-0 justify-center">
               {index < steps.length - 1 && (
-                <span
-                  className={`absolute top-5 h-full w-0.5 ${
-                    step.done ? "bg-black" : "bg-black/20"
-                  }`}
-                />
+                <span className={`absolute top-5 h-full w-px ${step.done ? "bg-primary-dark" : "bg-gray-300"}`} />
               )}
-              <span
-                className={`relative z-10 grid h-5 w-5 place-items-center border border-black ${
-                  step.done ? "bg-primary text-black" : "bg-white text-black/40"
-                }`}
-              >
-                {step.done ? <CheckCircle size={12} /> : <Circle size={9} />}
+              <span className={`relative z-10 grid h-5 w-5 place-items-center rounded-full ${step.done ? "bg-primary-dark text-white" : "border border-gray-300 bg-white text-gray-400"}`}>
+                {step.done ? <CheckCircle size={13} /> : <Circle size={10} />}
               </span>
             </div>
-            <div className="min-w-0">
-              <p
-                className={`text-xs font-black uppercase ${
-                  step.done ? "text-black" : "text-black/45"
-                }`}
-              >
-                {step.label}
-              </p>
-              <p className="font-mono text-[11px] font-semibold text-text-muted">
-                {step.done ? delivery.createdAt : "Chưa có thông tin"}
-              </p>
+            <div>
+              <p className={`text-sm font-bold ${isCurrent ? "text-amber-700" : step.done ? "text-text-main" : "text-gray-400"}`}>{step.label}</p>
+              <p className="text-[11px] text-text-muted">{step.done ? delivery.createdAt : "Chưa có thông tin"}</p>
             </div>
           </div>
         );
@@ -164,389 +104,18 @@ export default function DeliveriesPage() {
   const [selectedId, setSelectedId] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("All");
   const [search, setSearch] = useState("");
-  const [page, setPage] = useState(0);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const { rows: pageSize } = useAdaptiveListRows({
-    chromeHeight: 330,
-    estimatedRowHeight: 58,
-    minRows: 4,
-    maxRows: 8,
-  });
+  const deliveries = useMemo<Delivery[]>(() => orders.filter((order) => order.delivery).map((order) => ({ id: order.delivery!.orderId, orderId: order.id, trackingCode: order.delivery!.orderId, customer: order.customer.fullName, phone: order.address.phoneNumber, address: order.address.fullAddress, service: "AhaMove Hỏa tốc", createdAt: new Date(order.delivery!.createdAt).toLocaleString("vi-VN"), expectedAt: new Date(order.delivery!.expectedAt).toLocaleDateString("vi-VN"), cod: order.paymentStatus === "Paid" ? 0 : order.total, status: order.status, lastUpdate: order.delivery!.failureReason || "Đơn vận chuyển đã được tạo", failureReason: order.delivery!.failureReason, attemptCount: order.delivery!.attemptCount, maxAttempts: order.delivery!.maxAttempts })), [orders]);
 
-  const deliveries = useMemo<Delivery[]>(
-    () =>
-      orders
-        .filter((order) => order.delivery)
-        .map((order) => ({
-          id: order.delivery!.orderId,
-          orderId: order.id,
-          trackingCode: order.delivery!.orderId,
-          customer: order.customer.fullName,
-          phone: order.address.phoneNumber,
-          address: order.address.fullAddress,
-          service: "AhaMove Hỏa tốc",
-          createdAt: new Date(order.delivery!.createdAt).toLocaleString("vi-VN"),
-          expectedAt: new Date(order.delivery!.expectedAt).toLocaleDateString("vi-VN"),
-          cod: order.paymentStatus === "Paid" ? 0 : order.total,
-          status: order.status,
-          lastUpdate: order.delivery!.failureReason || "Đơn vận chuyển đã được tạo",
-          failureReason: order.delivery!.failureReason,
-          attemptCount: order.delivery!.attemptCount,
-          maxAttempts: order.delivery!.maxAttempts,
-        })),
-    [orders],
-  );
+  const filtered = useMemo(() => { const query = search.trim().toLowerCase(); return deliveries.filter((delivery) => (statusFilter === "All" || delivery.status === statusFilter) && (!query || [delivery.id, delivery.orderId, delivery.trackingCode, delivery.customer, delivery.phone].some((value) => value.toLowerCase().includes(query)))); }, [deliveries, search, statusFilter]);
+  const selected = deliveries.find((delivery) => delivery.id === selectedId) ?? filtered[0] ?? deliveries[0];
+  const refreshDelivery = () => { void refreshOrders(); };
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return deliveries.filter(
-      (delivery) =>
-        (statusFilter === "All" || delivery.status === statusFilter) &&
-        (!query ||
-          [delivery.id, delivery.orderId, delivery.trackingCode, delivery.customer, delivery.phone].some(
-            (value) => value.toLowerCase().includes(query),
-          )),
-    );
-  }, [deliveries, search, statusFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const safePage = Math.min(page, totalPages - 1);
-
-  useEffect(() => {
-    if (page >= totalPages) setPage(Math.max(0, totalPages - 1));
-  }, [page, totalPages]);
-
-  const pagedDeliveries = useMemo(
-    () => filtered.slice(safePage * pageSize, (safePage + 1) * pageSize),
-    [filtered, safePage, pageSize],
-  );
-
-  const selected =
-    deliveries.find((delivery) => delivery.id === selectedId) ??
-    pagedDeliveries[0] ??
-    filtered[0] ??
-    deliveries[0];
-
-  const handleCopyCode = (code: string) => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(code);
-      setCopiedId(code);
-      window.setTimeout(() => setCopiedId((prev) => (prev === code ? null : prev)), 1800);
-    }
-  };
-
-  return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)]">
-      {/* 3-Tier Workspace Header & Toolbar */}
-      <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Staff Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
-            Quản lý vận chuyển
-          </h1>
-          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
-            Theo dõi hành trình giao hàng AhaMove, xử lý đơn giao thất bại và đối chiếu vận đơn.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-2 border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]">
-            <span className="shrink-0 uppercase text-black/65">Trạng thái:</span>
-            <select
-              value={statusFilter}
-              onChange={(event) => {
-                setStatusFilter(event.target.value as StatusFilter);
-                setPage(0);
-              }}
-              aria-label="Lọc trạng thái vận chuyển"
-              className="bg-transparent font-bold text-black focus:outline-none"
-            >
-              <option value="All">Tất cả ({deliveries.length})</option>
-              {FILTER_STATUS_KEYS.map((key) => (
-                <option key={key} value={key}>
-                  {STATUS_CONFIG[key].label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <Link
-            href="/staff/orders"
-            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Đơn hàng
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => void refreshOrders()}
-            disabled={isLoading}
-            className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} aria-hidden="true" />
-            Làm mới
-          </button>
-        </div>
-      </header>
-
-      {/* Main Split Workspace */}
-      <div className="grid min-h-0 flex-1 gap-3 xl:grid-cols-[minmax(0,1.25fr)_minmax(380px,0.9fr)]">
-        {/* Left: Search + Table + Detached Pager */}
-        <div className="flex min-h-0 flex-col gap-3">
-          <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
-            {/* Compact Search Strip */}
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-black bg-[#f7fbf8] px-3.5 py-2">
-              <div className="relative min-w-0 flex-1">
-                <Search
-                  size={14}
-                  className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-black"
-                  aria-hidden="true"
-                />
-                <input
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(0);
-                  }}
-                  placeholder="Tìm mã vận đơn, mã đơn, tên khách hoặc SĐT..."
-                  className="w-full border-2 border-black bg-white py-1.5 pl-8 pr-8 text-xs font-bold text-black focus:outline-none"
-                />
-                {search && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSearch("");
-                      setPage(0);
-                    }}
-                    aria-label="Xóa tìm kiếm"
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-black/60 hover:text-black"
-                  >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-              <span className="shrink-0 font-mono text-xs font-black text-black">
-                {filtered.length} vận đơn
-              </span>
-            </div>
-
-            {/* Table */}
-            <div className="min-h-0 flex-1 overflow-auto">
-              <table className="w-full table-fixed border-collapse text-left text-sm">
-                <colgroup>
-                  <col className="w-[24%]" />
-                  <col className="w-[26%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[22%]" />
-                  <col className="w-[13%]" />
-                </colgroup>
-                <thead className="border-b-2 border-black bg-[#f7fbf8] text-xs font-black uppercase tracking-wider text-black">
-                  <tr>
-                    <th className="px-3.5 py-2.5">Mã vận đơn</th>
-                    <th className="px-3.5 py-2.5">Khách nhận</th>
-                    <th className="px-3 py-2.5">Dự kiến</th>
-                    <th className="px-3 py-2.5">Trạng thái</th>
-                    <th className="px-3.5 py-2.5 text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y-2 divide-black/15">
-                  {pagedDeliveries.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="px-4 py-12 text-center text-sm font-bold text-text-muted">
-                        Không tìm thấy đơn vận chuyển phù hợp.
-                      </td>
-                    </tr>
-                  ) : (
-                    pagedDeliveries.map((delivery) => {
-                      const isSelected = selected?.id === delivery.id;
-                      return (
-                        <tr
-                          key={delivery.id}
-                          onClick={() => setSelectedId(delivery.id)}
-                          className={`cursor-pointer transition-colors ${
-                            isSelected ? "bg-[#e9f5ed]" : "hover:bg-[#f3faf5]"
-                          }`}
-                        >
-                          <td className="px-3.5 py-2">
-                            <p className="truncate font-mono text-xs font-black text-primary-ink" title={delivery.trackingCode}>
-                              {delivery.trackingCode}
-                            </p>
-                            <p className="truncate font-mono text-[11px] font-bold text-text-muted">
-                              Đơn #{delivery.orderId}
-                            </p>
-                          </td>
-                          <td className="px-3.5 py-2">
-                            <p className="truncate font-bold text-black" title={delivery.customer}>
-                              {delivery.customer}
-                            </p>
-                            <p className="truncate font-mono text-xs text-text-muted">{delivery.phone}</p>
-                          </td>
-                          <td className="px-3 py-2 font-mono text-xs font-bold text-black tabular-nums">
-                            {delivery.expectedAt}
-                          </td>
-                          <td className="px-3 py-2">
-                            <StatusBadge status={delivery.status} />
-                          </td>
-                          <td
-                            className="px-3.5 py-2 text-right"
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <div className="inline-flex flex-nowrap items-center justify-end gap-1">
-                              <Link
-                                href={`/staff/orders/${delivery.orderId}`}
-                                aria-label={`Xem chi tiết đơn hàng #${delivery.orderId}`}
-                                title="Chi tiết"
-                                className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                              >
-                                <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                                <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 motion-reduce:transition-none group-hover/btn:ml-1.5 group-hover/btn:max-w-[84px] group-hover/btn:opacity-100 group-focus-visible/btn:ml-1.5 group-focus-visible/btn:max-w-[84px] group-focus-visible/btn:opacity-100">
-                                  Chi tiết
-                                </span>
-                              </Link>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <CommissionPagination
-            page={safePage}
-            size={pageSize}
-            totalElements={filtered.length}
-            totalPages={totalPages}
-            onPageChange={setPage}
-            className="mt-auto shrink-0"
-          />
-        </div>
-
-        {/* Right: Selected Delivery Detail Panel */}
-        <section className="neo-box-no-hover flex min-h-0 flex-col overflow-hidden bg-white">
-          {selected ? (
-            <>
-              <div className="flex shrink-0 items-start justify-between gap-3 border-b-2 border-black bg-[#f7fbf8] px-4 py-3">
-                <div className="min-w-0">
-                  <p className="font-mono text-[11px] font-black uppercase tracking-wider text-text-muted">
-                    Mã vận đơn · Đơn #{selected.orderId}
-                  </p>
-                  <h2 className="truncate font-mono text-lg font-black text-primary-ink" title={selected.trackingCode}>
-                    {selected.trackingCode}
-                  </h2>
-                </div>
-                <StatusBadge status={selected.status} />
-              </div>
-
-              <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-                {selected.status === "DELIVERY_FAILED" && (
-                  <div className="border-2 border-black bg-[#fed7aa] p-3 text-xs text-black">
-                    <p className="font-black uppercase">
-                      Đơn giao thất bại — Cần giao lại hoặc hoàn tiền
-                      {typeof selected.attemptCount === "number"
-                        ? ` (${selected.attemptCount}/${selected.maxAttempts ?? 3})`
-                        : ""}
-                    </p>
-                    {selected.failureReason && (
-                      <p className="mt-1 font-medium">
-                        <strong>Lý do:</strong> {selected.failureReason}
-                      </p>
-                    )}
-                    <Link
-                      href={`/staff/orders/${selected.orderId}`}
-                      className="mt-1.5 inline-flex items-center gap-1 font-black uppercase underline"
-                    >
-                      Xử lý trong chi tiết đơn →
-                    </Link>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2.5 border-2 border-black bg-[#f7fbf8] p-3 text-xs">
-                  <div>
-                    <p className="font-bold uppercase text-text-muted">Người nhận</p>
-                    <p className="mt-0.5 font-black text-black">{selected.customer}</p>
-                  </div>
-                  <div>
-                    <p className="font-bold uppercase text-text-muted">Số điện thoại</p>
-                    <p className="mt-0.5 font-mono font-black text-black">{selected.phone}</p>
-                  </div>
-                  <div className="col-span-2">
-                    <p className="font-bold uppercase text-text-muted">Địa chỉ giao hàng</p>
-                    <p className="mt-0.5 font-bold text-black">{selected.address}</p>
-                  </div>
-                </div>
-
-                <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="text-xs font-black uppercase tracking-wider text-black">
-                      Hành trình đơn hàng
-                    </h3>
-                    <button
-                      type="button"
-                      onClick={() => handleCopyCode(selected.trackingCode)}
-                      className="inline-flex items-center gap-1 border border-black bg-white px-2 py-0.5 text-[11px] font-bold hover:bg-primary/20"
-                    >
-                      <Copy size={12} />
-                      {copiedId === selected.trackingCode ? "Đã chép" : "Sao chép mã"}
-                    </button>
-                  </div>
-                  <ActivityTimeline delivery={selected} />
-                </div>
-
-                <div className="grid gap-3 border-t-2 border-black pt-3 sm:grid-cols-2">
-                  <div className="border-2 border-black bg-white p-3 text-xs">
-                    <div className="mb-1 flex items-center gap-1.5 font-black uppercase">
-                      <UserRound size={14} /> Tài xế AhaMove
-                    </div>
-                    <p className="text-text-muted">Hệ thống điều phối tài xế gần nhất theo trạng thái đơn.</p>
-                  </div>
-                  <div className="border-2 border-black bg-white p-3 text-xs">
-                    <div className="mb-1 flex items-center gap-1.5 font-black uppercase">
-                      <Package size={14} /> Phí vận chuyển
-                    </div>
-                    <p className="flex justify-between font-bold">
-                      <span>Phí dự kiến</span>
-                      <span className="font-mono font-black text-primary-ink">
-                        {formatMoney(selected.cod > 0 ? Math.max(0, selected.cod * 0.05) : 0)}
-                      </span>
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 items-center justify-between gap-2 border-t-2 border-black bg-[#f7fbf8] px-4 py-2.5">
-                <button
-                  type="button"
-                  onClick={() => void refreshOrders()}
-                  disabled={isLoading}
-                  className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
-                >
-                  <RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />
-                  Làm mới
-                </button>
-                <Link
-                  href={`/staff/orders/${selected.orderId}`}
-                  className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
-                >
-                  <Truck size={13} />
-                  Xem chi tiết đơn
-                </Link>
-              </div>
-            </>
-          ) : (
-            <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-sm font-bold text-text-muted">
-              <Truck className="mb-2 h-8 w-8 text-black/40" />
-              Chọn một vận đơn để xem hành trình chi tiết.
-            </div>
-          )}
-        </section>
-      </div>
-    </div>
-  );
+  return <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-5">
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="mb-1 flex items-center gap-2 text-xs text-text-muted"><Link href="/staff/orders" className="hover:text-primary-dark">Đơn hàng</Link><span>/</span><span>Vận chuyển</span></div><h1 className="text-2xl font-black">Thông tin vận chuyển</h1><p className="text-sm text-text-muted">Theo dõi và quản lý đơn giao hàng</p></div><Link href="/staff/orders" className="btn-secondary flex items-center gap-2 text-sm"><ArrowLeft size={15} /> Quay lại đơn hàng</Link></div>
+    <div className="neo-box-no-hover grid gap-4 bg-white p-5 lg:grid-cols-[1.25fr_repeat(4,1fr)]"><div className="flex items-center gap-3 border-b pb-4 lg:border-b-0 lg:border-r lg:pb-0"><div className="grid h-12 w-12 place-items-center rounded-lg bg-primary/20 text-primary-dark"><Truck size={26} /></div><div><h2 className="text-lg font-black">Đơn vận chuyển</h2><p className="text-xs text-text-muted">Đơn vị giao hàng: AhaMove</p></div></div><div><p className="text-[11px] text-text-muted">Mã vận đơn</p><p className="font-bold">{selected?.trackingCode ?? "—"}</p></div><div><p className="text-[11px] text-text-muted">Mã đơn hàng</p><p className="font-bold">{selected?.orderId ?? "—"}</p></div><div><p className="text-[11px] text-text-muted">Ngày tạo đơn</p><p className="font-bold">{selected?.createdAt ?? "—"}</p></div><div><p className="text-[11px] text-text-muted">Dự kiến giao</p><p className="font-bold">{selected?.expectedAt ?? "—"}</p></div></div>
+    <div className="neo-box-no-hover flex flex-wrap items-center gap-3 bg-white p-4"><div className="flex min-w-60 flex-1 items-center gap-2 rounded-md border border-gray-300 bg-gray-50 px-3 py-2"><Search size={15} className="text-text-muted" /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Tìm mã vận đơn, khách hàng..." className="w-full bg-transparent text-sm outline-none" /></div><div className="relative"><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)} className="appearance-none rounded-md border border-gray-300 bg-white px-3 py-2 pr-8 text-sm font-semibold outline-none"><option value="All">Tất cả trạng thái</option>{FILTER_STATUS_KEYS.map((key) => <option key={key} value={key}>{STATUS_CONFIG[key].label}</option>)}</select><ChevronDown size={13} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2" /></div><button className="flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50"><Filter size={14} /> Bộ lọc</button><button onClick={refreshDelivery} disabled={isLoading} className="flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-semibold hover:bg-gray-50 disabled:opacity-60"><RefreshCw size={14} className={isLoading ? "animate-spin" : undefined} /> Cập nhật</button></div>
+    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(420px,1fr)]"><section className="neo-box-no-hover overflow-hidden bg-white"><div className="flex items-center justify-between border-b border-gray-200 px-5 py-4"><h2 className="font-black">Danh sách vận chuyển</h2><span className="text-xs text-text-muted">{filtered.length} kết quả</span></div><div className="overflow-x-auto"><table className="w-full text-sm"><thead className="bg-gray-50"><tr>{["Mã vận đơn", "Khách nhận", "Dự kiến", "Trạng thái", ""].map((heading) => <th key={heading} className="whitespace-nowrap px-4 py-3 text-left text-[11px] font-black uppercase">{heading}</th>)}</tr></thead><tbody>{filtered.map((delivery) => <tr key={delivery.id} onClick={() => setSelectedId(delivery.id)} className={`cursor-pointer border-t border-gray-100 ${selected?.id === delivery.id ? "bg-primary/15" : "hover:bg-gray-50"}`}><td className="px-4 py-3"><p className="font-black text-primary-dark">{delivery.trackingCode}</p><p className="text-[11px] text-text-muted">{delivery.orderId}</p></td><td className="px-4 py-3"><p className="whitespace-nowrap font-bold">{delivery.customer}</p><p className="text-[11px] text-text-muted">{delivery.phone}</p></td><td className="whitespace-nowrap px-4 py-3 text-xs">{delivery.expectedAt}</td><td className="px-4 py-3"><StatusBadge status={delivery.status} /></td><td className="px-4 py-3"><button className="grid h-7 w-7 place-items-center rounded border border-gray-300 hover:bg-primary/20" title="Xem chi tiết"><Eye size={13} /></button></td></tr>)}</tbody></table></div>{filtered.length === 0 && <p className="px-4 py-12 text-center text-text-muted">Không tìm thấy đơn vận chuyển phù hợp.</p>}</section>
+      {selected && <section className="neo-box-no-hover bg-white p-5"><div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-gray-200 pb-4"><div><p className="text-[11px] font-bold uppercase text-text-muted">Mã vận đơn</p><h2 className="text-xl font-black text-primary-dark">{selected.trackingCode}</h2><Link href={`/staff/orders/${selected.orderId}`} className="text-xs font-bold text-text-muted underline hover:text-primary-dark">Xem đơn hàng {selected.orderId}</Link></div><StatusBadge status={selected.status} /></div>{selected.status === "DELIVERY_FAILED" && <div className="mb-4 rounded-lg border border-orange-300 bg-orange-50 p-3 text-xs text-orange-900"><p className="font-bold">Đơn giao thất bại — Cần giao lại hoặc hoàn tiền{typeof selected.attemptCount === "number" ? ` (Lượt giao: ${selected.attemptCount}/${selected.maxAttempts ?? 3})` : ""}</p>{selected.failureReason && <p className="mt-1"><strong>Lý do:</strong> {selected.failureReason}</p>}<Link href={`/staff/orders/${selected.orderId}`} className="mt-2 inline-flex items-center gap-1 font-bold text-[#0F5B38] underline">Xử lý giao lại / hoàn tiền trong chi tiết đơn →</Link></div>}<div className="mb-5 grid grid-cols-2 gap-3 rounded-lg bg-gray-50 p-3 text-xs"><div><p className="text-text-muted">Người nhận</p><p className="font-bold">{selected.customer}</p></div><div><p className="text-text-muted">Số điện thoại</p><p className="font-bold">{selected.phone}</p></div><div className="col-span-2"><p className="text-text-muted">Địa chỉ giao hàng</p><p className="font-bold">{selected.address}</p></div></div><div className="mb-5 flex items-center justify-between"><h3 className="font-black">Hành trình đơn</h3><button className="flex items-center gap-1 text-xs font-bold text-text-muted hover:text-primary-dark"><Copy size={13} /> Sao chép mã</button></div><ActivityTimeline delivery={selected} /><div className="mt-5 grid gap-4 border-t border-gray-200 pt-5 md:grid-cols-2"><div><div className="mb-2 flex items-center gap-2 font-black"><UserRound size={16} /> Thông tin tài xế</div><div className="rounded-lg border border-gray-200 p-3 text-xs text-text-muted">Chưa có tài xế nhận đơn<br /><span className="text-[11px]">AhaMove đang điều phối tài xế gần nhất.</span></div></div><div><div className="mb-2 flex items-center gap-2 font-black"><Package size={16} /> Phí vận chuyển</div><div className="rounded-lg border border-gray-200 p-3 text-xs"><p className="flex justify-between"><span>Phí dự kiến</span><strong>{formatMoney(selected.cod > 0 ? Math.max(0, selected.cod * 0.05) : 0)}</strong></p><p className="mt-1 flex justify-between text-text-muted"><span>Người trả phí</span><span>Người gửi</span></p></div></div></div><div className="mt-4 flex flex-wrap gap-2"><button onClick={refreshDelivery} disabled={isLoading} className="btn-secondary flex items-center gap-1.5 text-xs"><RefreshCw size={13} /> Làm mới trạng thái</button><Link href={`/staff/orders/${selected.orderId}`} className="btn-primary flex items-center gap-1.5 text-xs"><Truck size={13} /> Xem chi tiết đơn</Link></div></section>}</div>
+  </div>;
 }

@@ -1,15 +1,14 @@
 "use client";
 
-import CommissionPagination from "@/features/commission/components/CommissionPagination";
-import { useAuth } from "@/features/auth/hooks/useAuth";
-import { Eye, Plus, RefreshCw, Search } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useManagedUsers } from "../hooks/useManagedUsers";
 import type { ManagedUserQuery } from "../types";
 
 const initialQuery: ManagedUserQuery = { page: 0, size: 10 };
+const field = "rounded border border-gray-300 bg-white px-3 py-2";
 
 export default function ManagedUsersPanel() {
   const { user, isLoading } = useAuth();
@@ -17,7 +16,11 @@ export default function ManagedUsersPanel() {
   const canList = user?.role === "ADMIN" || user?.role === "MANAGER";
   const [query, setQuery] = useState(initialQuery);
   const [attempt, setAttempt] = useState(0);
-  const result = useManagedUsers(canList ? user.userId : undefined, query, attempt);
+  const result = useManagedUsers(
+    canList ? user.userId : undefined,
+    query,
+    attempt,
+  );
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,244 +38,167 @@ export default function ManagedUsersPanel() {
   const data = result?.data;
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)]">
-      {/* 3-Tier Workspace Header & Toolbar */}
-      <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Admin Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
-            Quản lý người dùng
-          </h1>
-          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
-            Tra cứu tài khoản nội bộ, lọc theo vai trò và quản lý trạng thái hoạt động.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setAttempt((value) => value + 1)}
-            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
-          >
-            <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-            Làm mới
-          </button>
-
-          {user?.role === "ADMIN" && (
-            <button
-              type="button"
-              onClick={() => router.push("/admin/users/create")}
-              className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
-            >
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              Thêm người dùng
-            </button>
-          )}
-        </div>
-      </header>
-
+    <section className="space-y-5">
+      <h1 className="text-2xl font-black">Quản lý người dùng</h1>
       {isLoading ? (
-        <div className="neo-box-no-hover bg-white p-6 text-sm font-bold text-text-muted" role="status">
-          Đang kiểm tra phiên đăng nhập…
-        </div>
+        <p role="status">Đang kiểm tra phiên đăng nhập…</p>
       ) : !user || result?.unauthorized ? (
-        <div className="neo-box-no-hover bg-white p-6 text-sm font-bold text-black">
-          {result?.error ?? "Vui lòng đăng nhập bằng tài khoản Admin hoặc Manager."}{" "}
+        <p>
+          {result?.error ??
+            "Vui lòng đăng nhập bằng tài khoản Admin hoặc Manager."}{" "}
           <Link className="underline" href="/login">
             Đăng nhập
           </Link>
-        </div>
+        </p>
       ) : !canList ? (
-        <div className="neo-box-no-hover bg-[#fecaca] p-6 text-sm font-black text-black" role="alert">
+        <p role="alert">
           Chỉ tài khoản Admin hoặc Manager được xem danh sách này.
-        </div>
+        </p>
       ) : (
         <>
-          {/* Filter Bar */}
           <form
             onSubmit={applyFilters}
-            className="neo-box-no-hover flex shrink-0 flex-wrap items-end gap-2.5 bg-white px-3.5 py-2.5"
+            className="flex flex-wrap items-end gap-3"
           >
-            <label className="relative min-w-[200px] flex-1">
-              <span className="sr-only">Tìm kiếm</span>
-              <Search
-                size={14}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-black"
-                aria-hidden="true"
-              />
+            <label className="grid gap-1">
+              Tìm kiếm
               <input
-                className="w-full border-2 border-black bg-[#f7fbf8] py-1.5 pl-8 pr-3 text-xs font-bold text-black focus:bg-white focus:outline-none"
+                className={field}
                 name="search"
-                placeholder="Tìm theo tên hoặc email..."
+                placeholder="Tên hoặc email"
                 maxLength={255}
               />
             </label>
-
-            <label className="inline-flex items-center gap-2 border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black">
-              <span className="shrink-0 uppercase text-black/65">Vai trò:</span>
-              <select className="bg-transparent font-bold text-black focus:outline-none" name="role">
+            <label className="grid gap-1">
+              Vai trò
+              <select className={field} name="role">
                 <option value="">Tất cả</option>
                 {["ADMIN", "MANAGER", "STAFF", "DESIGNER"].map((role) => (
-                  <option key={role} value={role}>
-                    {role}
-                  </option>
+                  <option key={role}>{role}</option>
                 ))}
               </select>
             </label>
-
-            <label className="inline-flex items-center gap-2 border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black">
-              <span className="shrink-0 uppercase text-black/65">Trạng thái:</span>
-              <select className="bg-transparent font-bold text-black focus:outline-none" name="active">
+            <label className="grid gap-1">
+              Trạng thái
+              <select className={field} name="active">
                 <option value="">Tất cả</option>
                 <option value="true">Đang hoạt động</option>
                 <option value="false">Không hoạt động</option>
               </select>
             </label>
-
-            <label className="inline-flex items-center gap-2 border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black">
-              <span className="shrink-0 uppercase text-black/65">Hiển thị:</span>
-              <select
-                className="bg-transparent font-mono font-bold text-black focus:outline-none"
-                name="size"
-                defaultValue={query.size}
-              >
+            <label className="grid gap-1">
+              Số dòng
+              <select className={field} name="size">
                 {[10, 20, 50].map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
+                  <option key={size}>{size}</option>
                 ))}
               </select>
             </label>
-
-            <button type="submit" className="btn-primary px-3.5 py-1.5 text-xs font-black uppercase">
-              Áp dụng
-            </button>
-          </form>
-
-          {result?.error && (
-            <div
-              role="alert"
-              className="flex shrink-0 items-center justify-between border-2 border-black bg-[#fecaca] px-3.5 py-2 text-xs font-black text-black"
-            >
-              <span>{result.error}</span>
+            <button className="btn-primary">Áp dụng</button>
+            {user?.role === "ADMIN" && (
               <button
                 type="button"
-                className="border-2 border-black bg-white px-2.5 py-1 text-xs font-black uppercase"
+                className="btn-primary"
+                onClick={() => router.push("/admin/users/create")}
+              >
+                + Thêm người dùng
+              </button>
+            )}
+          </form>
+          {!result && <p role="status">Đang tải danh sách…</p>}
+          {result?.error && (
+            <div role="alert">
+              {result.error}{" "}
+              <button
+                className="underline"
                 onClick={() => setAttempt((value) => value + 1)}
               >
                 Thử lại
               </button>
             </div>
           )}
-
-          {/* Standardized Table Card */}
-          <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
-            <div className="min-h-0 flex-1 overflow-auto">
-              <table className="w-full table-fixed border-collapse text-left text-sm">
-                <colgroup>
-                  <col className="w-[20%]" />
-                  <col className="w-[26%]" />
-                  <col className="w-[15%]" />
-                  <col className="w-[12%]" />
-                  <col className="w-[16%]" />
-                  <col className="w-[11%]" />
-                </colgroup>
-                <thead className="border-b-2 border-black bg-[#f7fbf8] text-xs font-black uppercase tracking-wider text-black">
-                  <tr>
-                    <th className="px-3.5 py-2.5">Tên</th>
-                    <th className="px-3.5 py-2.5">Email</th>
-                    <th className="px-3 py-2.5">Điện thoại</th>
-                    <th className="px-3 py-2.5">Vai trò</th>
-                    <th className="px-3 py-2.5">Trạng thái</th>
-                    <th className="px-3.5 py-2.5 text-right">Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y-2 divide-black/15">
-                  {!result ? (
-                    Array.from({ length: 6 }).map((_, idx) => (
-                      <tr key={`skeleton-user-${idx}`} className="animate-pulse">
-                        <td className="px-3.5 py-2.5"><div className="h-4 w-28 bg-gray-200" /></td>
-                        <td className="px-3.5 py-2.5"><div className="h-4 w-40 bg-gray-200" /></td>
-                        <td className="px-3 py-2.5"><div className="h-4 w-24 bg-gray-200" /></td>
-                        <td className="px-3 py-2.5"><div className="h-5 w-16 bg-gray-200" /></td>
-                        <td className="px-3 py-2.5"><div className="h-5 w-24 bg-gray-200" /></td>
-                        <td className="px-3.5 py-2.5 text-right"><div className="ml-auto h-8 w-8 bg-gray-200" /></td>
-                      </tr>
-                    ))
-                  ) : data && data.items.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="px-4 py-12 text-center text-sm font-bold text-text-muted">
-                        Không tìm thấy tài khoản phù hợp.
-                      </td>
-                    </tr>
-                  ) : (
-                    data?.items.map((row) => (
-                      <tr key={row.accountId} className="transition-colors hover:bg-[#f3faf5]">
-                        <td className="px-3.5 py-2 font-bold text-black">
-                          <span className="block truncate" title={row.name ?? "—"}>
-                            {row.name ?? "—"}
-                          </span>
-                        </td>
-                        <td className="px-3.5 py-2 font-mono text-xs font-semibold text-text-muted">
-                          <span className="block truncate" title={row.email}>
-                            {row.email}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2 font-mono text-xs font-bold text-black">
-                          {row.phone ?? "—"}
-                        </td>
-                        <td className="px-3 py-2">
-                          <span className="inline-flex border-2 border-black bg-[#f7fbf8] px-2 py-0.5 font-mono text-xs font-black uppercase leading-normal">
-                            {row.role}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2">
-                          <span
-                            title={row.active ? "Đang hoạt động" : row.status}
-                            className={`inline-flex max-w-full items-center truncate border-2 border-black px-2 py-0.5 text-xs font-black uppercase leading-normal ${
-                              row.active ? "bg-primary text-black" : "bg-gray-200 text-black"
-                            }`}
-                          >
-                            {row.active ? "Đang hoạt động" : row.status}
-                          </span>
-                        </td>
-                        <td className="px-3.5 py-2 text-right">
-                          <div className="inline-flex flex-nowrap items-center justify-end gap-1">
-                            <Link
-                              href={`/admin/users/${row.accountId}`}
-                              aria-label={`Xem chi tiết ${row.email}`}
-                              title="Chi tiết"
-                              className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                            >
-                              <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                              <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 motion-reduce:transition-none group-hover/btn:ml-1.5 group-hover/btn:max-w-[84px] group-hover/btn:opacity-100 group-focus-visible/btn:ml-1.5 group-focus-visible/btn:max-w-[84px] group-focus-visible/btn:opacity-100">
-                                Chi tiết
-                              </span>
-                            </Link>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
           {data && (
-            <CommissionPagination
-              page={data.meta.page}
-              size={query.size}
-              totalElements={data.meta.totalElements}
-              totalPages={Math.max(1, data.meta.totalPages)}
-              onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
-              className="mt-auto shrink-0"
-            />
+            <>
+              {data.items.length === 0 ? (
+                <p>Không tìm thấy tài khoản phù hợp.</p>
+              ) : (
+                <div className="overflow-x-auto rounded border border-gray-200 bg-white">
+                  <table className="w-full text-left text-sm">
+                    <thead className="bg-gray-100">
+                      <tr>
+                        {[
+                          "Tên",
+                          "Email",
+                          "Điện thoại",
+                          "Vai trò",
+                          "Trạng thái",
+                          "Hành động",
+                        ].map((label) => (
+                          <th key={label} scope="col" className="p-3">
+                            {label}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {data.items.map((user) => (
+                        <tr
+                          key={user.accountId}
+                          className="border-t border-gray-200"
+                        >
+                          <td className="p-3">{user.name ?? "—"}</td>
+                          <td className="p-3">{user.email}</td>
+                          <td className="p-3">{user.phone ?? "—"}</td>
+                          <td className="p-3">{user.role}</td>
+                          <td className="p-3">
+                            {user.active ? "Đang hoạt động" : user.status}
+                          </td>
+                          <td className="p-3">
+                            <Link
+                              href={`/admin/users/${user.accountId}`}
+                              className="font-semibold text-[#155e59] underline"
+                            >
+                              Chi tiết
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              <nav
+                aria-label="Phân trang người dùng"
+                className="flex flex-wrap items-center gap-3"
+              >
+                <span>
+                  {data.meta.totalElements} tài khoản · Trang{" "}
+                  {data.meta.totalPages ? data.meta.page + 1 : 0}/
+                  {data.meta.totalPages}
+                </span>
+                <button
+                  className={field}
+                  disabled={!data.meta.hasPrevious}
+                  onClick={() =>
+                    setQuery({ ...query, page: data.meta.page - 1 })
+                  }
+                >
+                  Trước
+                </button>
+                <button
+                  className={field}
+                  disabled={!data.meta.hasNext}
+                  onClick={() =>
+                    setQuery({ ...query, page: data.meta.page + 1 })
+                  }
+                >
+                  Sau
+                </button>
+              </nav>
+            </>
           )}
         </>
       )}
-    </div>
+    </section>
   );
 }

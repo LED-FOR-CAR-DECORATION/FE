@@ -421,7 +421,7 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
   };
 
   return (
-    <div className="manager-neo-dashboard w-full font-sans text-text-main">
+    <div className="manager-neo-dashboard mx-auto w-full max-w-[1440px] font-sans text-text-main">
       <div className="flex min-h-[calc(100dvh-114px)] flex-col gap-3 xl:h-[calc(100dvh-114px)]">
         {/* Compact Header & Toolbar (modeled after /staff/commission) */}
         <header className="flex shrink-0 flex-col gap-2.5 lg:flex-row lg:items-end lg:justify-between">

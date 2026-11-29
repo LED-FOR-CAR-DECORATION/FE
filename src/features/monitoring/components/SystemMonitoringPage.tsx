@@ -18,7 +18,7 @@ export default function SystemMonitoringPage() {
   const [refreshSignal, setRefreshSignal] = useState(0);
 
   return (
-    <div className="manager-neo-dashboard mx-auto flex w-full max-w-[1440px] flex-col gap-5 font-sans text-text-main">
+    <div className="manager-neo-dashboard flex w-full flex-col gap-5 font-sans text-text-main">
       <header className="flex flex-wrap items-center justify-between gap-3 border-2 border-black border-l-8 border-l-primary bg-white px-4 py-3 shadow-[4px_4px_0_0_#000] sm:px-5">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">

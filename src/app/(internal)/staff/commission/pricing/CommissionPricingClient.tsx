@@ -568,57 +568,34 @@ export default function CommissionPricingConfigPage() {
   }, [loadAttempt, queryClient]);
 
   return (
-    <main className="manager-neo-dashboard w-full pb-10 font-sans text-text-main">
-      <div className="flex flex-col gap-6">
-        {/* Top Header Banner */}
-        <header className="border-2 border-black border-l-8 border-l-primary bg-white p-5 shadow-[4px_4px_0_0_#000] sm:p-6">
-          <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
-            <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="border border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-                  CẤU HÌNH BẢNG GIÁ
-                </span>
-                <nav
-                  aria-label="Đường dẫn"
-                  className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted"
-                >
-                  <span>Quản lý</span>
-                  <ChevronRight className="h-3.5 w-3.5 text-black" aria-hidden="true" />
-                  <span>Yêu cầu thiết kế</span>
-                  <ChevronRight className="h-3.5 w-3.5 text-black" aria-hidden="true" />
-                  <span className="text-black">Cấu hình giá</span>
-                </nav>
-              </div>
+    <main className="manager-neo-dashboard w-full pb-10 font-sans text-black">
+      <div className="flex flex-col gap-4">
+        {/* 3-Tier Workspace Header & Toolbar */}
+        <header className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
+              Manager Workspace
+            </p>
+            <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+              Tiêu chí và bảng giá Commission
+            </h1>
+            <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
+              Thêm và sửa tiêu chí thiết kế, phụ phí và gói thiết kế trên form khách hàng.
+            </p>
+          </div>
 
-              <div className="flex items-center gap-2.5">
-                <SlidersHorizontal
-                  size={24}
-                  className="shrink-0 text-primary-ink"
-                  aria-hidden="true"
-                />
-                <h1 className="text-xl font-black uppercase tracking-tight text-black sm:text-2xl">
-                  Tiêu chí và bảng giá Commission
-                </h1>
-              </div>
-
-              <p className="text-xs font-medium text-text-muted sm:text-sm">
-                Thêm và sửa tiêu chí thiết kế, phụ phí và gói thiết kế trên form khách hàng.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => {
-                  setError("");
-                  setLoadAttempt((current) => current + 1);
-                }}
-                className={secondaryButton}
-              >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                Làm mới
-              </button>
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setError("");
+                setLoadAttempt((current) => current + 1);
+              }}
+              className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              Làm mới
+            </button>
           </div>
         </header>
 

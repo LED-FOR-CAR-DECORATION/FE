@@ -8,10 +8,10 @@ import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 export const STORE_FORBIDDEN_HINT =
   "Chỉ Quản lý mới có quyền thay đổi trạng thái hiển thị trên cửa hàng.";
 
-export const STORE_TABLE_CLASS = "w-full min-w-[960px] table-fixed border-collapse text-left text-sm";
-export const STORE_THEAD_CLASS = "sticky top-0 z-10 border-b-2 border-black bg-[#e9f5ed]";
+export const STORE_TABLE_CLASS = "w-full table-fixed border-collapse text-left text-sm";
+export const STORE_THEAD_CLASS = "sticky top-0 z-10 border-b-2 border-black bg-[#f7fbf8]";
 export const STORE_TH_CLASS =
-  "whitespace-nowrap px-4 py-2.5 text-left text-[11px] font-black uppercase tracking-wider text-black";
+  "truncate px-3.5 py-2.5 pt-3 text-left text-xs font-black uppercase leading-normal tracking-wider text-black";
 
 export function storeRowClass(isDeleted: boolean): string {
   return `border-b-2 border-black/10 last:border-0 transition-colors duration-150 ${

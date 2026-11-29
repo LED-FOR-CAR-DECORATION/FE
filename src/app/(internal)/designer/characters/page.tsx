@@ -1,12 +1,11 @@
 "use client";
 
+import CommissionPagination from "@/features/commission/components/CommissionPagination";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Grid,
   Layers,
   Palette,
@@ -125,15 +124,54 @@ function DesignerDashboardContent({
     meta.totalElements === 0 ? 0 : Math.min(meta.totalElements, rangeStart + Math.max(visibleCount, 1) - 1);
 
   return (
-    <div className="flex min-h-[calc(100dvh-114px)] flex-col gap-3">
+    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)] xl:overflow-hidden">
+      {/* 3-Tier Workspace Header & Toolbar */}
+      <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
+            Designer Workspace
+          </p>
+          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+            Danh sách nhân vật
+          </h1>
+          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
+            Quản lý kho nhân vật Pixel Art tự tạo và nhân vật từ yêu cầu thiết kế riêng.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="border-2 border-black bg-white px-2.5 py-1.5 font-mono text-xs font-black text-black shadow-[2px_2px_0_0_#000]">
+            Tổng: {meta.totalElements}
+          </span>
+          {!showCreateCardInGrid && (
+            <button
+              type="button"
+              onClick={() => setShowCreateModal(true)}
+              className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
+            >
+              <Plus size={13} strokeWidth={2.5} /> Tạo mới
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void refreshCharacters()}
+            disabled={loading}
+            className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+            Làm mới
+          </button>
+        </div>
+      </header>
+
       {/* Notice */}
       {notice && (
         <div
           role="status"
-          className="neo-box-no-hover flex items-center justify-between gap-3 border-l-8 border-l-[#2d6a4f] bg-[#eef8f0] px-4 py-2.5 text-sm font-bold text-black"
+          className="neo-box-no-hover flex shrink-0 items-center justify-between gap-3 border-l-8 border-l-[#2d6a4f] bg-[#eef8f0] px-4 py-2 text-xs font-bold text-black"
         >
           <div className="flex items-center gap-2">
-            <CheckCircle2 size={16} className="shrink-0 text-primary-ink" />
+            <CheckCircle2 size={15} className="shrink-0 text-primary-ink" />
             <span>{notice}</span>
           </div>
           <button
@@ -142,13 +180,13 @@ function DesignerDashboardContent({
             aria-label="Đóng thông báo"
             className="btn-secondary p-1!"
           >
-            <X size={14} />
+            <X size={13} />
           </button>
         </div>
       )}
 
-      {/* Compact Neo-Brutalist Toolbar: Search + Origin Type Filter + Mobile Create + Refresh */}
-      <div className="neo-box-no-hover flex flex-wrap items-center justify-between gap-2.5 bg-white p-3">
+      {/* Compact Neo-Brutalist Filter Bar: Search + Origin Type Filter */}
+      <div className="neo-box-no-hover flex shrink-0 flex-wrap items-center justify-between gap-2.5 bg-white px-3 py-2">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
           <form
             onSubmit={handleSearchSubmit}
@@ -165,7 +203,7 @@ function DesignerDashboardContent({
                 onChange={(e) => setSearchInput(e.target.value)}
                 placeholder="Tìm nhân vật theo tên..."
                 aria-label="Tìm nhân vật theo tên"
-                className="w-full min-w-0 border-2 border-black bg-white py-1.5 pl-8 pr-3 text-xs font-semibold text-black placeholder:font-normal placeholder:text-gray-400 focus:shadow-[2px_2px_0_0_#000] focus:outline-none"
+                className="w-full min-w-0 border-2 border-black bg-[#f7fbf8] py-1.5 pl-8 pr-3 text-xs font-semibold text-black placeholder:font-normal placeholder:text-gray-400 focus:bg-white focus:outline-none"
               />
             </div>
             <button type="submit" className="btn-primary shrink-0 px-3 py-1.5 text-xs font-black uppercase">
@@ -184,7 +222,7 @@ function DesignerDashboardContent({
                   role="tab"
                   aria-selected={active}
                   onClick={() => handleTypeFilterChange(tab.key)}
-                  className={`cursor-pointer border-2 border-black px-2.5 py-1.5 text-[11px] uppercase transition-colors ${
+                  className={`cursor-pointer border-2 border-black px-2.5 py-1 text-[11px] uppercase transition-colors ${
                     active
                       ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
                       : "bg-white font-bold text-black hover:bg-gray-50"
@@ -195,28 +233,6 @@ function DesignerDashboardContent({
               );
             })}
           </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs text-black">
-          {!showCreateCardInGrid && (
-            <button
-              type="button"
-              onClick={() => setShowCreateModal(true)}
-              className="btn-primary inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-black uppercase"
-            >
-              <Plus size={13} strokeWidth={2.5} /> Tạo mới
-            </button>
-          )}
-          <span className="border-2 border-black bg-[#f7fbf8] px-2.5 py-1.5 font-mono text-xs font-bold text-black">
-            Tổng: {meta.totalElements}
-          </span>
-          <button
-            type="button"
-            onClick={() => void refreshCharacters()}
-            className="btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-black uppercase"
-          >
-            <RefreshCw size={13} className={loading ? "animate-spin" : ""} /> Làm mới
-          </button>
         </div>
       </div>
 
@@ -466,39 +482,15 @@ function DesignerDashboardContent({
         </div>
       )}
 
-      {/* Bottom-pinned Pagination (always mounted) */}
-      <div className="neo-box-no-hover mt-auto flex shrink-0 flex-wrap items-center justify-between gap-2 bg-white px-4 py-2 text-xs">
-        <span className="font-bold text-black">
-          {meta.totalElements > 0 && (
-            <>
-              <strong className="font-mono">
-                {rangeStart}–{rangeEnd}
-              </strong>{" "}
-              / {meta.totalElements} ·{" "}
-            </>
-          )}
-          Trang <strong className="font-mono">{meta.page + 1}</strong> /{" "}
-          {meta.totalPages}
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={loading || !meta.hasPrevious}
-            onClick={() => setPage(Math.max(0, page - 1))}
-            className="btn-secondary inline-flex items-center gap-1 px-3 py-1 text-xs font-black uppercase disabled:opacity-40"
-          >
-            <ChevronLeft size={14} /> Trước
-          </button>
-          <button
-            type="button"
-            disabled={loading || !meta.hasNext}
-            onClick={() => setPage(page + 1)}
-            className="btn-secondary inline-flex items-center gap-1 px-3 py-1 text-xs font-black uppercase disabled:opacity-40"
-          >
-            Sau <ChevronRight size={14} />
-          </button>
-        </div>
-      </div>
+      {/* Detached Bottom Pagination Card */}
+      <CommissionPagination
+        page={meta.page}
+        size={pageSizeSlots}
+        totalElements={meta.totalElements}
+        totalPages={Math.max(1, meta.totalPages)}
+        onPageChange={setPage}
+        className="mt-auto shrink-0"
+      />
 
       {/* Create Character Modal */}
       {showCreateModal && (
@@ -532,7 +524,7 @@ function DesignerDashboardContent({
 export default function DesignerCharactersPage() {
   const { columns, rows, pageSize, ready } = useAdaptiveGridLayout({
     estimatedRowHeight: 256,
-    chromeHeight: 286,
+    chromeHeight: 336,
     maxRows: 3,
   });
   const showInlineCreateCard = columns >= 2;

@@ -20,6 +20,7 @@ import StoreModal from "./StoreModal";
 import EditStoreProductModal from "./EditStoreProductModal";
 import {
   STORE_FORBIDDEN_HINT,
+  STORE_TABLE_CLASS,
   STORE_THEAD_CLASS,
   STORE_TH_CLASS,
   StoreHoverActionButton,
@@ -184,8 +185,8 @@ export default function ManagerProductListingTable({
       )}
 
       {/* Data Table */}
-      <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full min-w-[880px] table-fixed border-collapse text-left text-sm">
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
+        <table className={STORE_TABLE_CLASS}>
           <thead className={STORE_THEAD_CLASS}>
             <tr>
               <th className={`${STORE_TH_CLASS} w-[108px]`}>Mã sản phẩm</th>

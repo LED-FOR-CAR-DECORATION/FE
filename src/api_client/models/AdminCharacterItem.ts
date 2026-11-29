@@ -20,11 +20,11 @@ export type AdminCharacterItem = {
      */
     description?: string;
     /**
-     * Character usage type (STORE or COMMISSION)
+     * Character type classification (STORE or COMMISSION)
      */
-    characterType?: 'STORE' | 'COMMISSION';
+    characterType?: AdminCharacterItem.characterType;
     /**
-     * Bound commission request ID if applicable
+     * Optional linked commission ID when characterType is COMMISSION
      */
     commissionId?: number | null;
     /**
@@ -40,4 +40,13 @@ export type AdminCharacterItem = {
      */
     createdAt?: string;
 };
+export namespace AdminCharacterItem {
+    /**
+     * Character type classification (STORE or COMMISSION)
+     */
+    export enum characterType {
+        STORE = 'STORE',
+        COMMISSION = 'COMMISSION',
+    }
+}
 

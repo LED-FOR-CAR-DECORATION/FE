@@ -13,7 +13,7 @@ export type DesignerCharacterFilterRequest = {
     /**
      * Optional filter by character type (STORE or COMMISSION)
      */
-    characterType?: 'STORE' | 'COMMISSION';
+    characterType?: DesignerCharacterFilterRequest.characterType;
     /**
      * Optional filter by linked commission ID
      */
@@ -27,4 +27,13 @@ export type DesignerCharacterFilterRequest = {
      */
     size?: number;
 };
+export namespace DesignerCharacterFilterRequest {
+    /**
+     * Optional filter by character type (STORE or COMMISSION)
+     */
+    export enum characterType {
+        STORE = 'STORE',
+        COMMISSION = 'COMMISSION',
+    }
+}
 

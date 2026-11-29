@@ -25,6 +25,9 @@ export interface ManagedSubscriptionPlan {
   maxMobileProfiles?: number;
   status: SubscriptionPlanStatus;
   createdAt: string;
+  /** API #15: có khi BE đã deploy (ảnh và lần sửa cuối của sản phẩm liên kết). */
+  thumbnailUrl?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface SubscriptionDetailResult extends ManagedSubscriptionPlan {
@@ -130,8 +133,10 @@ export async function fetchPublicSubscriptionPlans(
     size: 50,
   });
 
+  // A newer BE returns the plan benefits in the list (1 request); the detail call is only for an older BE.
   const hydrated = await Promise.all(
     listRes.items.map(async (item) => {
+      if (item.subscriptionDetails) return item;
       try {
         const detail = await loadDetail(item.id);
         return detail ?? item;

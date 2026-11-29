@@ -4,12 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { useQueries } from "@tanstack/react-query";
 import Header from "@/components/layout/Header";
 import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { useCart } from "@/features/cart/context/CartContext";
 import NeoDialog from "@/components/ui/NeoDialog";
 import UndoToast from "@/components/ui/UndoToast";
 import { useUndoableDelete } from "@/lib/hooks/useUndoableDelete";
+import { bundleIncludesCharacter, maxQuantityOf } from "@/features/cart/quantity";
+import { STORE_STALE_MS } from "@/lib/query/store";
+import { queryKeys } from "@/lib/query/keys";
+import { fetchStoreProductDetail } from "@/lib/api/products";
 
 import { formatPrice } from "@/lib/currency";
 
@@ -19,6 +24,9 @@ export default function CartPage() {
     items,
     isLoading,
     updateQuantity,
+    adjustQuantity,
+    mutationError,
+    clearMutationError,
     removeItem,
     clearItems,
     selectedIds,
@@ -34,6 +42,24 @@ export default function CartPage() {
   const pendingWasSelected = useRef(false);
   const itemUndo = useUndoableDelete({ onCommit: removeItem });
   const visibleItems = items.filter((item) => !itemUndo.isPending(item.id));
+
+  // Only for an older BE whose cart has no `maxQuantity`: read each bundle once (cached) to know if it has a character.
+  const legacyBundles = visibleItems.filter((item) => item.productType === "BUNDLE" && item.maxQuantity === undefined);
+  const legacyBundleDetails = useQueries({
+    queries: legacyBundles.map((item) => ({
+      queryKey: queryKeys.store.productDetail(item.productId ?? item.id),
+      queryFn: () => fetchStoreProductDetail(item.productId ?? item.id),
+      staleTime: STORE_STALE_MS,
+    })),
+  });
+  const legacyBundleHasCharacter = new Map(
+    legacyBundles.map((item, index) => {
+      const detail = legacyBundleDetails[index]?.data;
+      return [item.id, detail ? bundleIncludesCharacter(detail) : false] as const;
+    }),
+  );
+  const lineMax = (item: (typeof items)[number]) =>
+    legacyBundleHasCharacter.get(item.id) ? 1 : maxQuantityOf(item);
 
   const selectedQuantity = selectedItems.reduce((sum, item) => sum + item.quantity, 0);
   // Shipping fee is decided by the backend when the order is created (currently 0); no client-side estimate.
@@ -108,10 +134,9 @@ export default function CartPage() {
 
                 {visibleItems.map((item) => {
                   const checked = isSelected(item.id);
-                  const normalizedType = (item.productType as string)?.toUpperCase();
-                  const isCharacterOrDigital =
-                    normalizedType === "CHARACTER" ||
-                    normalizedType === "SUBSCRIPTION";
+                  const max = lineMax(item);
+                  const fixedQuantity = max === 1;
+                  const overLimit = max !== null && item.quantity > max;
 
                   return (
                     <div key={item.id} className={`flex flex-wrap items-center gap-4 border-b-2 border-gray-100 p-4 last:border-0 transition-colors ${checked ? "bg-primary/10" : ""}`}>
@@ -130,15 +155,26 @@ export default function CartPage() {
                         )}
                       </div>
                       <div className="min-w-40 flex-1"><h2 className="font-black">{item.name}</h2><p className="text-sm text-text-muted">{formatPrice(item.price)} / sản phẩm</p></div>
-                      {!isCharacterOrDigital && (
+                      {!fixedQuantity && (
                         <div className="flex h-9 border-2 border-black">
-                          <button onClick={() => updateQuantity(item.id, item.quantity - 1)} disabled={item.quantity <= 1} className="cursor-pointer disabled:cursor-not-allowed w-9 border-r-2 border-black disabled:opacity-40" aria-label="Giảm số lượng"><Minus size={14} className="mx-auto" /></button>
+                          <button onClick={() => void adjustQuantity(item.id, -1).catch(() => undefined)} disabled={item.quantity <= 1} className="cursor-pointer disabled:cursor-not-allowed w-9 border-r-2 border-black disabled:opacity-40" aria-label="Giảm số lượng"><Minus size={14} className="mx-auto" /></button>
                           <span className="grid w-10 place-items-center font-bold">{item.quantity}</span>
-                          <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="cursor-pointer w-9 border-l-2 border-black" aria-label="Tăng số lượng"><Plus size={14} className="mx-auto" /></button>
+                          <button onClick={() => void adjustQuantity(item.id, 1).catch(() => undefined)} disabled={max !== null && item.quantity >= max} className="cursor-pointer disabled:cursor-not-allowed w-9 border-l-2 border-black disabled:opacity-40" aria-label="Tăng số lượng"><Plus size={14} className="mx-auto" /></button>
                         </div>
+                      )}
+                      {fixedQuantity && !overLimit && (
+                        <span className="text-xs font-bold text-text-muted" title="Sản phẩm có nhân vật chỉ mua được 1 lần">SL: 1</span>
                       )}
                       <strong className="w-24 text-right text-primary-ink">{formatPrice(item.price * item.quantity)}</strong>
                       <button onClick={() => scheduleRemove(item.id, item.name)} className="cursor-pointer grid h-11 w-11 place-items-center text-text-muted hover:text-red-600" aria-label={`Xóa ${item.name}`}><Trash2 size={17} /></button>
+                      {overLimit && (
+                        <div role="alert" className="flex w-full flex-wrap items-center justify-between gap-2 border-2 border-amber-600 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
+                          <span>Gói có nhân vật chỉ mua được {max} lần, giỏ đang có {item.quantity}.</span>
+                          <button type="button" className="btn-secondary px-2! py-1! text-xs" onClick={() => void updateQuantity(item.id, max ?? 1).catch(() => undefined)}>
+                            Đặt lại về {max}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -165,6 +201,12 @@ export default function CartPage() {
                   Mua hàng ({selectedItems.length})
                 </button>
                 {!selectedItems.length && <p className="mt-2 text-center text-xs font-semibold text-text-muted">Tick chọn sản phẩm để thanh toán</p>}
+                {mutationError && (
+                  <p role="alert" className="mt-3 flex items-start justify-between gap-2 border-2 border-red-600 bg-red-50 p-2 text-xs font-bold text-red-700">
+                    <span>{mutationError}</span>
+                    <button type="button" onClick={clearMutationError} className="cursor-pointer" aria-label="Đóng thông báo lỗi">×</button>
+                  </p>
+                )}
                 {itemUndo.error && <p role="alert" className="mt-3 border-2 border-red-600 bg-red-50 p-2 text-xs font-bold text-red-700">{itemUndo.error}</p>}
               </div>
             </div>

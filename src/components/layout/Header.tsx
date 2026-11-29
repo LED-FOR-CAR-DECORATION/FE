@@ -17,7 +17,7 @@ import {
   Image as ImageIcon,
   ShieldCheck,
 } from "lucide-react";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getRoleHomePath } from "@/features/auth/services/auth.service";
 import { useCart } from "@/features/cart/context/CartContext";
@@ -172,8 +172,20 @@ function GuestButtons() {
 }
 
 /* ── Header ── */
+/** One marquee loop (must match `.animate-marquee` in globals.css). */
+const MARQUEE_DURATION_MS = 26_000;
+
 export default function Header() {
   const router = useRouter();
+  const marqueeRef = useRef<HTMLDivElement>(null);
+  // Each page renders its own Header, so the marquee remounts on navigation. Offsetting the animation by the time
+  // since the document loaded (which client navigation does not reset) keeps it running from where it was.
+  useLayoutEffect(() => {
+    const element = marqueeRef.current;
+    if (!element) return;
+    element.style.animationDuration = `${MARQUEE_DURATION_MS}ms`;
+    element.style.animationDelay = `-${Math.round(performance.now() % MARQUEE_DURATION_MS)}ms`;
+  }, []);
   const pathname = usePathname() ?? "";
   const { user, isAuthenticated, isLoading } = useAuth();
   const { itemCount } = useCart();
@@ -374,7 +386,7 @@ export default function Header() {
 
       {/* Marquee banner */}
       <div className="flex h-8 w-full items-center overflow-hidden border-t-2 border-black bg-white">
-        <div className="animate-marquee text-[11px] font-black uppercase tracking-wider text-black">
+        <div ref={marqueeRef} className="animate-marquee text-[11px] font-black uppercase tracking-wider text-black">
           {[0, 1].map((loopIdx) => (
             <div key={loopIdx} aria-hidden={loopIdx === 1} className="flex shrink-0 items-center gap-8 pr-8 whitespace-nowrap">
               <span>BỘ SƯU TẬP NHÂN VẬT MỚI</span>

@@ -51,6 +51,65 @@ export function listCommissionMessages(commissionId: number) {
   });
 }
 
+/**
+ * Tin mới hơn `afterMessageId` (BE PERF-04). BE cũ bỏ qua tham số lạ và trả cả lịch sử — `mergeMessages` vẫn khử
+ * trùng lặp, nên không cần nhánh dự phòng riêng.
+ */
+export function listCommissionMessagesAfter(commissionId: number, afterMessageId: number, limit = 200) {
+  return request<{ data: CommissionMessage[] }>(OpenAPI, {
+    method: "GET",
+    url: "/api/commissions/{id}/messages",
+    path: { id: commissionId },
+    query: { after: afterMessageId, limit },
+  });
+}
+
+/** Hội thoại trong hộp thư kèm tin cuối (BE PERF-03). `commission` giữ nguyên dạng của danh sách commission tương ứng. */
+export interface CommissionConversation<TCommission> {
+  commission: TCommission;
+  lastMessage: CommissionMessage | null;
+}
+
+interface ConversationPage<TCommission> {
+  data: CommissionConversation<TCommission>[];
+  meta?: { hasNext?: boolean };
+}
+
+/** BE chưa có endpoint hội thoại (bản cũ): 404/405, hoặc 400 khi "conversations" bị hiểu là `{id}`. */
+function isMissingEndpoint(failure: unknown) {
+  const status = (failure as { status?: number } | null)?.status;
+  return status === 404 || status === 405 || status === 400;
+}
+
+let conversationsUnsupported = false;
+
+/**
+ * Tải mọi trang hội thoại (tối đa `maxPages`). Trả `null` nếu BE chưa hỗ trợ — nơi gọi dùng cách cũ
+ * (danh sách commission + tải lịch sử từng hội thoại). Kết quả "chưa hỗ trợ" được nhớ trong phiên để không gọi thử lại.
+ */
+export async function listConversations<TCommission>(
+  scope: "CUSTOMER" | "STAFF",
+  { maxPages = 5, size = 50 }: { maxPages?: number; size?: number } = {},
+): Promise<CommissionConversation<TCommission>[] | null> {
+  if (conversationsUnsupported) return null;
+  const url = scope === "CUSTOMER" ? "/api/commissions/conversations" : "/api/management/commissions/conversations";
+  const all: CommissionConversation<TCommission>[] = [];
+  try {
+    for (let page = 0; page < maxPages; page += 1) {
+      const res = await request<ConversationPage<TCommission>>(OpenAPI, { method: "GET", url, query: { page, size } });
+      all.push(...(res.data ?? []));
+      if (!res.meta?.hasNext) break;
+    }
+    return all;
+  } catch (failure) {
+    if (isMissingEndpoint(failure)) {
+      conversationsUnsupported = true;
+      return null;
+    }
+    throw failure;
+  }
+}
+
 export function sendCommissionMessage(commissionId: number, body: SendCommissionMessageBody) {
   return request<{ data: CommissionMessage }>(OpenAPI, {
     method: "POST",

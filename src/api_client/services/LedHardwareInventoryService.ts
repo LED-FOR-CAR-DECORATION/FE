@@ -4,7 +4,9 @@
 /* eslint-disable */
 import type { ApiResponseLedInstanceDetailResponse } from '../models/ApiResponseLedInstanceDetailResponse';
 import type { ApiResponseListLedInstanceItem } from '../models/ApiResponseListLedInstanceItem';
+import type { ApiResponseStockInLedInstancesResponse } from '../models/ApiResponseStockInLedInstancesResponse';
 import type { LedInstanceFilterRequest } from '../models/LedInstanceFilterRequest';
+import type { StockInLedInstancesRequest } from '../models/StockInLedInstancesRequest';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
@@ -30,6 +32,30 @@ export class LedHardwareInventoryService {
                 401: `Unauthorized: missing, expired, or invalid JWT authentication token`,
                 403: `Forbidden: caller does not hold ADMIN, MANAGER, or STAFF role`,
                 500: `Internal server error`,
+            },
+        });
+    }
+    /**
+     * Stock in physical LED hardware instances
+     * Registers one or more physical ESP32 LED units (serial number & MAC address) into warehouse stock (IN_STOCK) for a given LED model and increments the model's available stock quantity accordingly. Restricted to ADMIN and MANAGER roles.
+     * @param requestBody
+     * @returns ApiResponseStockInLedInstancesResponse LED hardware instances stocked in successfully
+     * @throws ApiError
+     */
+    public static stockInLedInstances(
+        requestBody: StockInLedInstancesRequest,
+    ): CancelablePromise<ApiResponseStockInLedInstancesResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/management/admin/led-instances',
+            body: requestBody,
+            mediaType: 'application/json',
+            errors: {
+                400: `Bad Request: invalid serial number, MAC address, or empty batch`,
+                401: `Unauthorized: missing or invalid JWT authentication token`,
+                403: `Forbidden: caller does not hold ADMIN or MANAGER role`,
+                404: `Not Found: target LED model does not exist`,
+                409: `Conflict: duplicate serial number/MAC address or target LED model is deprecated`,
             },
         });
     }

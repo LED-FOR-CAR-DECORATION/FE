@@ -19,7 +19,7 @@ export interface ActiveFirmwareSummary {
   installedDeviceCount?: number;
 }
 
-export interface ManagedLedModelItem extends LedModelItem {
+export interface ManagedLedModelItem extends Omit<LedModelItem, "activeFirmware"> {
   activeFirmware?: ActiveFirmwareSummary | null;
 }
 

@@ -10,6 +10,10 @@ export type UpdateStaffOrderStatusRequest = {
      * Target order status allowed for manual staff transitions (CANCELLED normalizes to CANCELED)
      */
     status: UpdateStaffOrderStatusRequest.status;
+    /**
+     * Optional operational reason or refund/failure note recorded by staff
+     */
+    reason?: string | null;
 };
 export namespace UpdateStaffOrderStatusRequest {
     /**
@@ -17,6 +21,7 @@ export namespace UpdateStaffOrderStatusRequest {
      */
     export enum status {
         PROCESSING = 'PROCESSING',
+        REFUNDED = 'REFUNDED',
         CANCELED = 'CANCELED',
         CANCELLED = 'CANCELLED',
     }

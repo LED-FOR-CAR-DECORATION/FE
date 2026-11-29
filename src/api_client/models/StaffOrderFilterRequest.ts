@@ -7,9 +7,9 @@
  */
 export type StaffOrderFilterRequest = {
     /**
-     * Filter by order lifecycle/fulfillment status (defaults to PROCESSING and PARTIALLY_FULFILLED when omitted)
+     * Filter by one or more order statuses (`status=A,B` or repeated `status`). Defaults to PROCESSING and PARTIALLY_FULFILLED when omitted
      */
-    status?: StaffOrderFilterRequest.status;
+    status?: any[] | null;
     /**
      * Filter by latest payment transaction status
      */
@@ -18,6 +18,10 @@ export type StaffOrderFilterRequest = {
      * Filter by shipping delivery status
      */
     deliveryStatus?: StaffOrderFilterRequest.deliveryStatus;
+    /**
+     * Embed extra data in each item. `detail` attaches the same payload as GET /api/management/staff/orders/{id} (customer, items, delivery, payment)
+     */
+    expand?: string | null;
     /**
      * Zero-based page index (0 to 1000000)
      */
@@ -28,20 +32,6 @@ export type StaffOrderFilterRequest = {
     size?: number;
 };
 export namespace StaffOrderFilterRequest {
-    /**
-     * Filter by order lifecycle/fulfillment status (defaults to PROCESSING and PARTIALLY_FULFILLED when omitted)
-     */
-    export enum status {
-        PENDING_PAYMENT = 'PENDING_PAYMENT',
-        PROCESSING = 'PROCESSING',
-        PARTIALLY_FULFILLED = 'PARTIALLY_FULFILLED',
-        SHIPPING = 'SHIPPING',
-        DELIVERED = 'DELIVERED',
-        COMPLETED = 'COMPLETED',
-        DELIVERY_FAILED = 'DELIVERY_FAILED',
-        REFUNDED = 'REFUNDED',
-        CANCELED = 'CANCELED',
-    }
     /**
      * Filter by latest payment transaction status
      */

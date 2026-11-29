@@ -15,6 +15,14 @@ export type ProductFilterRequest = {
      */
     categoryTag?: string;
     /**
+     * PERF-09: keep products carrying ANY of these tags (repeat the parameter or comma-separate, case-insensitive)
+     */
+    tags?: Array<string>;
+    /**
+     * PERF-09: case-insensitive search in product name, description and tag names
+     */
+    'q'?: string;
+    /**
      * Minimum price
      */
     minPrice?: number;
@@ -22,6 +30,10 @@ export type ProductFilterRequest = {
      * Maximum price
      */
     maxPrice?: number;
+    /**
+     * PERF-09: sort order (ties broken by product id). Omitted keeps the previous unsorted order
+     */
+    sort?: ProductFilterRequest.sort;
     /**
      * Page number (0-indexed)
      */
@@ -40,6 +52,16 @@ export namespace ProductFilterRequest {
         CHARACTER = 'CHARACTER',
         BUNDLE = 'BUNDLE',
         SUBSCRIPTION = 'SUBSCRIPTION',
+    }
+    /**
+     * PERF-09: sort order (ties broken by product id). Omitted keeps the previous unsorted order
+     */
+    export enum sort {
+        NEWEST = 'newest',
+        PRICE_ASC = 'priceAsc',
+        PRICE_DESC = 'priceDesc',
+        NAME = 'name',
+        NAME_DESC = 'nameDesc',
     }
 }
 

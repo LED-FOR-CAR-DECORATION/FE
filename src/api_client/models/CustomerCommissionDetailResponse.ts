@@ -81,9 +81,9 @@ export type CustomerCommissionDetailResponse = {
      */
     quoteExpiresAt?: string | null;
     /**
-     * ISO-8601 UTC target delivery deadline for the current draft or revision
+     * ISO-8601 UTC delivery deadline promised to the customer for the draft or revision being worked on: the designer's deadline plus a 24h buffer (BR-FL3-14). Null when no draft is being worked on, including while the designer is still estimating a revision.
      */
-    slaDueAt?: string | null;
+    estimatedDeliveryAt?: string | null;
     /**
      * ISO-8601 UTC timestamp when a delivered preview will auto-complete if no customer action is taken
      */
@@ -118,7 +118,6 @@ export namespace CustomerCommissionDetailResponse {
         INTERNAL_REVISION_REQUIRED = 'INTERNAL_REVISION_REQUIRED',
         PREVIEW_DELIVERED = 'PREVIEW_DELIVERED',
         AWAITING_EXTRA_PAYMENT = 'AWAITING_EXTRA_PAYMENT',
-        CUSTOMER_REVISION_REQUESTED = 'CUSTOMER_REVISION_REQUESTED',
         AWAITING_ESTIMATE = 'AWAITING_ESTIMATE',
         COMPLETED = 'COMPLETED',
         CANCELLED = 'CANCELLED',

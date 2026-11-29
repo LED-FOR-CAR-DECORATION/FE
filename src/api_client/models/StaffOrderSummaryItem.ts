@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { StaffOrderDetailResponse } from './StaffOrderDetailResponse';
 /**
  * Summary card of a physical fulfillment order for staff queue management
  */
@@ -70,6 +71,10 @@ export type StaffOrderSummaryItem = {
      * ISO-8601 UTC timestamp when the order was last updated
      */
     updatedAt?: string | null;
+    /**
+     * Full staff order detail (same payload as GET /api/management/staff/orders/{id}); only present when the list is requested with expand=detail
+     */
+    detail?: StaffOrderDetailResponse;
 };
 export namespace StaffOrderSummaryItem {
     /**

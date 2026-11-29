@@ -261,12 +261,12 @@ export default function CommissionDetailDialog({ commissionId, onClose }: Commis
                     {detail.revisionsUsed} / {detail.maxRevisions} lượt
                   </dd>
                 </div>
-                {detail.slaDueAt && (
+                {detail.estimatedDeliveryAt && (
                   <div className="flex justify-between gap-2">
                     <dt className="flex items-center gap-1 font-semibold text-text-muted">
                       <Calendar size={13} /> Hạn bàn giao dự kiến
                     </dt>
-                    <dd className="font-black text-primary-ink">{formatCommissionDate(detail.slaDueAt, true)}</dd>
+                    <dd className="font-black text-primary-ink">{formatCommissionDate(detail.estimatedDeliveryAt, true)}</dd>
                   </div>
                 )}
               </dl>

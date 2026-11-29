@@ -14,8 +14,8 @@ import {
   uploadCommissionChatImage,
   type CommissionMessage,
 } from "../services/commission-messages.api";
-import { reconnectNow, subscribeHubStatus, subscribeTopic, type StompStatus } from "../services/stomp-hub";
-import { appendMessagesToCache, fetchMessagesCached } from "../services/messages-cache";
+import { hasServerHeartbeat, reconnectNow, subscribeHubStatus, subscribeTopic, type StompStatus } from "../services/stomp-hub";
+import { appendMessagesToCache, fetchMessagesCached, fetchNewMessages } from "../services/messages-cache";
 import { useQueryClient } from "@tanstack/react-query";
 import { isPageVisible, scheduleVisiblePoll } from "@/lib/polling";
 
@@ -178,7 +178,11 @@ export function useCommissionRoom(commissionId: number, viewer: ChatViewer) {
   /** Trả về số tin đã đủ cũ (quá VERIFY_GRACE_MS) mà trước đó FE chưa biết — dùng để phát hiện socket chết lặng. */
   const loadHistory = useCallback(async ({ force = false }: { force?: boolean } = {}): Promise<number> => {
     try {
-      const list = await fetchMessagesCached(queryClient, commissionId, { force });
+      // Đã có lịch sử và cần làm mới → chỉ tải tin mới hơn tin cuối (BE PERF-04) thay vì cả lịch sử.
+      const lastKnownId = knownIds.current.size > 0 ? Math.max(...knownIds.current) : 0;
+      const list = force && lastKnownId > 0
+        ? await fetchNewMessages(queryClient, commissionId, lastKnownId)
+        : await fetchMessagesCached(queryClient, commissionId, { force });
       const graceLimit = Date.now() - VERIFY_GRACE_MS;
       const missed = knownIds.current.size === 0 ? 0 : list.filter(
         (m) => !knownIds.current.has(m.messageId) && new Date(m.createdAt).getTime() < graceLimit,
@@ -271,7 +275,8 @@ export function useCommissionRoom(commissionId: number, viewer: ChatViewer) {
   useEffect(() => {
     if (!readable || realtime !== "connected") return;
     const timer = setInterval(async () => {
-      if (!isPageVisible()) return;
+      // BE đã bật heart-beat: hub tự phát hiện kết nối chết, không cần đối chiếu REST.
+      if (!isPageVisible() || hasServerHeartbeat()) return;
       const missed = await loadHistory({ force: true });
       if (missed > 0) reconnectNow();
     }, VERIFY_CONNECTED_MS);

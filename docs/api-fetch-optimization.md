@@ -13,6 +13,63 @@ Nhánh: `perf/api-fetch-optimization` → PR vào `dev`. Mỗi mục là một c
 - [x] F. Manager / Admin / Staff khác + địa chỉ chỉ tải khi cần (monitoring giữ nguyên: poll 15s là đúng)
 - [x] G. Build production OK, tổng kết, mở PR
 
+## Đợt 2: API BE mới (P0 + P1)
+
+BE: nhánh `feat/perf-api-batch` → `develop`. FE: nhánh `perf/use-new-be-apis` → `dev`. **Deploy BE trước**; FE tự quay về cách cũ khi BE chưa có API mới (400/404/405).
+
+- [x] Nhóm 1: websocket + chat
+  - BE: heart-beat STOMP 10s/10s (#0a); `GET /api/commissions/conversations` và `GET /api/management/commissions/conversations?assigned=` kèm tin cuối (#3); `GET /api/commissions/{id}/messages?after=&before=&limit=` (#4)
+  - FE: hộp thư 1 request (trước 1 + N); phòng chat chỉ tải tin mới; bỏ vòng đối chiếu 60s khi server có heart-beat
+- [x] Nhóm 2: đơn hàng
+  - BE: `status=A,B` + `expand=detail` cho `/api/management/staff/orders` (#1); `/status-counts` (#2); `/{id}/fulfillment-options` (#5); `expand=detail` cho `/api/orders` của khách (#6)
+  - FE: danh sách đơn staff 1 request cho mọi trạng thái (trước 9 trạng thái × số trang) và không tải chi tiết từng đơn; đơn của khách không tải chi tiết từng đơn; màn gán thiết bị 1 request (trước models + bundle + instances theo từng model × số trang)
+  - Chưa dùng ở FE: `status-counts` (các trang vẫn cần cả danh sách để lọc/tìm phía client, danh sách giờ chỉ tốn 1 request). Dùng khi chuyển `/staff/orders` sang phân trang phía server
+  - Không làm: `q`/`fromDate`/`toDate`/`sort` phía server cho đơn staff (chưa có màn dùng); #8 thay bằng `expand=detail`
+- [x] Nhóm 3: gallery + store (#7, #9, #15)
+  - BE: `GET /api/customer/characters/owned?includeCommissions=true` kèm ảnh commission đã nhận (`sourceType`, `commissionId`, `submissionId`) (#7); `q`, `tags` (nhiều, OR), `sort` cho `/api/store/products` + `GET /api/store/products/facets?productType=` (cache `store:product-facets`, xoá cùng cache danh sách) (#9); `GET /api/management/admin/store/products/{id}` + `/status-counts?productType=`; danh sách bundle/gói kèm `thumbnailUrl`, `updatedAt` (#15)
+  - FE: gallery 1 request (trước owned + `commissions/my` × số trang + chi tiết từng commission); bảng bundle/gói bỏ lượt `admin/store/products` để lấy ảnh; 2 màn sản phẩm LED lấy 1 sản phẩm thay vì cả danh sách
+  - Chưa dùng ở FE: tìm kiếm/lọc/sort/facets phía server cho `/products`. Catalogue đã được tải 1 lần và dùng chung với trang chủ và "sản phẩm liên quan", nên chuyển sang server sẽ thêm request mỗi lần đổi bộ lọc. Dùng khi catalogue lớn tới mức không tải hết được. `status-counts` sản phẩm cũng chưa dùng (bảng đang lọc trên danh sách đã tải)
+- [x] Nhóm 4: designer + giá commission (#12, #22) + swagger (0b)
+  - BE: `GET /api/management/characters/{id}` trả nhân vật + mọi phiên bản (designer sở hữu, hoặc MANAGER/ADMIN) (#12); `GET /api/management/commissions/pricing?expand=rules` kèm `ruleDetails` (options, mã rule/option cha), options lấy cùng rule trong 1 query, option cha lấy theo lô (#22)
+  - FE: studio 1 request (trước toàn bộ danh sách nhân vật + versions); trang cấu hình giá 1 request (trước 1 + 1 lượt `rules/{id}` mỗi tiêu chí)
+  - 0b: `swagger.json` và `src/api_client` (models, services) sinh lại từ BE nhánh này bằng `openapi-typescript-codegen --client axios`; `core` giữ nguyên (giống hệt bản sinh mới). Sửa theo: `CommissionDetailDialog` dùng `estimatedDeliveryAt` (BE đã bỏ `slaDueAt` khỏi response của khách nên mục "Hạn bàn giao dự kiến" trước giờ không hiện); bỏ một dòng export trùng `ApiResponseStoreTagResponse` trong `index.ts` (BE có cả `ApiResponseStoreTagResponse` và `ApiResponseStoreTagResponse[]`, sinh ra cùng tên file)
+  - Chưa làm: thay các lời gọi `request(...)` viết tay bằng service sinh sẵn (đổi nhiều file, không giảm request)
+- [ ] Kiểm tra trực tiếp (BE local + FE) và đo lại
+
+## Đợt 3: luồng mua hàng + request thừa phía khách
+
+BE: nhánh `fix/cart-quantity-rules` → `develop`. FE: nhánh `fix/cart-flow-and-fetches` → `dev`. FE vẫn chạy với BE cũ (thiếu `maxQuantity`/`requiresShipping`/`subscriptionDetails` thì quay về cách cũ).
+
+- [x] Giỏ hàng: bấm nhanh không còn mất số lượng
+  - `CartContext` đọc giỏ mới nhất qua ref; +/- và "thêm nhanh" cập nhật UI ngay, gộp click trong 350/300ms thành 1 request; các lần ghi chạy nối tiếp, chỉ áp response cuối; lỗi thì tải lại giỏ và hiện thông báo
+  - Đo (BE local): bấm + 5 lần → UI hiện ngay, **1 PUT** (trước 5 PUT cùng giá trị cũ, nhiều 400); bấm thêm nhanh LED 3 lần → **1 POST** `quantity: 3`
+- [x] Bundle có nhân vật chỉ mua 1
+  - BE: thêm/cập nhật/checkout chặn số lượng > 1 (`DigitalItemQuantityLimitException`); dòng cũ > 1 bị đánh dấu `QUANTITY_LIMIT`, chỉ đặt lại về 1; cart item có `maxQuantity` và `requiresShipping`
+  - FE: giỏ/checkout/chi tiết sản phẩm ẩn chọn số lượng; dòng cũ vượt giới hạn có nút "Đặt lại về 1"; bấm thêm nhanh bundle chưa rõ thành phần gửi 1 cái trước rồi mới gửi phần còn lại
+- [x] `/subscriptions`: BE trả `subscriptionDetails` trong danh sách gói (1 query theo lô, key cache `:v=2`) → **1 request** (trước 1 + N chi tiết gói); không tải `characters/owned` ở trang này và form commission
+- [x] Checkout dùng `requiresShipping` của giỏ → không gọi chi tiết từng bundle (#11)
+- [x] `GalleryProvider` không còn tải dữ liệu ở mọi trang; chỉ trang gọi `useGallery()` mới tải. Giỏ hàng: **2 request** (trước 4), checkout, hồ sơ, đơn hàng, tin nhắn cũng bỏ `characters/owned` + `subscriptions/active/all`
+- [x] Link sản phẩm (thẻ sản phẩm, gói, gallery, sản phẩm liên quan, banner trang chủ) `prefetch={false}`: bỏ RSC prefetch `/products/{id}` (mỗi link 2 lượt). Menu Header vẫn prefetch
+- [x] Marquee Header chạy tiếp khi đổi trang (lệch `animation-delay` theo `performance.now()`)
+
+Request BE khi tải từng trang (khách đã đăng nhập, BE local):
+
+| Trang | Request |
+|---|---|
+| `/` | `users/me`, `owned`, `subscriptions/active/all`, `store/products`, `cart` |
+| `/products` | như trên + `store/tags` |
+| `/products/{id}` | `users/me`, `store/products/{id}`, `store/products` (liên quan), `owned`, `subscriptions/active/all`, `cart` |
+| `/subscriptions` | `users/me`, `store/products?productType=SUBSCRIPTION`, `subscriptions/active/all`, `cart` |
+| `/cart` | `users/me`, `cart` |
+| `/checkout` (từ giỏ) | + `users/me/addresses` |
+| `/profile` | `users/me`, `users/me/addresses`, `cart` |
+| `/profile/gallery` | `users/me`, `owned`, `subscriptions/active/all`, `cart` |
+| `/profile/orders` | `users/me`, `orders?expand=detail`, `cart` |
+| `/messages` | `users/me`, `commissions/conversations`, `cart` |
+| `/commission/new` | `users/me`, `subscriptions/active/all`, `commissions/pricing`, `cart` |
+
+Ghi lại, chưa làm: 2 lỗi 5xx ở `/api/store/products` trên monitoring (xem log BE khi bản deploy mới chạy); PUT cart TB 1,46s vì BE tính lại availability của mọi dòng sau mỗi lần ghi.
+
 ## Tổng kết (lần tải đầu, dev, 28/11)
 
 | Trang | Trước | Sau | Quay lại trong thời gian cache |

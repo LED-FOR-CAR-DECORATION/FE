@@ -12,8 +12,17 @@ export type ManagedSubscriptionResponse = {
     durationDays?: number;
     allAccessCharacters?: boolean;
     maxCommissionRevisions?: number;
+    maxMobileProfiles?: number;
     status?: ManagedSubscriptionResponse.status;
     createdAt?: string;
+    /**
+     * PERF-15: thumbnail of the linked store product
+     */
+    thumbnailUrl?: string | null;
+    /**
+     * PERF-15: last update of the linked store product (its creation time if never updated)
+     */
+    updatedAt?: string | null;
 };
 export namespace ManagedSubscriptionResponse {
     export enum status {

@@ -89,14 +89,14 @@ export default function SubscriptionListingTable({
     setIsLoading(true);
     setError(null);
     try {
-      const [list, productsRes] = await Promise.all([
-        fetchManagedSubscriptions(),
-        fetchManagedStoreProducts({ productType: "SUBSCRIPTION", size: 200 }).catch(() => ({
-          items: [],
-          totalElements: 0,
-          totalPages: 0,
-        })),
-      ]);
+      const list = await fetchManagedSubscriptions();
+      // BE mới trả sẵn thumbnailUrl/updatedAt (API #15); BE cũ thì ghép với danh sách sản phẩm như trước.
+      const hasEmbeddedProductInfo = list.every((plan) => "thumbnailUrl" in plan);
+      const productsRes = hasEmbeddedProductInfo
+        ? { items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"] }
+        : await fetchManagedStoreProducts({ productType: "SUBSCRIPTION", size: 200 }).catch(() => ({
+            items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
+          }));
 
       const productById = new Map(
         productsRes.items.map((product) => [product.productId, product]),
@@ -106,8 +106,8 @@ export default function SubscriptionListingTable({
         const linked = productById.get(plan.productId);
         return {
           ...plan,
-          thumbnailUrl: linked?.thumbnailUrl || linked?.galleryUrls?.[0] || undefined,
-          updatedAt: linked?.updatedAt ?? linked?.createdAt ?? plan.createdAt,
+          thumbnailUrl: plan.thumbnailUrl || linked?.thumbnailUrl || linked?.galleryUrls?.[0] || undefined,
+          updatedAt: plan.updatedAt ?? linked?.updatedAt ?? linked?.createdAt ?? plan.createdAt,
         };
       });
 

@@ -100,7 +100,7 @@ export default function SubscriptionsStorePage() {
     maxCommissionRevisions,
     maxMobileProfiles,
     ownedAllAccessOnlyPrice,
-  } = useGallery();
+  } = useGallery({ includeOwned: false });
   const { isAuthenticated, isLoading: authLoading } = useAuth();
 
   const [plans, setPlans] = useState<CatalogProduct[]>([]);
@@ -494,6 +494,7 @@ export default function SubscriptionsStorePage() {
                           </button>
                           <Link
                             href={`/products/${plan.id}`}
+                            prefetch={false}
                             className="flex h-9 items-center justify-center rounded-lg border-2 border-black bg-white text-xs font-bold text-[#155e59] hover:bg-gray-50"
                           >
                             Xem chi tiết

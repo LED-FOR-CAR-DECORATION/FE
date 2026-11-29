@@ -50,7 +50,11 @@ function optionPrice(option: PricingOption, rule: PricingRule) {
 }
 
 async function loadPricing(): Promise<Pricing> {
-  const { data } = await request<{ data: ManagementCommissionPricingResponse }>(OpenAPI, { method: "GET", url: endpoint });
+  // API #22: expand=rules trả luôn chi tiết mọi tiêu chí. BE cũ bỏ qua tham số → không có ruleDetails → gọi từng rule.
+  const { data } = await request<{ data: ManagementCommissionPricingResponse & { ruleDetails?: PricingRule[] } }>(OpenAPI, {
+    method: "GET", url: endpoint, query: { expand: "rules" },
+  });
+  if (Array.isArray(data.ruleDetails)) return { tiers: data.tiers ?? [], rules: data.ruleDetails };
   const rules = await Promise.all((data.rules ?? []).flatMap(({ configId }) => configId === undefined ? [] : [
     request<{ data: PricingRule }>(OpenAPI, { method: "GET", url: endpoint + "/rules/{id}", path: { id: configId } })
       .then((response) => response.data),

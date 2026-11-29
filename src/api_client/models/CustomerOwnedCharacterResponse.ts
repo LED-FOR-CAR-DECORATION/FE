@@ -46,5 +46,21 @@ export type CustomerOwnedCharacterResponse = {
      * Timestamp when the character was granted/purchased
      */
     purchasedAt?: string;
+    /**
+     * True when access is granted via an active All-Access subscription rather than individual purchase
+     */
+    unlockedBySubscription?: boolean;
+    /**
+     * Where the item comes from: ORDER (store purchase), GRANT (granted without order), SUBSCRIPTION (All-Access) or COMMISSION (accepted commission artwork, only with includeCommissions=true)
+     */
+    sourceType?: string;
+    /**
+     * Commission identifier (COMMISSION items only)
+     */
+    commissionId?: number | null;
+    /**
+     * Accepted submission identifier (COMMISSION items only)
+     */
+    submissionId?: number | null;
 };
 

@@ -1,7 +1,11 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { fetchStoreCatalogCached } from "@/lib/query/store";
+import {
+  fetchBestSellersCached,
+  fetchNewLedArrivalsCached,
+  fetchStoreCatalogCached,
+} from "@/lib/query/store";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +15,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
+  Flame,
   Monitor,
   PawPrint,
   Sparkles,
@@ -18,6 +23,7 @@ import {
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import type { CatalogProduct } from "@/features/cart/catalog";
+import type { RecommendedCatalogProduct } from "@/lib/api/products";
 import { useCart } from "@/features/cart/context/CartContext";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -29,6 +35,7 @@ import {
   StoreCartToast,
   isProductOwned,
 } from "@/features/storefront/components/ProductCard";
+import { NewLedArrivalsBanner } from "@/features/storefront/components/NewLedArrivalsBanner";
 
 const HERO_SLIDE_DURATION_MS = 3000;
 
@@ -407,6 +414,9 @@ export default function LandingPage() {
   const isInternalUser = isAuthenticated && Boolean(user?.role) && user?.role !== "CUSTOMER";
 
   const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [bestSellers, setBestSellers] = useState<RecommendedCatalogProduct[]>([]);
+  const [newLedArrivals, setNewLedArrivals] = useState<RecommendedCatalogProduct[]>([]);
+  const [bestSellerPage, setBestSellerPage] = useState(0);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [toastNotice, setToastNotice] = useState<{ title: string; desc: string } | null>(null);
 
@@ -420,13 +430,16 @@ export default function LandingPage() {
     if (isLoading || isInternalUser) return;
     let cancelled = false;
     setLoadingProducts(true);
-    // Dùng chung catalogue đã cache với /products (thứ tự mặc định như nhau) thay vì một request riêng.
-    fetchStoreCatalogCached(queryClient)
-      .then((items) => {
-        if (!cancelled) setProducts(items.slice(0, 40));
-      })
-      .catch(() => {
-        if (!cancelled) setProducts([]);
+    Promise.all([
+      fetchStoreCatalogCached(queryClient).catch(() => []),
+      fetchBestSellersCached(queryClient, 8).catch(() => []),
+      fetchNewLedArrivalsCached(queryClient, 5).catch(() => []),
+    ])
+      .then(([catalogItems, topSellingItems, latestLeds]) => {
+        if (cancelled) return;
+        setProducts(catalogItems.slice(0, 40));
+        setBestSellers(topSellingItems);
+        setNewLedArrivals(latestLeds);
       })
       .finally(() => {
         if (!cancelled) setLoadingProducts(false);
@@ -434,9 +447,33 @@ export default function LandingPage() {
     return () => {
       cancelled = true;
     };
-  }, [isInternalUser, isLoading]);
+  }, [isInternalUser, isLoading, queryClient]);
 
-  const featuredProducts = useMemo(() => pickFeaturedProducts(products), [products]);
+  const effectiveBestSellers = useMemo<RecommendedCatalogProduct[]>(() => {
+    if (bestSellers.length > 0) return bestSellers.slice(0, 8);
+    const fallback = pickFeaturedProducts(products);
+    const rest = products.filter((p) => !fallback.some((f) => String(f.id) === String(p.id)));
+    return [...fallback, ...rest].slice(0, 8).map((item, idx) => ({
+      ...item,
+      rank: idx + 1,
+    }));
+  }, [bestSellers, products]);
+
+  const bestSellerPageSize = 4;
+  const bestSellerTotalPages = Math.max(
+    1,
+    Math.ceil(effectiveBestSellers.length / bestSellerPageSize),
+  );
+  const safeBestSellerPage = Math.min(bestSellerPage, bestSellerTotalPages - 1);
+  const visibleBestSellers = effectiveBestSellers.slice(
+    safeBestSellerPage * bestSellerPageSize,
+    safeBestSellerPage * bestSellerPageSize + bestSellerPageSize,
+  );
+
+  const effectiveNewLedArrivals = useMemo<RecommendedCatalogProduct[]>(() => {
+    if (newLedArrivals.length > 0) return newLedArrivals;
+    return products.filter((p) => p.productType === "LED_MODEL").slice(0, 5);
+  }, [newLedArrivals, products]);
 
   const addProduct = async (product: CatalogProduct) => {
     try {
@@ -501,20 +538,59 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 3. Flagship Products (Max 4) */}
+        {/* 3. Top 8 Best-Selling Products (4 per view with carousel pagination) */}
         <section aria-labelledby="featured-products-heading" className="border-b-2 border-black bg-background py-14">
           <div className="mx-auto w-full max-w-[1280px] px-4 lg:px-8">
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-              <h2 id="featured-products-heading" className="text-2xl font-black uppercase tracking-tight text-black sm:text-3xl">
-                Sản phẩm nổi bật
-              </h2>
-              <Link
-                href="/products"
-                className="btn-secondary inline-flex min-h-11 items-center gap-2 text-xs font-black uppercase"
-              >
-                <span>Xem tất cả sản phẩm</span>
-                <ArrowRight size={15} />
-              </Link>
+            <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fef08a] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[2px_2px_0_0_#000]">
+                  <Flame size={12} aria-hidden="true" />
+                  Đề xuất bán chạy
+                </span>
+                <h2 id="featured-products-heading" className="mt-2 text-2xl font-black uppercase tracking-tight text-black sm:text-3xl">
+                  Top sản phẩm bán chạy
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {bestSellerTotalPages > 1 && (
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-black text-text-muted tabular-nums">
+                      Trang {safeBestSellerPage + 1}/{bestSellerTotalPages}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBestSellerPage(
+                          (prev) => (prev - 1 + bestSellerTotalPages) % bestSellerTotalPages,
+                        )
+                      }
+                      aria-label="Xem 4 sản phẩm bán chạy trước"
+                      className="btn-secondary grid size-10 cursor-pointer place-items-center p-0! shadow-[2px_2px_0_0_#000]"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBestSellerPage((prev) => (prev + 1) % bestSellerTotalPages)
+                      }
+                      aria-label="Xem 4 sản phẩm bán chạy tiếp theo"
+                      className="btn-secondary grid size-10 cursor-pointer place-items-center p-0! shadow-[2px_2px_0_0_#000]"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                )}
+
+                <Link
+                  href="/products"
+                  className="btn-secondary inline-flex min-h-10 items-center gap-2 text-xs font-black uppercase"
+                >
+                  <span>Xem tất cả sản phẩm</span>
+                  <ArrowRight size={15} />
+                </Link>
+              </div>
             </div>
 
             {loadingProducts ? (
@@ -523,24 +599,55 @@ export default function LandingPage() {
                   <div
                     key={i}
                     className="neo-box-no-hover h-72 animate-pulse bg-gray-100 p-4"
-                    aria-label="Đang tải sản phẩm nổi bật"
+                    aria-label="Đang tải sản phẩm bán chạy"
                   />
                 ))}
               </div>
-            ) : featuredProducts.length > 0 ? (
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-                {featuredProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onAdd={addProduct}
-                    canBuy={isAuthenticated}
-                    isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
-                    isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
-                    cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
-                  />
-                ))}
-              </div>
+            ) : visibleBestSellers.length > 0 ? (
+              <>
+                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                  {visibleBestSellers.map((product, index) => {
+                    const rank = product.rank ?? safeBestSellerPage * bestSellerPageSize + index + 1;
+                    return (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        onAdd={addProduct}
+                        canBuy={isAuthenticated}
+                        isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
+                        isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
+                        cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
+                        highlightBadge={`TOP #${rank}`}
+                        recommendationReason={
+                          product.soldCount && product.soldCount > 0
+                            ? `Đã bán ${product.soldCount} lượt`
+                            : product.reason
+                        }
+                      />
+                    );
+                  })}
+                </div>
+
+                {bestSellerTotalPages > 1 && (
+                  <div className="mt-6 flex items-center justify-center gap-2">
+                    {Array.from({ length: bestSellerTotalPages }).map((_, idx) => {
+                      const active = idx === safeBestSellerPage;
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setBestSellerPage(idx)}
+                          aria-label={`Chuyển đến nhóm bán chạy ${idx + 1}`}
+                          aria-current={active ? "true" : undefined}
+                          className={`h-2.5 cursor-pointer border-2 border-black transition-all ${
+                            active ? "w-10 bg-primary" : "w-2.5 bg-white hover:bg-primary/40"
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+                )}
+              </>
             ) : (
               <div className="neo-box-no-hover bg-white p-10 text-center">
                 <Link href="/products" className="btn-primary inline-flex items-center gap-2 text-xs font-black uppercase">
@@ -551,6 +658,14 @@ export default function LandingPage() {
             )}
           </div>
         </section>
+
+        {/* 3.5. New LED Arrivals Showcase Banner */}
+        <NewLedArrivalsBanner
+          items={effectiveNewLedArrivals}
+          loading={loadingProducts}
+          canBuy={isAuthenticated}
+          onAdd={addProduct}
+        />
 
         {/* 4. Compact Final Conversion Row (Commission + Membership) */}
         <section aria-label="Dịch vụ mở rộng" className="bg-white py-14">

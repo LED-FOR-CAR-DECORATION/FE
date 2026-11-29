@@ -103,9 +103,9 @@ function useCommissionGridLayout(): {
       const height = window.innerHeight;
       const isDesktop = width >= 1024;
       const columns: 1 | 2 = width >= 768 ? 2 : 1;
-      // Header (106px) + main py (24px) + heading (48px) + tabs bar (54px) + pager (52px) + gaps (30px) = ~314px
-      const chromeHeight = 314;
-      const estimatedRowHeight = 176;
+      // Header (106px) + main py (24px) + heading (56px) + tabs bar (58px) + pager (56px) + gaps (36px) = ~336px
+      const chromeHeight = 336;
+      const estimatedRowHeight = 192;
       const rowGap = 12;
       const rows = isDesktop
         ? Math.max(
@@ -290,7 +290,7 @@ function ServerCommissionRequests() {
 
   const visibleItems = useMemo(() => {
     if (!currentData) return undefined;
-    if (!currentData.isClientSliced) return currentData.items;
+    if (!currentData.isClientSliced) return currentData.items.slice(0, pageSize);
     return currentData.items.slice(page * pageSize, (page + 1) * pageSize);
   }, [currentData, page, pageSize]);
 
@@ -450,7 +450,7 @@ function ServerCommissionRequests() {
 
             return (
               <li key={item.commissionId} className="h-full min-h-0">
-                <article className="neo-box-no-hover flex h-full min-h-0 flex-col justify-between bg-white p-3">
+                <article className="neo-box-no-hover flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white p-3">
                   {/* Header Strip */}
                   <div className="flex shrink-0 items-center justify-between gap-2 border-b-2 border-black pb-1.5">
                     <div className="flex min-w-0 items-center gap-1.5 text-[11px]">
@@ -481,7 +481,7 @@ function ServerCommissionRequests() {
                     <div className="min-w-0 flex-1 space-y-1">
                       <h2
                         title={item.title}
-                        className="line-clamp-1 text-sm font-black uppercase tracking-tight text-text-main"
+                        className="line-clamp-1 pt-0.5 text-sm font-black uppercase leading-normal tracking-tight text-text-main"
                       >
                         {item.title}
                       </h2>

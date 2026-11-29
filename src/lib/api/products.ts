@@ -39,7 +39,10 @@ export function mapFrontendToBackendProductType(
   return undefined;
 }
 
-export function mapProductItemToCatalog(item: ProductItem): CatalogProduct {
+/** Plan items of the list carry their benefits on a newer BE (absent on an older one). */
+type ProductItemWithPlan = ProductItem & { subscriptionDetails?: ProductDetailResponse["subscriptionDetails"] };
+
+export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProduct {
   const numericId = item.productId ?? 0;
   return {
     id: String(numericId),
@@ -51,6 +54,7 @@ export function mapProductItemToCatalog(item: ProductItem): CatalogProduct {
     previewUrl: item.thumbnailUrl || item.galleryUrls?.[0] || undefined,
     galleryUrls: item.galleryUrls ?? [],
     tags: item.tags ?? [],
+    ...(item.subscriptionDetails ? { subscriptionDetails: item.subscriptionDetails } : {}),
   };
 }
 

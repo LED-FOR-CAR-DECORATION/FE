@@ -203,7 +203,7 @@ export default function ApiCommissionForm() {
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const { user } = useAuth();
-  const { extraCommissionRevisions } = useGallery();
+  const { extraCommissionRevisions } = useGallery({ includeOwned: false });
   const router = useRouter();
   const { isDesktop, step2BodyBudget, maxVisibleSummaryLines } = useCommissionWizardViewport();
 

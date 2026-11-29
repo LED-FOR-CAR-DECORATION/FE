@@ -15,6 +15,7 @@ import {
   fetchMyOrders,
   fetchOrderDetail,
   fetchStaffOrders,
+  type CustomerOrderSummary,
   type BackendStaffOrderDetail,
   type BackendStaffOrderSummary,
   type DispatchOrderRequest,
@@ -338,13 +339,19 @@ export function mapStaffOrderSummaryAndDetailToOrder(
 }
 
 export const orderService = {
-  /** Chỉ danh sách summary của khách; chi tiết từng đơn được cache riêng theo id (xem useOrders). */
-  async fetchCustomerOrderSummaries(): Promise<OrderSummaryItem[]> {
-    return fetchAllPages((page) => fetchMyOrders({ page, size: 50 }));
+  /**
+   * Danh sách đơn của khách kèm chi tiết nhúng (`expand=detail`, BE PERF-06). BE cũ không nhúng → useOrders tự tải
+   * chi tiết từng đơn như trước.
+   */
+  async fetchCustomerOrderSummaries(): Promise<CustomerOrderSummary[]> {
+    return fetchAllPages((page) => fetchMyOrders({ page, size: 50, expand: "detail" }));
   },
-  /** Chỉ danh sách summary của staff (BE bắt buộc status nên vẫn là 9 status × số trang). */
+  /**
+   * Danh sách đơn của staff: một request cho mọi trạng thái, kèm chi tiết nhúng (BE PERF-01). BE cũ: 9 trạng thái ×
+   * số trang, không có chi tiết.
+   */
   async fetchStaffOrderSummaries(): Promise<BackendStaffOrderSummary[]> {
-    const { items } = await fetchStaffOrders({ allStatuses: true, size: 50 });
+    const { items } = await fetchStaffOrders({ allStatuses: true, expandDetail: true, size: 50 });
     return items;
   },
   async updateStaffStatus(orderId: number | string, status: string, reason?: string): Promise<void> {

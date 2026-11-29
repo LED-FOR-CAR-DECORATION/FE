@@ -12,5 +12,6 @@ export type AhamoveWebhookRequest = {
     total_pay?: number;
     complete_time?: number;
     path?: Array<PathPoint>;
+    cancel_comment?: string;
 };
 

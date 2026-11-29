@@ -10,7 +10,7 @@ export type MediaType = {
     charset?: string;
     concrete?: boolean;
     wildcardSubtype?: boolean;
-    wildcardType?: boolean;
     subtypeSuffix?: string;
+    wildcardType?: boolean;
 };
 

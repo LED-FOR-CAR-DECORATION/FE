@@ -75,6 +75,8 @@ let errors = 0;
 let sequential = false;
 let buffer = "";
 let lastFrameAt = 0;
+/** Server đồng ý gửi heart-beat trên kết nối hiện tại (BE bật heart-beat): hub tự phát hiện kết nối chết. */
+let serverHeartbeat = false;
 let recentSubscribes: { destination: string; at: number }[] = [];
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
 let idleTimer: ReturnType<typeof setTimeout> | undefined;
@@ -428,6 +430,7 @@ function handleConnected(frame: StompFrame, ws: WebSocket) {
     if (ws.readyState === WebSocket.OPEN) ws.send("\n");
   }, CLIENT_HEARTBEAT_MS);
   const [serverSends] = (frame.headers["heart-beat"] ?? "0,0").split(",").map((value) => Number(value) || 0);
+  serverHeartbeat = serverSends > 0;
   if (serverSends > 0) {
     const expected = Math.max(serverSends, WANT_SERVER_HEARTBEAT_MS);
     livenessTimer = setInterval(() => {
@@ -601,4 +604,9 @@ export function reconnectNow(): void {
   if (typeof window === "undefined" || loggedOut) return;
   disconnectSocket(true);
   resume();
+}
+
+/** true khi kết nối hiện tại có heart-beat từ server — lúc đó không cần đối chiếu REST định kỳ để bắt kết nối chết. */
+export function hasServerHeartbeat(): boolean {
+  return connected && serverHeartbeat;
 }

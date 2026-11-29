@@ -29,7 +29,7 @@ export type BundleItemDetail = {
     /**
      * Technical specifications map of the LED model (for LED items)
      */
-    specifications?: Record<string, unknown> | null;
+    specifications?: any | null;
     /**
      * Included character version identifier (for CHARACTER items)
      */

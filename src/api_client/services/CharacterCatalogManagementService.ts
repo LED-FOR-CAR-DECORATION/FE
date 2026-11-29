@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { ApiResponseCharacterDetailResponse } from '../models/ApiResponseCharacterDetailResponse';
 import type { ApiResponseCreateCharacterResponse } from '../models/ApiResponseCreateCharacterResponse';
 import type { ApiResponseUpdateCharacterResponse } from '../models/ApiResponseUpdateCharacterResponse';
 import type { CharacterVersionResponse } from '../models/CharacterVersionResponse';
@@ -13,6 +14,24 @@ import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
 export class CharacterCatalogManagementService {
+    /**
+     * Get one character with its versions
+     * PERF-12: the character summary (same shape as the designer list item) and all versions, newest first. DESIGNER sees only own characters (403 otherwise); MANAGER/ADMIN see any. 404 when the character does not exist.
+     * @param id Unique identifier of the character
+     * @returns ApiResponseCharacterDetailResponse OK
+     * @throws ApiError
+     */
+    public static getCharacter(
+        id: number,
+    ): CancelablePromise<ApiResponseCharacterDetailResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/management/characters/{id}',
+            path: {
+                'id': id,
+            },
+        });
+    }
     /**
      * Update graphic character
      * Updates the name and description of an existing graphic character. Enforces BR-FL5-07 (Scoped Designer Workspace): only the authenticated graphic designer who authored the character is permitted to update it. Rejects other designers, staff, managers, admins, or customers with 403 Forbidden. Returns 404 Not Found if the character does not exist.

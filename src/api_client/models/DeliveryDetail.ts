@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Snapshotted recipient shipping details and live carrier tracking status
+ * Snapshotted recipient shipping details and operational delivery metrics
  */
 export type DeliveryDetail = {
     /**
@@ -43,9 +43,29 @@ export type DeliveryDetail = {
      */
     trackingUrl?: string | null;
     /**
+     * Shipping fee charged by carrier in VND
+     */
+    carrierFee?: number | null;
+    /**
      * Estimated delivery timestamp in UTC
      */
     estimatedDeliveryAt?: string | null;
+    /**
+     * Actual delivered timestamp in UTC
+     */
+    deliveredAt?: string | null;
+    /**
+     * Reason for delivery failure or return
+     */
+    failureReason?: string | null;
+    /**
+     * Total number of dispatch attempts made for this order
+     */
+    deliveryAttemptCount: number;
+    /**
+     * Maximum allowed dispatch attempts (1 initial + 2 redeliveries)
+     */
+    maxDeliveryAttempts: number;
 };
 export namespace DeliveryDetail {
     /**

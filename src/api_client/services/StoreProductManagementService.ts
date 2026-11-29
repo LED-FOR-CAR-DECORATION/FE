@@ -3,6 +3,9 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { ApiResponseCreatedStoreProductResponse } from '../models/ApiResponseCreatedStoreProductResponse';
+import type { ApiResponseItem } from '../models/ApiResponseItem';
+import type { ApiResponseListItem } from '../models/ApiResponseListItem';
+import type { ApiResponseMapProductStatusLong } from '../models/ApiResponseMapProductStatusLong';
 import type { ApiResponseUpdatedStoreProductResponse } from '../models/ApiResponseUpdatedStoreProductResponse';
 import type { ApiResponseUpdatedStoreProductStatusResponse } from '../models/ApiResponseUpdatedStoreProductStatusResponse';
 import type { CreateStoreProductRequest } from '../models/CreateStoreProductRequest';
@@ -12,6 +15,24 @@ import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
 export class StoreProductManagementService {
+    /**
+     * Get one managed store product
+     * PERF-15: same item shape as the managed list, in any status (UNPUBLISHED, PUBLISHED, ARCHIVED, DELETED). Not cached. 404 when the product does not exist.
+     * @param id
+     * @returns ApiResponseItem OK
+     * @throws ApiError
+     */
+    public static detail1(
+        id: number,
+    ): CancelablePromise<ApiResponseItem> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/management/admin/store/products/{id}',
+            path: {
+                'id': id,
+            },
+        });
+    }
     /**
      * Update an existing store product
      * Updates product details and optional tag associations. Historical order prices are preserved.
@@ -87,6 +108,33 @@ export class StoreProductManagementService {
         });
     }
     /**
+     * List managed store products across all statuses
+     * Returns paginated store products including UNPUBLISHED, PUBLISHED, ARCHIVED, and DELETED with optional productType and status filters.
+     * @param productType
+     * @param status
+     * @param page
+     * @param size
+     * @returns ApiResponseListItem OK
+     * @throws ApiError
+     */
+    public static list2(
+        productType?: 'LED' | 'CHARACTER' | 'BUNDLE' | 'SUBSCRIPTION',
+        status?: 'UNPUBLISHED' | 'PUBLISHED' | 'ARCHIVED' | 'DELETED',
+        page?: number,
+        size: number = 100,
+    ): CancelablePromise<ApiResponseListItem> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/management/admin/store/products',
+            query: {
+                'productType': productType,
+                'status': status,
+                'page': page,
+                'size': size,
+            },
+        });
+    }
+    /**
      * Create an unpublished store product
      * @param requestBody
      * @returns ApiResponseCreatedStoreProductResponse Product created
@@ -103,7 +151,7 @@ export class StoreProductManagementService {
             errors: {
                 400: `Invalid request`,
                 401: `Authentication required`,
-                403: `ADMIN or MANAGER required`,
+                403: `ADMIN, MANAGER or DESIGNER required`,
                 404: `Tag or character version missing`,
                 409: `Character version already linked`,
             },
@@ -134,6 +182,24 @@ export class StoreProductManagementService {
                 401: `Authentication required`,
                 403: `ADMIN or MANAGER required`,
                 404: `Product is missing or deleted`,
+            },
+        });
+    }
+    /**
+     * Count managed store products per status
+     * PERF-15: every ProductStatus with its count (0 when empty), optionally limited to one productType. Lets the listing tabs show counts without loading every page.
+     * @param productType
+     * @returns ApiResponseMapProductStatusLong OK
+     * @throws ApiError
+     */
+    public static statusCounts(
+        productType?: 'LED' | 'CHARACTER' | 'BUNDLE' | 'SUBSCRIPTION',
+    ): CancelablePromise<ApiResponseMapProductStatusLong> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/management/admin/store/products/status-counts',
+            query: {
+                'productType': productType,
             },
         });
     }

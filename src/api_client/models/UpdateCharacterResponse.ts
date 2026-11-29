@@ -19,11 +19,11 @@ export type UpdateCharacterResponse = {
      */
     description?: string;
     /**
-     * Character usage type (STORE or COMMISSION)
+     * Immutable character type classification (STORE or COMMISSION)
      */
-    characterType?: 'STORE' | 'COMMISSION';
+    characterType?: UpdateCharacterResponse.characterType;
     /**
-     * Bound commission request ID if applicable
+     * Optional linked commission ID when characterType is COMMISSION
      */
     commissionId?: number | null;
     /**
@@ -31,4 +31,13 @@ export type UpdateCharacterResponse = {
      */
     updatedAt?: string;
 };
+export namespace UpdateCharacterResponse {
+    /**
+     * Immutable character type classification (STORE or COMMISSION)
+     */
+    export enum characterType {
+        STORE = 'STORE',
+        COMMISSION = 'COMMISSION',
+    }
+}
 

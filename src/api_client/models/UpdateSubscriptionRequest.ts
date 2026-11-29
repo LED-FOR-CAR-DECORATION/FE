@@ -10,5 +10,6 @@ export type UpdateSubscriptionRequest = {
     durationDays?: number;
     allAccessCharacters: boolean;
     maxCommissionRevisions?: number;
+    maxMobileProfiles?: number;
 };
 

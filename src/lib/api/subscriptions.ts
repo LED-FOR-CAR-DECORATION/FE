@@ -25,6 +25,9 @@ export interface ManagedSubscriptionPlan {
   maxMobileProfiles?: number;
   status: SubscriptionPlanStatus;
   createdAt: string;
+  /** API #15: có khi BE đã deploy (ảnh và lần sửa cuối của sản phẩm liên kết). */
+  thumbnailUrl?: string | null;
+  updatedAt?: string | null;
 }
 
 export interface SubscriptionDetailResult extends ManagedSubscriptionPlan {

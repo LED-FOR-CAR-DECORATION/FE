@@ -1,6 +1,6 @@
 "use client";
 
-import { fetchAllMyCharactersCached, fetchCharacterVersionsCached } from "@/features/designer/designer-characters-cache";
+import { fetchCharacterWithVersionsCached } from "@/features/designer/designer-characters-cache";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -53,14 +53,10 @@ export default function DesignerCharacterStudioPage() {
     setError(null);
     setLockedMatrixSize(getStoredMatrixSize(characterId));
 
-    Promise.all([
-      // Danh sách dùng chung cache với các trang designer khác (BE chưa có GET nhân vật theo id).
-      fetchAllMyCharactersCached(),
-      fetchCharacterVersionsCached(characterId),
-    ])
-      .then(([characters, rawVersions]) => {
+    // API #12: 1 request (BE cũ: danh sách dùng chung cache + versions).
+    fetchCharacterWithVersionsCached(characterId)
+      .then(({ character: found, versions: rawVersions }) => {
         if (cancelled) return;
-        const found = characters.find((c) => c.characterId === characterId) ?? null;
         if (!found) {
           setError("Không tìm thấy Character này trong danh sách của bạn.");
           return;

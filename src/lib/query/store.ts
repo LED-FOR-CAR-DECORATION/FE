@@ -2,8 +2,9 @@
  * Dữ liệu cửa hàng công khai (catalogue, tag, chi tiết sản phẩm) dùng chung cache giữa các trang.
  * Dữ liệu này đổi rất chậm nên giữ STORE_STALE_MS; `force` dùng cho nút "Tải lại".
  *
- * BE chưa có tìm kiếm/lọc/sort/facets phía server (docs/api-fetch-optimization.md, API #9) nên `/products`
- * vẫn phải tải cả catalogue — nhưng chỉ một lần cho cả trang chủ, `/products` và phần "sản phẩm liên quan".
+ * BE đã có `q`/`tags`/`sort` và `/api/store/products/facets` (API #9) nhưng `/products` vẫn lọc phía client: catalogue
+ * chỉ tải một lần cho cả trang chủ, `/products` và phần "sản phẩm liên quan", nên lọc phía server sẽ thêm request
+ * mỗi lần đổi bộ lọc. Chuyển sang server khi catalogue lớn tới mức không tải hết được.
  */
 import type { QueryClient } from "@tanstack/react-query";
 import type { TagItem } from "@/api_client";

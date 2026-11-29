@@ -11,10 +11,10 @@ export type HttpHeaders = {
     location?: string;
     host?: {
         address?: {
-            address?: string;
             hostAddress?: string;
-            linkLocalAddress?: boolean;
+            address?: string;
             hostName?: string;
+            linkLocalAddress?: boolean;
             multicastAddress?: boolean;
             anyLocalAddress?: boolean;
             loopbackAddress?: boolean;
@@ -27,8 +27,8 @@ export type HttpHeaders = {
             canonicalHostName?: string;
         };
         port?: number;
-        hostName?: string;
         unresolved?: boolean;
+        hostName?: string;
         hostString?: string;
     };
     all?: Record<string, string>;
@@ -45,30 +45,30 @@ export type HttpHeaders = {
     cacheControl?: string;
     contentLanguage?: string;
     etag?: string;
-    accessControlAllowOrigin?: string;
-    accessControlExposeHeaders?: Array<string>;
-    accessControlRequestHeaders?: Array<string>;
-    accessControlAllowCredentials?: boolean;
-    accessControlAllowHeaders?: Array<string>;
-    accessControlAllowMethods?: Array<HttpMethod>;
-    accessControlRequestMethod?: HttpMethod;
-    accept?: Array<MediaType>;
-    expires?: number;
-    ifMatch?: Array<string>;
-    pragma?: string;
-    allow?: Array<HttpMethod>;
-    vary?: Array<string>;
-    upgrade?: string;
-    acceptPatch?: Array<MediaType>;
-    accessControlMaxAge?: number;
     acceptLanguage?: Array<{
         range?: string;
         weight?: number;
     }>;
     basicAuth?: string;
-    bearerAuth?: string;
-    acceptLanguageAsLocales?: Array<string>;
+    acceptPatch?: Array<MediaType>;
     ifNoneMatch?: Array<string>;
+    bearerAuth?: string;
+    allow?: Array<HttpMethod>;
+    pragma?: string;
+    upgrade?: string;
+    accept?: Array<MediaType>;
+    vary?: Array<string>;
+    ifMatch?: Array<string>;
+    expires?: number;
+    acceptLanguageAsLocales?: Array<string>;
+    accessControlMaxAge?: number;
     ifUnmodifiedSince?: number;
+    accessControlAllowCredentials?: boolean;
+    accessControlRequestHeaders?: Array<string>;
+    accessControlRequestMethod?: HttpMethod;
+    accessControlAllowMethods?: Array<HttpMethod>;
+    accessControlExposeHeaders?: Array<string>;
+    accessControlAllowHeaders?: Array<string>;
+    accessControlAllowOrigin?: string;
 };
 

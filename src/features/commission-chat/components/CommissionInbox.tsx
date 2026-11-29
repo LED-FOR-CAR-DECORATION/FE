@@ -26,6 +26,11 @@ export interface InboxItem {
   status: string;
   /** Dòng phụ dưới tên commission, ví dụ "Khách: An · 32x64". */
   subtitle?: string;
+  /**
+   * Tin cuối do BE trả kèm (API hội thoại, PERF-03): `null` = chưa có tin. `undefined` = BE chưa hỗ trợ →
+   * hộp thư tự tải lịch sử của hội thoại để lấy tin cuối (cách cũ).
+   */
+  last?: CommissionMessage | null;
 }
 
 interface Conversation {
@@ -157,8 +162,8 @@ export default function CommissionInbox({ viewer, loadItems, filters, className 
         });
         const chatItems = allItems.filter((item) => canReadHistory(item.status));
         itemsRef.current = chatItems;
-        const lasts = await mapLimited(chatItems, PREVIEW_CONCURRENCY, (item) =>
-          fetchLastMessageCached(queryClient, item.commissionId, { force }));
+        const lasts = await mapLimited(chatItems, PREVIEW_CONCURRENCY, async (item) =>
+          item.last !== undefined ? item.last ?? undefined : fetchLastMessageCached(queryClient, item.commissionId, { force }));
         if (!active) return;
         const loaded = chatItems.map((item, index) => ({ item, last: lasts[index] }));
         setConversations(loaded);
@@ -185,13 +190,23 @@ export default function CommissionInbox({ viewer, loadItems, filters, className 
     const items = itemsRef.current.filter((item) =>
       item.commissionId !== selectedIdRef.current && (ids === "all" || ids.has(item.commissionId)));
     if (items.length === 0) return;
+    // BE có API hội thoại: một request cho cả danh sách thay vì tải lịch sử từng hội thoại.
+    if (items.every((item) => item.last !== undefined)) {
+      const fresh = await queryClient.fetchQuery({ queryKey: ["commissions", "inbox", viewer], queryFn: loadItems, staleTime: 0 });
+      const lastById = new Map(fresh.map((item) => [item.commissionId, item.last ?? undefined]));
+      setConversations((current) => current?.map((conversation) => {
+        const last = lastById.get(conversation.item.commissionId);
+        return last && last.messageId !== conversation.last?.messageId ? { ...conversation, last } : conversation;
+      }));
+      return;
+    }
     const lasts = await mapLimited(items, PREVIEW_CONCURRENCY, (item) =>
       fetchLastMessageCached(queryClient, item.commissionId, { force: true }));
     setConversations((current) => current?.map((conversation) => {
       const index = items.findIndex((item) => item.commissionId === conversation.item.commissionId);
       return index >= 0 && lasts[index] ? { ...conversation, last: lasts[index] } : conversation;
     }));
-  }, [queryClient]);
+  }, [queryClient, loadItems, viewer]);
 
   // Làm mới định kỳ CHỈ cho hội thoại không có realtime: ngoài MAX_LIVE_CONVERSATIONS, bị từ chối quyền,
   // hoặc tất cả khi kết nối chung đang mất.

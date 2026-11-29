@@ -2,6 +2,7 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { ActiveFirmwareSummary } from './ActiveFirmwareSummary';
 import type { LedSpec } from './LedSpec';
 /**
  * Summary representation of an LED hardware model
@@ -35,6 +36,10 @@ export type LedModelItem = {
      * Structured technical specifications including canvas dimensions and ordered attributes
      */
     spec: LedSpec;
+    /**
+     * Current ACTIVE firmware release for this model, or null when the model has no ACTIVE release
+     */
+    activeFirmware?: ActiveFirmwareSummary;
 };
 export namespace LedModelItem {
     /**

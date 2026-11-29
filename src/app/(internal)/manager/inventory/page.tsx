@@ -12,6 +12,7 @@ import {
   ChevronRight,
   Copy,
   Cpu,
+  Download,
   Edit3,
   ExternalLink,
   Eye,
@@ -26,6 +27,7 @@ import {
   Search,
   ShieldAlert,
   ShieldOff,
+  Smartphone,
   Store,
   X,
 } from "lucide-react";
@@ -54,6 +56,16 @@ import {
 import LedModelFormModal from "@/features/product/components/LedModelFormModal";
 import DeprecateLedModelModal from "@/features/product/components/DeprecateLedModelModal";
 import StockInLedInstancesModal from "@/features/product/components/StockInLedInstancesModal";
+import {
+  FactoryQrCodeImage,
+  QuickFactoryQrModal,
+  type QuickQrTarget,
+} from "@/features/product/components/FactoryQrCodePreview";
+import {
+  downloadFactoryQrPng,
+  parseFactoryQrPayload,
+  printFactoryQrSticker,
+} from "@/lib/qr/factoryQr";
 import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import CommissionPagination from "@/features/commission/components/CommissionPagination";
 
@@ -141,33 +153,6 @@ function formatDateTime(value?: string | null, includeTime = true): string {
           year: "numeric",
         },
   );
-}
-
-function formatQrPayload(qrPayload: unknown): string | null {
-  if (qrPayload === null || qrPayload === undefined || qrPayload === "") {
-    return null;
-  }
-  if (typeof qrPayload === "string") {
-    try {
-      return JSON.stringify(JSON.parse(qrPayload), null, 2);
-    } catch {
-      return qrPayload;
-    }
-  }
-  try {
-    return JSON.stringify(qrPayload, null, 2);
-  } catch {
-    return String(qrPayload);
-  }
-}
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
 }
 
 export default function InventoryPage() {
@@ -910,6 +895,7 @@ function LedInstancesSection({
   const [selectedInstanceId, setSelectedInstanceId] = useState<number | null>(
     null,
   );
+  const [quickQrTarget, setQuickQrTarget] = useState<QuickQrTarget | null>(null);
 
   useEffect(() => {
     setPage(0);
@@ -1268,10 +1254,23 @@ function LedInstancesSection({
                       </td>
 
                       <td className="px-2 py-2 text-center">
-                        {hasQrPayload ? (
-                          <span className={`${BADGE_BASE_CLASS} gap-1 bg-primary`}>
-                            <QrCode size={11} aria-hidden="true" /> Có sẵn
-                          </span>
+                        {hasQrPayload && row.qrPayload ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setQuickQrTarget({
+                                instanceId: row.instanceId,
+                                serialNumber: row.serialNumber,
+                                macAddress: row.macAddress,
+                                modelName: row.modelName ?? model.modelName,
+                                qrPayload: row.qrPayload as string,
+                              })
+                            }
+                            title="Bấm để xem và in mã QR thiết bị"
+                            className={`${BADGE_BASE_CLASS} cursor-pointer gap-1 bg-primary transition-transform hover:-translate-y-0.5 hover:bg-primary/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black`}
+                          >
+                            <QrCode size={11} aria-hidden="true" /> Xem QR
+                          </button>
                         ) : (
                           <span className={`${BADGE_BASE_CLASS} bg-gray-200`}>
                             Đã ẩn
@@ -1342,6 +1341,15 @@ function LedInstancesSection({
         className="mt-auto shrink-0"
       />
 
+      {/* Quick QR Preview & Print Modal */}
+      {quickQrTarget !== null && (
+        <QuickFactoryQrModal
+          target={quickQrTarget}
+          onClose={() => setQuickQrTarget(null)}
+          onOpenDetail={(id) => setSelectedInstanceId(id)}
+        />
+      )}
+
       {/* Detail Modal */}
       {selectedInstanceId !== null && (
         <LedInstanceDetailModal
@@ -1366,6 +1374,7 @@ function LedInstanceDetailModal({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [reloadToken, setReloadToken] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -1428,15 +1437,15 @@ function LedInstanceDetailModal({
     };
   }, [instanceId, reloadToken]);
 
-  const formattedQr = useMemo(
-    () => (detail ? formatQrPayload(detail.qrPayload) : null),
+  const parsedQr = useMemo(
+    () => (detail ? parseFactoryQrPayload(detail.qrPayload) : null),
     [detail],
   );
 
   const handleCopyQr = useCallback(async () => {
-    if (!formattedQr) return;
+    if (!parsedQr) return;
     try {
-      await navigator.clipboard.writeText(formattedQr);
+      await navigator.clipboard.writeText(parsedQr.compactPayload);
       setCopied(true);
       if (copyTimerRef.current) {
         clearTimeout(copyTimerRef.current);
@@ -1445,62 +1454,32 @@ function LedInstanceDetailModal({
     } catch {
       setCopied(false);
     }
-  }, [formattedQr]);
+  }, [parsedQr]);
 
-  const handlePrintQr = useCallback(() => {
-    if (!detail || !formattedQr || typeof document === "undefined") return;
+  const handleDownloadQr = useCallback(async () => {
+    if (!detail || !parsedQr) return;
+    await downloadFactoryQrPng({
+      serialNumber: detail.serialNumber,
+      qrPayload: parsedQr.compactPayload,
+    });
+  }, [detail, parsedQr]);
 
-    const iframe = document.createElement("iframe");
-    iframe.style.position = "fixed";
-    iframe.style.right = "0";
-    iframe.style.bottom = "0";
-    iframe.style.width = "0";
-    iframe.style.height = "0";
-    iframe.style.border = "0";
-    document.body.appendChild(iframe);
-
-    const doc = iframe.contentWindow?.document;
-    if (!doc || !iframe.contentWindow) {
-      document.body.removeChild(iframe);
-      return;
+  const handlePrintQr = useCallback(async () => {
+    if (!detail || !parsedQr || isPrinting) return;
+    setIsPrinting(true);
+    try {
+      const modelName =
+        detail.model?.modelName ?? `Model #${detail.model?.modelId ?? ""}`;
+      await printFactoryQrSticker({
+        serialNumber: detail.serialNumber,
+        macAddress: detail.macAddress,
+        modelName,
+        qrPayload: parsedQr.compactPayload,
+      });
+    } finally {
+      setIsPrinting(false);
     }
-
-    const modelName = detail.model?.modelName ?? `Model #${detail.model?.modelId ?? ""}`;
-    doc.open();
-    doc.write(`<!doctype html>
-<html lang="vi">
-<head>
-  <meta charset="utf-8" />
-  <title>Tem QR - ${escapeHtml(detail.serialNumber)}</title>
-  <style>
-    body { font-family: Arial, sans-serif; padding: 24px; color: #000; }
-    .label-card { max-width: 420px; border: 2px solid #000; padding: 18px; box-shadow: 4px 4px 0 #000; }
-    h1 { font-size: 16px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: 0.04em; }
-    p { font-size: 12px; margin: 4px 0; }
-    pre { margin-top: 12px; padding: 10px; background: #f3f4f6; border: 2px solid #000; font-size: 11px; white-space: pre-wrap; word-break: break-all; }
-  </style>
-</head>
-<body>
-  <div class="label-card">
-    <h1>LUMINTRA FACTORY QR PAYLOAD</h1>
-    <p><strong>Model:</strong> ${escapeHtml(modelName)}</p>
-    <p><strong>Serial Number:</strong> ${escapeHtml(detail.serialNumber)}</p>
-    <p><strong>MAC Address:</strong> ${escapeHtml(detail.macAddress)}</p>
-    <pre>${escapeHtml(formattedQr)}</pre>
-  </div>
-</body>
-</html>`);
-    doc.close();
-
-    iframe.contentWindow.focus();
-    iframe.contentWindow.print();
-
-    setTimeout(() => {
-      if (iframe.parentNode) {
-        iframe.parentNode.removeChild(iframe);
-      }
-    }, 1000);
-  }, [detail, formattedQr]);
+  }, [detail, parsedQr, isPrinting]);
 
   if (!mounted) return null;
 
@@ -1761,7 +1740,7 @@ function LedInstanceDetailModal({
                 </div>
               </section>
 
-              {/* 5. Factory QR payload */}
+              {/* 6. Factory QR payload */}
               <section className="border-2 border-black bg-white p-4 shadow-[2px_2px_0_0_#000]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-gray-200 pb-2.5">
                   <div className="flex items-center gap-2">
@@ -1771,11 +1750,11 @@ function LedInstanceDetailModal({
                     </h3>
                   </div>
 
-                  {formattedQr && (
+                  {parsedQr && (
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         type="button"
-                        onClick={handleCopyQr}
+                        onClick={() => void handleCopyQr()}
                         className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
                       >
                         {copied ? (
@@ -1791,19 +1770,70 @@ function LedInstanceDetailModal({
 
                       <button
                         type="button"
-                        onClick={handlePrintQr}
+                        onClick={() => void handleDownloadQr()}
+                        className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                      >
+                        <Download size={13} aria-hidden="true" /> Tải ảnh QR
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handlePrintQr()}
+                        disabled={isPrinting}
                         className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
                       >
-                        <Printer size={13} aria-hidden="true" /> In tem QR
+                        {isPrinting ? (
+                          <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Printer size={13} aria-hidden="true" />
+                        )}
+                        In tem QR
                       </button>
                     </div>
                   )}
                 </div>
 
-                {formattedQr ? (
-                  <pre className="max-h-56 overflow-x-auto border-2 border-black bg-gray-50 p-3 font-mono text-xs font-bold text-black">
-                    {formattedQr}
-                  </pre>
+                {parsedQr ? (
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+                    {/* Real Scannable QR Code */}
+                    <div className="flex flex-col items-center gap-2">
+                      <FactoryQrCodeImage
+                        qrPayload={parsedQr.compactPayload}
+                        serialNumber={detail.serialNumber}
+                        size={200}
+                      />
+                      <span className="inline-flex items-center gap-1 border border-black bg-[#f3faf5] px-2 py-0.5 text-[10px] font-bold text-black">
+                        <Smartphone size={11} className="shrink-0 text-primary-ink" aria-hidden="true" />
+                        Quét bằng Lumintra Mobile
+                      </span>
+                    </div>
+
+                    {/* Canonical Payload Preview */}
+                    <div className="min-w-0 flex-1 space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`${BADGE_BASE_CLASS} ${
+                            parsedQr.isValidClaimSchema
+                              ? "bg-primary text-black"
+                              : "bg-[#fef08a] text-black"
+                          }`}
+                        >
+                          {parsedQr.isValidClaimSchema
+                            ? `Định dạng v${parsedQr.version ?? 1} · Đồng bộ kích hoạt Mobile`
+                            : "Payload tùy chỉnh"}
+                        </span>
+                      </div>
+
+                      <pre className="max-h-44 overflow-x-auto border-2 border-black bg-gray-50 p-3 font-mono text-[11px] font-bold text-black">
+                        {parsedQr.prettyPayload}
+                      </pre>
+
+                      <p className="text-[11px] font-medium text-text-muted">
+                        Mã QR chứa chuỗi JSON chuẩn nén (không khoảng trắng) có chữ ký HMAC-SHA256 đồng bộ với màn hình quét thiết bị trên ứng dụng Lumintra Mobile và API{" "}
+                        <code className="font-mono font-bold text-black">POST /api/devices/claim</code>.
+                      </p>
+                    </div>
+                  </div>
                 ) : (
                   <div className="border-2 border-black bg-[#fef08a] px-4 py-3 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]">
                     Mã QR nhà máy đã được ẩn tự động để bảo mật vì thiết bị đang ở

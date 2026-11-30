@@ -396,29 +396,27 @@ function DesignerPublishWorkspace() {
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-112px)] flex-col gap-3">
-      {/* Slim Neo-Brutalist Top Bar */}
-      <header className="neo-box-no-hover flex shrink-0 flex-wrap items-center justify-between gap-2.5 bg-white px-4 py-2.5">
-        <div className="flex min-w-0 flex-wrap items-center gap-2.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-black bg-primary text-black shadow-[2px_2px_0_0_#000]">
-            <Store size={16} />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-sm font-black uppercase tracking-tight text-black sm:text-base">
-              Đăng bán lên Store
-            </h1>
-            <p className="text-[11px] font-medium text-text-muted">
-              Chọn nhân vật Store và phiên bản đã chốt để gửi Manager duyệt giá.
-            </p>
-          </div>
+    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)] xl:overflow-hidden">
+      {/* 3-Tier Workspace Header & Toolbar */}
+      <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
+            Designer Workspace
+          </p>
+          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+            Đăng bán lên Store
+          </h1>
+          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
+            Chọn nhân vật Store và phiên bản đã chốt để gửi Manager duyệt giá và mở bán.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/designer/characters"
-            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
+            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
           >
-            <Layers size={14} /> Danh sách nhân vật
+            <Layers className="h-3.5 w-3.5" aria-hidden="true" /> Danh sách nhân vật
           </Link>
           <button
             type="button"
@@ -427,9 +425,10 @@ function DesignerPublishWorkspace() {
               void refreshCharacters();
             }}
             disabled={loadingCharacters}
-            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
+            className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
           >
-            <RefreshCw size={14} className={loadingCharacters ? "animate-spin" : ""} /> Làm mới
+            <RefreshCw className={`h-3.5 w-3.5 ${loadingCharacters ? "animate-spin" : ""}`} aria-hidden="true" />
+            Làm mới
           </button>
         </div>
       </header>
@@ -437,16 +436,16 @@ function DesignerPublishWorkspace() {
       {charactersError && (
         <div
           role="alert"
-          className="neo-box-no-hover flex items-center gap-2 border-l-8 border-l-red-600 bg-red-50 px-4 py-2.5 text-sm font-bold text-red-700"
+          className="neo-box-no-hover flex shrink-0 items-center gap-2 border-l-8 border-l-red-600 bg-red-50 px-4 py-2 text-xs font-bold text-red-700"
         >
-          <AlertCircle size={16} />
+          <AlertCircle size={15} />
           <span>{charactersError}</span>
         </div>
       )}
 
-      <div className="grid flex-1 grid-cols-1 gap-3.5 lg:grid-cols-12">
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 lg:grid-cols-12">
         {/* LEFT COLUMN: Adaptive-height Character Selector with bottom-pinned pagination */}
-        <section className="neo-box-no-hover flex min-w-0 flex-col bg-white p-3.5 lg:col-span-4">
+        <section className="neo-box-no-hover flex min-h-0 min-w-0 flex-col overflow-hidden bg-white p-3.5 lg:col-span-4">
           <form onSubmit={handleSearchSubmit} className="mb-2.5 flex shrink-0 items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <Search
@@ -583,7 +582,7 @@ function DesignerPublishWorkspace() {
         </section>
 
         {/* RIGHT COLUMN: Version Selector & Editable Publish Form */}
-        <section className="neo-box-no-hover flex min-w-0 flex-col bg-white p-4 lg:col-span-8">
+        <section className="neo-box-no-hover flex min-h-0 min-w-0 flex-col overflow-hidden bg-white p-4 lg:col-span-8">
           {!selectedCharacter ? (
             <div className="flex flex-1 flex-col items-center justify-center text-center text-sm text-text-muted">
               <Store size={32} className="mb-2 opacity-40" />
@@ -592,7 +591,7 @@ function DesignerPublishWorkspace() {
               </p>
             </div>
           ) : (
-            <form onSubmit={handlePublish} className="flex flex-1 flex-col gap-3">
+            <form onSubmit={handlePublish} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2.5">
                 <div className="min-w-0">
                   <h2 className="truncate text-base font-black uppercase tracking-tight text-black">

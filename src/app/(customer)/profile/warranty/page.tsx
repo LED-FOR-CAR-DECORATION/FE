@@ -44,22 +44,22 @@ const STATUS_CONFIG: Record<
 > = {
   PENDING: {
     label: "Đang chờ duyệt",
-    badgeClass: "bg-amber-100 text-amber-800 border-amber-300",
+    badgeClass: "bg-[#fef08a] text-black border-black",
     icon: Clock,
   },
   APPROVED: {
-    label: "Đã duyệt - Vui lòng mang đến cửa hàng",
-    badgeClass: "bg-blue-100 text-blue-800 border-blue-300",
+    label: "Đã duyệt - Mang đến cửa hàng",
+    badgeClass: "bg-[#e0f2fe] text-black border-black",
     icon: Store,
   },
   REJECTED: {
     label: "Từ chối tiếp nhận",
-    badgeClass: "bg-red-100 text-red-800 border-red-300",
+    badgeClass: "bg-[#fecaca] text-black border-black",
     icon: ShieldAlert,
   },
   COMPLETED: {
     label: "Đã xử lý hoàn tất",
-    badgeClass: "bg-emerald-100 text-emerald-800 border-emerald-300",
+    badgeClass: "bg-primary text-black border-black",
     icon: CheckCircle2,
   },
 };
@@ -250,103 +250,100 @@ export default function CustomerWarrantyPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8F9FA]">
+    <div className="flex min-h-screen flex-col bg-background text-text-main">
       <Header />
 
-      <main className="flex-1 py-6 sm:py-8">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
-            {/* Sidebar */}
+      <main className="flex-1 py-5 lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
+          {/* Sidebar */}
+          <div className="shrink-0">
             <CustomerSidebar />
+          </div>
 
-            {/* Content Area */}
-            <div className="min-w-0 flex-1">
-              {/* Header Title Banner */}
-              <div className="rounded-2xl border border-teal-200/80 bg-gradient-to-r from-teal-50 via-emerald-50 to-white p-4 sm:p-6 shadow-xs">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-[#155e59] text-white shadow-xs">
-                      <ShieldCheck size={26} />
-                    </div>
-                    <div>
-                      <h1 className="text-lg font-black text-gray-900 sm:text-2xl">
-                        Bảo Hành Thiết Bị Phần Cứng
-                      </h1>
-                      <p className="mt-0.5 text-xs sm:text-sm text-gray-600">
-                        Chính sách bảo hành 180 ngày cho toàn bộ phần cứng đèn LED ma trận kể từ ngày kích hoạt.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      if (selectedDeviceId) loadDeviceWarranty(selectedDeviceId);
-                      else loadDevices();
-                    }}
-                    className="inline-flex items-center gap-1.5 self-start rounded-lg border border-gray-300 bg-white px-3 py-1.5 sm:py-2 text-xs font-semibold text-gray-700 shadow-xs transition hover:bg-gray-50"
-                  >
-                    <RefreshCw size={14} className={isLoadingWarranty || isLoadingDevices ? "animate-spin" : ""} />
-                    Làm mới
-                  </button>
-                </div>
+          {/* Content Area */}
+          <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
+            {/* Compact Header Bar */}
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2">
+              <div className="min-w-0">
+                <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+                  Bảo hành thiết bị phần cứng
+                </h1>
+                <p className="text-xs font-medium text-text-muted">
+                  Chính sách bảo hành 180 ngày cho phần cứng đèn LED ma trận kể từ ngày kích hoạt.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (selectedDeviceId) loadDeviceWarranty(selectedDeviceId);
+                  else loadDevices();
+                }}
+                className="btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
+              >
+                <RefreshCw size={13} className={isLoadingWarranty || isLoadingDevices ? "animate-spin" : ""} />
+                Làm mới
+              </button>
+            </div>
 
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
               {/* Success Message Banner */}
               {formSuccess && (
-                <div className="mt-4 flex items-start justify-between rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-xs sm:text-sm text-emerald-800">
-                  <div className="flex items-start gap-2.5">
-                    <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-emerald-600" />
+                <div className="flex items-start justify-between border-2 border-black bg-primary p-3 text-xs font-bold text-black shadow-[3px_3px_0_0_#000]">
+                  <div className="flex items-start gap-2">
+                    <CheckCircle2 size={16} className="mt-0.5 shrink-0" />
                     <div>
-                      <p className="font-bold">Đã gửi yêu cầu bảo hành thành công!</p>
-                      <p className="mt-0.5 text-xs">{formSuccess}</p>
+                      <p className="font-black uppercase">Đã gửi yêu cầu bảo hành thành công!</p>
+                      <p className="mt-0.5">{formSuccess}</p>
                     </div>
                   </div>
                   <button
+                    type="button"
                     onClick={() => setFormSuccess(null)}
-                    className="text-emerald-600 hover:text-emerald-800"
+                    className="p-0.5 text-black hover:opacity-70"
                   >
-                    <X size={16} />
+                    <X size={15} />
                   </button>
                 </div>
               )}
 
               {/* Devices Error */}
               {devicesError && (
-                <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-4 text-xs sm:text-sm text-red-700">
-                  <AlertCircle size={18} className="mt-0.5 shrink-0 text-red-600" />
+                <div className="flex items-start gap-2 border-2 border-black bg-[#fecaca] p-3 text-xs font-bold text-black">
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
                   <div>
-                    <p className="font-bold">Không thể tải thiết bị</p>
-                    <p className="mt-0.5 text-xs">{devicesError}</p>
+                    <p className="font-black uppercase">Không thể tải thiết bị</p>
+                    <p className="mt-0.5">{devicesError}</p>
                   </div>
                 </div>
               )}
 
               {/* Device Selector Section */}
-              <div className="mt-6">
-                <div className="mb-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
-                  <h2 className="text-sm sm:text-base font-bold text-gray-900">
+              <section className="neo-box-no-hover bg-white p-4">
+                <div className="mb-3 flex flex-col justify-between gap-1 border-b-2 border-black pb-2 sm:flex-row sm:items-center">
+                  <h2 className="pt-0.5 text-xs font-black uppercase tracking-wider text-black sm:text-sm">
                     Thiết bị của bạn ({devices.length})
                   </h2>
-                  <span className="text-xs text-gray-500">
-                    Chọn thiết bị để xem thời hạn bảo hành và lịch sử yêu cầu
+                  <span className="text-xs font-medium text-text-muted">
+                    Chọn thiết bị để xem thời hạn bảo hành và lịch sử phiếu
                   </span>
                 </div>
 
                 {isLoadingDevices ? (
-                  <div className="flex h-32 items-center justify-center rounded-xl border border-gray-200 bg-white">
-                    <Loader2 size={24} className="animate-spin text-[#155e59]" />
-                    <span className="ml-2 text-sm text-gray-500">Đang tải danh sách thiết bị...</span>
+                  <div className="flex h-24 items-center justify-center bg-[#f7fbf8]">
+                    <Loader2 size={20} className="animate-spin text-primary-ink" />
+                    <span className="ml-2 text-xs font-bold text-text-muted">Đang tải danh sách thiết bị...</span>
                   </div>
                 ) : devices.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-gray-300 bg-white p-6 sm:p-8 text-center">
-                    <p className="text-sm font-semibold text-gray-700">
+                  <div className="border-2 border-dashed border-black/25 bg-[#f7fbf8] p-6 text-center">
+                    <p className="text-xs font-black uppercase text-black">
                       Bạn chưa có thiết bị LED nào được liên kết với tài khoản.
                     </p>
-                    <p className="mt-1 text-xs text-gray-500">
-                      Vui lòng quét mã QR trên hộp đèn LED hoặc thân thiết bị để liên kết và kích hoạt bảo hành 180 ngày.
+                    <p className="mt-1 text-xs font-medium text-text-muted">
+                      Quét mã QR trên hộp đèn LED hoặc thân thiết bị để liên kết và kích hoạt bảo hành 180 ngày.
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                     {devices.map((device) => {
                       const isSelected = device.deviceId === selectedDeviceId;
                       const isExpired = device.warrantyStatus === "EXPIRED";
@@ -356,43 +353,42 @@ export default function CustomerWarrantyPage() {
                         <div
                           key={device.deviceId}
                           onClick={() => device.deviceId && setSelectedDeviceId(device.deviceId)}
-                          className={`relative cursor-pointer rounded-xl border p-3.5 sm:p-4 transition-all ${
+                          className={`relative cursor-pointer border-2 border-black p-3 transition-transform hover:-translate-y-0.5 ${
                             isSelected
-                              ? "border-[#155e59] bg-teal-50/40 ring-2 ring-[#155e59] shadow-sm"
-                              : "border-gray-200 bg-white hover:border-teal-300 hover:bg-gray-50/50"
+                              ? "bg-[#f3faf5] shadow-[3px_3px_0_0_#000]"
+                              : "bg-white hover:bg-gray-50"
                           }`}
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <span className="truncate text-xs sm:text-sm font-bold text-gray-900">
+                            <span className="truncate pt-0.5 text-xs font-black uppercase leading-normal text-black">
                               {device.deviceName || `Thiết bị #${device.deviceId}`}
                             </span>
                             {isSelected && (
-                              <span className="rounded-full bg-[#155e59] px-2 py-0.5 text-[10px] font-bold text-white shrink-0">
+                              <span className="shrink-0 border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
                                 Đang chọn
                               </span>
                             )}
                           </div>
 
-                          <p className="mt-1 text-xs font-mono text-gray-500 truncate">
+                          <p className="mt-1 truncate font-mono text-xs font-bold text-text-muted">
                             SN: {device.serialNumber || "—"}
                           </p>
-                          <p className="text-[11px] sm:text-xs text-gray-500 truncate">
+                          <p className="truncate text-[11px] font-medium text-text-muted">
                             {device.modelName || `Ma trận ${device.widthPx || 64}x${device.heightPx || 32}`}
                           </p>
 
-                          {/* Warranty status badge */}
-                          <div className="mt-3 flex items-center justify-between border-t border-gray-100 pt-2 text-xs">
-                            <span className="text-gray-500 text-[11px]">Bảo hành:</span>
+                          <div className="mt-2 flex items-center justify-between border-t border-black/15 pt-2 text-xs">
+                            <span className="text-[11px] font-bold text-text-muted">Bảo hành:</span>
                             {isNotActivated ? (
-                              <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-amber-700">
+                              <span className="border border-black bg-[#fef08a] px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
                                 Chưa kích hoạt
                               </span>
                             ) : isExpired ? (
-                              <span className="rounded-full border border-gray-300 bg-gray-100 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-gray-600">
+                              <span className="border border-black bg-gray-200 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
                                 Hết hạn
                               </span>
                             ) : (
-                              <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] sm:text-[11px] font-bold text-emerald-700">
+                              <span className="border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
                                 Đang hiệu lực
                               </span>
                             )}
@@ -402,37 +398,37 @@ export default function CustomerWarrantyPage() {
                     })}
                   </div>
                 )}
-              </div>
+              </section>
 
               {/* Selected Device Details & Warranty Claims */}
               {selectedDevice && (
-                <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 sm:p-6 shadow-xs">
+                <section className="neo-box-no-hover bg-white p-4">
                   {/* Top info and action */}
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between border-b border-gray-100 pb-5">
+                  <div className="flex flex-col gap-3 border-b-2 border-black pb-3.5 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-base sm:text-lg font-black text-gray-900">
+                        <h2 className="pt-0.5 text-sm font-black uppercase leading-normal text-black sm:text-base">
                           {selectedDevice.deviceName || `Thiết bị #${selectedDevice.deviceId}`}
                         </h2>
                         {warrantyData?.warrantyStatus === "ACTIVE" || selectedDevice.warrantyStatus === "ACTIVE" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-[11px] sm:text-xs font-bold text-emerald-700">
-                            <ShieldCheck size={13} />
-                            Đang bảo hành ({warrantyData?.remainingDays ?? warrantyData?.remainingWarrantyDays ?? 180} ngày còn lại)
+                          <span className="inline-flex items-center gap-1 border-2 border-black bg-primary px-2 py-0.5 text-[11px] font-black uppercase leading-normal text-black">
+                            <ShieldCheck size={12} />
+                            Đang bảo hành ({warrantyData?.remainingDays ?? warrantyData?.remainingWarrantyDays ?? 180} ngày)
                           </span>
                         ) : selectedDevice.warrantyStatus === "NOT_ACTIVATED" ? (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] sm:text-xs font-bold text-amber-700">
-                            <AlertTriangle size={13} />
-                            Chưa quét mã QR kích hoạt
+                          <span className="inline-flex items-center gap-1 border-2 border-black bg-[#fef08a] px-2 py-0.5 text-[11px] font-black uppercase leading-normal text-black">
+                            <AlertTriangle size={12} />
+                            Chưa quét QR kích hoạt
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-gray-300 bg-gray-100 px-2.5 py-0.5 text-[11px] sm:text-xs font-bold text-gray-600">
-                            <Clock size={13} />
-                            Đã hết hạn bảo hành
+                          <span className="inline-flex items-center gap-1 border-2 border-black bg-gray-200 px-2 py-0.5 text-[11px] font-black uppercase leading-normal text-black">
+                            <Clock size={12} />
+                            Hết hạn bảo hành
                           </span>
                         )}
                       </div>
-                      <p className="mt-1.5 text-xs text-gray-500 font-mono flex flex-wrap gap-x-3 gap-y-1">
-                        <span>Số Serial: <strong className="text-gray-700">{warrantyData?.serialNumber || selectedDevice.serialNumber}</strong></span>
+                      <p className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-mono text-xs font-bold text-text-muted">
+                        <span>SN: <strong className="text-black">{warrantyData?.serialNumber || selectedDevice.serialNumber}</strong></span>
                         {selectedDevice.boundAt && (
                           <span className="font-sans">
                             Kích hoạt: {new Date(selectedDevice.boundAt).toLocaleDateString("vi-VN")}
@@ -446,67 +442,63 @@ export default function CustomerWarrantyPage() {
                       </p>
                     </div>
 
-                    {/* Button Create Claim */}
                     <div className="w-full sm:w-auto">
                       <button
+                        type="button"
                         onClick={() => {
                           setFormError(null);
                           setIsModalOpen(true);
                         }}
                         disabled={!canCreateClaim}
-                        className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold shadow-xs transition ${
-                          canCreateClaim
-                            ? "bg-[#155e59] text-white hover:bg-[#114b47]"
-                            : "cursor-not-allowed bg-gray-100 text-gray-400"
-                        }`}
+                        className="btn-primary inline-flex w-full items-center justify-center gap-1.5 px-3.5 py-2 text-xs font-black uppercase disabled:cursor-not-allowed disabled:opacity-45 sm:w-auto"
                       >
-                        <Plus size={16} />
-                        Gửi Yêu Cầu Bảo Hành
+                        <Plus size={14} />
+                        Gửi yêu cầu bảo hành
                       </button>
                     </div>
                   </div>
 
                   {/* Warning banner if claim already exists */}
                   {activeClaim && (
-                    <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50 p-3.5 text-xs text-blue-900">
-                      <Info size={16} className="mt-0.5 shrink-0 text-blue-600" />
+                    <div className="mt-3 flex items-start gap-2.5 border-2 border-black bg-[#e0f2fe] p-3 text-xs text-black">
+                      <Info size={15} className="mt-0.5 shrink-0" />
                       <div>
-                        <p className="font-bold text-xs sm:text-sm text-blue-950">
-                          Thiết bị đang có yêu cầu bảo hành #{activeClaim.ticketId} ({STATUS_CONFIG[activeClaim.status]?.label})
+                        <p className="font-black uppercase">
+                          Thiết bị đang có phiếu #{activeClaim.ticketId} ({STATUS_CONFIG[activeClaim.status]?.label})
                         </p>
-                        <p className="mt-0.5 text-blue-800 leading-relaxed">
+                        <p className="mt-0.5 font-medium">
                           {activeClaim.status === "APPROVED"
-                            ? "Yêu cầu của bạn đã được duyệt tiếp nhận! Quý khách vui lòng mang thiết bị đến cửa hàng Lumintra gần nhất và cung cấp mã phiếu để nhân viên kỹ thuật hoàn thành bảo hành."
-                            : "Yêu cầu bảo hành đang chờ quản lý xét duyệt. Bạn vui lòng theo dõi cập nhật trạng thái phiếu bên dưới."}
+                            ? "Phiếu đã duyệt tiếp nhận! Vui lòng mang thiết bị đến cửa hàng Lumintra và đọc mã phiếu cho kỹ thuật viên."
+                            : "Yêu cầu đang chờ quản lý xét duyệt."}
                         </p>
                       </div>
                     </div>
                   )}
 
                   {/* Claims History List */}
-                  <div className="mt-6">
-                    <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-gray-500">
-                      Lịch sử yêu cầu bảo hành của thiết bị ({warrantyData?.claims?.length || 0})
+                  <div className="mt-4">
+                    <h3 className="text-xs font-black uppercase tracking-wider text-black">
+                      Lịch sử phiếu bảo hành ({warrantyData?.claims?.length || 0})
                     </h3>
 
                     {warrantyError && (
-                      <div className="mt-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
-                        <AlertCircle size={15} className="mt-0.5 shrink-0" />
+                      <div className="mt-2 flex items-start gap-2 border-2 border-black bg-[#fecaca] p-2.5 text-xs font-bold text-black">
+                        <AlertCircle size={14} className="mt-0.5 shrink-0" />
                         <span>{warrantyError}</span>
                       </div>
                     )}
 
                     {isLoadingWarranty ? (
-                      <div className="flex h-24 items-center justify-center">
-                        <Loader2 size={20} className="animate-spin text-[#155e59]" />
-                        <span className="ml-2 text-xs text-gray-500">Đang tải lịch sử bảo hành...</span>
+                      <div className="flex h-20 items-center justify-center">
+                        <Loader2 size={18} className="animate-spin text-primary-ink" />
+                        <span className="ml-2 text-xs font-bold text-text-muted">Đang tải lịch sử...</span>
                       </div>
                     ) : !warrantyData?.claims || warrantyData.claims.length === 0 ? (
-                      <div className="mt-3 rounded-xl border border-dashed border-gray-200 p-6 text-center text-xs text-gray-500">
+                      <div className="mt-2.5 border-2 border-dashed border-black/25 bg-[#f7fbf8] p-5 text-center text-xs font-medium text-text-muted">
                         Chưa có phiếu bảo hành nào được tạo cho thiết bị này.
                       </div>
                     ) : (
-                      <div className="mt-3 space-y-3.5">
+                      <div className="mt-2.5 space-y-2.5">
                         {warrantyData.claims.map((claim) => {
                           const config = STATUS_CONFIG[claim.status] || STATUS_CONFIG.PENDING;
                           const StatusIcon = config.icon;
@@ -514,52 +506,50 @@ export default function CustomerWarrantyPage() {
                           return (
                             <div
                               key={claim.ticketId}
-                              className="rounded-xl border border-gray-200 bg-gray-50/50 p-3.5 sm:p-4 transition hover:border-gray-300"
+                              className="border-2 border-black bg-[#f7fbf8] p-3.5"
                             >
-                              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                              <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-mono text-sm font-black text-gray-900">
+                                  <span className="font-mono text-sm font-black text-black">
                                     #{claim.ticketId}
                                   </span>
                                   <span
-                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] sm:text-xs font-bold ${config.badgeClass}`}
+                                    className={`inline-flex items-center gap-1 border-2 px-2 py-0.5 text-[11px] font-black uppercase leading-normal ${config.badgeClass}`}
                                   >
                                     <StatusIcon size={12} />
                                     {config.label}
                                   </span>
                                 </div>
-                                <span className="text-[11px] sm:text-xs text-gray-500">
-                                  Tạo lúc: {new Date(claim.createdAt).toLocaleString("vi-VN")}
+                                <span className="font-mono text-[11px] font-bold text-text-muted">
+                                  {new Date(claim.createdAt).toLocaleString("vi-VN")}
                                 </span>
                               </div>
 
-                              {/* Issue Description */}
-                              <div className="mt-2.5">
-                                <p className="text-[11px] font-semibold text-gray-600">Mô tả sự cố:</p>
-                                <p className="mt-1 rounded-lg border border-gray-200 bg-white p-2.5 sm:p-3 text-xs sm:text-sm text-gray-800 leading-relaxed whitespace-pre-wrap">
+                              <div className="mt-2">
+                                <p className="text-[11px] font-black uppercase text-text-muted">Mô tả sự cố:</p>
+                                <p className="mt-1 border-2 border-black bg-white p-2.5 text-xs font-medium text-black whitespace-pre-wrap">
                                   {claim.issueDescription}
                                 </p>
                               </div>
 
-                              {/* Evidence Media Preview */}
                               {claim.evidenceMediaUrls && claim.evidenceMediaUrls.length > 0 && (
-                                <div className="mt-2.5">
-                                  <p className="text-[11px] font-semibold text-gray-600">
-                                    Hình ảnh bằng chứng ({claim.evidenceMediaUrls.length}):
+                                <div className="mt-2">
+                                  <p className="text-[11px] font-black uppercase text-text-muted">
+                                    Ảnh bằng chứng ({claim.evidenceMediaUrls.length}):
                                   </p>
                                   <div className="mt-1.5 flex flex-wrap gap-2">
                                     {claim.evidenceMediaUrls.map((url, idx) => (
                                       <div
                                         key={idx}
                                         onClick={() => setPreviewImage(url)}
-                                        className="group relative h-14 w-14 sm:h-16 sm:w-16 cursor-pointer overflow-hidden rounded-lg border border-gray-200 bg-gray-100 shrink-0"
+                                        className="group relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden border-2 border-black bg-white"
                                       >
                                         <img
                                           src={url}
                                           alt={`Bằng chứng ${idx + 1}`}
                                           className="h-full w-full object-cover transition group-hover:scale-110"
                                         />
-                                        <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition group-hover:opacity-100">
+                                        <div className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition group-hover:opacity-100">
                                           <Eye size={14} className="text-white" />
                                         </div>
                                       </div>
@@ -568,38 +558,31 @@ export default function CustomerWarrantyPage() {
                                 </div>
                               )}
 
-                              {/* Staff / Manager Resolution Notes */}
                               {claim.resolutionNotes && (
                                 <div
-                                  className={`mt-3 rounded-xl border p-3 text-xs ${
+                                  className={`mt-2.5 border-2 border-black p-2.5 text-xs ${
                                     claim.status === "APPROVED"
-                                      ? "border-blue-300 bg-blue-50 text-blue-900"
+                                      ? "bg-[#e0f2fe] text-black"
                                       : claim.status === "COMPLETED"
-                                      ? "border-emerald-300 bg-emerald-50 text-emerald-900"
-                                      : "border-red-300 bg-red-50 text-red-900"
+                                        ? "bg-primary/35 text-black"
+                                        : "bg-[#fecaca] text-black"
                                   }`}
                                 >
-                                  <div className="flex items-center gap-1.5 font-bold">
-                                    {claim.status === "APPROVED" && <Store size={14} />}
-                                    {claim.status === "COMPLETED" && <CheckCircle2 size={14} />}
-                                    {claim.status === "REJECTED" && <ShieldAlert size={14} />}
+                                  <div className="flex items-center gap-1.5 font-black uppercase">
+                                    {claim.status === "APPROVED" && <Store size={13} />}
+                                    {claim.status === "COMPLETED" && <CheckCircle2 size={13} />}
+                                    {claim.status === "REJECTED" && <ShieldAlert size={13} />}
                                     <span>
                                       {claim.status === "APPROVED"
                                         ? "Hướng dẫn từ Quản lý / Cửa hàng:"
                                         : claim.status === "COMPLETED"
-                                        ? "Kết quả xử lý từ nhân viên kỹ thuật:"
-                                        : "Lý do từ chối bảo hành:"}
+                                          ? "Kết quả xử lý kỹ thuật:"
+                                          : "Lý do từ chối:"}
                                     </span>
                                   </div>
-                                  <p className="mt-1 leading-relaxed whitespace-pre-wrap text-xs">
+                                  <p className="mt-1 font-medium whitespace-pre-wrap">
                                     {claim.resolutionNotes}
                                   </p>
-
-                                  {claim.status === "APPROVED" && (
-                                    <div className="mt-2 rounded-lg border border-blue-200 bg-white/90 p-2 font-medium text-blue-950 text-[11px] sm:text-xs">
-                                      📍 <strong>Địa chỉ tiếp nhận:</strong> Trung tâm Trải nghiệm &amp; Bảo hành Lumintra — Khách hàng vui lòng mang theo thiết bị và cung cấp mã phiếu <strong>#{claim.ticketId}</strong> cho nhân viên tại quầy.
-                                    </div>
-                                  )}
                                 </div>
                               )}
                             </div>
@@ -608,7 +591,7 @@ export default function CustomerWarrantyPage() {
                       </div>
                     )}
                   </div>
-                </div>
+                </section>
               )}
             </div>
           </div>
@@ -618,66 +601,64 @@ export default function CustomerWarrantyPage() {
       {/* Modal: Tạo phiếu bảo hành mới */}
       {isModalOpen && selectedDevice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-xl max-h-[90vh] overflow-y-auto rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-gray-100 pb-3">
+          <div className="max-h-[85vh] w-full max-w-xl overflow-y-auto border-2 border-black bg-white p-5 shadow-[6px_6px_0_0_#000]">
+            <div className="flex items-center justify-between border-b-2 border-black pb-3">
               <div>
-                <h3 className="text-base sm:text-lg font-black text-gray-900">
-                  Tạo Phiếu Yêu Cầu Bảo Hành
+                <h3 className="pt-0.5 text-base font-black uppercase leading-normal text-black">
+                  Tạo phiếu yêu cầu bảo hành
                 </h3>
-                <p className="mt-0.5 text-xs text-gray-500">
-                  Thiết bị: <strong className="text-gray-800">{selectedDevice.deviceName}</strong> ({selectedDevice.serialNumber})
+                <p className="mt-0.5 text-xs font-medium text-text-muted">
+                  Thiết bị: <strong className="font-black text-black">{selectedDevice.deviceName}</strong> ({selectedDevice.serialNumber})
                 </p>
               </div>
               <button
+                type="button"
                 onClick={() => setIsModalOpen(false)}
-                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
+                className="border-2 border-black bg-white p-1 text-black hover:bg-gray-100"
               >
-                <X size={20} />
+                <X size={16} />
               </button>
             </div>
 
             <form onSubmit={handleSubmitClaim} className="mt-4 space-y-4">
               {formError && (
-                <div className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700">
+                <div className="flex items-start gap-2 border-2 border-black bg-[#fecaca] p-3 text-xs font-bold text-black">
                   <AlertCircle size={15} className="mt-0.5 shrink-0" />
                   <span>{formError}</span>
                 </div>
               )}
 
-              {/* Issue Description */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
-                  Mô tả chi tiết sự cố phần cứng <span className="text-red-500">*</span>
+                <label className="block text-xs font-black uppercase tracking-wider text-black">
+                  Mô tả chi tiết sự cố phần cứng <span className="text-red-600">*</span>
                 </label>
                 <textarea
                   value={issueDescription}
                   onChange={(e) => setIssueDescription(e.target.value)}
                   placeholder="Mô tả cụ thể biểu hiện lỗi: mất đèn hàng nào, có chập chờn hay không, xảy ra khi nào (tối thiểu 10 ký tự)..."
                   rows={4}
-                  className="mt-1.5 w-full rounded-xl border border-gray-300 p-3 text-xs sm:text-sm text-gray-900 shadow-xs focus:border-[#155e59] focus:outline-hidden focus:ring-1 focus:ring-[#155e59]"
+                  className="mt-1.5 w-full border-2 border-black bg-[#f7fbf8] p-3 text-xs font-medium text-black focus:bg-white focus:outline-none sm:text-sm"
                 />
-                <div className="mt-1 flex justify-between text-[11px] text-gray-400">
+                <div className="mt-1 flex justify-between font-mono text-[11px] font-bold text-text-muted">
                   <span>Tối thiểu 10 ký tự</span>
-                  <span>{issueDescription.length} / 1000 ký tự</span>
+                  <span>{issueDescription.length} / 1000</span>
                 </div>
               </div>
 
-              {/* Upload Evidence Images */}
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700">
+                <label className="block text-xs font-black uppercase tracking-wider text-black">
                   Ảnh bằng chứng lỗi (Tối đa 5 ảnh)
                 </label>
-                <p className="mt-0.5 text-[11px] sm:text-xs text-gray-500">
+                <p className="mt-0.5 text-xs text-text-muted">
                   Đính kèm ảnh chụp màn hình LED bị lỗi hoặc tem sản phẩm để kỹ thuật viên kiểm tra nhanh hơn.
                 </p>
 
-                {/* Uploaded previews */}
                 {uploadedEvidence.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {uploadedEvidence.map((item, idx) => (
                       <div
                         key={idx}
-                        className="group relative h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-xl border border-gray-200 bg-gray-100 shrink-0"
+                        className="group relative h-16 w-16 shrink-0 overflow-hidden border-2 border-black bg-gray-100"
                       >
                         <img
                           src={item.previewUrl}
@@ -687,30 +668,29 @@ export default function CustomerWarrantyPage() {
                         <button
                           type="button"
                           onClick={() => removeUploadedImage(idx)}
-                          className="absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white opacity-0 transition group-hover:opacity-100 hover:bg-red-600"
+                          className="absolute right-0.5 top-0.5 border border-black bg-[#fecaca] p-0.5 text-black opacity-0 transition group-hover:opacity-100"
                         >
-                          <Trash2 size={12} />
+                          <Trash2 size={11} />
                         </button>
                       </div>
                     ))}
                   </div>
                 )}
 
-                {/* Upload button */}
                 {uploadedEvidence.length < 5 && (
                   <label
-                    className={`mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-gray-300 p-3 text-xs font-semibold text-gray-600 transition hover:border-[#155e59] hover:bg-teal-50/30 ${
-                      isUploading ? "opacity-50 pointer-events-none" : ""
+                    className={`mt-2 flex cursor-pointer items-center justify-center gap-2 border-2 border-dashed border-black bg-[#f7fbf8] p-3 text-xs font-black uppercase text-black transition hover:bg-primary/20 ${
+                      isUploading ? "pointer-events-none opacity-50" : ""
                     }`}
                   >
                     {isUploading ? (
                       <>
-                        <Loader2 size={16} className="animate-spin text-[#155e59]" />
+                        <Loader2 size={15} className="animate-spin text-primary-ink" />
                         <span>Đang tải ảnh lên Cloud...</span>
                       </>
                     ) : (
                       <>
-                        <UploadCloud size={16} className="text-[#155e59]" />
+                        <UploadCloud size={15} className="text-primary-ink" />
                         <span>Chọn ảnh tải lên từ thiết bị</span>
                       </>
                     )}
@@ -726,23 +706,22 @@ export default function CustomerWarrantyPage() {
                 )}
               </div>
 
-              {/* Actions */}
-              <div className="flex items-center justify-end gap-3 border-t border-gray-100 pt-4">
+              <div className="flex items-center justify-end gap-2 border-t-2 border-black pt-3.5">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
                   disabled={isSubmitting}
-                  className="rounded-xl border border-gray-300 px-4 py-2 text-xs sm:text-sm font-semibold text-gray-700 hover:bg-gray-100"
+                  className="btn-secondary px-4 py-2 text-xs font-black uppercase"
                 >
                   Hủy bỏ
                 </button>
                 <button
                   type="submit"
                   disabled={isSubmitting || issueDescription.trim().length < 10}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#155e59] px-5 py-2 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#114b47] disabled:opacity-50"
+                  className="btn-primary inline-flex items-center gap-1.5 px-5 py-2 text-xs font-black uppercase disabled:opacity-50"
                 >
-                  {isSubmitting && <Loader2 size={15} className="animate-spin" />}
-                  Gửi Yêu Cầu
+                  {isSubmitting && <Loader2 size={14} className="animate-spin" />}
+                  Gửi yêu cầu
                 </button>
               </div>
             </form>
@@ -758,15 +737,16 @@ export default function CustomerWarrantyPage() {
         >
           <div className="relative max-h-[90vh] max-w-[90vw]">
             <button
+              type="button"
               onClick={() => setPreviewImage(null)}
-              className="absolute -top-10 right-0 rounded-full bg-white/20 p-2 text-white hover:bg-white/40"
+              className="absolute -top-10 right-0 border-2 border-black bg-white p-1.5 text-black"
             >
-              <X size={20} />
+              <X size={18} />
             </button>
             <img
               src={previewImage}
               alt="Ảnh phóng to"
-              className="max-h-[85vh] max-w-[90vw] rounded-xl object-contain shadow-2xl"
+              className="max-h-[85vh] max-w-[90vw] border-2 border-black bg-white object-contain"
             />
           </div>
         </div>

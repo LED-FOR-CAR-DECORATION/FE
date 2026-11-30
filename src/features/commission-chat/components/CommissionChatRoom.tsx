@@ -7,6 +7,7 @@ import "@/styles/transitions.css";
 import { formatPrice } from "@/lib/currency";
 import StaffDraftReview from "@/features/commission/components/StaffDraftReview";
 import StaffRevisionCard from "@/features/commission/components/StaffRevisionCard";
+import { useStaffLock } from "@/features/commission/hooks/useStaffLock";
 import { DeliverableCard, RevisionCard, type CardContext } from "./CommissionCards";
 import CommissionAvatar from "./CommissionAvatar";
 import { commissionStatusLabel, formatCommissionSystemMessage } from "../commission-status";
@@ -60,6 +61,7 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
   const messenger = variant === "messenger";
   const room = useCommissionRoom(commissionId, viewer);
   const { info, infoError, messages, addMessages, refreshInfo, refreshHistory } = room;
+  const { lockedReason, canPostRevisionCard } = useStaffLock(info);
   const lastMessage = messages.length ? messages[messages.length - 1] : undefined;
   useEffect(() => {
     if (lastMessage) onLastMessage?.(lastMessage);
@@ -90,11 +92,11 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
     <>
       <StaffDraftReview commissionId={info.commissionId} status={info.status}
         drafts={info.deliveredPreviews.map((item) => ({ ...item, submissionId: item.id }))}
-        onChanged={() => void room.refreshInfo()} />
-      <StaffRevisionCard commissionId={info.commissionId} status={info.status}
+        onChanged={() => void room.refreshInfo()} lockedReason={lockedReason} />
+      {canPostRevisionCard && <StaffRevisionCard commissionId={info.commissionId} status={info.status}
         revisionsUsed={info.revisionsUsed} maxRevisions={info.maxRevisions} initialPrice={info.initialPrice}
         hasPendingCard={cardIds.hasPendingRevision}
-        onPosted={(message) => onCardChanged([message])} />
+        onPosted={(message) => onCardChanged([message])} />}
     </>
   );
   const cardCtx: CardContext = { viewer, info, ...cardIds, onChanged: onCardChanged };
@@ -102,7 +104,7 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
   if (messenger) {
     return (
       <div className="grid h-full min-h-0 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <ChatPanel room={room} info={info} viewer={viewer} cardCtx={cardCtx} variant="messenger" onBack={onBack} />
+        <ChatPanel room={room} lockedReason={lockedReason} info={info} viewer={viewer} cardCtx={cardCtx} variant="messenger" onBack={onBack} />
         <aside aria-label="Thông tin yêu cầu" className="hidden min-h-0 space-y-4 overflow-y-auto border-l-2 border-black bg-background p-4 lg:block">
           {staffPanels}
           <div className="border-2 border-black bg-white p-4 shadow-[3px_3px_0_0_#000]"><CommissionInfoPanel info={info} viewer={viewer} /></div>
@@ -113,7 +115,7 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <ChatPanel room={room} info={info} viewer={viewer} cardCtx={cardCtx} />
+      <ChatPanel room={room} lockedReason={lockedReason} info={info} viewer={viewer} cardCtx={cardCtx} />
       <aside className="order-first space-y-4 lg:order-none">
         {staffPanels}
         <InfoAccordion title={<>Thông tin #{info.commissionId} <span className="text-xs font-bold text-text-muted">({commissionStatusLabel(info.status)})</span></>}>
@@ -190,8 +192,8 @@ function latestCardIds(messages: CommissionMessage[]) {
   return { latestDeliverableId, latestRevisionId, hasPendingRevision };
 }
 
-function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack }: {
-  room: Room; info: CommissionRoomInfo; viewer: ChatViewer; cardCtx: CardContext; variant?: "page" | "messenger"; onBack?: () => void;
+function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack, lockedReason }: {
+  room: Room; info: CommissionRoomInfo; viewer: ChatViewer; cardCtx: CardContext; variant?: "page" | "messenger"; onBack?: () => void; lockedReason?: string;
 }) {
   const { messages, liveIds, pending, historyLoaded, historyError, readable, canSend, realtime } = room;
   const listRef = useRef<HTMLDivElement>(null);
@@ -294,11 +296,11 @@ function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack }: {
         )}
       </div>
 
-      {readable && (canSend ? (
+      {readable && (canSend && !lockedReason ? (
         <Composer onSend={(text, file) => { stickToBottom.current = true; room.send(text, file); }} />
       ) : (
         <p className="border-t-2 border-black bg-gray-100 px-4 py-3 text-center text-xs font-bold text-text-muted">
-          {info.status === "COMPLETED"
+          {canSend && lockedReason ? lockedReason : info.status === "COMPLETED"
             ? "Yêu cầu thiết kế đã hoàn thành. Bạn vẫn có thể xem lại lịch sử trao đổi."
             : "Phòng trao đổi không còn hoạt động ở trạng thái hiện tại."}
         </p>

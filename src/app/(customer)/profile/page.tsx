@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import CustomerSidebar from "@/components/layout/CustomerSidebar";
 import Header from "@/components/layout/Header";
 import AddAddressModal from "@/components/ui/AddAddressModal";
@@ -8,238 +8,181 @@ import UndoToast from "@/components/ui/UndoToast";
 import { useUndoableDelete } from "@/lib/hooks/useUndoableDelete";
 import { formatVnMobile } from "@/lib/validation/contact";
 import { useAddresses } from "@/features/address/context/AddressContext";
-import Link from "next/link";
 import {
-  User, MapPin, Package, ChevronRight, Edit2, Plus,
-  Trash2, Phone, Mail, Calendar, CheckCircle, Truck,
-  Circle, Clock, X, ArrowRight, Eye, Lock
+  MapPin,
+  Plus,
+  Trash2,
+  Phone,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { useOrders } from "@/features/order/context/OrderContext";
-import ChangePasswordModal from "@/features/auth/components/ChangePasswordModal";
+import AccountProfileCards from "@/features/profile/components/AccountProfileCards";
 
-/* ── Shared order data (mock) ── */
-type Tab = "account" | "orders";
+const ADDRESS_PAGE_SIZE = 3;
 
-const STATUS_CFG: Record<string, { badge: string; icon: React.ReactNode }> = {
-  Pending:   { badge: "bg-amber-100 text-amber-700 border-amber-400",  icon: <Circle size={12} /> },
-  Confirmed: { badge: "bg-blue-100  text-blue-700  border-blue-400",   icon: <CheckCircle size={12} /> },
-  Shipping:  { badge: "bg-green-100 text-green-700 border-green-400",  icon: <Truck size={12} /> },
-  Delivered: { badge: "bg-gray-100  text-gray-600  border-gray-400",   icon: <CheckCircle size={12} /> },
-  Cancelled: { badge: "bg-red-100   text-red-700   border-red-400",    icon: <X size={12} /> },
-};
-
-const STATUS_LABEL: Record<string, string> = { Pending: "Đã tạo đơn", Confirmed: "Đã nhận hàng", Shipping: "Đang giao", Delivered: "Đã giao hàng", Cancelled: "Đã hủy" };
-import { formatPrice } from "@/lib/currency";
-
-function StatusBadge({ status }: { status: string }) {
-  const cfg = STATUS_CFG[status] ?? STATUS_CFG.Pending;
-  return (
-    <span className={`inline-flex items-center gap-1 border px-2 py-0.5 text-[11px] font-bold rounded-sm ${cfg.badge}`}>
-      {cfg.icon} {STATUS_LABEL[status] ?? status}
-    </span>
-  );
-}
-
-/* ── Account Info Tab ── */
 function AccountInfoTab() {
-  const [editMode, setEditMode] = useState(false);
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [profileMessage, setProfileMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const { addresses, isLoading, addAddress, removeAddress, setDefaultAddress } = useAddresses();
   const [addressError, setAddressError] = useState("");
+  const [addrPage, setAddrPage] = useState(0);
   const addressUndo = useUndoableDelete({ onCommit: removeAddress });
   const visibleAddresses = addresses.filter((entry) => !addressUndo.isPending(entry.id));
-  const { user, updateProfile } = useAuth();
-  const [form, setForm] = useState({
-    fullName: user?.fullName ?? "",
-    phoneNumber: user?.phoneNumber ?? "",
-    dateOfBirth: user?.dateOfBirth ?? "",
-  });
-  const inputCls = "w-full bg-gray-50 border-2 border-black py-2 px-3 text-sm outline-none focus:bg-white transition-colors disabled:opacity-60 disabled:cursor-not-allowed";
 
-  const update = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((current) => ({ ...current, [key]: event.target.value }));
-  };
-
-  const saveProfile = () => {
-    if (!form.fullName.trim()) {
-      setProfileMessage({ text: "Họ tên hiển thị không được để trống.", error: true });
-      return;
-    }
-    updateProfile({ ...form, fullName: form.fullName.trim() });
-    setEditMode(false);
-    setProfileMessage({ text: "Đã cập nhật thông tin cá nhân.", error: false });
-  };
+  const totalAddrPages = Math.max(1, Math.ceil(visibleAddresses.length / ADDRESS_PAGE_SIZE));
+  const safeAddrPage = Math.min(addrPage, totalAddrPages - 1);
+  const pagedAddresses = visibleAddresses.slice(
+    safeAddrPage * ADDRESS_PAGE_SIZE,
+    (safeAddrPage + 1) * ADDRESS_PAGE_SIZE,
+  );
 
   return (
-    <div className="flex flex-col gap-4">
-      <AddAddressModal isOpen={isAddressModalOpen} onClose={() => setIsAddressModalOpen(false)} onSave={addAddress} />
+    <>
+      <AddAddressModal
+        isOpen={isAddressModalOpen}
+        onClose={() => setIsAddressModalOpen(false)}
+        onSave={addAddress}
+      />
       <UndoToast
         message={addressUndo.pending ? `Đã xóa địa chỉ của ${addressUndo.pending.label}` : null}
         onUndo={addressUndo.undo}
       />
-      {/* Personal Info */}
-      <div className="profile-card profile-enter profile-enter-delay-1">
-        <div className="flex items-center justify-between mb-5 border-b border-primary-light pb-3">
-          <div className="flex items-center gap-2">
-            <span className="profile-section-icon"><User size={18} /></span>
-            <div>
-              <h3 className="font-black text-lg uppercase tracking-wide">Thông tin cá nhân</h3>
-              <p className="text-xs text-text-muted">Quản lý thông tin tài khoản của bạn.</p>
+
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
+        {/* Left Column: Personal Info + Password */}
+        <div className="flex min-h-0 flex-col gap-3 lg:col-span-7">
+          <AccountProfileCards showDateOfBirth />
+        </div>
+
+        {/* Right Column: Paged Shipping Addresses */}
+        <section className="neo-box-no-hover flex min-h-0 flex-col overflow-hidden bg-white p-4 lg:col-span-5">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-2 border-b-2 border-black pb-2.5">
+            <div className="flex items-center gap-2">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black bg-[#e0f2fe] text-black shadow-[2px_2px_0_0_#000]">
+                <MapPin size={16} />
+              </span>
+              <div>
+                <h2 className="pt-0.5 text-sm font-black uppercase leading-normal text-black">
+                  Địa chỉ ({visibleAddresses.length})
+                </h2>
+                <p className="text-xs font-medium text-text-muted">Sổ địa chỉ nhận hàng</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setIsAddressModalOpen(true)}
+              className="btn-primary inline-flex shrink-0 items-center gap-1 px-3 py-1.5 text-xs font-black uppercase"
+            >
+              <Plus size={13} /> Thêm
+            </button>
           </div>
-          <button
-            onClick={() => setEditMode(v => !v)}
-            className="flex items-center gap-1.5 btn-secondary text-xs py-1.5 px-3"
-          >
-            <Edit2 size={13} /> {editMode ? "Hủy" : "Chỉnh sửa"}
-          </button>
-        </div>
 
-        {profileMessage && <p role={profileMessage.error ? "alert" : "status"} className={`mb-4 border-2 px-3 py-2 text-xs font-semibold ${profileMessage.error ? "border-red-500 bg-red-50 text-red-700" : "border-green-600 bg-green-50 text-green-700"}`}>{profileMessage.text}</p>}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div>
-            <label htmlFor="profile-full-name" className="mb-1 flex items-center gap-1.5 text-xs font-bold text-text-muted"><User size={14} /> Họ tên hiển thị</label>
-            <input id="profile-full-name" type="text" value={form.fullName} onChange={update("fullName")} disabled={!editMode} className={inputCls} />
-          </div>
-          <div>
-            <label htmlFor="profile-email" className="mb-1 flex items-center gap-1.5 text-xs font-bold text-text-muted"><Mail size={14} /> Email</label>
-            <input id="profile-email" type="email" value={user?.email ?? ""} disabled className={inputCls} />
-            <p className="mt-1 text-[11px] text-text-muted">Email không thể thay đổi.</p>
-          </div>
-          <div>
-            <label htmlFor="profile-phone" className="mb-1 flex items-center gap-1.5 text-xs font-bold text-text-muted"><Phone size={14} /> Số điện thoại</label>
-            <input id="profile-phone" type="tel" value={form.phoneNumber} onChange={update("phoneNumber")} disabled={!editMode} placeholder="Nhập số điện thoại" className={inputCls} />
-          </div>
-          <div>
-            <label htmlFor="profile-date-of-birth" className="mb-1 flex items-center gap-1.5 text-xs font-bold text-text-muted"><Calendar size={14} /> Ngày sinh</label>
-            <input id="profile-date-of-birth" type="date" value={form.dateOfBirth} onChange={update("dateOfBirth")} disabled={!editMode} className={inputCls} />
-          </div>
-        </div>
-
-        {editMode && (
-          <div className="flex gap-2 mt-5">
-            <button onClick={() => { setForm({ fullName: user?.fullName ?? "", phoneNumber: user?.phoneNumber ?? "", dateOfBirth: user?.dateOfBirth ?? "" }); setEditMode(false); }} className="btn-secondary text-sm py-2 px-5">Hủy</button>
-            <button onClick={saveProfile} className="btn-primary text-sm py-2 px-5">Lưu thay đổi</button>
-          </div>
-        )}
-      </div>
-
-      <div className="profile-card profile-enter profile-enter-delay-2 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="profile-section-icon"><Lock size={18} /></span>
-          <div>
-            <h3 className="font-black text-lg uppercase tracking-wide">Mật khẩu</h3>
-            <p className="text-xs text-text-muted">Đổi mật khẩu để bảo vệ tài khoản của bạn.</p>
-          </div>
-        </div>
-        <button type="button" onClick={() => setIsPasswordModalOpen(true)} className="btn-secondary flex-shrink-0 px-4 py-2 text-sm">
-          Đổi mật khẩu
-        </button>
-      </div>
-      {user && isPasswordModalOpen && <ChangePasswordModal email={user.email} onClose={() => setIsPasswordModalOpen(false)} />}
-
-      {/* Shipping Addresses */}
-      <div className="profile-card profile-enter profile-enter-delay-2">
-        <div className="flex items-center justify-between mb-5 border-b border-primary-light pb-3">
-          <div className="flex items-center gap-2">
-            <span className="profile-section-icon"><MapPin size={18} /></span>
-            <div>
-              <h3 className="font-black text-lg uppercase tracking-wide">Địa chỉ giao hàng</h3>
-              <p className="text-xs text-text-muted">Quản lý địa chỉ giao hàng của bạn.</p>
-            </div>
-          </div>
-          <button onClick={() => setIsAddressModalOpen(true)} className="flex items-center gap-1.5 btn-primary text-xs py-1.5 px-3">
-            <Plus size={13} /> Thêm địa chỉ
-          </button>
-        </div>
-
-        <div className="flex flex-col gap-3">
           {(addressError || addressUndo.error) && (
-            <p role="alert" className="border-2 border-red-600 bg-red-50 p-3 text-xs font-bold text-red-700">
+            <p
+              role="alert"
+              className="mb-2.5 shrink-0 border-2 border-black bg-[#fecaca] p-2.5 text-xs font-black text-black"
+            >
               {addressError || addressUndo.error}
             </p>
           )}
-          {isLoading ? <p className="text-sm text-text-muted">Đang tải địa chỉ...</p> : visibleAddresses.length === 0 ? <p className="text-sm text-text-muted">Bạn chưa có địa chỉ nào.</p> : visibleAddresses.map((addr) => (
-            <div key={addr.id} className={`address-card ${addr.isDefault ? "address-card-default" : ""}`}>
-              {addr.isDefault && (
-                <span className="absolute top-2 right-2 bg-primary border border-black text-[10px] font-black px-2 py-0.5 uppercase">Mặc định</span>
-              )}
-              <div className="flex items-start gap-3">
-                <span className="address-icon"><MapPin size={16} /></span>
-                <div>
-                  <p className="font-black">{addr.fullName}</p>
-              <p className="text-sm text-text-muted">{formatVnMobile(addr.phoneNumber)}</p>
-              <p className="text-sm mt-1">{addr.fullAddress}</p>
-                </div>
+
+          <div className="min-h-0 flex-1 space-y-2.5 overflow-y-auto">
+            {isLoading ? (
+              <p className="py-8 text-center text-xs font-bold text-text-muted">
+                Đang tải sổ địa chỉ...
+              </p>
+            ) : visibleAddresses.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center border-2 border-dashed border-black/25 bg-[#f7fbf8] p-6 text-center">
+                <MapPin size={24} className="mb-2 text-black/40" />
+                <p className="text-xs font-black uppercase text-black">Chưa có địa chỉ nhận hàng</p>
+                <p className="mt-1 text-[11px] font-medium text-text-muted">
+                  Thêm địa chỉ để thanh toán đơn hàng LED nhanh hơn.
+                </p>
               </div>
-              <div className="flex items-center gap-3 mt-3">
-                <>
-                    <button onClick={() => { setAddressError(""); addressUndo.schedule(addr.id, addr.fullName); }} className="text-xs font-bold text-text-muted hover:underline flex items-center gap-1"><Trash2 size={11} /> Xóa</button>
+            ) : (
+              pagedAddresses.map((addr) => (
+                <div
+                  key={addr.id}
+                  className={`relative border-2 border-black p-3 ${
+                    addr.isDefault ? "bg-[#f3faf5] shadow-[2px_2px_0_0_#000]" : "bg-white"
+                  }`}
+                >
+                  {addr.isDefault && (
+                    <span className="absolute right-2 top-2 border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
+                      Mặc định
+                    </span>
+                  )}
+                  <p className="pr-16 text-xs font-black uppercase text-black">{addr.fullName}</p>
+                  <p className="font-mono text-xs font-bold text-text-muted">
+                    {formatVnMobile(addr.phoneNumber)}
+                  </p>
+                  <p className="mt-1 line-clamp-2 text-xs font-medium text-black">
+                    {addr.fullAddress}
+                  </p>
+                  <div className="mt-2 flex items-center gap-3 border-t border-black/15 pt-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAddressError("");
+                        addressUndo.schedule(addr.id, addr.fullName);
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-red-700 hover:underline"
+                    >
+                      <Trash2 size={11} /> Xóa
+                    </button>
                     {!addr.isDefault && (
-                    <button onClick={() => { setAddressError(""); setDefaultAddress(addr.id).catch((err: unknown) => setAddressError(err instanceof Error ? err.message : "Không thể đặt địa chỉ mặc định.")); }} className="text-xs font-bold hover:underline">Đặt làm mặc định</button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddressError("");
+                          setDefaultAddress(addr.id).catch((err: unknown) =>
+                            setAddressError(
+                              err instanceof Error
+                                ? err.message
+                                : "Không thể đặt địa chỉ mặc định.",
+                            ),
+                          );
+                        }}
+                        className="text-[11px] font-black uppercase text-primary-ink hover:underline"
+                      >
+                        Đặt mặc định
+                      </button>
                     )}
-                </>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
 
-/* ── Order History Tab ── */
-function OrderHistoryTab() {
-  const { orders } = useOrders();
-  const customerOrders = orders;
-  return (
-    <div className="profile-card profile-enter profile-enter-delay-1">
-      <div className="flex items-center gap-2 p-5 border-b-2 border-black">
-        <Package size={18} />
-        <h3 className="font-black text-lg uppercase tracking-wide">Lịch sử đơn hàng</h3>
-      </div>
-
-      <div className="divide-y-2 divide-black">
-        {customerOrders.length === 0 ? <p className="p-8 text-center text-sm text-text-muted">Bạn chưa có đơn hàng nào.</p> : customerOrders.map((order) => (
-          <div key={order.id} className="p-5 hover:bg-gray-50 transition-colors">
-            <div className="flex items-start justify-between mb-3 flex-wrap gap-2">
-              <div>
-                <p className="font-black text-primary-dark">#{order.id}</p>
-                <p className="text-xs text-text-muted flex items-center gap-1 mt-0.5">
-                  <Clock size={11} /> {new Date(order.createdAt).toLocaleDateString("vi-VN")} · {order.service}
-                </p>
-              </div>
-              <StatusBadge status={order.status} />
-            </div>
-
-            <div className="flex flex-col gap-1 mb-3">
-              {order.items.map((item, i) => (
-                <p key={i} className="text-sm font-medium">
-                  {item.name} <span className="text-text-muted">× {item.quantity}</span> — <span className="font-bold">{formatPrice(item.price)}</span>
-                </p>
-              ))}
-            </div>
-
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-black">Tổng cộng: <span className="text-primary-dark">{formatPrice(order.total)}</span></p>
-              <Link
-                href={`/profile/orders/${order.id}`}
-                className="flex items-center gap-1.5 text-xs font-bold border-2 border-black px-3 py-1.5 hover:bg-primary/20 transition-colors"
+          <div className="mt-auto flex shrink-0 items-center justify-between border-t-2 border-black pt-2.5 text-xs">
+            <span className="font-mono font-bold text-black">
+              Trang {safeAddrPage + 1}/{totalAddrPages}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={safeAddrPage <= 0}
+                onClick={() => setAddrPage((p) => Math.max(0, p - 1))}
+                className="btn-secondary inline-flex items-center gap-0.5 px-2.5 py-1 text-[11px] font-black uppercase disabled:opacity-40"
               >
-                <Eye size={13} /> Xem chi tiết
-              </Link>
+                <ChevronLeft size={12} /> Trước
+              </button>
+              <button
+                type="button"
+                disabled={safeAddrPage >= totalAddrPages - 1}
+                onClick={() => setAddrPage((p) => Math.min(totalAddrPages - 1, p + 1))}
+                className="btn-secondary inline-flex items-center gap-0.5 px-2.5 py-1 text-[11px] font-black uppercase disabled:opacity-40"
+              >
+                Sau <ChevronRight size={12} />
+              </button>
             </div>
           </div>
-        ))}
+        </section>
       </div>
-    </div>
+    </>
   );
 }
 
-/* ── Profile Page ── */
 export default function ProfilePage() {
   const { user } = useAuth();
   const displayName = user?.fullName ?? "Người dùng";
@@ -247,17 +190,21 @@ export default function ProfilePage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-[#f5f5f5] py-6 md:py-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 lg:flex-row lg:items-start">
-          <CustomerSidebar />
-          <div className="min-w-0 flex-1 space-y-5">
-            <div className="rounded-xs bg-white px-6 py-4 shadow-xs">
-              <h1 className="text-xl font-black tracking-tight text-gray-900">
-                Hồ sơ của tôi — {displayName}
-              </h1>
-              <p className="mt-0.5 text-xs text-text-muted">
-                Quản lý thông tin hồ sơ, mật khẩu và địa chỉ nhận hàng ({user?.email ?? ""})
-              </p>
+      <main className="flex-1 bg-background py-5 text-text-main lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
+          <div className="shrink-0">
+            <CustomerSidebar />
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
+            <div className="flex shrink-0 flex-wrap items-end justify-between gap-2 border-b-2 border-black pb-2">
+              <div className="min-w-0">
+                <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+                  Hồ sơ của tôi — {displayName}
+                </h1>
+                <p className="text-xs font-medium text-text-muted">
+                  Quản lý thông tin hồ sơ, bảo mật mật khẩu và địa chỉ nhận hàng ({user?.email ?? ""})
+                </p>
+              </div>
             </div>
             <AccountInfoTab />
           </div>

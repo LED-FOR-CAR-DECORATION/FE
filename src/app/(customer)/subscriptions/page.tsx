@@ -52,9 +52,9 @@ function useSubscriptionGridLayout(): {
       const height = window.innerHeight;
       const isDesktop = width >= 1024;
       const columns: 1 | 2 | 3 = isDesktop ? 3 : width >= 768 ? 2 : 1;
-      // Header (106px) + main py (24px) + top bar (52px) + pager (52px) + gaps (24px) = ~258px
-      const chromeHeight = 264;
-      const estimatedRowHeight = 380;
+      // Header (106px) + main py (24px) + top bar + active banner (~84px) + pager (52px) + gaps (36px) = ~302px
+      const chromeHeight = 304;
+      const estimatedRowHeight = 420;
       const rowGap = 14;
       const rows = isDesktop
         ? Math.max(
@@ -313,17 +313,17 @@ export default function SubscriptionsStorePage() {
                   return (
                     <article
                       key={plan.id}
-                      className={`neo-box flex h-full min-h-0 flex-col justify-between bg-white p-4 transition-transform hover:-translate-y-0.5 ${
-                        isAllAccessUpgradePlan ? "ring-2 ring-[#155e59]" : ""
+                      className={`neo-box flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white p-3.5 transition-transform hover:-translate-y-0.5 ${
+                        isAllAccessUpgradePlan ? "ring-2 ring-black" : ""
                       }`}
                     >
-                      <div className="flex min-h-0 flex-1 flex-col">
+                      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                         <div className="flex shrink-0 items-center justify-between gap-2">
                           <span
-                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase ${
+                            className={`inline-flex items-center gap-1 border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase leading-normal ${
                               isLifetime
-                                ? "bg-[#155e59] text-white"
-                                : "bg-[#e3f5e9] text-[#155e59]"
+                                ? "bg-primary text-black"
+                                : "bg-[#e3f5e9] text-black"
                             }`}
                           >
                             {isLifetime ? (
@@ -345,8 +345,8 @@ export default function SubscriptionsStorePage() {
 
                         {plan.previewUrl && (
                           <div
-                            className={`mt-2.5 w-full overflow-hidden rounded-lg border-2 border-black bg-[#f4fbf6] ${
-                              isDesktop ? "min-h-[68px] flex-1" : "h-32"
+                            className={`mt-2 w-full overflow-hidden border-2 border-black bg-[#f4fbf6] ${
+                              isDesktop ? "min-h-[52px] max-h-[120px] flex-1" : "h-28"
                             }`}
                           >
                             <img
@@ -359,24 +359,24 @@ export default function SubscriptionsStorePage() {
 
                         <h2
                           title={sub?.planName || plan.name}
-                          className="mt-2.5 line-clamp-1 shrink-0 text-base font-black text-[#155e59] sm:text-lg"
+                          className="mt-2 line-clamp-1 shrink-0 pt-0.5 text-base font-black uppercase leading-normal text-black"
                         >
                           {sub?.planName || plan.name}
                         </h2>
 
-                        <div className="mt-1 shrink-0">
+                        <div className="mt-0.5 shrink-0">
                           {upgradeDeduction > 0 && (
                             <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-bold text-text-muted line-through">
+                              <span className="font-mono text-xs font-bold text-text-muted line-through">
                                 {formatPrice(plan.price)}
                               </span>
-                              <span className="rounded bg-[#e3f5e9] px-1.5 py-0.5 text-[10px] font-black text-[#155e59]">
+                              <span className="border border-black bg-[#e3f5e9] px-1.5 py-0.5 text-[10px] font-black text-black">
                                 Đã trừ {formatPrice(upgradeDeduction)} gói Full nhân vật
                               </span>
                             </div>
                           )}
                           <div className="flex items-baseline gap-1.5">
-                            <strong className="text-2xl font-black tabular-nums text-[#1f432b]">
+                            <strong className="font-mono text-xl font-black tabular-nums text-primary-ink sm:text-2xl">
                               {formatPrice(effectivePrice)}
                             </strong>
                             <span className="text-[11px] font-semibold text-text-muted">
@@ -385,10 +385,10 @@ export default function SubscriptionsStorePage() {
                           </div>
                         </div>
 
-                        <ul className="mt-2.5 shrink-0 space-y-1.5 border-t border-[#e5efe7] pt-2.5 text-xs text-[#26352f]">
+                        <ul className="mt-2 shrink-0 space-y-1 border-t-2 border-black/15 pt-2 text-xs text-black">
                           {allAccess && (
                             <li className="flex items-start gap-1.5">
-                              <Sparkles size={14} className="mt-0.5 shrink-0 text-[#2d6a4f]" />
+                              <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="line-clamp-1 font-semibold">
                                 Mở khóa toàn bộ thư viện nhân vật
                               </span>
@@ -396,7 +396,7 @@ export default function SubscriptionsStorePage() {
                           )}
                           {planMobileProfiles > 3 && (
                             <li className="flex items-start gap-1.5">
-                              <Sparkles size={14} className="mt-0.5 shrink-0 text-[#2d6a4f]" />
+                              <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="line-clamp-1 font-semibold">
                                 Tối đa {planMobileProfiles} mẫu chữ trên ứng dụng điện thoại
                               </span>
@@ -404,7 +404,7 @@ export default function SubscriptionsStorePage() {
                           )}
                           {planCommissionRevisions > 0 && (
                             <li className="flex items-start gap-1.5">
-                              <Sparkles size={14} className="mt-0.5 shrink-0 text-[#2d6a4f]" />
+                              <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="line-clamp-1 font-semibold">
                                 Cộng thêm +{planCommissionRevisions} lượt chỉnh sửa miễn phí / đơn thiết kế riêng
                               </span>
@@ -413,13 +413,13 @@ export default function SubscriptionsStorePage() {
                         </ul>
                       </div>
 
-                      <div className="mt-3 shrink-0 space-y-2 pt-1">
+                      <div className="mt-2.5 shrink-0 space-y-1.5 pt-1">
                         {isCurrentActivePlan && (
                           <Link
                             href={allAccess ? "/profile/gallery" : "/commission/new"}
-                            className="flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border-2 border-black bg-[#e3f5e9] text-xs font-black text-[#155e59]"
+                            className="flex h-8 w-full items-center justify-center gap-1.5 border-2 border-black bg-[#e3f5e9] text-xs font-black uppercase text-black"
                           >
-                            <Check size={14} />
+                            <Check size={13} />
                             {isDirectActivePlan ? "Đang sử dụng gói này" : "Đã bao gồm trong gói hiện tại"}
                           </Link>
                         )}
@@ -429,7 +429,7 @@ export default function SubscriptionsStorePage() {
                             type="button"
                             disabled={disableBuy}
                             onClick={() => handleAddToCart({ ...plan, price: effectivePrice })}
-                            className="btn-secondary flex h-9 items-center justify-center gap-1.5 py-0! text-xs font-bold disabled:opacity-60"
+                            className="btn-primary flex h-9 items-center justify-center gap-1.5 py-0! text-xs font-black uppercase disabled:opacity-60"
                           >
                             <ShoppingBag size={13} />
                             {isCurrentActivePlan
@@ -437,15 +437,15 @@ export default function SubscriptionsStorePage() {
                               : inCart || isAdded
                                 ? "Đã trong giỏ"
                                 : upgradeDeduction > 0
-                                  ? "Nâng cấp ngay"
-                                  : "Thêm vào giỏ"}
+                                  ? "Nâng cấp"
+                                  : "Thêm giỏ"}
                           </button>
                           <Link
                             href={`/products/${plan.id}`}
                             prefetch={false}
-                            className="flex h-9 items-center justify-center rounded-lg border-2 border-black bg-white text-xs font-bold text-[#155e59] hover:bg-gray-50"
+                            className="btn-secondary flex h-9 items-center justify-center py-0! text-xs font-bold uppercase"
                           >
-                            Xem chi tiết
+                            Chi tiết
                           </Link>
                         </div>
                       </div>

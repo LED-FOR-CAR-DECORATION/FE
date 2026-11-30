@@ -192,8 +192,8 @@ export default function CatalogListingTable({
         canReset={hasFilters}
       />
 
-      <div className="min-h-0 flex-1 overflow-auto">
-        <table className={`${STORE_TABLE_CLASS} min-w-[1080px]`}>
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
+        <table className={STORE_TABLE_CLASS}>
           <caption className="sr-only">
             Danh sách {COPY[kind].label} đang quản lý trên cửa hàng
           </caption>

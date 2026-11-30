@@ -21,6 +21,7 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Pagination from "@/components/ui/Pagination";
+import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
 import { CancelOrderDialog, ConfirmReceivedDialog } from "@/features/order/components/OrderActionDialogs";
 
@@ -282,8 +283,6 @@ function canCancelOrder(order: MockOrder): boolean {
   return cancellableStatus && !(isCharacterOnlyOrder(order) && order.paymentStatus === "Paid");
 }
 
-const ORDERS_PAGE_SIZE = 10;
-
 export default function OrderHistoryPage() {
   const { orders, isLoading, confirmOrderDelivery, cancelCustomerOrder } = useOrders();
   const [activeTab, setActiveTab] = useState<ShopeeTabKey>("ALL");
@@ -295,6 +294,14 @@ export default function OrderHistoryPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelling, setIsCancelling] = useState(false);
   const [cancelError, setCancelError] = useState("");
+
+  const { rows: ordersPageSize, ready } = useAdaptiveListRows({
+    estimatedRowHeight: 168,
+    chromeHeight: 332,
+    minRows: 2,
+    maxRows: 4,
+    defaultRows: 2,
+  });
 
   const tabCounts = useMemo(() => {
     const counts: Record<ShopeeTabKey, number> = {
@@ -333,12 +340,17 @@ export default function OrderHistoryPage() {
 
   const [page, setPage] = usePageParam();
   const listTopRef = useRef<HTMLDivElement>(null);
-  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ORDERS_PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / ordersPageSize));
   const currentPage = Math.min(page, totalPages);
   const pagedOrders = useMemo(
-    () => filteredOrders.slice((currentPage - 1) * ORDERS_PAGE_SIZE, currentPage * ORDERS_PAGE_SIZE),
-    [filteredOrders, currentPage],
+    () => filteredOrders.slice((currentPage - 1) * ordersPageSize, currentPage * ordersPageSize),
+    [filteredOrders, currentPage, ordersPageSize],
   );
+  useEffect(() => {
+    if (!isLoading && ready && page > totalPages) {
+      setPage(totalPages);
+    }
+  }, [isLoading, ready, page, totalPages, setPage]);
   // Đổi tab hoặc từ khoá thì quay về trang 1 (bỏ qua lần render đầu để giữ ?page= trên URL).
   const filterKey = `${activeTab}|${searchQuery}`;
   const previousFilterKey = useRef(filterKey);
@@ -383,15 +395,28 @@ export default function OrderHistoryPage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-[#f5f5f5] py-6 md:py-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 lg:flex-row lg:items-start">
-          <CustomerSidebar />
+      <main className="flex-1 bg-background py-5 text-text-main lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
+          <div className="shrink-0">
+            <CustomerSidebar />
+          </div>
 
           {/* Right Main Purchase Section */}
-          <section className="min-w-0 flex-1 space-y-3.5">
-            {/* Horizontal Underline Status Tabs */}
-            <div className="overflow-hidden rounded-xs bg-white shadow-xs">
-              <div className="flex items-center overflow-x-auto border-b border-gray-100 no-scrollbar">
+          <section className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
+            <div className="flex shrink-0 flex-wrap items-end justify-between gap-2 border-b-2 border-black pb-2">
+              <div className="min-w-0">
+                <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+                  Lịch sử đơn mua ({orders.length})
+                </h1>
+                <p className="text-xs font-medium text-text-muted">
+                  Theo dõi trạng thái thanh toán, vận chuyển và lịch sử đơn hàng của bạn.
+                </p>
+              </div>
+            </div>
+
+            {/* Neo-Brutalist Filter Tabs + Search Bar */}
+            <div className="neo-box-no-hover flex shrink-0 flex-col gap-2 bg-white p-2.5">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {SHOPEE_TABS.map((tab) => {
                   const isActive = activeTab === tab.key;
                   const count = tabCounts[tab.key];
@@ -400,19 +425,15 @@ export default function OrderHistoryPage() {
                       key={tab.key}
                       type="button"
                       onClick={() => setActiveTab(tab.key)}
-                      className={`relative flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-4 py-3.5 text-sm transition-colors sm:flex-1 ${
+                      className={`inline-flex cursor-pointer items-center gap-1.5 border-2 border-black px-2.5 py-1 text-xs uppercase transition-transform hover:-translate-y-0.5 ${
                         isActive
-                          ? "border-[#155e59] font-bold text-[#155e59]"
-                          : "border-transparent font-medium text-gray-700 hover:text-[#155e59]"
+                          ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
+                          : "bg-white font-bold text-black hover:bg-gray-50"
                       }`}
                     >
                       <span>{tab.label}</span>
                       {count > 0 && (
-                        <span
-                          className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold leading-none ${
-                            isActive ? "bg-[#155e59]/10 text-[#155e59]" : "bg-gray-100 text-gray-500"
-                          }`}
-                        >
+                        <span className="border border-black bg-white px-1 py-0.2 font-mono text-[10px] font-black text-black">
                           {count}
                         </span>
                       )}
@@ -420,169 +441,155 @@ export default function OrderHistoryPage() {
                   );
                 })}
               </div>
-            </div>
 
-            {/* Shopee Search Input Bar */}
-            <div className="relative flex items-center rounded-xs bg-[#eaeaea] px-3.5 py-2.5 shadow-xs">
-              <Search size={17} className="shrink-0 text-gray-500" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Bạn có thể tìm kiếm theo ID đơn hàng hoặc Tên Sản phẩm"
-                className="w-full bg-transparent px-3 text-sm text-gray-800 placeholder:text-gray-500 focus:outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="rounded-full p-1 text-gray-500 hover:bg-gray-300/60 hover:text-gray-800"
-                  aria-label="Xóa tìm kiếm"
-                >
-                  <X size={15} />
-                </button>
-              )}
+              <div className="relative flex items-center border-2 border-black bg-[#f7fbf8] px-3 py-1.5 focus-within:bg-white">
+                <Search size={15} className="shrink-0 text-black" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Tìm kiếm theo mã đơn hàng hoặc tên sản phẩm..."
+                  className="w-full bg-transparent px-2.5 text-xs font-bold text-black placeholder:font-normal placeholder:text-gray-400 focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="p-0.5 text-black/60 hover:text-black"
+                    aria-label="Xóa tìm kiếm"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Orders List */}
-            {isLoading ? (
-              <div className="flex flex-col items-center justify-center rounded-xs bg-white py-20 text-gray-500 shadow-xs">
-                <Loader2 size={28} className="animate-spin text-[#155e59]" />
-                <p className="mt-3 text-sm font-medium">Đang tải đơn hàng của bạn...</p>
+            {isLoading || !ready ? (
+              <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col items-center justify-center bg-white py-12 text-text-muted">
+                <Loader2 size={26} className="animate-spin text-primary-ink" />
+                <p className="mt-2.5 text-xs font-black uppercase">Đang tải đơn hàng của bạn...</p>
               </div>
             ) : filteredOrders.length === 0 ? (
-              <div className="flex flex-col items-center justify-center rounded-xs bg-white py-20 text-center shadow-xs">
-                <div className="flex h-20 w-20 items-center justify-center rounded-full bg-gray-100 text-gray-400">
-                  <Package size={36} />
+              <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center">
+                <div className="flex h-14 w-14 items-center justify-center border-2 border-black bg-[#f7fbf8] text-black/40">
+                  <Package size={28} />
                 </div>
-                <p className="mt-4 text-base font-bold text-gray-800">Chưa có đơn hàng</p>
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-3 text-sm font-black uppercase text-black">Chưa có đơn hàng</p>
+                <p className="mt-1 text-xs font-medium text-text-muted">
                   {searchQuery
                     ? "Không tìm thấy đơn hàng khớp với từ khóa của bạn."
                     : "Chưa có đơn hàng nào trong mục này."}
                 </p>
                 <Link
                   href="/products"
-                  className="mt-5 inline-flex items-center gap-1.5 rounded-xs bg-[#155e59] px-5 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
+                  className="btn-primary mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black uppercase"
                 >
                   <Store size={14} /> Khám phá cửa hàng
                 </Link>
               </div>
             ) : (
-              <div ref={listTopRef} className="space-y-3.5">
-                {pagedOrders.map((order) => {
-                  const statusInfo = getHeaderStatusInfo(order);
-                  const footerHint = getFooterHint(order);
-                  const isPendingPayment =
-                    (order.status === "PENDING_PAYMENT" ||
-                      order.status === "PendingPayment" ||
-                      order.status === "Pending") &&
-                    order.paymentStatus !== "Paid";
-                  const isDelivered = order.status === "DELIVERED" || order.status === "Delivered";
-                  const canCancel = canCancelOrder(order);
+              <>
+                <div ref={listTopRef} className="min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1">
+                  {pagedOrders.map((order) => {
+                    const statusInfo = getHeaderStatusInfo(order);
+                    const footerHint = getFooterHint(order);
+                    const isPendingPayment =
+                      (order.status === "PENDING_PAYMENT" ||
+                        order.status === "PendingPayment" ||
+                        order.status === "Pending") &&
+                      order.paymentStatus !== "Paid";
+                    const isDelivered = order.status === "DELIVERED" || order.status === "Delivered";
+                    const canCancel = canCancelOrder(order);
 
-                  return (
-                    <article
-                      key={order.id}
-                      className="overflow-hidden rounded-xs bg-white shadow-xs transition-shadow hover:shadow-sm"
-                    >
-                      {/* Card Top Bar */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-3.5">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded-xs bg-[#155e59] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
-                            LUMINTRA
-                          </span>
-                          <span className="text-sm font-bold text-gray-900">Đơn hàng #{order.id}</span>
-                          <Link
-                            href="/products"
-                            className="inline-flex items-center gap-1 rounded-xs border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50"
-                          >
-                            <Store size={11} /> Xem Shop
-                          </Link>
-                          <span className="text-xs text-gray-400">
-                            · {new Date(order.createdAt).toLocaleDateString("vi-VN")}
-                          </span>
-                        </div>
-
-                        <div className="flex items-center gap-2 text-xs">
-                          <span
-                            className={`inline-flex items-center gap-1.5 font-medium ${
-                              statusInfo.isSuccessDelivery ? "text-[#26aa99]" : "text-gray-500"
-                            }`}
-                          >
-                            <Truck size={14} />
-                            <span>{statusInfo.deliveryText}</span>
-                            <HelpCircle size={13} className="text-gray-400" />
-                          </span>
-                          <span className="text-gray-300">|</span>
-                          <span className={`font-bold uppercase tracking-wide ${statusInfo.statusColor}`}>
-                            {statusInfo.statusText}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Card Body: Product Items */}
-                      <Link
-                        href={`/profile/orders/${order.id}`}
-                        className="block divide-y divide-gray-100 px-5 transition-colors hover:bg-gray-50/40"
+                    return (
+                      <article
+                        key={order.id}
+                        className="neo-box-no-hover overflow-hidden bg-white"
                       >
-                        {order.items.map((item, idx) => (
-                          <div
-                            key={`${order.id}-${item.id}-${idx}`}
-                            className="flex items-start justify-between gap-4 py-4"
-                          >
-                            <div className="flex min-w-0 items-start gap-3.5">
-                              {item.previewUrl ? (
-                                <img
-                                  src={item.previewUrl}
-                                  alt={item.name}
-                                  className="h-20 w-20 shrink-0 rounded-xs border border-gray-200 bg-gray-50 object-cover"
-                                />
-                              ) : (
-                                <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xs border border-gray-200 bg-gray-100 text-gray-400">
-                                  <Package size={26} />
+                        {/* Card Top Bar */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#f7fbf8] px-3.5 py-2">
+                          <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <span className="border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
+                              LUMINTRA
+                            </span>
+                            <span className="font-mono font-black text-black">Đơn #{order.id}</span>
+                            <span className="font-mono text-text-muted">
+                              · {new Date(order.createdAt).toLocaleDateString("vi-VN")}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center gap-2 text-xs">
+                            <span className="hidden items-center gap-1 font-semibold text-text-muted sm:inline-flex">
+                              <Truck size={13} />
+                              <span>{statusInfo.deliveryText}</span>
+                            </span>
+                            <span className="border-2 border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase leading-normal text-black">
+                              {statusInfo.statusText}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Card Body: Product Items */}
+                        <Link
+                          href={`/profile/orders/${order.id}`}
+                          className="block divide-y divide-black/15 px-3.5 transition-colors hover:bg-[#f3faf5]"
+                        >
+                          {order.items.slice(0, 2).map((item, idx) => (
+                            <div
+                              key={`${order.id}-${item.id}-${idx}`}
+                              className="flex items-center justify-between gap-3 py-2.5"
+                            >
+                              <div className="flex min-w-0 items-center gap-3">
+                                {item.previewUrl ? (
+                                  <img
+                                    src={item.previewUrl}
+                                    alt={item.name}
+                                    className="h-12 w-12 shrink-0 border-2 border-black bg-gray-50 object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-12 w-12 shrink-0 items-center justify-center border-2 border-black bg-gray-100 text-gray-400">
+                                    <Package size={18} />
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <p className="line-clamp-1 text-xs font-black uppercase text-black sm:text-sm">
+                                    {item.name}
+                                  </p>
+                                  <p className="text-[11px] font-semibold text-text-muted">
+                                    {getProductTypeLabel(item.productType)} · SL: ×{item.quantity}
+                                  </p>
                                 </div>
-                              )}
-                              <div className="min-w-0">
-                                <p className="line-clamp-2 text-sm font-semibold text-gray-900">
-                                  {item.name}
-                                </p>
-                                <p className="mt-1 text-xs text-gray-500">
-                                  Phân loại hàng: {getProductTypeLabel(item.productType)}
-                                </p>
-                                <p className="mt-1 text-xs font-medium text-gray-700">
-                                  x{item.quantity}
+                              </div>
+
+                              <div className="shrink-0 text-right">
+                                <p className="font-mono text-xs font-black text-primary-ink tabular-nums sm:text-sm">
+                                  {formatPrice(item.price)}
                                 </p>
                               </div>
                             </div>
+                          ))}
+                          {order.items.length > 2 && (
+                            <p className="py-1.5 text-[11px] font-bold text-text-muted">
+                              + {order.items.length - 2} sản phẩm khác trong đơn
+                            </p>
+                          )}
+                        </Link>
 
-                            <div className="shrink-0 text-right">
-                              <p className="text-sm font-semibold text-[#155e59] tabular-nums">
-                                {formatPrice(item.price)}
-                              </p>
-                              {item.quantity > 1 && (
-                                <p className="mt-0.5 text-[11px] text-gray-400 tabular-nums">
-                                  Tạm tính: {formatPrice(item.price * item.quantity)}
-                                </p>
-                              )}
-                            </div>
+                        {/* Card Footer: Total + Actions */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-black bg-white px-3.5 py-2.5">
+                          <div className="min-w-0">
+                            <p className="line-clamp-1 text-[11px] font-medium text-text-muted">{footerHint}</p>
                           </div>
-                        ))}
-                      </Link>
 
-                      {/* Card Footer: Total + Actions */}
-                      <div className="border-t border-dashed border-gray-200 bg-[#fffefb] px-5 py-4">
-                        <div className="flex items-center justify-end gap-2.5">
-                          <span className="text-xs font-medium text-gray-600">Thành tiền:</span>
-                          <span className="text-xl font-black text-[#155e59] tabular-nums">
-                            {formatPrice(order.total)}
-                          </span>
-                        </div>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="mr-1 text-xs font-bold text-text-muted">
+                              Tổng:{" "}
+                              <strong className="font-mono text-sm font-black text-primary-ink tabular-nums">
+                                {formatPrice(order.total)}
+                              </strong>
+                            </span>
 
-                        <div className="mt-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-                          <p className="text-xs text-gray-500">{footerHint}</p>
-
-                          <div className="flex flex-wrap items-center justify-end gap-2 self-end sm:self-auto">
                             {isDelivered && (
                               <button
                                 type="button"
@@ -591,12 +598,12 @@ export default function OrderHistoryPage() {
                                   setConfirmError("");
                                   setConfirmTargetId(order.id);
                                 }}
-                                className="inline-flex min-w-[130px] items-center justify-center gap-1.5 rounded-xs bg-[#155e59] px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
+                                className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase disabled:opacity-60"
                               >
                                 {confirmingId === order.id ? (
-                                  <Loader2 size={13} className="animate-spin" />
+                                  <Loader2 size={12} className="animate-spin" />
                                 ) : (
-                                  <CheckCircle size={13} />
+                                  <CheckCircle size={12} />
                                 )}
                                 Đã nhận hàng
                               </button>
@@ -605,9 +612,9 @@ export default function OrderHistoryPage() {
                             {isPendingPayment && (
                               <Link
                                 href={`/profile/orders/${order.id}#sepay-payment`}
-                                className="inline-flex min-w-[130px] items-center justify-center gap-1.5 rounded-xs bg-[#155e59] px-4 py-2 text-xs font-bold text-white transition-opacity hover:opacity-90"
+                                className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                               >
-                                <QrCode size={13} /> Thanh toán ngay
+                                <QrCode size={12} /> Thanh toán
                               </Link>
                             )}
 
@@ -619,35 +626,38 @@ export default function OrderHistoryPage() {
                                   setCancelReason("");
                                   setCancelTargetOrder(order);
                                 }}
-                                className="inline-flex items-center justify-center gap-1.5 rounded-xs border border-red-300 bg-white px-4 py-2 text-xs font-semibold text-red-600 transition-colors hover:border-red-500 hover:bg-red-50"
+                                className="border-2 border-black bg-[#fecaca] px-3 py-1.5 text-xs font-black uppercase text-black hover:bg-red-300"
                               >
-                                <X size={13} /> Hủy đơn
+                                <X size={12} className="inline mr-1" /> Hủy đơn
                               </button>
                             )}
 
                             <Link
                               href={`/profile/orders/${order.id}`}
-                              className="inline-flex items-center justify-center gap-1.5 rounded-xs border border-gray-300 bg-white px-4 py-2 text-xs font-semibold text-gray-700 transition-colors hover:border-gray-400 hover:bg-gray-50"
+                              className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                             >
-                              <Eye size={13} /> Xem chi tiết
+                              <Eye size={12} /> Chi tiết
                             </Link>
                           </div>
                         </div>
-                      </div>
-                    </article>
-                  );
-                })}
+                      </article>
+                    );
+                  })}
+                </div>
+
                 <Pagination
-                  variant="soft"
+                  variant="neo"
+                  alwaysShow
                   page={currentPage}
                   totalPages={totalPages}
                   onPageChange={changePage}
                   totalItems={filteredOrders.length}
-                  pageSize={ORDERS_PAGE_SIZE}
+                  pageSize={ordersPageSize}
                   itemLabel="đơn"
                   ariaLabel="Phân trang đơn hàng"
+                  className="mt-auto shrink-0 py-2!"
                 />
-              </div>
+              </>
             )}
           </section>
         </div>

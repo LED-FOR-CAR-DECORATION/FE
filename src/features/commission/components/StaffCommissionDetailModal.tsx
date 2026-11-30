@@ -9,6 +9,7 @@ import {
   Images,
   MessageSquare,
   UserCheck,
+  XCircle,
 } from "lucide-react";
 import { canReadHistory } from "@/features/commission-chat/services/commission-messages.api";
 import StoreModal from "@/features/store-listing/components/StoreModal";
@@ -20,6 +21,7 @@ import {
   STATUS_TONE_CLASS,
 } from "../config/statusMeta";
 import { commissionErrorMessage, isRequestCancelled } from "../errors";
+import { useStaffLock } from "../hooks/useStaffLock";
 import {
   approveCommission,
   getManagementCommission,
@@ -56,9 +58,14 @@ export default function StaffCommissionDetailModal({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
+  const [rejectOpen, setRejectOpen] = useState(false);
+  const [rejectBusy, setRejectBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const approvePendingRef = useRef(false);
+  const isBusy = actionBusy || rejectBusy;
+  const { lockedReason } = useStaffLock(detail);
+  const locked = Boolean(lockedReason);
 
   const activeReqRef = useRef<{ cancel: () => void } | null>(null);
   const mountedRef = useRef(true);
@@ -90,6 +97,8 @@ export default function StaffCommissionDetailModal({
 
   useEffect(() => {
     setTab(initialTab);
+    setRejectOpen(false);
+    setActionError("");
   }, [initialTab, commissionId]);
 
   useEffect(() => {
@@ -102,6 +111,7 @@ export default function StaffCommissionDetailModal({
   }, [loadDetail, reloadSignal]);
 
   function handleActionSuccess() {
+    setRejectOpen(false);
     loadDetail();
     onQueueMutated();
   }
@@ -142,7 +152,7 @@ export default function StaffCommissionDetailModal({
       badge={`#${commissionId}`}
       icon={<ClipboardList className="h-5 w-5 text-black" />}
       size="xl"
-      busy={actionBusy || lightboxOpen}
+      busy={isBusy || lightboxOpen}
       onClose={onClose}
       footer={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -159,7 +169,7 @@ export default function StaffCommissionDetailModal({
             {detail?.status === "PAID" && (
               <button
                 type="button"
-                disabled={actionBusy}
+                disabled={isBusy || locked}
                 onClick={() => onOpenAssignDesigner(detail)}
                 className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black"
               >
@@ -170,9 +180,9 @@ export default function StaffCommissionDetailModal({
           </div>
           <button
             type="button"
-            disabled={actionBusy}
+            disabled={isBusy}
             onClick={onClose}
-            className="btn-secondary px-4 py-2 text-xs font-bold disabled:opacity-50"
+            className="btn-secondary px-4 py-2 text-xs font-bold"
           >
             Đóng
           </button>
@@ -189,7 +199,7 @@ export default function StaffCommissionDetailModal({
           <button
             type="button"
             onClick={() => void loadDetail()}
-            className="border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black"
+            className="btn-secondary px-3 py-1.5 text-xs font-bold"
           >
             Thử lại
           </button>
@@ -218,8 +228,8 @@ export default function StaffCommissionDetailModal({
                 onClick={() => setTab("OVERVIEW")}
                 className={
                   tab === "OVERVIEW"
-                    ? "inline-flex items-center gap-1.5 border-2 border-black bg-primary px-3.5 py-2 text-xs font-black text-black shadow-[2px_2px_0_0_#000]"
-                    : "inline-flex items-center gap-1.5 border-2 border-black bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-neutral-100"
+                    ? "inline-flex cursor-pointer items-center gap-1.5 border-2 border-black bg-primary px-3.5 py-2 text-xs font-black text-black shadow-[2px_2px_0_0_#000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    : "inline-flex cursor-pointer items-center gap-1.5 border-2 border-black bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 }
               >
                 <ClipboardList className="h-3.5 w-3.5" />
@@ -232,8 +242,8 @@ export default function StaffCommissionDetailModal({
                 onClick={() => setTab("MEDIA")}
                 className={
                   tab === "MEDIA"
-                    ? "inline-flex items-center gap-1.5 border-2 border-black bg-primary px-3.5 py-2 text-xs font-black text-black shadow-[2px_2px_0_0_#000]"
-                    : "inline-flex items-center gap-1.5 border-2 border-black bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-neutral-100"
+                    ? "inline-flex cursor-pointer items-center gap-1.5 border-2 border-black bg-primary px-3.5 py-2 text-xs font-black text-black shadow-[2px_2px_0_0_#000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    : "inline-flex cursor-pointer items-center gap-1.5 border-2 border-black bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 }
               >
                 <Images className="h-3.5 w-3.5" />
@@ -325,6 +335,12 @@ export default function StaffCommissionDetailModal({
                 )}
               </section>
 
+              {lockedReason && ["PENDING_REVIEW", "PAID"].includes(detail.status) && (
+                <p role="note" className="border-2 border-black bg-amber-100 p-3 text-xs font-bold text-black">
+                  {lockedReason}
+                </p>
+              )}
+
               {actionError && (
                 <p role="alert" className="border-2 border-red-600 bg-red-50 p-3 text-xs font-bold text-red-700">
                   {actionError}
@@ -333,30 +349,54 @@ export default function StaffCommissionDetailModal({
 
               {/* Action Block: PENDING_REVIEW */}
               {detail.status === "PENDING_REVIEW" && (
-                <section className="space-y-3 border-2 border-black bg-amber-50 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
+                <section className="space-y-3 border-2 border-black bg-amber-50 p-4 shadow-[3px_3px_0_0_#000]">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
                       <h3 className="text-sm font-black uppercase text-black">
                         Duyệt báo giá yêu cầu
                       </h3>
-                      <p className="text-xs text-black/75">
+                      <p className="mt-0.5 text-xs text-black/75">
                         Xác nhận thông số & giá hợp lệ để chuyển sang trạng thái chờ khách thanh toán.
                       </p>
                     </div>
-                    <button
-                      type="button"
-                      disabled={actionBusy}
-                      onClick={() => void handleApprove()}
-                      className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black disabled:opacity-50"
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      {actionBusy ? "Đang duyệt…" : "Duyệt báo giá"}
-                    </button>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isBusy || locked}
+                        aria-expanded={rejectOpen}
+                        onClick={() => {
+                          setActionError("");
+                          setRejectOpen((prev) => !prev);
+                        }}
+                        className={
+                          rejectOpen
+                            ? "btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black whitespace-nowrap"
+                            : "btn-danger inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black whitespace-nowrap"
+                        }
+                      >
+                        <XCircle className="h-4 w-4" aria-hidden="true" />
+                        {rejectOpen ? "Đóng từ chối" : "Từ chối"}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={isBusy || locked}
+                        onClick={() => void handleApprove()}
+                        className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black whitespace-nowrap"
+                      >
+                        <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                        {actionBusy ? "Đang duyệt…" : "Duyệt báo giá"}
+                      </button>
+                    </div>
                   </div>
-                  <CommissionRequestRejection
-                    commissionId={detail.commissionId}
-                    onChanged={handleActionSuccess}
-                  />
+                  {rejectOpen && !locked && (
+                    <CommissionRequestRejection
+                      commissionId={detail.commissionId}
+                      disabled={actionBusy}
+                      onBusyChange={setRejectBusy}
+                      onCancel={() => setRejectOpen(false)}
+                      onChanged={handleActionSuccess}
+                    />
+                  )}
                 </section>
               )}
 
@@ -373,11 +413,11 @@ export default function StaffCommissionDetailModal({
                   </div>
                   <button
                     type="button"
-                    disabled={actionBusy}
+                    disabled={isBusy || locked}
                     onClick={() => onOpenAssignDesigner(detail)}
-                    className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black"
+                    className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black whitespace-nowrap"
                   >
-                    <UserCheck className="h-4 w-4" />
+                    <UserCheck className="h-4 w-4" aria-hidden="true" />
                     Phân công họa sĩ
                   </button>
                 </section>
@@ -389,6 +429,7 @@ export default function StaffCommissionDetailModal({
                   commissionId={detail.commissionId}
                   status={detail.status}
                   drafts={detail.submissions ?? []}
+                  lockedReason={lockedReason}
                   onChanged={handleActionSuccess}
                 />
               )}
@@ -409,7 +450,7 @@ export default function StaffCommissionDetailModal({
                     <button
                       type="button"
                       onClick={() => setTab("MEDIA")}
-                      className="text-xs font-black text-primary-ink underline"
+                      className="cursor-pointer text-xs font-black text-primary-ink underline hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                     >
                       Mở quản lý tất cả ảnh →
                     </button>

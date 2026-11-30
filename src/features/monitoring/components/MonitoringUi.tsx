@@ -17,6 +17,7 @@ export function Panel({
   actions,
   children,
   className = "",
+  compact = false,
 }: {
   label: string;
   icon: LucideIcon;
@@ -28,6 +29,7 @@ export function Panel({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  compact?: boolean;
 }) {
   return (
     <section
@@ -35,12 +37,16 @@ export function Panel({
       className={`flex flex-col border-2 border-black bg-white shadow-[4px_4px_0_0_#000] ${className}`}
     >
       <div
-        className={`flex flex-wrap justify-between gap-3 border-b-2 border-black px-4 py-3 sm:px-5 ${description ? "items-start" : "items-center"}`}
+        className={`flex shrink-0 flex-wrap justify-between gap-3 border-b-2 border-black ${
+          compact ? "px-4 py-2.5" : "px-4 py-3 sm:px-5"
+        } ${description ? "items-start" : "items-center"}`}
       >
         {/* Without a subtitle the title is a single line, so centre it on the icon. */}
         <div className={`flex min-w-0 gap-2.5 ${description ? "items-start" : "items-center"}`}>
           <div
-            className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${description ? "mt-0.5" : ""} ${iconBoxClass}`}
+            className={`grid shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
+              compact ? "h-8 w-8" : "h-9 w-9"
+            } ${description ? "mt-0.5" : ""} ${iconBoxClass}`}
           >
             <Icon className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
           </div>
@@ -71,6 +77,7 @@ export function MetricCard({
   badge,
   footer,
   loading = false,
+  compact = false,
 }: {
   title: string;
   subtitle: string;
@@ -81,14 +88,21 @@ export function MetricCard({
   badge?: { label: string; className: string };
   footer: ReactNode;
   loading?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <div className="flex h-full flex-col justify-between border-2 border-black bg-white p-5 shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000]">
+    <div
+      className={`flex h-full flex-col justify-between border-2 border-black bg-white shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] ${
+        compact ? "p-3.5 sm:p-4" : "p-5"
+      }`}
+    >
       <div>
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-start gap-2.5">
             <div
-              className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${iconBoxClass}`}
+              className={`grid shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
+                compact ? "h-8 w-8" : "h-9 w-9"
+              } ${iconBoxClass}`}
             >
               <Icon className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
             </div>
@@ -106,16 +120,20 @@ export function MetricCard({
           )}
         </div>
 
-        <div className="mt-4">
+        <div className={compact ? "mt-2.5" : "mt-4"}>
           {loading ? (
-            <div className="h-8 w-32 animate-pulse bg-gray-200" />
+            <div className="h-7 w-28 animate-pulse bg-gray-200" />
           ) : (
             <span className={`text-xl font-black tracking-tight tabular-nums sm:text-2xl ${valueClassName}`}>{value}</span>
           )}
         </div>
       </div>
 
-      <div className="mt-4 border-t-2 border-dashed border-gray-200 pt-3.5 text-xs font-medium leading-relaxed text-text-muted">
+      <div
+        className={`border-t-2 border-dashed border-gray-200 text-xs font-medium leading-relaxed text-text-muted ${
+          compact ? "mt-2.5 pt-2.5" : "mt-4 pt-3.5"
+        }`}
+      >
         {footer}
       </div>
     </div>

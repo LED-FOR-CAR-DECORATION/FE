@@ -110,25 +110,22 @@ export default function CustomerSubscriptionBenefitsPage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-background py-6 text-text-main md:py-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 lg:flex-row lg:items-start">
-          <CustomerSidebar />
+      <main className="flex-1 bg-background py-5 text-text-main lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
+          <div className="shrink-0">
+            <CustomerSidebar />
+          </div>
 
-          <div className="min-w-0 flex-1 space-y-5">
-            {/* Page Header */}
-            <section className="neo-box-no-hover flex flex-wrap items-center justify-between gap-4 bg-white px-5 py-4">
-              <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-black bg-primary text-black shadow-[2px_2px_0_0_#000]">
-                  <Crown size={20} />
-                </span>
-                <div>
-                  <h1 className="text-lg font-black uppercase tracking-wide text-black sm:text-xl">
-                    Quyền lợi gói hội viên
-                  </h1>
-                  <p className="text-xs font-medium text-text-muted">
-                    Xem toàn bộ đặc quyền đang hiệu lực, hạn mức tài khoản và lịch sử gói đã mua.
-                  </p>
-                </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
+            {/* Compact Page Header */}
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2">
+              <div className="min-w-0">
+                <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+                  Quyền lợi gói hội viên
+                </h1>
+                <p className="text-xs font-medium text-text-muted">
+                  Xem toàn bộ đặc quyền đang hiệu lực, hạn mức tài khoản và lịch sử gói đã mua.
+                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
@@ -136,20 +133,22 @@ export default function CustomerSubscriptionBenefitsPage() {
                   type="button"
                   onClick={() => void loadBenefits()}
                   disabled={isLoading}
-                  className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000] disabled:opacity-50"
+                  className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase disabled:opacity-50"
                 >
                   <RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />
                   Làm mới
                 </button>
                 <Link
                   href="/subscriptions"
-                  className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
+                  className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase"
                 >
                   <Crown size={13} />
-                  Xem các gói hội viên
+                  Xem các gói
                 </Link>
               </div>
-            </section>
+            </div>
+
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
 
             {/* Unauthenticated / Non-customer Guard */}
             {!authLoading && (!isAuthenticated || user?.role !== "CUSTOMER") ? (
@@ -524,6 +523,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                 )}
               </>
             )}
+            </div>
           </div>
         </div>
       </main>

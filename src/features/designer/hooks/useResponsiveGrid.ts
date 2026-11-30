@@ -168,7 +168,7 @@ export function useDashboardRowLimit(): { rows: number; ready: boolean } {
   return useAdaptiveListRows({
     estimatedRowHeight: 54,
     rowGap: 0,
-    chromeHeight: 388,
+    chromeHeight: 416,
     minRows: 3,
     maxRows: 8,
     defaultRows: 4,

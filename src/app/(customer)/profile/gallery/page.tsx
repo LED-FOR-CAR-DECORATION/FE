@@ -59,10 +59,10 @@ function useGalleryGridLayout(): {
       const height = window.innerHeight;
       const isDesktopSplit = width >= 1024;
       const columns: 1 | 2 | 3 = isDesktopSplit ? 3 : width >= 640 ? 2 : 1;
-      // Header (106px) + main py (32px) + Pagination (~52px) + gap (12px) = ~202px
-      const chromeHeight = 202;
+      // Header (106px) + main py (24px) + heading bar (48px) + Pagination (~52px) + gaps (24px) = ~254px
+      const chromeHeight = 254;
       const rows = isDesktopSplit
-        ? Math.max(1, Math.min(3, Math.floor((Math.max(0, height - chromeHeight) + 14) / (260 + 14))))
+        ? Math.max(1, Math.min(2, Math.floor((Math.max(0, height - chromeHeight) + 12) / (296 + 12))))
         : 2;
       setLayout({ columns, rows, isDesktopSplit, ready: true });
     };
@@ -121,18 +121,36 @@ export default function GalleryPage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-[#f5f5f5] py-5 lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-4">
-        <h1 className="sr-only">Thư viện nhân vật ({ownedCharacters.length})</h1>
+      <main className="flex-1 bg-background py-5 text-text-main lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
         <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
           <div className="shrink-0">
             <CustomerSidebar />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-black pb-2">
+              <div className="min-w-0">
+                <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+                  Thư viện nhân vật ({ownedCharacters.length})
+                </h1>
+                <p className="text-xs font-medium text-text-muted">
+                  Nhân vật Pixel Art bạn đã sở hữu, mở khóa theo gói VIP hoặc nhận từ yêu cầu thiết kế riêng.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                disabled={isLoading}
+                className="btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
+              >
+                <RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />
+                Làm mới
+              </button>
+            </div>
 
             {isLoading || !ready ? (
               <div
                 aria-busy="true"
-                className="grid min-h-0 flex-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+                className="grid min-h-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 style={
                   isDesktopSplit
                     ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
@@ -146,7 +164,7 @@ export default function GalleryPage() {
                   <div
                     key={idx}
                     aria-hidden="true"
-                    className="profile-card flex h-full min-h-0 animate-pulse flex-col overflow-hidden p-0"
+                    className="neo-box-no-hover flex h-full min-h-0 animate-pulse flex-col overflow-hidden bg-white p-0"
                   >
                     <div
                       className={`border-b-2 border-black bg-gray-200 ${
@@ -199,7 +217,7 @@ export default function GalleryPage() {
               <>
               <div
                 ref={gridRef}
-                className="grid min-h-0 flex-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3"
+                className="grid min-h-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
                 style={
                   isDesktopSplit && pagedCharacters.length > 0
                     ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
@@ -209,11 +227,11 @@ export default function GalleryPage() {
                 {pagedCharacters.map((item, idx) => (
                   <article
                     key={item.sourceType === "COMMISSION" ? `commission-${item.commissionId}-${item.submissionId}` : `${item.orderId}-${item.storeProductId}-${item.characterId}-${idx}`}
-                    className="profile-card flex h-full min-h-0 flex-col overflow-hidden p-0"
+                    className="neo-box-no-hover flex h-full min-h-0 flex-col overflow-hidden bg-white p-0"
                   >
                     <div
                       className={`relative w-full overflow-hidden border-b-2 border-black bg-[#090d14] ${
-                        isDesktopSplit ? "min-h-[96px] flex-1" : "aspect-square"
+                        isDesktopSplit ? "min-h-[84px] flex-1" : "aspect-square"
                       }`}
                     >
                       {item.previewGifUrl ? (
@@ -236,10 +254,18 @@ export default function GalleryPage() {
                     <div className="flex shrink-0 flex-col justify-between p-2.5">
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <h2 className="line-clamp-1 text-sm font-black text-gray-900">
+                          <h2 className="line-clamp-1 pt-0.5 text-xs font-black uppercase leading-normal text-black">
                             {item.characterName}
                           </h2>
-                          <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                          <span
+                            className={`shrink-0 border-2 border-black px-1.5 py-0.5 text-[10px] font-black uppercase leading-normal ${
+                              item.sourceType === "COMMISSION"
+                                ? "bg-[#fef08a] text-black"
+                                : item.unlockedBySubscription
+                                  ? "bg-primary text-black"
+                                  : "bg-[#e0f2fe] text-black"
+                            }`}
+                          >
                             {item.sourceType === "COMMISSION"
                               ? "Commission"
                               : item.unlockedBySubscription
@@ -251,26 +277,26 @@ export default function GalleryPage() {
                           {item.productName}
                         </p>
 
-                        <div className="mt-1.5 space-y-0.5 rounded-lg border border-gray-100 bg-gray-50 px-2 py-1 text-[11px]">
+                        <div className="mt-1.5 space-y-0.5 border-2 border-black/15 bg-[#f7fbf8] px-2 py-1 text-[11px]">
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-gray-500">{item.sourceType === "COMMISSION" ? "Yêu cầu" : "Nguồn"}</span>
+                            <span className="font-semibold text-text-muted">{item.sourceType === "COMMISSION" ? "Yêu cầu" : "Nguồn"}</span>
                             {item.sourceType === "COMMISSION" ? (
-                              <Link href={`/messages?commissionId=${item.commissionId}`} className="inline-flex items-center gap-1 font-bold text-primary-dark hover:underline">
-                                Commission #{item.commissionId}<ExternalLink size={10} />
+                              <Link href={`/messages?commissionId=${item.commissionId}`} className="inline-flex items-center gap-1 font-mono font-black text-primary-ink hover:underline">
+                                #{item.commissionId}<ExternalLink size={10} />
                               </Link>
                             ) : item.orderId !== null && item.orderId > 0 ? (
-                              <Link href={`/profile/orders/${item.orderId}`} className="inline-flex items-center gap-1 font-bold text-primary-dark hover:underline">
+                              <Link href={`/profile/orders/${item.orderId}`} className="inline-flex items-center gap-1 font-mono font-black text-primary-ink hover:underline">
                                 Đơn #{item.orderId}<ExternalLink size={10} />
                               </Link>
                             ) : (
-                              <span className="font-bold text-[#155e59]">
+                              <span className="font-black text-primary-ink">
                                 {item.unlockedBySubscription ? "Gói All-Access VIP" : "Được cấp"}
                               </span>
                             )}
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-gray-500">{item.sourceType === "COMMISSION" ? "Tổng chi phí" : "Giá mua"}</span>
-                            <span className="font-bold text-gray-900">
+                            <span className="font-semibold text-text-muted">{item.sourceType === "COMMISSION" ? "Chi phí" : "Giá mua"}</span>
+                            <span className="font-mono font-black text-black tabular-nums">
                               {item.unlockedBySubscription
                                 ? "Miễn phí (VIP)"
                                 : item.purchasedPrice === null
@@ -279,8 +305,8 @@ export default function GalleryPage() {
                             </span>
                           </div>
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-gray-500">{item.sourceType === "COMMISSION" ? "Hoàn tất" : "Ngày sở hữu"}</span>
-                            <span className="font-medium text-gray-700 tabular-nums">
+                            <span className="font-semibold text-text-muted">{item.sourceType === "COMMISSION" ? "Hoàn tất" : "Ngày nhận"}</span>
+                            <span className="font-mono text-[10px] font-bold text-black tabular-nums">
                               {formatPurchasedDate(item.purchasedAt)}
                             </span>
                           </div>
@@ -291,7 +317,7 @@ export default function GalleryPage() {
                         <button
                           type="button"
                           onClick={() => setPreviewItem(item)}
-                          className="btn-primary flex flex-1 items-center justify-center gap-1 py-1.5! text-xs"
+                          className="btn-primary flex flex-1 items-center justify-center gap-1 py-1.5! text-xs font-black uppercase"
                         >
                           <Eye size={13} />
                           Xem ảnh
@@ -299,7 +325,7 @@ export default function GalleryPage() {
                         {item.storeProductId !== null && <Link
                           href={`/products/${item.storeProductId}`}
                           prefetch={false}
-                          className="inline-flex items-center justify-center gap-1 rounded-lg border border-gray-300 bg-white px-2.5 py-1.5 text-xs font-bold text-gray-700 hover:bg-gray-50"
+                          className="btn-secondary inline-flex items-center justify-center gap-1 px-2.5! py-1.5! text-xs font-bold uppercase"
                           title="Xem sản phẩm trên Store"
                         >
                           <ShoppingBag size={13} />
@@ -318,9 +344,9 @@ export default function GalleryPage() {
                 pageSize={pageSize}
                 itemLabel="nhân vật"
                 ariaLabel="Phân trang thư viện nhân vật"
-                variant="soft"
+                variant="neo"
                 alwaysShow
-                className="mt-auto shrink-0"
+                className="mt-auto shrink-0 py-2!"
               />
               </>
             )}
@@ -337,18 +363,18 @@ export default function GalleryPage() {
           onClick={() => setPreviewItem(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl border-2 border-black bg-white p-5 shadow-2xl"
+            className="w-full max-w-md border-2 border-black bg-white p-5 shadow-[6px_6px_0_0_#000]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-gray-200 pb-3">
-              <div>
+            <div className="flex items-start justify-between gap-3 border-b-2 border-black pb-3">
+              <div className="min-w-0">
                 <h2
                   id="owned-character-preview-title"
-                  className="text-lg font-black text-gray-900"
+                  className="truncate pt-0.5 text-lg font-black uppercase leading-normal text-black"
                 >
                   {previewItem.characterName}
                 </h2>
-                <p className="text-xs text-text-muted">
+                <p className="text-xs font-medium text-text-muted">
                   {previewItem.productName}
                   {previewItem.sourceType === "COMMISSION" ? ` · Yêu cầu #${previewItem.commissionId}` : previewItem.orderId !== null ? ` · Đơn #${previewItem.orderId}` : ""}
                 </p>
@@ -357,13 +383,13 @@ export default function GalleryPage() {
                 type="button"
                 onClick={() => setPreviewItem(null)}
                 aria-label="Đóng"
-                className="rounded-lg p-1 text-gray-500 hover:bg-gray-100"
+                className="border-2 border-black bg-white p-1 text-black hover:bg-gray-100"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             </div>
 
-            <div className="mt-4 grid aspect-square w-full place-items-center overflow-hidden rounded-xl border border-gray-800 bg-[#090d14] p-4">
+            <div className="mt-4 grid aspect-square w-full place-items-center overflow-hidden border-2 border-black bg-[#090d14] p-4">
               {previewItem.previewGifUrl ? (
                 <img
                   src={previewItem.previewGifUrl}

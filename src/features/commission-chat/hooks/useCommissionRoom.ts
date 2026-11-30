@@ -38,7 +38,9 @@ export interface CommissionRoomInfo {
   createdAt?: string | null;
   customerName?: string | null;
   customerPhone?: string | null;
+  assignedStaffId?: number | null;
   assignedStaffName?: string | null;
+  assignedToMe?: boolean;
   assignedDesignerName?: string | null;
   attachments: { id: number; imageUrl: string; caption?: string | null }[];
   deliveredPreviews: { id: number; versionNumber: number; imageUrl: string; designerNote?: string | null; designerName?: string | null; status: string }[];
@@ -106,7 +108,9 @@ async function fetchInfo(commissionId: number, viewer: ChatViewer): Promise<Comm
     createdAt: data.createdAt,
     customerName: data.customerName,
     customerPhone: data.customerPhone,
+    assignedStaffId: data.assignedStaffId,
     assignedStaffName: data.assignedStaffName,
+    assignedToMe: data.assignedToMe,
     assignedDesignerName: data.assignedDesignerName,
     attachments: (data.attachments ?? []).map((item) => ({ id: item.attachmentId, imageUrl: item.imageUrl, caption: item.caption })),
     // Staff thấy mọi bản nộp của designer (kèm trạng thái duyệt), không chỉ bản đã giao cho khách.

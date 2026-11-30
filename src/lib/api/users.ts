@@ -1,9 +1,11 @@
 import axios from "axios";
 import type {
   CreateInternalUserPayload,
+  DeactivationReason,
   ManagedUserDetail,
   ManagedUserList,
   ManagedUserQuery,
+  UpdateManagedUserPayload,
 } from "@/features/managed-users/types";
 import { getApiBaseUrl, OpenAPI } from "./client";
 import { getSessionToken } from "../auth/session";
@@ -66,4 +68,30 @@ export async function listManagedUsers(
     },
   );
   return data.data;
+}
+
+export async function updateManagedUser(
+  accountId: number,
+  payload: UpdateManagedUserPayload,
+): Promise<void> {
+  const token = await getSessionToken();
+  await axios.put(`/api/management/admin/users/${accountId}`, payload, {
+    baseURL: getApiBaseUrl(),
+    withCredentials: OpenAPI.WITH_CREDENTIALS,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+  });
+}
+
+/** Xóa mềm tài khoản nội bộ. */
+export async function deactivateManagedUser(
+  accountId: number,
+  reason: DeactivationReason,
+): Promise<void> {
+  const token = await getSessionToken();
+  await axios.delete(`/api/management/admin/users/${accountId}`, {
+    baseURL: getApiBaseUrl(),
+    withCredentials: OpenAPI.WITH_CREDENTIALS,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    data: { reason },
+  });
 }

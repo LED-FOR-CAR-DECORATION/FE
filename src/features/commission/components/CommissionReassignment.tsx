@@ -108,8 +108,9 @@ export default function CommissionReassignment({ detail, onChanged }: {
             />
           </label>
           <button
+            type="submit"
             disabled={!reason.trim() || (!staffId && !designerId)}
-            className="btn-primary px-4 py-2 text-xs font-black disabled:opacity-50"
+            className="btn-primary px-4 py-2 text-xs font-black"
           >
             {busy ? "Đang lưu…" : "Lưu người phụ trách"}
           </button>

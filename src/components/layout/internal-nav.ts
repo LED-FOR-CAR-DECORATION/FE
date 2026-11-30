@@ -66,7 +66,7 @@ export const menuItems: MenuItem[] = [
     description: "Duyệt yêu cầu, báo giá và phân công nhà thiết kế",
     href: "/staff/commission",
     icon: ClipboardList,
-    roles: ["STAFF", "ADMIN"],
+    roles: ["STAFF"],
   },
   {
     label: "Tin nhắn khách hàng",
@@ -95,14 +95,14 @@ export const menuItems: MenuItem[] = [
     description: "Tạo, sửa và xóa thẻ danh mục phân loại",
     href: "/manager/tags",
     icon: Tag,
-    roles: ["MANAGER", "ADMIN"],
+    roles: ["MANAGER"],
   },
   {
     label: "Quản lý bảo hành",
     description: "Thẩm định, duyệt và theo dõi phiếu bảo hành",
     href: "/manager/warranty",
     icon: ShieldCheck,
-    roles: ["MANAGER", "ADMIN"],
+    roles: ["MANAGER"],
   },
   {
     label: "Quản lý bảo hành",
@@ -133,8 +133,8 @@ export const menuItems: MenuItem[] = [
     roles: ["ADMIN"],
   },
   {
-    label: "Giám sát hệ thống",
-    description: "Lưu lượng API, độ trễ, lỗi và tình trạng máy chủ",
+    label: "Giám sát Endpoint",
+    description: "Danh sách endpoint API, bộ lọc số liệu trực tiếp và lịch sử",
     href: "/admin/monitoring",
     icon: Activity,
     roles: ["ADMIN"],

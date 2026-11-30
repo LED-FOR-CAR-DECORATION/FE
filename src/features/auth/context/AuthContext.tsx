@@ -12,7 +12,9 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (user: AuthUser) => void;
-  updateProfile: (profile: Pick<AuthUser, "fullName" | "phoneNumber" | "dateOfBirth">) => Promise<void> | void;
+  updateProfile: (profile: Pick<AuthUser, "fullName" | "phoneNumber" | "dateOfBirth">) => Promise<void>;
+  /** Tải lại hồ sơ từ /api/users/me. */
+  refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -27,7 +29,8 @@ function mergeRemoteProfile(
     userId: remoteProfile.accountId ? String(remoteProfile.accountId) : base.userId,
     email: remoteProfile.email ?? base.email,
     fullName: remoteProfile.name ?? base.fullName,
-    phoneNumber: remoteProfile.phone ?? base.phoneNumber,
+    phoneNumber: remoteProfile.phone ?? undefined,
+    avatarUrl: remoteProfile.avatar ?? undefined,
     role: remoteProfile.roles?.length ? normalizeUserRole(remoteProfile.roles, base.role) : base.role,
   };
 }
@@ -100,31 +103,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => {});
   }, []);
 
+  const refreshProfile = useCallback(async () => {
+    const version = sessionVersion.current;
+    const remoteProfile = await apiGetMyProfile();
+    const saved = loadSession();
+    if (!remoteProfile || !saved || sessionVersion.current !== version) return;
+    const hydrated = mergeRemoteProfile(saved, remoteProfile);
+    saveSession(hydrated);
+    setUser(hydrated);
+  }, []);
+
   const updateProfile = useCallback(
     async (profile: Pick<AuthUser, "fullName" | "phoneNumber" | "dateOfBirth">) => {
-      try {
-        const updated = await apiUpdateMyProfile({
-          name: profile.fullName,
-          phone: profile.phoneNumber || null,
-        });
-        setUser((currentUser) => {
-          if (!currentUser) return currentUser;
-          const nextUser: AuthUser = {
-            ...currentUser,
-            fullName: updated?.name ?? profile.fullName,
-            phoneNumber: updated?.phone ?? profile.phoneNumber,
-            dateOfBirth: profile.dateOfBirth,
-          };
-          saveSession(nextUser);
-          return nextUser;
-        });
-        return;
-      } catch (err) {
-        console.error("Failed to update profile on backend:", err);
-      }
+      // PUT thay toàn bộ hồ sơ: không gửi avatar thì backend xóa avatar đang có.
+      const avatarUrl = loadSession()?.avatarUrl;
+      const updated = await apiUpdateMyProfile({
+        name: profile.fullName,
+        phone: profile.phoneNumber || null,
+        avatarUrl: avatarUrl && /^https?:\/\/\S+$/.test(avatarUrl) && avatarUrl.length <= 255 ? avatarUrl : null,
+      });
       setUser((currentUser) => {
         if (!currentUser) return currentUser;
-        const nextUser = { ...currentUser, ...profile };
+        const nextUser: AuthUser = {
+          ...currentUser,
+          fullName: updated?.name ?? profile.fullName,
+          phoneNumber: updated ? (updated.phone ?? undefined) : profile.phoneNumber,
+          dateOfBirth: profile.dateOfBirth,
+        };
         saveSession(nextUser);
         return nextUser;
       });
@@ -145,7 +150,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: user !== null, isLoading, login, updateProfile, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: user !== null, isLoading, login, updateProfile, refreshProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -420,7 +420,7 @@ export default function CommissionMediaManager({
                     handleSelectFile(null);
                     if (fileInputRef.current) fileInputRef.current.value = "";
                   }}
-                  className="border-2 border-black px-2 py-1 text-xs font-bold text-black hover:bg-neutral-100"
+                  className="btn-secondary shrink-0 px-2.5 py-1 text-xs font-bold"
                 >
                   Bỏ chọn
                 </button>
@@ -455,8 +455,8 @@ export default function CommissionMediaManager({
                 onClick={() => setFilter(tab.key)}
                 className={
                   active
-                    ? "border-2 border-black bg-primary px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0_0_#000]"
-                    : "border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-neutral-100"
+                    ? "cursor-pointer border-2 border-black bg-primary px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0_0_#000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    : "cursor-pointer border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                 }
               >
                 {tab.label} ({tab.count})
@@ -470,7 +470,7 @@ export default function CommissionMediaManager({
             type="button"
             disabled={messagesLoading}
             onClick={() => void fetchChatImages()}
-            className="border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-neutral-100 disabled:opacity-50"
+            className="btn-secondary px-3 py-1.5 text-xs font-bold"
           >
             {messagesLoading ? "Đang đồng bộ chat…" : "Làm mới ảnh chat"}
           </button>
@@ -548,33 +548,35 @@ export default function CommissionMediaManager({
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5 border-t-2 border-dashed border-black/20 pt-2">
+                  <div className="flex flex-nowrap items-center gap-1.5 border-t-2 border-dashed border-black/20 pt-2">
                     <button
                       type="button"
                       onClick={() => setLightboxItem(item)}
-                      className="inline-flex flex-1 items-center justify-center gap-1 border-2 border-black bg-white px-2 py-1.5 font-bold text-black hover:bg-primary/20"
+                      className="inline-flex min-w-0 flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap border-2 border-black bg-white px-2 py-1.5 font-bold text-black hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                     >
-                      <ZoomIn className="h-3.5 w-3.5" />
+                      <ZoomIn className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                       Phóng to
                     </button>
                     <a
                       href={item.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center justify-center gap-1 border-2 border-black bg-white px-2.5 py-1.5 font-bold text-black hover:bg-neutral-100"
+                      aria-label={`Mở ${item.title} ở tab mới`}
+                      className="inline-flex shrink-0 items-center justify-center border-2 border-black bg-white px-2.5 py-1.5 font-bold text-black hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                       title="Mở ảnh ở tab mới"
                     >
-                      <ExternalLink className="h-3.5 w-3.5" />
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                     <a
                       href={item.url}
                       download
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center justify-center gap-1 border-2 border-black bg-white px-2.5 py-1.5 font-bold text-black hover:bg-neutral-100"
+                      aria-label={`Tải ${item.title}`}
+                      className="inline-flex shrink-0 items-center justify-center border-2 border-black bg-white px-2.5 py-1.5 font-bold text-black hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                       title="Tải ảnh"
                     >
-                      <Download className="h-3.5 w-3.5" />
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
                     </a>
                   </div>
                 </div>
@@ -590,7 +592,7 @@ export default function CommissionMediaManager({
           role="dialog"
           aria-modal="true"
           aria-label={`Xem phóng to ${lightboxItem.title}`}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-[110] flex items-center justify-center bg-black/80 p-4"
           onClick={() => setLightboxItem(null)}
         >
           <div
@@ -599,16 +601,21 @@ export default function CommissionMediaManager({
           >
             <div className="flex items-center justify-between gap-3 border-b-2 border-black bg-primary px-4 py-3">
               <div className="min-w-0">
-                <p className="truncate text-sm font-black uppercase text-black">{lightboxItem.title}</p>
+                <p
+                  title={lightboxItem.title}
+                  className="truncate pt-0.5 text-sm font-black uppercase leading-normal text-black"
+                >
+                  {lightboxItem.title}
+                </p>
                 <p className="text-xs font-bold text-black/80">{lightboxItem.badgeText}</p>
               </div>
               <button
                 type="button"
                 aria-label="Đóng xem phóng to"
                 onClick={() => setLightboxItem(null)}
-                className="flex h-8 w-8 items-center justify-center border-2 border-black bg-white text-black hover:bg-neutral-100"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center border-2 border-black bg-white text-black hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 

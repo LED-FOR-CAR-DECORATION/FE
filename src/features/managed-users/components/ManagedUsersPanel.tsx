@@ -35,7 +35,7 @@ export default function ManagedUsersPanel() {
   const data = result?.data;
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)] xl:overflow-hidden">
       {/* 3-Tier Workspace Header & Toolbar */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
@@ -159,7 +159,7 @@ export default function ManagedUsersPanel() {
               <span>{result.error}</span>
               <button
                 type="button"
-                className="border-2 border-black bg-white px-2.5 py-1 text-xs font-black uppercase"
+                className="btn-secondary px-2.5 py-1 text-xs font-black uppercase"
                 onClick={() => setAttempt((value) => value + 1)}
               >
                 Thử lại
@@ -169,7 +169,7 @@ export default function ManagedUsersPanel() {
 
           {/* Standardized Table Card */}
           <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
               <table className="w-full table-fixed border-collapse text-left text-sm">
                 <colgroup>
                   <col className="w-[20%]" />
@@ -231,7 +231,7 @@ export default function ManagedUsersPanel() {
                         <td className="px-3 py-2">
                           <span
                             title={row.active ? "Đang hoạt động" : row.status}
-                            className={`inline-flex max-w-full items-center truncate border-2 border-black px-2 py-0.5 text-xs font-black uppercase leading-normal ${
+                            className={`inline-flex max-w-full items-center truncate border-2 border-black px-2 pb-0.5 pt-0.5 text-xs font-black uppercase leading-normal ${
                               row.active ? "bg-primary text-black" : "bg-gray-200 text-black"
                             }`}
                           >
@@ -261,16 +261,15 @@ export default function ManagedUsersPanel() {
             </div>
           </div>
 
-          {data && (
-            <CommissionPagination
-              page={data.meta.page}
-              size={query.size}
-              totalElements={data.meta.totalElements}
-              totalPages={Math.max(1, data.meta.totalPages)}
-              onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
-              className="mt-auto shrink-0"
-            />
-          )}
+          <CommissionPagination
+            page={data?.meta.page ?? query.page}
+            size={query.size}
+            totalElements={data?.meta.totalElements ?? 0}
+            totalPages={Math.max(1, data?.meta.totalPages ?? 1)}
+            onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
+            disabled={!result}
+            className="mt-auto shrink-0"
+          />
         </>
       )}
     </div>

@@ -284,7 +284,7 @@ export default function AssignDesignerModal({
               aria-expanded={dropdownOpen}
               aria-haspopup="listbox"
               onClick={() => setDropdownOpen((prev) => !prev)}
-              className="flex min-h-11 w-full items-center justify-between gap-2 border-2 border-black bg-white px-3 py-2 text-left text-sm font-bold text-black shadow-[2px_2px_0_0_#000] transition-colors hover:bg-neutral-50 disabled:opacity-50"
+              className="flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 border-2 border-black bg-white px-3 py-2 text-left text-sm font-bold text-black shadow-[2px_2px_0_0_#000] transition-colors hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-50"
             >
               {selectedDesigner ? (
                 <span className="flex min-w-0 items-center gap-2">
@@ -328,7 +328,7 @@ export default function AssignDesignerModal({
                       type="button"
                       aria-label="Xóa từ khóa tìm kiếm"
                       onClick={() => setSearchInput("")}
-                      className="border border-black bg-white p-0.5 text-black hover:bg-neutral-100"
+                      className="cursor-pointer border border-black bg-white p-0.5 text-black hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -374,8 +374,8 @@ export default function AssignDesignerModal({
                             }}
                             className={
                               isSelected
-                                ? "flex h-11 w-full items-center justify-between gap-2 bg-primary/25 px-3 text-left text-xs font-black text-black"
-                                : "flex h-11 w-full items-center justify-between gap-2 bg-white px-3 text-left text-xs font-bold text-black hover:bg-neutral-100"
+                                ? "flex h-11 w-full cursor-pointer items-center justify-between gap-2 bg-primary/25 px-3 text-left text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-50"
+                                : "flex h-11 w-full cursor-pointer items-center justify-between gap-2 bg-white px-3 text-left text-xs font-bold text-black hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
                             }
                           >
                             <span className="flex min-w-0 items-center gap-2">

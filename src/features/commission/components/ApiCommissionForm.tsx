@@ -627,7 +627,9 @@ export default function ApiCommissionForm() {
 
                         <div className="mt-auto flex items-center justify-between gap-2 border-t border-black/15 pt-1.5 text-[11px]">
                           <span className="font-semibold text-text-muted">
-                            {item.maxRevisions ?? 0} lượt sửa miễn phí
+                            {extraCommissionRevisions > 0
+                              ? `${(item.maxRevisions ?? 0) + extraCommissionRevisions} lượt sửa miễn phí (${item.maxRevisions ?? 0} + ${extraCommissionRevisions} hội viên)`
+                              : `${item.maxRevisions ?? 0} lượt sửa miễn phí`}
                           </span>
                           <span className="font-black tabular-nums text-primary-ink">{priceLabel}</span>
                         </div>
@@ -957,11 +959,11 @@ export default function ApiCommissionForm() {
                 <div className="min-w-0">
                   <p className="truncate font-black uppercase text-black">{tier?.tierName}</p>
                   <p className="text-[11px] font-semibold text-primary-ink">
-                    {Math.max(tier?.maxRevisions ?? 1, extraCommissionRevisions)} lượt chỉnh sửa miễn phí
+                    {(tier?.maxRevisions ?? 1) + extraCommissionRevisions} lượt chỉnh sửa miễn phí
                   </p>
-                  {extraCommissionRevisions > (tier?.maxRevisions ?? 1) && (
+                  {extraCommissionRevisions > 0 && (
                     <p className="text-[10px] font-bold text-[#2d6a4f]">
-                      Nâng từ {tier?.maxRevisions ?? 1} lượt nhờ gói hội viên
+                      {tier?.maxRevisions ?? 1} lượt gốc của gói + {extraCommissionRevisions} lượt từ gói hội viên
                     </p>
                   )}
                 </div>

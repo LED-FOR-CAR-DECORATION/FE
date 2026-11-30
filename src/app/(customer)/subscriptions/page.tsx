@@ -197,14 +197,6 @@ export default function SubscriptionsStorePage() {
     }
   };
 
-  const activeBenefitsSummary = [
-    hasAllAccessCharacters ? "Mở khóa toàn bộ thư viện nhân vật" : null,
-    maxMobileProfiles > 3 ? `Tối đa ${maxMobileProfiles} profile chữ Mobile` : null,
-    maxCommissionRevisions > 0 ? `${maxCommissionRevisions} lượt sửa miễn phí/đơn` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
   return (
     <>
       <Header />
@@ -212,58 +204,14 @@ export default function SubscriptionsStorePage() {
         <div className="container mx-auto flex max-w-6xl flex-col gap-3 px-4 lg:h-full lg:min-h-0">
           {/* Compact Membership Header Bar */}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1 border-2 border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-                  <Crown size={12} /> LUMINTRA MEMBERSHIP
-                </span>
-                <h1 className="text-xl font-black uppercase tracking-tight text-[#155e59] sm:text-2xl">
-                  Gói Hội Viên Pixel Art
-                </h1>
-              </div>
-              <p className="mt-0.5 line-clamp-1 text-xs font-medium text-[#4a6658]">
-                Mở khóa kho nhân vật Pixel Art độc quyền, đồng bộ lên màn hình LED và nhận thêm quyền lợi thành viên.
-              </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 border-2 border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
+                <Crown size={12} /> LUMINTRA MEMBERSHIP
+              </span>
+              <h1 className="text-xl font-black uppercase tracking-tight text-[#155e59] sm:text-2xl">
+                Gói Hội Viên Lumintra
+              </h1>
             </div>
-
-            {activeSubscriptions.length > 0 && (
-              <div
-                title={activeBenefitsSummary || undefined}
-                className="flex flex-wrap items-center gap-2 border-2 border-[#155e59] bg-[#e3f5e9] px-2.5 py-1.5 text-xs text-[#155e59]"
-              >
-                <span className="inline-flex items-center gap-1.5 font-black">
-                  <Crown size={14} className="shrink-0" />
-                  Đang dùng:{" "}
-                  {activeSubscriptions
-                    .map((sub) => sub.planName || sub.planCode || "Hội viên VIP")
-                    .join(" · ")}
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <Link
-                    href="/profile/subscription"
-                    className="inline-flex h-7 items-center border border-[#155e59] bg-white px-2 text-[11px] font-black uppercase text-[#155e59] hover:bg-[#f4fbf6]"
-                  >
-                    Quyền lợi
-                  </Link>
-                  {hasAllAccessCharacters && (
-                    <Link
-                      href="/profile/gallery"
-                      className="btn-primary inline-flex h-7 items-center px-2! py-0! text-[11px] font-black uppercase"
-                    >
-                      Thư viện
-                    </Link>
-                  )}
-                  {maxCommissionRevisions > 0 && (
-                    <Link
-                      href="/commission/new"
-                      className="inline-flex h-7 items-center border border-[#155e59] bg-white px-2 text-[11px] font-black uppercase text-[#155e59] hover:bg-[#f4fbf6]"
-                    >
-                      Đặt Commission
-                    </Link>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
 
           {actionError && (
@@ -450,7 +398,7 @@ export default function SubscriptionsStorePage() {
                             <li className="flex items-start gap-1.5">
                               <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="line-clamp-1 font-semibold">
-                                Tối đa {planMobileProfiles} profile chữ trên ứng dụng Mobile
+                                Tối đa {planMobileProfiles} mẫu chữ trên ứng dụng điện thoại
                               </span>
                             </li>
                           )}
@@ -458,7 +406,7 @@ export default function SubscriptionsStorePage() {
                             <li className="flex items-start gap-1.5">
                               <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="line-clamp-1 font-semibold">
-                                {planCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế
+                                Cộng thêm +{planCommissionRevisions} lượt chỉnh sửa miễn phí / đơn thiết kế riêng
                               </span>
                             </li>
                           )}

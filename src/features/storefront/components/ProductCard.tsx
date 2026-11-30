@@ -11,10 +11,14 @@ import type {
 } from "@/lib/api/customerCharacters";
 import { formatPrice } from "@/lib/currency";
 import { isSingleUnit } from "@/features/cart/quantity";
+import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 
 /**
- * Checks whether a catalog product is already owned by the customer
- * (either directly in their gallery or unlocked via an active all-access subscription).
+ * Checks whether a catalog product is already owned by the customer.
+ * - CHARACTER: permanently owned or unlocked via an active all-access subscription.
+ * - SUBSCRIPTION: customer already holds an active subscription.
+ * - BUNDLE (Complete-Your-Bundle): owned ONLY when it has no physical LED and ALL
+ *   characters in the bundle are permanently owned (not via temporary all-access).
  */
 export function isProductOwned(
   product: CatalogProduct,
@@ -37,15 +41,7 @@ export function isProductOwned(
     return activeSubscription != null;
   }
   if (product.productType === "BUNDLE") {
-    return (
-      product.bundleDetails?.items?.some(
-        (bi) =>
-          bi.itemType === "CHARACTER" &&
-          (hasAllAccess ||
-            (bi.characterId != null &&
-              ownedCharacters.some((o) => o.characterId === bi.characterId))),
-      ) ?? false
-    );
+    return computeBundlePricing(product.bundleDetails, product.price, ownedCharacters).isFullyOwned;
   }
   return false;
 }
@@ -83,10 +79,12 @@ export interface ProductCardProps {
   cartMaxQuantity?: number | null;
   /** Compact viewport-fitted mode for 1-screen storefront grid (no fixed aspect-square). */
   compact?: boolean;
-  /** Optional highlight ribbon (e.g. "TOP #1", "Đã bán 12") displayed at top-right when not owned. */
+  /** Optional highlight ribbon (e.g. "TOP #1") displayed at top-right of the artwork. */
   highlightBadge?: string;
   /** Optional short Vietnamese explanation for why this product is recommended. */
   recommendationReason?: string;
+  /** Total units sold for this product (falls back to product.soldCount if omitted). */
+  soldCount?: number;
 }
 
 /**
@@ -103,7 +101,14 @@ export function ProductCard({
   compact = false,
   highlightBadge,
   recommendationReason,
+  soldCount,
 }: ProductCardProps) {
+  const displaySoldCount =
+    typeof soldCount === "number"
+      ? soldCount
+      : typeof product.soldCount === "number"
+        ? product.soldCount
+        : undefined;
   const isCharacter = product.productType === "CHARACTER";
   const isBundle = product.productType === "BUNDLE";
   const isSubscription = product.productType === "SUBSCRIPTION";
@@ -142,15 +147,20 @@ export function ProductCard({
           <span className="absolute left-2 top-2 border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
             {typeLabel}
           </span>
-          {isOwned ? (
-            <span className="absolute right-2 top-2 border border-black bg-emerald-300 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
-              Đã sở hữu
-            </span>
-          ) : highlightBadge ? (
-            <span className="absolute right-2 top-2 border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
-              {highlightBadge}
-            </span>
-          ) : null}
+          {(highlightBadge || isOwned) && (
+            <div className="absolute right-2 top-2 flex flex-col items-end gap-1">
+              {highlightBadge && (
+                <span className="border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
+                  {highlightBadge}
+                </span>
+              )}
+              {isOwned && (
+                <span className="border border-black bg-emerald-300 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
+                  Đã sở hữu
+                </span>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Details */}
@@ -179,34 +189,43 @@ export function ProductCard({
                 {recommendationReason}
               </p>
             )}
-            {product.tags && product.tags.length > 0 && (
+            {product.tags && product.tags.length > 0 ? (
               <div
                 className={
                   compact
-                    ? "mt-1.5 flex flex-nowrap gap-1 overflow-hidden"
-                    : "mt-2 flex flex-wrap gap-1"
+                    ? "mt-1.5 flex h-5 min-w-0 flex-nowrap items-center gap-1 overflow-hidden"
+                    : "mt-2 flex h-6 min-w-0 flex-nowrap items-center gap-1 overflow-hidden"
                 }
               >
                 {product.tags.slice(0, compact ? 2 : 3).map((tag, idx) => (
                   <span
                     key={tag.tagId ?? tag.name ?? idx}
-                    className="shrink-0 border border-black bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-black"
+                    className="shrink-0 whitespace-nowrap border border-black bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-black"
                   >
                     #{tag.name}
                   </span>
                 ))}
               </div>
-            )}
+            ) : !compact ? (
+              <div className="mt-2 h-6" aria-hidden="true" />
+            ) : null}
           </div>
 
           <div
-            className={`flex items-center justify-between gap-2 border-t-2 border-dashed border-gray-200 ${
+            className={`flex items-end justify-between gap-2 border-t-2 border-dashed border-gray-200 ${
               compact ? "mt-2 pr-10 pt-2" : "mt-3 pr-12 pt-3"
             }`}
           >
-            <div>
-              <span className="block text-[10px] font-bold uppercase text-text-muted">Giá bán</span>
-              <strong className="text-sm font-black text-primary-ink sm:text-base">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                <span className="text-[10px] font-bold uppercase text-text-muted">Giá bán</span>
+                {displaySoldCount !== undefined && (
+                  <span className="text-[10px] font-bold text-text-muted tabular-nums">
+                    · Đã bán {displaySoldCount.toLocaleString("vi-VN")}
+                  </span>
+                )}
+              </div>
+              <strong className="block text-sm font-black text-primary-ink sm:text-base">
                 {formatPrice(product.price)}
               </strong>
             </div>

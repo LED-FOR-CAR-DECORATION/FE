@@ -1,5 +1,6 @@
 "use client";
 
+import AhamoveTrackingEmbed, { resolveAhamoveTrackingUrl } from "@/components/common/AhamoveTrackingEmbed";
 import CustomerSidebar from "@/components/layout/CustomerSidebar";
 import Header from "@/components/layout/Header";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -696,16 +697,35 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                             {order.delivery.rawStatus || order.delivery.status}
                           </span>
                         </div>
-                        {order.delivery.trackingUrl && (
-                          <a
-                            href={order.delivery.trackingUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#155e59]/30 bg-white py-1.5 font-bold text-[#155e59] transition hover:bg-[#155e59]/5"
-                          >
-                            <ExternalLink size={12} /> Theo dõi lộ trình AhaMove
-                          </a>
-                        )}
+                        {order.delivery.trackingUrl && (() => {
+                          const tracking = resolveAhamoveTrackingUrl(order.delivery.trackingUrl);
+                          if (!tracking) return null;
+                          return (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {tracking.canEmbed && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    document
+                                      .getElementById("ahamove-tracking-map")
+                                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                  }}
+                                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#155e59] px-3 py-1.5 font-bold text-white transition hover:opacity-90"
+                                >
+                                  <MapPin size={12} /> Xem bản đồ trực tiếp
+                                </button>
+                              )}
+                              <a
+                                href={tracking.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center gap-1 rounded-md border border-[#155e59]/30 bg-white px-3 py-1.5 font-bold text-[#155e59] transition hover:bg-[#155e59]/5"
+                              >
+                                <ExternalLink size={12} /> Mở AhaMove
+                              </a>
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </section>
@@ -784,6 +804,14 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                 )}
               </div>
             </div>
+
+            {order.delivery?.trackingUrl && (
+              <AhamoveTrackingEmbed
+                trackingUrl={order.delivery.trackingUrl}
+                trackingNumber={order.delivery.orderId}
+                variant="customer"
+              />
+            )}
 
             {isDelivered && (
               <div className="flex justify-end">

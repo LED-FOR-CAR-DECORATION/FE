@@ -30,6 +30,7 @@ export type CommissionQueueItem = {
 };
 
 export type CommissionManagementDetail = CommissionQueueItem & {
+  assignedToMe?: boolean;
   description?: string | null;
   attachments?: { attachmentId: number; imageUrl: string; caption?: string | null }[];
   customerPhone?: string | null;

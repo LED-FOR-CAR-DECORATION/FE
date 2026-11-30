@@ -28,11 +28,13 @@ function errorMessage(failure: unknown, fallback: string) {
  * - CMS-17: Duyệt & gửi Deliverable Card cho khách → PREVIEW_DELIVERED
  * - CMS-16: Trả về designer kèm ghi chú → INTERNAL_REVISION_REQUIRED
  */
-export default function StaffDraftReview({ commissionId, status, drafts, onChanged }: {
+export default function StaffDraftReview({ commissionId, status, drafts, onChanged, lockedReason }: {
   commissionId: number;
   status: string;
   drafts: ReviewableDraft[];
   onChanged: () => void;
+  /** Có giá trị khi người đang xem không được xử lý đơn này; khoá thao tác duyệt. */
+  lockedReason?: string;
 }) {
   const [mode, setMode] = useState<"idle" | "confirm" | "reject">("idle");
   const [note, setNote] = useState("");
@@ -126,7 +128,13 @@ export default function StaffDraftReview({ commissionId, status, drafts, onChang
         </p>
       )}
 
-      {mode === "reject" ? (
+      {lockedReason && (
+        <p role="note" className="border-2 border-black bg-amber-100 px-3 py-2 text-xs font-bold text-black">
+          {lockedReason}
+        </p>
+      )}
+
+      {mode === "reject" && !lockedReason ? (
         <form onSubmit={reject} className="space-y-2.5 border-t-2 border-dashed border-black/30 pt-3">
           <label className="block text-xs font-black uppercase text-black" htmlFor={`review-note-${commissionId}`}>
             Cần designer sửa gì?
@@ -145,7 +153,7 @@ export default function StaffDraftReview({ commissionId, status, drafts, onChang
             <button
               type="submit"
               disabled={busy || !note.trim()}
-              className="border-2 border-black bg-amber-400 px-4 py-2 text-xs font-black text-black hover:bg-amber-300 disabled:opacity-50"
+              className="cursor-pointer border-2 border-black bg-amber-400 px-4 py-2 text-xs font-black text-black transition-transform hover:-translate-y-0.5 hover:bg-amber-300 hover:shadow-[2px_2px_0_0_#000] active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 disabled:hover:shadow-none"
             >
               {busy ? "Đang gửi…" : "Trả về designer"}
             </button>
@@ -162,7 +170,7 @@ export default function StaffDraftReview({ commissionId, status, drafts, onChang
             </button>
           </div>
         </form>
-      ) : mode === "confirm" ? (
+      ) : mode === "confirm" && !lockedReason ? (
         <div className="space-y-2.5 border-t-2 border-dashed border-black/30 pt-3">
           <p className="text-xs font-semibold text-black">
             Khách sẽ nhận thẻ bản xem trước trong phòng chat và có 7 ngày để phản hồi trước khi commission tự hoàn thành.
@@ -190,6 +198,7 @@ export default function StaffDraftReview({ commissionId, status, drafts, onChang
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            disabled={Boolean(lockedReason)}
             onClick={() => {
               setMode("confirm");
               setError("");
@@ -201,12 +210,13 @@ export default function StaffDraftReview({ commissionId, status, drafts, onChang
           </button>
           <button
             type="button"
+            disabled={Boolean(lockedReason)}
             onClick={() => {
               setMode("reject");
               setError("");
               setNotice("");
             }}
-            className="border-2 border-black bg-white px-4 py-2 text-xs font-bold text-black hover:bg-amber-100"
+            className="btn-secondary px-4 py-2 text-xs font-bold hover:bg-amber-100"
           >
             Yêu cầu designer sửa
           </button>

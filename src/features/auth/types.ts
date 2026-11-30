@@ -6,6 +6,7 @@ export interface AuthUser {
   fullName: string;
   phoneNumber?: string;
   dateOfBirth?: string;
+  avatarUrl?: string;
   role: UserRole;
 }
 

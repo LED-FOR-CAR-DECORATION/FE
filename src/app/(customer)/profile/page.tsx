@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import CustomerSidebar from "@/components/layout/CustomerSidebar";
 import Header from "@/components/layout/Header";
 import AddAddressModal from "@/components/ui/AddAddressModal";
@@ -9,56 +9,25 @@ import { useUndoableDelete } from "@/lib/hooks/useUndoableDelete";
 import { formatVnMobile } from "@/lib/validation/contact";
 import { useAddresses } from "@/features/address/context/AddressContext";
 import {
-  User,
   MapPin,
-  Edit2,
   Plus,
   Trash2,
   Phone,
-  Mail,
-  Calendar,
-  Lock,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import ChangePasswordModal from "@/features/auth/components/ChangePasswordModal";
+import AccountProfileCards from "@/features/profile/components/AccountProfileCards";
 
 const ADDRESS_PAGE_SIZE = 3;
 
 function AccountInfoTab() {
-  const [editMode, setEditMode] = useState(false);
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const [profileMessage, setProfileMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const { addresses, isLoading, addAddress, removeAddress, setDefaultAddress } = useAddresses();
   const [addressError, setAddressError] = useState("");
   const [addrPage, setAddrPage] = useState(0);
   const addressUndo = useUndoableDelete({ onCommit: removeAddress });
   const visibleAddresses = addresses.filter((entry) => !addressUndo.isPending(entry.id));
-  const { user, updateProfile } = useAuth();
-  const [form, setForm] = useState({
-    fullName: user?.fullName ?? "",
-    phoneNumber: user?.phoneNumber ?? "",
-    dateOfBirth: user?.dateOfBirth ?? "",
-  });
-
-  const inputCls =
-    "w-full border-2 border-black bg-[#f7fbf8] px-3 py-1.5 text-xs font-bold text-black outline-none transition-colors focus:bg-white disabled:cursor-not-allowed disabled:opacity-60";
-
-  const update = (key: keyof typeof form) => (event: React.ChangeEvent<HTMLInputElement>) => {
-    setForm((current) => ({ ...current, [key]: event.target.value }));
-  };
-
-  const saveProfile = () => {
-    if (!form.fullName.trim()) {
-      setProfileMessage({ text: "Họ tên hiển thị không được để trống.", error: true });
-      return;
-    }
-    updateProfile({ ...form, fullName: form.fullName.trim() });
-    setEditMode(false);
-    setProfileMessage({ text: "Đã cập nhật thông tin cá nhân.", error: false });
-  };
 
   const totalAddrPages = Math.max(1, Math.ceil(visibleAddresses.length / ADDRESS_PAGE_SIZE));
   const safeAddrPage = Math.min(addrPage, totalAddrPages - 1);
@@ -78,170 +47,11 @@ function AccountInfoTab() {
         message={addressUndo.pending ? `Đã xóa địa chỉ của ${addressUndo.pending.label}` : null}
         onUndo={addressUndo.undo}
       />
-      {user && isPasswordModalOpen && (
-        <ChangePasswordModal email={user.email} onClose={() => setIsPasswordModalOpen(false)} />
-      )}
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
         {/* Left Column: Personal Info + Password */}
         <div className="flex min-h-0 flex-col gap-3 lg:col-span-7">
-          <section className="neo-box-no-hover flex flex-1 flex-col justify-between bg-white p-4">
-            <div>
-              <div className="mb-3 flex items-center justify-between border-b-2 border-black pb-2.5">
-                <div className="flex items-center gap-2.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black bg-primary text-black shadow-[2px_2px_0_0_#000]">
-                    <User size={16} />
-                  </span>
-                  <div>
-                    <h2 className="pt-0.5 text-sm font-black uppercase leading-normal text-black">
-                      Thông tin cá nhân
-                    </h2>
-                    <p className="text-xs font-medium text-text-muted">
-                      Cập nhật họ tên, số điện thoại và ngày sinh.
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditMode((v) => !v)}
-                  className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
-                >
-                  <Edit2 size={12} /> {editMode ? "Hủy" : "Chỉnh sửa"}
-                </button>
-              </div>
-
-              {profileMessage && (
-                <p
-                  role={profileMessage.error ? "alert" : "status"}
-                  className={`mb-3 border-2 border-black px-3 py-2 text-xs font-black ${
-                    profileMessage.error ? "bg-[#fecaca] text-black" : "bg-primary text-black"
-                  }`}
-                >
-                  {profileMessage.text}
-                </p>
-              )}
-
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="profile-full-name"
-                    className="mb-1 flex items-center gap-1.5 text-xs font-black uppercase text-black"
-                  >
-                    <User size={13} /> Họ tên hiển thị
-                  </label>
-                  <input
-                    id="profile-full-name"
-                    type="text"
-                    value={form.fullName}
-                    onChange={update("fullName")}
-                    disabled={!editMode}
-                    className={inputCls}
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="profile-email"
-                    className="mb-1 flex items-center gap-1.5 text-xs font-black uppercase text-black"
-                  >
-                    <Mail size={13} /> Email
-                  </label>
-                  <input
-                    id="profile-email"
-                    type="email"
-                    value={user?.email ?? ""}
-                    disabled
-                    className={inputCls}
-                  />
-                  <p className="mt-1 text-[11px] font-medium text-text-muted">
-                    Email định danh không thể thay đổi.
-                  </p>
-                </div>
-                <div>
-                  <label
-                    htmlFor="profile-phone"
-                    className="mb-1 flex items-center gap-1.5 text-xs font-black uppercase text-black"
-                  >
-                    <Phone size={13} /> Số điện thoại
-                  </label>
-                  <input
-                    id="profile-phone"
-                    type="tel"
-                    value={form.phoneNumber}
-                    onChange={update("phoneNumber")}
-                    disabled={!editMode}
-                    placeholder="Nhập số điện thoại"
-                    className={inputCls}
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="profile-date-of-birth"
-                    className="mb-1 flex items-center gap-1.5 text-xs font-black uppercase text-black"
-                  >
-                    <Calendar size={13} /> Ngày sinh
-                  </label>
-                  <input
-                    id="profile-date-of-birth"
-                    type="date"
-                    value={form.dateOfBirth}
-                    onChange={update("dateOfBirth")}
-                    disabled={!editMode}
-                    className={inputCls}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {editMode && (
-              <div className="mt-4 flex justify-end gap-2 border-t-2 border-black/15 pt-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForm({
-                      fullName: user?.fullName ?? "",
-                      phoneNumber: user?.phoneNumber ?? "",
-                      dateOfBirth: user?.dateOfBirth ?? "",
-                    });
-                    setEditMode(false);
-                  }}
-                  className="btn-secondary px-4 py-1.5 text-xs font-black uppercase"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="button"
-                  onClick={saveProfile}
-                  className="btn-primary px-4 py-1.5 text-xs font-black uppercase"
-                >
-                  Lưu thay đổi
-                </button>
-              </div>
-            )}
-          </section>
-
-          {/* Security / Password Card */}
-          <section className="neo-box-no-hover flex shrink-0 items-center justify-between gap-4 bg-white p-4">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black bg-[#fef08a] text-black shadow-[2px_2px_0_0_#000]">
-                <Lock size={16} />
-              </span>
-              <div>
-                <h2 className="pt-0.5 text-sm font-black uppercase leading-normal text-black">
-                  Bảo mật mật khẩu
-                </h2>
-                <p className="text-xs font-medium text-text-muted">
-                  Đổi mật khẩu định kỳ để bảo vệ tài khoản của bạn.
-                </p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setIsPasswordModalOpen(true)}
-              className="btn-secondary shrink-0 px-3.5 py-2 text-xs font-black uppercase"
-            >
-              Đổi mật khẩu
-            </button>
-          </section>
+          <AccountProfileCards showDateOfBirth />
         </div>
 
         {/* Right Column: Paged Shipping Addresses */}

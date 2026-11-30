@@ -61,6 +61,17 @@ function NavLink({ item, active, collapsed }: { item: MenuItem; active: boolean;
   );
 }
 
+function ProfileBadge({ name }: { name?: string }) {
+  return (
+    <>
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2d6a4f] text-[10px] font-black text-white">
+        {name?.charAt(0)?.toUpperCase() ?? "M"}
+      </span>
+      <span className="hidden max-w-44 truncate text-[12px] font-medium sm:inline">{name ?? "Người dùng"}</span>
+    </>
+  );
+}
+
 /**
  * Shared chrome for every internal role (designer, staff, manager, admin):
  * thin menu bar, collapsible icon rail, light workspace and a status bar.
@@ -129,12 +140,15 @@ export default function InternalShell({ children }: { children: React.ReactNode 
         <span className="hidden truncate text-[12px] text-[var(--ps-text-dim)] md:inline">{active?.label ?? ""}</span>
 
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="flex items-center gap-1.5 px-1.5 py-0.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2d6a4f] text-[10px] font-black text-white">
-              {user?.fullName?.charAt(0)?.toUpperCase() ?? "M"}
+          {role === "STAFF" ? (
+            <Link href="/staff/profile" title="Hồ sơ của tôi" className="ps-menu-item flex items-center gap-1.5 rounded-[3px] px-1.5 py-0.5">
+              <ProfileBadge name={user?.fullName} />
+            </Link>
+          ) : (
+            <span className="flex items-center gap-1.5 px-1.5 py-0.5">
+              <ProfileBadge name={user?.fullName} />
             </span>
-            <span className="hidden max-w-44 truncate text-[12px] font-medium sm:inline">{user?.fullName ?? "Người dùng"}</span>
-          </span>
+          )}
           <button
             type="button"
             onClick={handleLogout}

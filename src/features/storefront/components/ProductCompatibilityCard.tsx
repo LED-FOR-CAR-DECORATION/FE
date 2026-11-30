@@ -43,7 +43,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
       `Phần cứng chính hãng: ${modelLabel}`,
       ...(resolution ? [`Độ phân giải tấm LED: ${String(resolution)}`] : []),
       `Kết nối điều khiển: ${Array.isArray(connectivity) ? connectivity.join(", ") : String(connectivity)}`,
-      "Hiển thị ảnh động GIF & tranh Pixel từ ứng dụng Lumintra Mobile",
+      "Hiển thị ảnh động GIF & tranh Pixel từ ứng dụng điện thoại Lumintra",
       ...(typeof stock === "number"
         ? [stock > 0 ? `Tồn kho sẵn sàng giao: ${stock} thiết bị` : "Tạm hết hàng trong kho"]
         : []),
@@ -53,13 +53,13 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
       headingIcon: Cpu,
       heading: "Tương thích & Kết nối",
       summary:
-        "Thiết bị tấm LED Lumintra, ghép nối trực tiếp với điện thoại qua ứng dụng Lumintra Mobile.",
+        "Thiết bị tấm LED Lumintra, ghép nối trực tiếp với điện thoại qua ứng dụng điện thoại Lumintra.",
       checklist,
       highlights: [
         {
           icon: Smartphone,
           title: "Truyền ảnh qua BLE",
-          desc: "Chiếu ảnh động GIF từ ứng dụng Lumintra Mobile lên tấm LED tức thì.",
+          desc: "Chiếu ảnh động GIF từ ứng dụng điện thoại lên tấm LED tức thì.",
         },
         {
           icon: ShieldCheck,
@@ -87,14 +87,14 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
         : [
             "Bao gồm trọn bộ sản phẩm đồng bộ trong gói Combo",
             "Tương thích đầy đủ trên hệ sinh thái tấm LED Lumintra",
-            "Điều khiển đồng bộ qua ứng dụng Lumintra Mobile",
+            "Điều khiển đồng bộ qua ứng dụng điện thoại Lumintra",
           ];
 
     const summary =
       hasLed && hasCharacter
         ? "Gói kết hợp tấm LED và nhân vật Pixel đồng bộ sẵn sàng trình chiếu."
         : hasLed
-          ? "Gói tấm LED Lumintra chính hãng kèm đầy đủ kết nối qua ứng dụng Lumintra Mobile."
+          ? "Gói tấm LED Lumintra chính hãng kèm đầy đủ kết nối qua ứng dụng điện thoại."
           : "Bộ sưu tập nhân vật Pixel tương thích mọi dòng tấm LED Lumintra.";
 
     return {
@@ -132,19 +132,19 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
         ? ["Mở khóa toàn bộ thư viện nhân vật"]
         : []),
       ...((sub?.maxMobileProfiles ?? 3) > 3
-        ? [`Tối đa ${sub?.maxMobileProfiles} profile chữ trên ứng dụng Mobile`]
+        ? [`Tối đa ${sub?.maxMobileProfiles} mẫu chữ trên ứng dụng điện thoại`]
         : []),
       ...((sub?.maxCommissionRevisions ?? 0) > 0
-        ? [`${sub?.maxCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế`]
+        ? [`Cộng thêm +${sub?.maxCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`]
         : []),
-      "Tương thích toàn bộ dòng bảng LED Lumintra (32×32, 64×32, 64×64...)",
+      "Tương thích toàn bộ dòng tấm LED Lumintra (32×32, 64×32, 64×64...)",
     ];
 
     return {
       headingIcon: Crown,
       heading: "Quyền lợi & Tương thích",
       summary:
-        "Đặc quyền tài khoản áp dụng xuyên suốt trên Website, Thư viện nhân vật và App Lumintra Mobile.",
+        "Đặc quyền tài khoản áp dụng xuyên suốt trên trang web, Thư viện nhân vật và ứng dụng điện thoại.",
       checklist,
       highlights: [
         {
@@ -155,7 +155,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
         {
           icon: Smartphone,
           title: "Đồng bộ đa thiết bị",
-          desc: "Sử dụng trên mọi bảng LED đã ghép nối cùng tài khoản Lumintra.",
+          desc: "Sử dụng trên mọi tấm LED đã ghép nối cùng tài khoản Lumintra.",
         },
       ],
     };
@@ -173,11 +173,11 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
     headingIcon: Monitor,
     heading: "Tương thích thiết bị",
     summary:
-      "Hoạt động đồng bộ 100% trên các dòng bảng LED ma trận Lumintra và ứng dụng điều khiển Mobile.",
+      "Hoạt động đồng bộ 100% trên các dòng tấm LED Lumintra và ứng dụng điều khiển trên điện thoại.",
     checklist: [
-      "Tất cả bảng LED Lumintra (32×32, 64×32, 64×64...)",
+      "Tất cả tấm LED Lumintra (32×32, 64×32, 64×64...)",
       formatLine,
-      "Chiếu trực tiếp qua App Lumintra Mobile (BLE)",
+      "Chiếu trực tiếp qua ứng dụng điện thoại (BLE)",
     ],
     highlights: [
       {

@@ -5,13 +5,16 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Check, Cpu, Monitor, Package, Sparkles } from "lucide-react";
 import type { BundleDetail, BundleItemDetail } from "@/api_client";
+import type { CustomerGalleryItem } from "@/lib/api/customerCharacters";
+import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { formatPrice } from "@/lib/currency";
 
 interface BundleContentsSectionProps {
   bundleDetails: BundleDetail;
-  sellingPrice: number;
-  hasAllAccess?: boolean;
-  ownedCharacterIds?: Set<number>;
+  /** Standard bundle selling price before owned-item deductions. */
+  bundlePrice: number;
+  /** Customer's gallery items (only permanent ownership is deducted, never temporary subscription unlocks). */
+  ownedCharacters?: CustomerGalleryItem[];
 }
 
 function BundleItemThumbnail({
@@ -58,25 +61,27 @@ function extractResolution(item: BundleItemDetail): string | null {
 
 export function BundleContentsSection({
   bundleDetails,
-  sellingPrice,
-  hasAllAccess = false,
-  ownedCharacterIds,
+  bundlePrice,
+  ownedCharacters = [],
 }: BundleContentsSectionProps) {
   const items = bundleDetails.items ?? [];
   if (items.length === 0) return null;
 
   const totalUnits = items.reduce((sum, it) => sum + Math.max(1, it.quantity), 0);
-  const computedRetailSum = items.reduce(
-    (sum, it) => sum + Number(it.unitPrice ?? 0) * Math.max(1, it.quantity),
-    0,
-  );
-  const originalPrice =
-    Number(bundleDetails.originalPrice ?? 0) > 0
-      ? Number(bundleDetails.originalPrice)
-      : computedRetailSum;
-  const savedAmount = originalPrice > sellingPrice ? originalPrice - sellingPrice : 0;
-  const discountPercent =
-    originalPrice > 0 && savedAmount > 0 ? Math.round((savedAmount / originalPrice) * 100) : 0;
+  const pricing = computeBundlePricing(bundleDetails, bundlePrice, ownedCharacters);
+  const {
+    originalPrice,
+    effectivePrice,
+    ownedDeduction,
+    remainingOriginalPrice,
+    remainingSavings,
+    bundleDiscountPercent,
+    ownedCharacterCount,
+    totalCharacterCount,
+    isFullyOwned,
+    isItemPermanentlyOwned,
+  } = pricing;
+  const savedAmount = originalPrice > bundlePrice ? originalPrice - bundlePrice : 0;
 
   return (
     <section
@@ -96,15 +101,25 @@ export function BundleContentsSection({
           <span className="border-2 border-black bg-primary/25 px-2.5 py-0.5 text-[11px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] tabular-nums">
             {items.length} sản phẩm ({totalUnits} món)
           </span>
+          {ownedCharacterCount > 0 && (
+            <span className="border-2 border-black bg-emerald-200 px-2.5 py-0.5 text-[11px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] tabular-nums">
+              Đã sở hữu {ownedCharacterCount}/{totalCharacterCount} nhân vật
+            </span>
+          )}
         </div>
 
-        {savedAmount > 0 && (
+        {!isFullyOwned && ownedDeduction > 0 ? (
+          <span className="inline-flex items-center gap-1.5 border-2 border-black bg-emerald-300 px-3 py-1 text-xs font-black uppercase text-black shadow-[2px_2px_0_0_#000] tabular-nums">
+            <Sparkles size={13} className="shrink-0 text-black" aria-hidden />
+            Đã trừ {formatPrice(ownedDeduction)} sản phẩm sở hữu
+          </span>
+        ) : savedAmount > 0 ? (
           <span className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fef08a] px-3 py-1 text-xs font-black uppercase text-black shadow-[2px_2px_0_0_#000] tabular-nums">
             <Sparkles size={13} className="shrink-0 text-black" aria-hidden />
             Tiết kiệm {formatPrice(savedAmount)}
-            {discountPercent > 0 ? ` (-${discountPercent}%)` : ""}
+            {bundleDiscountPercent > 0 ? ` (-${bundleDiscountPercent}%)` : ""}
           </span>
-        )}
+        ) : null}
       </div>
 
       {/* Component Cards Grid */}
@@ -118,10 +133,7 @@ export function BundleContentsSection({
             ? item.thumbnailUrl
             : item.previewGifUrl || item.thumbnailUrl;
           const resolution = isLed ? extractResolution(item) : null;
-          const isOwnedChar =
-            !isLed &&
-            (hasAllAccess ||
-              (item.characterId != null && Boolean(ownedCharacterIds?.has(item.characterId))));
+          const isOwnedChar = isItemPermanentlyOwned(item);
           const unitPrice = item.unitPrice != null ? Number(item.unitPrice) : null;
           const lineTotal = unitPrice != null ? unitPrice * Math.max(1, item.quantity) : null;
           const detailHref = item.productId ? `/products/${item.productId}` : null;
@@ -129,7 +141,9 @@ export function BundleContentsSection({
           return (
             <article
               key={`${item.itemType}-${item.modelId ?? item.versionId ?? idx}`}
-              className="flex flex-col justify-between border-2 border-black bg-white shadow-[3px_3px_0_0_#000] transition-transform hover:-translate-y-0.5"
+              className={`flex flex-col justify-between border-2 border-black shadow-[3px_3px_0_0_#000] transition-transform hover:-translate-y-0.5 ${
+                isOwnedChar ? "bg-emerald-50/40" : "bg-white"
+              }`}
             >
               <div>
                 {/* Preview */}
@@ -148,7 +162,7 @@ export function BundleContentsSection({
                   {isOwnedChar && (
                     <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 border border-black bg-emerald-300 px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000]">
                       <Check size={11} aria-hidden />
-                      Đã sở hữu
+                      Đã sở hữu · Không tính tiền
                     </span>
                   )}
                 </div>
@@ -200,7 +214,23 @@ export function BundleContentsSection({
               {/* Price & Link Footer */}
               <div className="flex items-center justify-between gap-2 border-t-2 border-dashed border-gray-200 px-3.5 py-3">
                 <div>
-                  {unitPrice != null && unitPrice > 0 ? (
+                  {isOwnedChar ? (
+                    <>
+                      <span className="block text-[10px] font-bold uppercase text-emerald-800">
+                        Đã trừ khỏi gói
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        {unitPrice != null && unitPrice > 0 && (
+                          <span className="text-[11px] font-bold text-text-muted line-through tabular-nums">
+                            {formatPrice(lineTotal ?? unitPrice)}
+                          </span>
+                        )}
+                        <strong className="text-xs font-black text-emerald-800 tabular-nums">
+                          {formatPrice(0)}
+                        </strong>
+                      </div>
+                    </>
+                  ) : unitPrice != null && unitPrice > 0 ? (
                     <>
                       <span className="block text-[10px] font-bold uppercase text-text-muted">
                         {item.quantity > 1 ? `Giá lẻ (${item.quantity} món)` : "Giá bán lẻ"}
@@ -237,37 +267,64 @@ export function BundleContentsSection({
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
             <div>
               <span className="block text-[10px] font-bold uppercase text-text-muted">
-                Tổng giá mua lẻ
+                {ownedDeduction > 0 ? "Giá gói gốc" : "Tổng giá mua lẻ"}
               </span>
               <span
                 className={`text-sm font-black tabular-nums ${
-                  savedAmount > 0 ? "text-text-muted line-through" : "text-black"
+                  ownedDeduction > 0 || savedAmount > 0 ? "text-text-muted line-through" : "text-black"
                 }`}
               >
-                {formatPrice(originalPrice)}
+                {formatPrice(ownedDeduction > 0 ? bundlePrice : originalPrice)}
               </span>
             </div>
+
+            {ownedDeduction > 0 && !isFullyOwned && (
+              <div>
+                <span className="block text-[10px] font-bold uppercase text-emerald-800">
+                  Trừ {ownedCharacterCount}/{totalCharacterCount} nhân vật đã sở hữu
+                </span>
+                <strong className="text-sm font-black text-emerald-800 tabular-nums">
+                  -{formatPrice(ownedDeduction)}
+                </strong>
+              </div>
+            )}
+
             <div>
               <span className="block text-[10px] font-bold uppercase text-text-muted">
-                Giá gói Combo
+                {isFullyOwned
+                  ? "Trạng thái"
+                  : ownedDeduction > 0
+                    ? "Giá hoàn tất gói cho bạn"
+                    : "Giá gói Combo"}
               </span>
               <strong className="text-base font-black text-primary-ink tabular-nums">
-                {formatPrice(sellingPrice)}
+                {isFullyOwned ? "Đã sở hữu toàn bộ" : formatPrice(effectivePrice)}
               </strong>
             </div>
           </div>
 
-          {savedAmount > 0 && (
+          {!isFullyOwned && ownedDeduction > 0 ? (
+            <div className="text-right">
+              <span className="block text-[10px] font-bold uppercase text-text-muted">
+                Phần chưa sở hữu (giá lẻ {formatPrice(remainingOriginalPrice)})
+              </span>
+              <strong className="text-sm font-black text-emerald-800 tabular-nums">
+                {remainingSavings > 0
+                  ? `Giữ ưu đãi tiết kiệm ${formatPrice(remainingSavings)}${bundleDiscountPercent > 0 ? ` (-${bundleDiscountPercent}%)` : ""}`
+                  : "Chỉ tính tiền phần chưa sở hữu"}
+              </strong>
+            </div>
+          ) : savedAmount > 0 && !isFullyOwned ? (
             <div className="text-right">
               <span className="block text-[10px] font-bold uppercase text-text-muted">
                 Ưu đãi khi mua theo gói
               </span>
               <strong className="text-sm font-black text-emerald-800 tabular-nums">
                 Giảm {formatPrice(savedAmount)}
-                {discountPercent > 0 ? ` (${discountPercent}%)` : ""}
+                {bundleDiscountPercent > 0 ? ` (${bundleDiscountPercent}%)` : ""}
               </strong>
             </div>
-          )}
+          ) : null}
         </div>
       )}
     </section>

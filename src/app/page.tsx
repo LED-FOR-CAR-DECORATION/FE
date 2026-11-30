@@ -555,7 +555,7 @@ export default function LandingPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {bestSellerTotalPages > 1 && (
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-black text-text-muted tabular-nums">
+                    <span className="min-w-[68px] text-right font-mono text-xs font-black text-text-muted tabular-nums">
                       Trang {safeBestSellerPage + 1}/{bestSellerTotalPages}
                     </span>
                     <button
@@ -605,7 +605,7 @@ export default function LandingPage() {
               </div>
             ) : visibleBestSellers.length > 0 ? (
               <>
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <div className="grid auto-rows-fr grid-cols-2 gap-4 lg:grid-cols-4">
                   {visibleBestSellers.map((product, index) => {
                     const rank = product.rank ?? safeBestSellerPage * bestSellerPageSize + index + 1;
                     return (
@@ -618,11 +618,7 @@ export default function LandingPage() {
                         isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
                         cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
                         highlightBadge={`TOP #${rank}`}
-                        recommendationReason={
-                          product.soldCount && product.soldCount > 0
-                            ? `Đã bán ${product.soldCount} lượt`
-                            : product.reason
-                        }
+                        soldCount={product.soldCount ?? 0}
                       />
                     );
                   })}

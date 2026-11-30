@@ -41,6 +41,7 @@ export function mapFrontendToBackendProductType(
 
 /** Plan items of the list carry their benefits on a newer BE (absent on an older one). */
 type ProductItemWithPlan = ProductItem & {
+  soldCount?: number;
   subscriptionDetails?: ProductDetailResponse["subscriptionDetails"];
   ledDetails?: ProductDetailResponse["ledDetails"];
 };
@@ -71,6 +72,7 @@ export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProdu
     previewUrl: item.thumbnailUrl || item.galleryUrls?.[0] || undefined,
     galleryUrls: item.galleryUrls ?? [],
     tags: item.tags ?? [],
+    ...(typeof item.soldCount === "number" ? { soldCount: item.soldCount } : {}),
     ...(item.ledDetails ? { ledDetails: item.ledDetails } : {}),
     ...(item.subscriptionDetails ? { subscriptionDetails: item.subscriptionDetails } : {}),
   };

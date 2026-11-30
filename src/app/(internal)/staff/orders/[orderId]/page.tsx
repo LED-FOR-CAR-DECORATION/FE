@@ -25,6 +25,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import AhamoveTrackingEmbed, { resolveAhamoveTrackingUrl } from "@/components/common/AhamoveTrackingEmbed";
 import EditOrderDeliveryAddressModal from "@/components/ui/EditOrderDeliveryAddressModal";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useOrder } from "@/features/order/context/OrderContext";
@@ -961,16 +962,20 @@ export default function OrderDetailPage({
             </span>
           </div>
           <div className="flex items-center gap-3">
-            {dispatchSuccessBanner.trackingUrl && (
-              <a
-                href={dispatchSuccessBanner.trackingUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
-              >
-                <ExternalLink size={13} /> Theo dõi hành trình tài xế
-              </a>
-            )}
+            {dispatchSuccessBanner.trackingUrl && (() => {
+              const tracking = resolveAhamoveTrackingUrl(dispatchSuccessBanner.trackingUrl);
+              if (!tracking) return null;
+              return (
+                <a
+                  href={tracking.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
+                >
+                  <ExternalLink size={13} /> Theo dõi hành trình tài xế
+                </a>
+              );
+            })()}
             <button
               type="button"
               onClick={() => setDispatchSuccessBanner(null)}
@@ -1314,18 +1319,35 @@ export default function OrderDetailPage({
                     </span>
                   </div>
                 )}
-                {order.delivery?.trackingUrl && (
-                  <div className="mt-2 text-right">
-                    <a
-                      href={order.delivery.trackingUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
-                    >
-                      <ExternalLink size={12} /> Theo dõi lộ trình trên AhaMove
-                    </a>
-                  </div>
-                )}
+                {order.delivery?.trackingUrl && (() => {
+                  const tracking = resolveAhamoveTrackingUrl(order.delivery.trackingUrl);
+                  if (!tracking) return null;
+                  return (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-end gap-3">
+                      {tracking.canEmbed && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            document
+                              .getElementById("staff-ahamove-tracking-map")
+                              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 text-xs font-black uppercase text-black underline"
+                        >
+                          <MapPin size={12} /> Xem bản đồ trực tiếp
+                        </button>
+                      )}
+                      <a
+                        href={tracking.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
+                      >
+                        <ExternalLink size={12} /> Mở trên AhaMove
+                      </a>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -1414,6 +1436,16 @@ export default function OrderDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Embedded AhaMove Live Tracking Map */}
+      {order.delivery?.trackingUrl && (
+        <AhamoveTrackingEmbed
+          trackingUrl={order.delivery.trackingUrl}
+          trackingNumber={order.delivery.orderId}
+          variant="staff"
+          sectionId="staff-ahamove-tracking-map"
+        />
+      )}
 
       {/* Pop-up Chuẩn bị hàng & Đóng gói hàng (POST /api/management/staff/orders/{id}/dispatch) */}
       {isPrepareModalOpen && (

@@ -97,6 +97,13 @@ export default function CustomerSubscriptionBenefitsPage() {
   const defaultMobileProfiles = benefits?.defaultMobileProfiles ?? 3;
   const effectiveCommissionRevisions = benefits?.maxCommissionRevisions ?? 1;
   const defaultCommissionRevisions = benefits?.defaultCommissionRevisions ?? 1;
+  const bonusCommissionRevisions = Math.max(
+    0,
+    benefits?.activeSubscriptions.reduce(
+      (max, sub) => Math.max(max, sub.maxCommissionRevisions ?? 0),
+      0,
+    ) ?? Math.max(0, effectiveCommissionRevisions - defaultCommissionRevisions),
+  );
   const hasAllAccess = Boolean(benefits?.allAccessCharacters);
   const upgradeCredit = benefits?.upgradeCreditAvailable ?? 0;
 
@@ -246,17 +253,17 @@ export default function CustomerSubscriptionBenefitsPage() {
                         </span>
                       </div>
                       <p className="mt-3 text-[11px] font-black uppercase tracking-wider text-text-muted">
-                        Profile chữ App Mobile
+                        Mẫu chữ trên ứng dụng điện thoại
                       </p>
                       <p className="mt-1 text-lg font-black uppercase tabular-nums text-black">
-                        Tối đa {effectiveMobileProfiles} profile
+                        Tối đa {effectiveMobileProfiles} mẫu chữ
                       </p>
                       <p className="mt-1 text-xs font-medium text-text-muted">
-                        Đồng bộ tự động sang ứng dụng Lumintra Mobile khi bạn mở màn hình Chạy chữ.
+                        Đồng bộ tự động sang ứng dụng trên điện thoại khi bạn mở màn hình Chạy chữ.
                       </p>
                     </div>
                     <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-text-muted">
-                      Hạn mức tài khoản thường: {defaultMobileProfiles} profile
+                      Hạn mức tài khoản thường: {defaultMobileProfiles} mẫu chữ
                     </span>
                   </div>
 
@@ -269,13 +276,13 @@ export default function CustomerSubscriptionBenefitsPage() {
                         </span>
                         <span
                           className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
-                            effectiveCommissionRevisions > defaultCommissionRevisions
+                            bonusCommissionRevisions > 0
                               ? "bg-[#fef08a] text-black"
                               : "bg-gray-100 text-text-muted"
                           }`}
                         >
-                          {effectiveCommissionRevisions > defaultCommissionRevisions
-                            ? `Nâng từ ${defaultCommissionRevisions}`
+                          {bonusCommissionRevisions > 0
+                            ? `Cộng thêm +${bonusCommissionRevisions}`
                             : "Mặc định"}
                         </span>
                       </div>
@@ -283,10 +290,14 @@ export default function CustomerSubscriptionBenefitsPage() {
                         Chỉnh sửa thiết kế miễn phí
                       </p>
                       <p className="mt-1 text-lg font-black uppercase tabular-nums text-black">
-                        {effectiveCommissionRevisions} lượt / mỗi đơn
+                        {bonusCommissionRevisions > 0
+                          ? `+${bonusCommissionRevisions} lượt / mỗi đơn`
+                          : `Theo gói (từ ${defaultCommissionRevisions} lượt)`}
                       </p>
                       <p className="mt-1 text-xs font-medium text-text-muted">
-                        Áp dụng tự động cho từng yêu cầu thiết kế riêng (Commission) khi gói còn hiệu lực.
+                        {bonusCommissionRevisions > 0
+                          ? `Cộng trực tiếp vào số lượt chỉnh sửa gốc của gói thiết kế riêng bạn chọn (VD: gói gốc ${defaultCommissionRevisions} lượt → tổng ${defaultCommissionRevisions + bonusCommissionRevisions} lượt).`
+                          : "Áp dụng theo số lượt chỉnh sửa miễn phí mặc định của từng gói thiết kế riêng."}
                       </p>
                     </div>
                     <Link
@@ -307,14 +318,14 @@ export default function CustomerSubscriptionBenefitsPage() {
                       </span>
                       <div>
                         <p className="text-xs font-black uppercase tracking-wider text-black">
-                          Ưu đãi nâng cấp lên Gói VIP Ultimate Trọn Đời
+                          Ưu đãi nâng cấp lên Gói Hội Viên Toàn Diện Trọn Đời
                         </p>
                         <p className="mt-0.5 text-xs font-semibold text-black/80">
                           Bạn đang sở hữu gói Toàn bộ nhân vật — hệ thống sẽ tự động{" "}
                           <strong className="font-black text-black">
                             trừ trực tiếp {formatPrice(upgradeCredit)}
                           </strong>{" "}
-                          khi bạn nâng cấp lên gói Ultimate (20 profile Mobile + 10 lượt chỉnh sửa miễn phí / đơn).
+                          khi bạn nâng cấp lên gói Toàn Diện Trọn Đời (20 mẫu chữ trên ứng dụng điện thoại + cộng thêm 10 lượt chỉnh sửa miễn phí / đơn thiết kế riêng).
                         </p>
                       </div>
                     </div>
@@ -351,8 +362,8 @@ export default function CustomerSubscriptionBenefitsPage() {
                         Bạn chưa kích hoạt gói hội viên nào
                       </p>
                       <p className="mx-auto mt-1 max-w-md text-xs font-medium text-text-muted">
-                        Tài khoản hiện đang dùng hạn mức mặc định ({defaultMobileProfiles} profile chữ trên Mobile và{" "}
-                        {defaultCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế).
+                        Tài khoản hiện đang dùng hạn mức mặc định ({defaultMobileProfiles} mẫu chữ trên ứng dụng điện thoại và{" "}
+                        {defaultCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng).
                       </p>
                       <Link
                         href="/subscriptions"
@@ -434,13 +445,13 @@ export default function CustomerSubscriptionBenefitsPage() {
                               {sub.maxMobileProfiles > 3 && (
                                 <li className="inline-flex items-center gap-1.5 border border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
                                   <Smartphone size={13} className="text-primary-ink" />
-                                  Tối đa {sub.maxMobileProfiles} profile chữ Mobile
+                                  Tối đa {sub.maxMobileProfiles} mẫu chữ trên ứng dụng điện thoại
                                 </li>
                               )}
                               {sub.maxCommissionRevisions > 0 && (
                                 <li className="inline-flex items-center gap-1.5 border border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
                                   <Sparkles size={13} className="text-primary-ink" />
-                                  {sub.maxCommissionRevisions} lượt sửa miễn phí / đơn thiết kế
+                                  Cộng thêm +{sub.maxCommissionRevisions} lượt sửa miễn phí / đơn thiết kế riêng
                                 </li>
                               )}
                             </ul>

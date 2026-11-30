@@ -1,7 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { fetchStoreCatalogCached, fetchStoreTagsCached } from "@/lib/query/store";
+import {
+  fetchBestSellersCached,
+  fetchStoreCatalogCached,
+  fetchStoreTagsCached,
+} from "@/lib/query/store";
+import type { RecommendedCatalogProduct } from "@/lib/api/products";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -118,6 +123,7 @@ function StorefrontContent() {
   const { rows, pageSize, isDesktopSplit, ready: gridReady } = useStoreGridLayout();
 
   const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [bestSellers, setBestSellers] = useState<RecommendedCatalogProduct[]>([]);
   const [storeTags, setStoreTags] = useState<TagItem[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -159,11 +165,13 @@ function StorefrontContent() {
     Promise.all([
       fetchStoreCatalogCached(queryClient, { force }),
       fetchStoreTagsCached(queryClient, { force }),
+      fetchBestSellersCached(queryClient, 8, { force }).catch(() => [] as RecommendedCatalogProduct[]),
     ])
-      .then(([allItems, tagsRes]) => {
+      .then(([allItems, tagsRes, topSellingItems]) => {
         if (!cancelled) {
           setProducts(allItems);
           setStoreTags(tagsRes);
+          setBestSellers(topSellingItems);
         }
       })
       .catch((err: unknown) => {
@@ -383,15 +391,47 @@ function StorefrontContent() {
     maxPrice,
   ]);
 
+  const bestSellerMap = useMemo(() => {
+    const map = new Map<string, { rank: number; soldCount: number }>();
+    if (bestSellers.length > 0) {
+      bestSellers.slice(0, 8).forEach((item, idx) => {
+        map.set(String(item.id), {
+          rank: item.rank ?? idx + 1,
+          soldCount: item.soldCount ?? 0,
+        });
+      });
+      return map;
+    }
+    const rankedFromCatalog = [...products]
+      .filter((p) => (p.soldCount ?? 0) > 0)
+      .sort((a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0))
+      .slice(0, 8);
+    rankedFromCatalog.forEach((item, idx) => {
+      map.set(String(item.id), {
+        rank: idx + 1,
+        soldCount: item.soldCount ?? 0,
+      });
+    });
+    return map;
+  }, [bestSellers, products]);
+
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a, b) => {
+      if (sort === "Bán chạy") {
+        const aSold = a.soldCount ?? bestSellerMap.get(String(a.id))?.soldCount ?? 0;
+        const bSold = b.soldCount ?? bestSellerMap.get(String(b.id))?.soldCount ?? 0;
+        if (bSold !== aSold) return bSold - aSold;
+        const aRank = bestSellerMap.get(String(a.id))?.rank ?? Number.MAX_SAFE_INTEGER;
+        const bRank = bestSellerMap.get(String(b.id))?.rank ?? Number.MAX_SAFE_INTEGER;
+        return aRank - bRank;
+      }
       if (sort === "Tên A → Z") return a.name.localeCompare(b.name, "vi");
       if (sort === "Tên Z → A") return b.name.localeCompare(a.name, "vi");
       if (sort === "Giá thấp") return a.price - b.price;
       if (sort === "Giá cao") return b.price - a.price;
       return 0;
     });
-  }, [filteredProducts, sort]);
+  }, [filteredProducts, sort, bestSellerMap]);
 
   const pageCount = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -814,6 +854,7 @@ function StorefrontContent() {
                     className="cursor-pointer border-2 border-black bg-white px-3 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   >
                     <option value="Phổ biến">Mặc định</option>
+                    <option value="Bán chạy">Bán chạy nhất</option>
                     <option value="Tên A → Z">Tên A → Z</option>
                     <option value="Tên Z → A">Tên Z → A</option>
                     <option value="Giá thấp">Giá thấp → cao</option>
@@ -917,18 +958,27 @@ function StorefrontContent() {
                       : undefined
                   }
                 >
-                  {paginatedProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      onAdd={addProduct}
-                      canBuy={isAuthenticated}
-                      isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
-                      isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
-                    cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
-                      compact={isDesktopSplit}
-                    />
-                  ))}
+                  {paginatedProducts.map((product) => {
+                    const bestSeller = bestSellerMap.get(String(product.id));
+                    const resolvedSoldCount =
+                      typeof product.soldCount === "number"
+                        ? product.soldCount
+                        : (bestSeller?.soldCount ?? 0);
+                    return (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        onAdd={addProduct}
+                        canBuy={isAuthenticated}
+                        isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
+                        isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
+                        cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
+                        compact={isDesktopSplit}
+                        highlightBadge={bestSeller ? `TOP #${bestSeller.rank}` : undefined}
+                        soldCount={resolvedSoldCount}
+                      />
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="neo-box-no-hover flex flex-1 flex-col items-center justify-center bg-white p-12 text-center">

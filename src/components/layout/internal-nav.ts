@@ -13,7 +13,6 @@ import {
   Store,
   Tag,
   Truck,
-  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -98,13 +97,6 @@ export const menuItems: MenuItem[] = [
     description: "Quản lý sản phẩm, giá bán và hiển thị",
     href: ROUTES.manager.store,
     icon: Store,
-    roles: ["MANAGER"],
-  },
-  {
-    label: "Đơn nhân vật",
-    description: "Theo dõi đơn mua và doanh thu nhân vật",
-    href: ROUTES.manager.characterOrders,
-    icon: UserRound,
     roles: ["MANAGER"],
   },
   {

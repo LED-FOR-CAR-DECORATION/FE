@@ -29,7 +29,7 @@ import { useGallery } from "@/features/character/context/GalleryContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getRoleHomePath } from "@/features/auth/services/auth.service";
 import { getApiErrorMessage } from "@/lib/api/auth";
-import { formatPrice } from "@/lib/currency";
+import { formatProductPrice } from "@/lib/currency";
 import {
   ProductCard,
   StoreCartToast,
@@ -329,7 +329,7 @@ function HeroShowcase({
                       {visual.product?.name ?? slide.tag}
                     </p>
                     <p className="text-xs font-black tabular-nums text-primary-ink">
-                      {visual.product ? formatPrice(visual.product.price) : "Hàng có sẵn"}
+                      {visual.product ? formatProductPrice(visual.product.price) : "Hàng có sẵn"}
                     </p>
                   </div>
                   <Link

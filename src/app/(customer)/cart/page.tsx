@@ -17,7 +17,7 @@ import { queryKeys } from "@/lib/query/keys";
 import { fetchStoreProductDetail } from "@/lib/api/products";
 import { CartRecommendationsSection } from "@/features/storefront/components/CartRecommendationsSection";
 
-import { formatPrice } from "@/lib/currency";
+import { formatPrice, formatProductPrice } from "@/lib/currency";
 
 export default function CartPage() {
   const router = useRouter();
@@ -155,7 +155,7 @@ export default function CartPage() {
                           <span className="grid h-full place-items-center text-xs font-bold">[IMG]</span>
                         )}
                       </div>
-                      <div className="min-w-40 flex-1"><h2 className="font-black">{item.name}</h2><p className="text-sm text-text-muted">{formatPrice(item.price)} / sản phẩm</p></div>
+                      <div className="min-w-40 flex-1"><h2 className="font-black">{item.name}</h2><p className="text-sm text-text-muted">{item.price === 0 ? "Miễn phí" : `${formatPrice(item.price)} / sản phẩm`}</p></div>
                       {!fixedQuantity && (
                         <div className="flex h-9 border-2 border-black">
                           <button onClick={() => void adjustQuantity(item.id, -1).catch(() => undefined)} disabled={item.quantity <= 1} className="cursor-pointer disabled:cursor-not-allowed w-9 border-r-2 border-black disabled:opacity-40" aria-label="Giảm số lượng"><Minus size={14} className="mx-auto" /></button>
@@ -166,7 +166,7 @@ export default function CartPage() {
                       {fixedQuantity && !overLimit && (
                         <span className="text-xs font-bold text-text-muted" title="Sản phẩm có nhân vật chỉ mua được 1 lần">SL: 1</span>
                       )}
-                      <strong className="w-24 text-right text-primary-ink">{formatPrice(item.price * item.quantity)}</strong>
+                      <strong className="w-24 text-right text-primary-ink">{formatProductPrice(item.price * item.quantity)}</strong>
                       <button onClick={() => scheduleRemove(item.id, item.name)} className="cursor-pointer grid h-11 w-11 place-items-center text-text-muted hover:text-red-600" aria-label={`Xóa ${item.name}`}><Trash2 size={17} /></button>
                       {overLimit && (
                         <div role="alert" className="flex w-full flex-wrap items-center justify-between gap-2 border-2 border-amber-600 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
@@ -189,9 +189,9 @@ export default function CartPage() {
               <div className="neo-box-no-hover h-fit bg-white p-5 lg:sticky lg:top-28">
                 <h2 className="mb-4 border-b-2 border-black pb-3 text-lg font-black uppercase">Tóm tắt</h2>
                 <div className="mb-2 flex justify-between text-sm font-bold"><span>Đã chọn</span><span>{selectedItems.length} sản phẩm ({selectedQuantity} món)</span></div>
-                <div className="flex justify-between text-sm font-bold"><span>Tạm tính</span><span>{formatPrice(selectedSubtotal)}</span></div>
+                <div className="flex justify-between text-sm font-bold"><span>Tạm tính</span><span>{selectedItems.length ? formatProductPrice(selectedSubtotal) : formatPrice(0)}</span></div>
                 <div className="mt-2 flex justify-between text-sm font-bold"><span>Vận chuyển</span><span>{shipping === 0 ? "Miễn phí" : formatPrice(shipping)}</span></div>
-                <div className="mt-4 flex justify-between border-t-2 border-dashed border-black pt-3 text-xl font-black"><span>Tổng</span><span className="text-primary-ink">{formatPrice(selectedSubtotal + shipping)}</span></div>
+                <div className="mt-4 flex justify-between border-t-2 border-dashed border-black pt-3 text-xl font-black"><span>Tổng</span><span className="text-primary-ink">{selectedItems.length ? formatProductPrice(selectedSubtotal + shipping) : formatPrice(0)}</span></div>
                 {error && <p role="alert" className="mt-3 border-2 border-red-600 bg-red-50 p-2 text-xs font-bold text-red-700">{error}</p>}
                 <button
                   type="button"

@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Clock,
@@ -93,9 +94,6 @@ export default function CustomerWarrantyPage() {
     try {
       const items = await getCustomerDevices();
       setDevices(items);
-      if (items.length > 0) {
-        setSelectedDeviceId((prev) => (prev ? prev : items[0].deviceId ?? null));
-      }
     } catch (err: any) {
       setDevicesError(err.message || "Không thể tải danh sách thiết bị từ hệ thống.");
     } finally {
@@ -253,8 +251,8 @@ export default function CustomerWarrantyPage() {
     <div className="flex min-h-screen flex-col bg-background text-text-main">
       <Header />
 
-      <main className="flex-1 py-5 lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
+      <main className="viewport-lock-lg flex-1 py-5 lg:py-3">
+        <div className="flex w-full flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch lg:px-5">
           {/* Sidebar */}
           <div className="shrink-0">
             <CustomerSidebar />
@@ -317,92 +315,107 @@ export default function CustomerWarrantyPage() {
                 </div>
               )}
 
-              {/* Device Selector Section */}
-              <section className="neo-box-no-hover bg-white p-4">
-                <div className="mb-3 flex flex-col justify-between gap-1 border-b-2 border-black pb-2 sm:flex-row sm:items-center">
-                  <h2 className="pt-0.5 text-xs font-black uppercase tracking-wider text-black sm:text-sm">
-                    Thiết bị của bạn ({devices.length})
-                  </h2>
-                  <span className="text-xs font-medium text-text-muted">
-                    Chọn thiết bị để xem thời hạn bảo hành và lịch sử phiếu
-                  </span>
-                </div>
-
-                {isLoadingDevices ? (
-                  <div className="flex h-24 items-center justify-center bg-[#f7fbf8]">
-                    <Loader2 size={20} className="animate-spin text-primary-ink" />
-                    <span className="ml-2 text-xs font-bold text-text-muted">Đang tải danh sách thiết bị...</span>
+              {/* Step 1: Device Selector Section */}
+              {!selectedDevice && (
+                <section className="neo-box-no-hover bg-white p-4">
+                  <div className="mb-3 flex flex-col justify-between gap-1 border-b-2 border-black pb-2 sm:flex-row sm:items-center">
+                    <h2 className="pt-0.5 text-xs font-black uppercase tracking-wider text-black sm:text-sm">
+                      Thiết bị của bạn ({devices.length})
+                    </h2>
+                    <span className="text-xs font-medium text-text-muted">
+                      Chọn thiết bị để xem thời hạn bảo hành và lịch sử phiếu
+                    </span>
                   </div>
-                ) : devices.length === 0 ? (
-                  <div className="border-2 border-dashed border-black/25 bg-[#f7fbf8] p-6 text-center">
-                    <p className="text-xs font-black uppercase text-black">
-                      Bạn chưa có thiết bị LED nào được liên kết với tài khoản.
-                    </p>
-                    <p className="mt-1 text-xs font-medium text-text-muted">
-                      Quét mã QR trên hộp đèn LED hoặc thân thiết bị để liên kết và kích hoạt bảo hành 180 ngày.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-                    {devices.map((device) => {
-                      const isSelected = device.deviceId === selectedDeviceId;
-                      const isExpired = device.warrantyStatus === "EXPIRED";
-                      const isNotActivated = device.warrantyStatus === "NOT_ACTIVATED";
 
-                      return (
-                        <div
-                          key={device.deviceId}
-                          onClick={() => device.deviceId && setSelectedDeviceId(device.deviceId)}
-                          className={`relative cursor-pointer border-2 border-black p-3 transition-transform hover:-translate-y-0.5 ${
-                            isSelected
-                              ? "bg-[#f3faf5] shadow-[3px_3px_0_0_#000]"
-                              : "bg-white hover:bg-gray-50"
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="truncate pt-0.5 text-xs font-black uppercase leading-normal text-black">
-                              {device.deviceName || `Thiết bị #${device.deviceId}`}
-                            </span>
-                            {isSelected && (
-                              <span className="shrink-0 border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                Đang chọn
-                              </span>
-                            )}
-                          </div>
+                  {isLoadingDevices ? (
+                    <div className="flex h-24 items-center justify-center bg-[#f7fbf8]">
+                      <Loader2 size={20} className="animate-spin text-primary-ink" />
+                      <span className="ml-2 text-xs font-bold text-text-muted">Đang tải danh sách thiết bị...</span>
+                    </div>
+                  ) : devices.length === 0 ? (
+                    <div className="border-2 border-dashed border-black/25 bg-[#f7fbf8] p-6 text-center">
+                      <p className="text-xs font-black uppercase text-black">
+                        Bạn chưa có thiết bị LED nào được liên kết với tài khoản.
+                      </p>
+                      <p className="mt-1 text-xs font-medium text-text-muted">
+                        Quét mã QR trên hộp đèn LED hoặc thân thiết bị để liên kết và kích hoạt bảo hành 180 ngày.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                      {devices.map((device) => {
+                        const isExpired = device.warrantyStatus === "EXPIRED";
+                        const isNotActivated = device.warrantyStatus === "NOT_ACTIVATED";
 
-                          <p className="mt-1 truncate font-mono text-xs font-bold text-text-muted">
-                            SN: {device.serialNumber || "—"}
-                          </p>
-                          <p className="truncate text-[11px] font-medium text-text-muted">
-                            {device.modelName || `Ma trận ${device.widthPx || 64}x${device.heightPx || 32}`}
-                          </p>
+                        return (
+                          <button
+                            type="button"
+                            key={device.deviceId}
+                            onClick={() => {
+                              if (!device.deviceId) return;
+                              setWarrantyData(null);
+                              setWarrantyError(null);
+                              setFormSuccess(null);
+                              setSelectedDeviceId(device.deviceId);
+                            }}
+                            className="relative cursor-pointer border-2 border-black bg-white p-3 text-left transition-transform hover:-translate-y-0.5 hover:bg-[#f3faf5] hover:shadow-[3px_3px_0_0_#000]"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="truncate pt-0.5 text-xs font-black uppercase leading-normal text-black">
+                                {device.deviceName || `Thiết bị #${device.deviceId}`}
+                              </span>
+                              <ArrowRight size={14} className="mt-0.5 shrink-0 text-primary-ink" />
+                            </div>
 
-                          <div className="mt-2 flex items-center justify-between border-t border-black/15 pt-2 text-xs">
-                            <span className="text-[11px] font-bold text-text-muted">Bảo hành:</span>
-                            {isNotActivated ? (
-                              <span className="border border-black bg-[#fef08a] px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                Chưa kích hoạt
-                              </span>
-                            ) : isExpired ? (
-                              <span className="border border-black bg-gray-200 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                Hết hạn
-                              </span>
-                            ) : (
-                              <span className="border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                Đang hiệu lực
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </section>
+                            <p className="mt-1 truncate font-mono text-xs font-bold text-text-muted">
+                              SN: {device.serialNumber || "—"}
+                            </p>
+                            <p className="truncate text-[11px] font-medium text-text-muted">
+                              {device.modelName || `Tấm LED ${device.widthPx || 64}×${device.heightPx || 32}`}
+                            </p>
 
-              {/* Selected Device Details & Warranty Claims */}
+                            <div className="mt-2 flex items-center justify-between border-t border-black/15 pt-2 text-xs">
+                              <span className="text-[11px] font-bold text-text-muted">Bảo hành:</span>
+                              {isNotActivated ? (
+                                <span className="border border-black bg-[#fef08a] px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
+                                  Chưa kích hoạt
+                                </span>
+                              ) : isExpired ? (
+                                <span className="border border-black bg-gray-200 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
+                                  Hết hạn
+                                </span>
+                              ) : (
+                                <span className="border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
+                                  Đang hiệu lực
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </section>
+              )}
+
+              {/* Step 2: Selected Device Details & Warranty Claims */}
               {selectedDevice && (
                 <section className="neo-box-no-hover bg-white p-4">
+                  <div className="mb-3 border-b-2 border-black pb-2.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedDeviceId(null);
+                        setWarrantyData(null);
+                        setWarrantyError(null);
+                      }}
+                      className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
+                    >
+                      <ArrowLeft size={13} />
+                      Quay lại Thiết bị của bạn
+                    </button>
+                  </div>
+
                   {/* Top info and action */}
                   <div className="flex flex-col gap-3 border-b-2 border-black pb-3.5 sm:flex-row sm:items-center sm:justify-between">
                     <div>

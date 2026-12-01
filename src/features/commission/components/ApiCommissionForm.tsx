@@ -27,6 +27,7 @@ import { loadSession } from "@/lib/auth/session";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { isRequestCancelled } from "@/features/commission/errors";
+import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { getCommissionPricing, submitCommission, uploadCommissionReference } from "../services/customer-commission.api";
 import { CommissionBrief } from "./FixedCommissionSteps";
 
@@ -159,7 +160,7 @@ function useCommissionWizardViewport(): {
     let timer: number | undefined;
     const compute = () => {
       setViewport({
-        isDesktop: window.innerWidth >= 1024,
+        isDesktop: window.innerWidth >= 1024 && isViewportHeightLocked(window.innerHeight),
         height: window.innerHeight,
       });
     };

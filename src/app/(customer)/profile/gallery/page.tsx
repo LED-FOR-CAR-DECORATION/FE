@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useRef, useEffect, useState } from "react";
 import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
+import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import {
   AlertCircle,
   ExternalLink,
@@ -34,21 +35,21 @@ function formatPurchasedDate(value: string): string {
 }
 
 function useGalleryGridLayout(): {
-  columns: 1 | 2 | 3;
+  columns: 2 | 3 | 4;
   rows: number;
   pageSize: number;
-  isDesktopSplit: boolean;
+  isViewportLocked: boolean;
   ready: boolean;
 } {
   const [layout, setLayout] = useState<{
-    columns: 1 | 2 | 3;
+    columns: 2 | 3 | 4;
     rows: number;
-    isDesktopSplit: boolean;
+    isViewportLocked: boolean;
     ready: boolean;
   }>({
-    columns: 3,
+    columns: 4,
     rows: 2,
-    isDesktopSplit: true,
+    isViewportLocked: true,
     ready: false,
   });
 
@@ -57,14 +58,14 @@ function useGalleryGridLayout(): {
     const compute = () => {
       const width = window.innerWidth;
       const height = window.innerHeight;
+      const columns: 2 | 3 | 4 = width >= 1280 ? 4 : width >= 640 ? 3 : 2;
       const isDesktopSplit = width >= 1024;
-      const columns: 1 | 2 | 3 = isDesktopSplit ? 3 : width >= 640 ? 2 : 1;
-      // Header (106px) + main py (24px) + heading bar (48px) + Pagination (~52px) + gaps (24px) = ~254px
-      const chromeHeight = 254;
-      const rows = isDesktopSplit
-        ? Math.max(1, Math.min(2, Math.floor((Math.max(0, height - chromeHeight) + 12) / (296 + 12))))
+      const isViewportLocked = isDesktopSplit && isViewportHeightLocked(height);
+      // Match Storefront (/products) grid density: 2-3 rows on tall screens, 2 full rows on 16:9 laptops
+      const rows = isViewportLocked
+        ? Math.max(1, Math.min(3, Math.floor((Math.max(0, height - 276) + 12) / (236 + 12))))
         : 2;
-      setLayout({ columns, rows, isDesktopSplit, ready: true });
+      setLayout({ columns, rows, isViewportLocked, ready: true });
     };
 
     compute();
@@ -83,18 +84,23 @@ function useGalleryGridLayout(): {
     columns: layout.columns,
     rows: layout.rows,
     pageSize: layout.columns * layout.rows,
-    isDesktopSplit: layout.isDesktopSplit,
+    isViewportLocked: layout.isViewportLocked,
     ready: layout.ready,
   };
 }
 
 export default function GalleryPage() {
-  const { ownedCharacters, isLoading, error, refresh } = useGallery();
+  const { ownedCharacters, activeSubscriptions, isLoading, error, refresh } = useGallery();
   const [previewItem, setPreviewItem] =
     useState<CustomerGalleryItem | null>(null);
 
+  const allAccessSub = useMemo(
+    () => activeSubscriptions.find((sub) => sub.allAccessCharacters) ?? activeSubscriptions[0] ?? null,
+    [activeSubscriptions],
+  );
 
-  const { rows, pageSize, isDesktopSplit, ready } = useGalleryGridLayout();
+
+  const { rows, pageSize, isViewportLocked, ready } = useGalleryGridLayout();
   const [page, setPage] = usePageParam();
   const gridRef = useRef<HTMLDivElement>(null);
   const totalPages = Math.max(1, Math.ceil(ownedCharacters.length / pageSize));
@@ -113,7 +119,7 @@ export default function GalleryPage() {
 
   const changePage = (next: number) => {
     setPage(next);
-    if (!isDesktopSplit) {
+    if (!isViewportLocked) {
       scrollToTop(gridRef.current);
     }
   };
@@ -121,8 +127,8 @@ export default function GalleryPage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-background py-5 text-text-main lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
+      <main className="viewport-lock-lg flex-1 bg-background py-5 text-text-main lg:py-3">
+        <div className="flex w-full flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch lg:px-5">
           <div className="shrink-0">
             <CustomerSidebar />
           </div>
@@ -133,7 +139,7 @@ export default function GalleryPage() {
                   Thư viện nhân vật ({ownedCharacters.length})
                 </h1>
                 <p className="text-xs font-medium text-text-muted">
-                  Nhân vật Pixel Art bạn đã sở hữu, mở khóa theo gói VIP hoặc nhận từ yêu cầu thiết kế riêng.
+                  Nhân vật Pixel Art bạn đã sở hữu, mở khóa theo gói hội viên hoặc nhận từ yêu cầu thiết kế riêng.
                 </p>
               </div>
               <button
@@ -150,9 +156,9 @@ export default function GalleryPage() {
             {isLoading || !ready ? (
               <div
                 aria-busy="true"
-                className="grid min-h-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
                 style={
-                  isDesktopSplit
+                  isViewportLocked
                     ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
                     : undefined
                 }
@@ -160,7 +166,7 @@ export default function GalleryPage() {
                 <span className="sr-only" role="status">
                   Đang tải thư viện nhân vật đã sở hữu...
                 </span>
-                {Array.from({ length: ready ? pageSize : 3 }).map((_, idx) => (
+                {Array.from({ length: ready ? pageSize : 8 }).map((_, idx) => (
                   <div
                     key={idx}
                     aria-hidden="true"
@@ -168,7 +174,7 @@ export default function GalleryPage() {
                   >
                     <div
                       className={`border-b-2 border-black bg-gray-200 ${
-                        isDesktopSplit ? "min-h-[96px] flex-1" : "aspect-square"
+                        isViewportLocked ? "min-h-[96px] flex-1" : "h-36 sm:h-40"
                       }`}
                     />
                     <div className="shrink-0 space-y-2 p-2.5">
@@ -205,136 +211,126 @@ export default function GalleryPage() {
                   className="mx-auto mb-3 text-primary-dark"
                   size={38}
                 />
-                <h2 className="text-xl font-black">Gallery đang trống</h2>
+                <h2 className="text-xl font-black">Thư viện đang trống</h2>
                 <p className="mt-2 text-sm text-text-muted">
-                  Nhân vật đã thanh toán và bản thiết kế Commission đã chấp nhận sẽ xuất hiện ở đây.
+                  Nhân vật đã thanh toán và bản thiết kế riêng đã chấp nhận sẽ xuất hiện ở đây.
                 </p>
                 <Link href="/products" className="btn-primary mt-5 inline-block">
-                  Khám phá Character
+                  Khám phá nhân vật
                 </Link>
               </section>
             ) : (
               <>
               <div
                 ref={gridRef}
-                className="grid min-h-0 flex-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                className="grid min-h-0 flex-1 grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4"
                 style={
-                  isDesktopSplit && pagedCharacters.length > 0
+                  isViewportLocked && pagedCharacters.length > 0
                     ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
                     : undefined
                 }
               >
-                {pagedCharacters.map((item, idx) => (
-                  <article
-                    key={item.sourceType === "COMMISSION" ? `commission-${item.commissionId}-${item.submissionId}` : `${item.orderId}-${item.storeProductId}-${item.characterId}-${idx}`}
-                    className="neo-box-no-hover flex h-full min-h-0 flex-col overflow-hidden bg-white p-0"
-                  >
-                    <div
-                      className={`relative w-full overflow-hidden border-b-2 border-black bg-[#090d14] ${
-                        isDesktopSplit ? "min-h-[84px] flex-1" : "aspect-square"
-                      }`}
+                {pagedCharacters.map((item, idx) => {
+                  const displayPrice =
+                    item.unlockedBySubscription ||
+                    item.purchasedPrice === null ||
+                    item.purchasedPrice <= 0
+                      ? "—"
+                      : formatPrice(item.purchasedPrice);
+                  return (
+                    <article
+                      key={item.sourceType === "COMMISSION" ? `commission-${item.commissionId}-${item.submissionId}` : `${item.orderId}-${item.storeProductId}-${item.characterId}-${idx}`}
+                      className="neo-box-no-hover flex h-full min-h-0 flex-col overflow-hidden bg-white p-0"
                     >
-                      {item.previewGifUrl ? (
-                        <img
-                          src={item.previewGifUrl}
-                          alt={item.characterName}
-                          className="absolute inset-0 h-full w-full object-contain"
-                          style={{ imageRendering: "pixelated" }}
-                        />
-                      ) : (
-                        <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-400">
-                          <Film size={24} />
-                          <span className="text-xs font-semibold">
-                            Không có ảnh xem trước
-                          </span>
-                        </div>
-                      )}
-                    </div>
+                      <div
+                        className={`relative w-full overflow-hidden border-b-2 border-black bg-[#090d14] ${
+                          isViewportLocked ? "min-h-[96px] flex-1" : "h-36 sm:h-40"
+                        }`}
+                      >
+                        {item.previewGifUrl ? (
+                          <img
+                            src={item.previewGifUrl}
+                            alt={item.characterName}
+                            className="absolute inset-0 h-full w-full object-contain"
+                            style={{ imageRendering: "pixelated" }}
+                          />
+                        ) : (
+                          <div className="flex h-full flex-col items-center justify-center gap-2 text-gray-400">
+                            <Film size={24} />
+                            <span className="text-xs font-semibold">
+                              Không có ảnh xem trước
+                            </span>
+                          </div>
+                        )}
+                      </div>
 
-                    <div className="flex shrink-0 flex-col justify-between p-2.5">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
+                      <div className="flex shrink-0 flex-col justify-between p-2">
+                        <div>
                           <h2 className="line-clamp-1 pt-0.5 text-xs font-black uppercase leading-normal text-black">
                             {item.characterName}
                           </h2>
-                          <span
-                            className={`shrink-0 border-2 border-black px-1.5 py-0.5 text-[10px] font-black uppercase leading-normal ${
-                              item.sourceType === "COMMISSION"
-                                ? "bg-[#fef08a] text-black"
-                                : item.unlockedBySubscription
-                                  ? "bg-primary text-black"
-                                  : "bg-[#e0f2fe] text-black"
-                            }`}
-                          >
-                            {item.sourceType === "COMMISSION"
-                              ? "Commission"
-                              : item.unlockedBySubscription
-                                ? "VIP Pass"
-                                : "Đã sở hữu"}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-text-muted">
-                          {item.productName}
-                        </p>
+                          <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-text-muted">
+                            {item.productName.replace(/^Commission\b/i, "Thiết kế riêng")}
+                          </p>
 
-                        <div className="mt-1.5 space-y-0.5 border-2 border-black/15 bg-[#f7fbf8] px-2 py-1 text-[11px]">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-text-muted">{item.sourceType === "COMMISSION" ? "Yêu cầu" : "Nguồn"}</span>
-                            {item.sourceType === "COMMISSION" ? (
-                              <Link href={`/messages?commissionId=${item.commissionId}`} className="inline-flex items-center gap-1 font-mono font-black text-primary-ink hover:underline">
-                                #{item.commissionId}<ExternalLink size={10} />
-                              </Link>
-                            ) : item.orderId !== null && item.orderId > 0 ? (
-                              <Link href={`/profile/orders/${item.orderId}`} className="inline-flex items-center gap-1 font-mono font-black text-primary-ink hover:underline">
-                                Đơn #{item.orderId}<ExternalLink size={10} />
-                              </Link>
-                            ) : (
-                              <span className="font-black text-primary-ink">
-                                {item.unlockedBySubscription ? "Gói All-Access VIP" : "Được cấp"}
+                          <div className="mt-1 space-y-0.5 border-2 border-black/15 bg-[#f7fbf8] px-2 py-1 text-[11px]">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-text-muted">Nguồn</span>
+                              {item.sourceType === "COMMISSION" ? (
+                                <Link href={`/profile/commissions?commissionId=${item.commissionId}`} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
+                                  Yêu cầu thiết kế #{item.commissionId}<ExternalLink size={10} />
+                                </Link>
+                              ) : item.orderId !== null && item.orderId > 0 ? (
+                                <Link href={`/profile/orders/${item.orderId}`} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
+                                  Đơn #{item.orderId}<ExternalLink size={10} />
+                                </Link>
+                              ) : item.unlockedBySubscription ? (
+                                <Link href="/profile/subscription" className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
+                                  {allAccessSub?.subscriptionId ? `Gói #${allAccessSub.subscriptionId}` : "Gói hội viên"}
+                                  <ExternalLink size={10} />
+                                </Link>
+                              ) : (
+                                <span className="font-black text-primary-ink">Được cấp</span>
+                              )}
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-text-muted">Giá</span>
+                              <span className="font-mono font-black text-black tabular-nums">
+                                {displayPrice}
                               </span>
-                            )}
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-text-muted">{item.sourceType === "COMMISSION" ? "Chi phí" : "Giá mua"}</span>
-                            <span className="font-mono font-black text-black tabular-nums">
-                              {item.unlockedBySubscription
-                                ? "Miễn phí (VIP)"
-                                : item.purchasedPrice === null
-                                  ? "—"
-                                  : formatPrice(item.purchasedPrice)}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-semibold text-text-muted">{item.sourceType === "COMMISSION" ? "Hoàn tất" : "Ngày nhận"}</span>
-                            <span className="font-mono text-[10px] font-bold text-black tabular-nums">
-                              {formatPurchasedDate(item.purchasedAt)}
-                            </span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-text-muted">Ngày</span>
+                              <span className="font-mono text-[10px] font-bold text-black tabular-nums">
+                                {formatPurchasedDate(item.purchasedAt)}
+                              </span>
+                            </div>
                           </div>
                         </div>
-                      </div>
 
-                      <div className="mt-2 flex gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => setPreviewItem(item)}
-                          className="btn-primary flex flex-1 items-center justify-center gap-1 py-1.5! text-xs font-black uppercase"
-                        >
-                          <Eye size={13} />
-                          Xem ảnh
-                        </button>
-                        {item.storeProductId !== null && <Link
-                          href={`/products/${item.storeProductId}`}
-                          prefetch={false}
-                          className="btn-secondary inline-flex items-center justify-center gap-1 px-2.5! py-1.5! text-xs font-bold uppercase"
-                          title="Xem sản phẩm trên Store"
-                        >
-                          <ShoppingBag size={13} />
-                          Store
-                        </Link>}
+                        <div className="mt-1.5 flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewItem(item)}
+                            className="btn-primary flex flex-1 items-center justify-center gap-1 py-1! text-xs font-black uppercase"
+                          >
+                            <Eye size={13} />
+                            Xem ảnh
+                          </button>
+                          {item.storeProductId !== null && <Link
+                            href={`/products/${item.storeProductId}`}
+                            prefetch={false}
+                            className="btn-secondary inline-flex items-center justify-center gap-1 px-2.5! py-1! text-xs font-bold uppercase"
+                            title="Xem sản phẩm trên cửa hàng"
+                          >
+                            <ShoppingBag size={13} />
+                            Cửa hàng
+                          </Link>}
+                        </div>
                       </div>
-                    </div>
-                  </article>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
               <Pagination
                 page={currentPage}
@@ -375,8 +371,14 @@ export default function GalleryPage() {
                   {previewItem.characterName}
                 </h2>
                 <p className="text-xs font-medium text-text-muted">
-                  {previewItem.productName}
-                  {previewItem.sourceType === "COMMISSION" ? ` · Yêu cầu #${previewItem.commissionId}` : previewItem.orderId !== null ? ` · Đơn #${previewItem.orderId}` : ""}
+                  {previewItem.productName.replace(/^Commission\b/i, "Thiết kế riêng")}
+                  {previewItem.sourceType === "COMMISSION"
+                    ? ` · Yêu cầu thiết kế #${previewItem.commissionId}`
+                    : previewItem.orderId !== null && previewItem.orderId > 0
+                      ? ` · Đơn #${previewItem.orderId}`
+                      : previewItem.unlockedBySubscription
+                        ? ` · ${allAccessSub?.subscriptionId ? `Gói #${allAccessSub.subscriptionId}` : "Gói hội viên"}`
+                        : ""}
                 </p>
               </div>
               <button
@@ -407,11 +409,18 @@ export default function GalleryPage() {
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600">
               <span>
                 Thông số: <strong>{previewItem.frameCount ?? "—"}</strong>{" "}
-                frames · <strong>{previewItem.frameDelayMs ?? "—"}</strong>{" "}
-                ms/frame
+                khung hình · <strong>{previewItem.frameDelayMs ?? "—"}</strong>{" "}
+                ms/khung
               </span>
               <span>
-                Giá mua: <strong>{formatPrice(previewItem.purchasedPrice)}</strong>
+                Giá:{" "}
+                <strong>
+                  {previewItem.unlockedBySubscription ||
+                  previewItem.purchasedPrice === null ||
+                  previewItem.purchasedPrice <= 0
+                    ? "—"
+                    : formatPrice(previewItem.purchasedPrice)}
+                </strong>
               </span>
             </div>
 

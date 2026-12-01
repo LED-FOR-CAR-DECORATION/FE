@@ -8,11 +8,11 @@ import { getOrderFulfillment, isCharacterOnlyOrder } from "@/features/order/fulf
 import { formatPrice } from "@/lib/currency";
 import {
   CheckCircle,
+  Clock,
   Eye,
   HelpCircle,
   Loader2,
   Package,
-  QrCode,
   Search,
   Store,
   Truck,
@@ -74,6 +74,7 @@ function normalizeStatusToTab(order: MockOrder): ShopeeTabKey {
     case "CANCELED":
     case "Cancelled":
       return "CANCELED";
+    case "REFUND":
     case "REFUNDED":
     case "DELIVERY_FAILED":
       return "RETURN_REFUND";
@@ -144,6 +145,11 @@ function getHeaderStatusInfo(order: MockOrder): {
       deliveryText: "Giao hàng không thành công",
       statusText: "GIAO THẤT BẠI",
       statusColor: "text-orange-600",
+    },
+    REFUND: {
+      deliveryText: "Đơn hàng đang chờ cửa hàng chuyển khoản hoàn tiền",
+      statusText: "CHỜ HOÀN TIỀN",
+      statusColor: "text-amber-700",
     },
     REFUNDED: {
       deliveryText: "Đơn hàng đã được hoàn tiền",
@@ -218,6 +224,39 @@ function getHeaderStatusInfo(order: MockOrder): {
   };
 }
 
+function renderDeliveryStatusIcon(order: MockOrder) {
+  if (isCharacterOnlyOrder(order) && order.paymentStatus === "Paid") {
+    return <CheckCircle size={13} />;
+  }
+
+  switch (order.status) {
+    case "SHIPPING":
+    case "Shipping":
+    case "DELIVERED":
+    case "Delivered":
+    case "DELIVERY_FAILED":
+    case "COMPLETED":
+    case "Completed":
+      return <Truck size={13} />;
+    case "PENDING_PAYMENT":
+    case "PendingPayment":
+    case "Pending":
+    case "REFUND":
+      return <Clock size={13} />;
+    case "PROCESSING":
+    case "PARTIALLY_FULFILLED":
+    case "Preparing":
+    case "Confirmed":
+    case "HandedOver":
+      return <Package size={13} />;
+    case "CANCELED":
+    case "Cancelled":
+      return <X size={13} />;
+    default:
+      return null;
+  }
+}
+
 function getFooterHint(order: MockOrder): string {
   if (isCharacterOnlyOrder(order) && order.paymentStatus === "Paid") {
     const fulfillment = getOrderFulfillment(order);
@@ -251,8 +290,10 @@ function getFooterHint(order: MockOrder): string {
     case "CANCELED":
     case "Cancelled":
       return "Đơn hàng đã được hủy và tồn kho đã được hoàn lại.";
+    case "REFUND":
+      return "Đơn hàng đã chuyển sang chờ hoàn tiền. Cửa hàng sẽ liên hệ với bạn để chuyển khoản hoàn tiền.";
     case "REFUNDED":
-      return "Đơn hàng đã hủy và chuyển sang trạng thái hoàn tiền.";
+      return "Đơn hàng đã được hoàn tiền thành công.";
     default:
       return "";
   }
@@ -395,8 +436,8 @@ export default function OrderHistoryPage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-background py-5 text-text-main lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
+      <main className="viewport-lock-lg flex-1 bg-background py-5 text-text-main lg:py-3">
+        <div className="flex w-full flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch lg:px-5">
           <div className="shrink-0">
             <CustomerSidebar />
           </div>
@@ -521,7 +562,7 @@ export default function OrderHistoryPage() {
 
                           <div className="flex items-center gap-2 text-xs">
                             <span className="hidden items-center gap-1 font-semibold text-text-muted sm:inline-flex">
-                              <Truck size={13} />
+                              {renderDeliveryStatusIcon(order)}
                               <span>{statusInfo.deliveryText}</span>
                             </span>
                             <span className="border-2 border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase leading-normal text-black">
@@ -614,7 +655,7 @@ export default function OrderHistoryPage() {
                                 href={`/profile/orders/${order.id}#sepay-payment`}
                                 className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                               >
-                                <QrCode size={12} /> Thanh toán
+                                Thanh toán
                               </Link>
                             )}
 
@@ -628,7 +669,7 @@ export default function OrderHistoryPage() {
                                 }}
                                 className="border-2 border-black bg-[#fecaca] px-3 py-1.5 text-xs font-black uppercase text-black hover:bg-red-300"
                               >
-                                <X size={12} className="inline mr-1" /> Hủy đơn
+                                Hủy đơn
                               </button>
                             )}
 

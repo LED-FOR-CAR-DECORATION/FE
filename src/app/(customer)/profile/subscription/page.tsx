@@ -110,8 +110,8 @@ export default function CustomerSubscriptionBenefitsPage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-background py-5 text-text-main lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch">
+      <main className="viewport-lock-lg flex-1 bg-background py-5 text-text-main lg:py-3">
+        <div className="flex w-full flex-col gap-5 px-4 lg:h-full lg:min-h-0 lg:flex-row lg:items-stretch lg:px-5">
           <div className="shrink-0">
             <CustomerSidebar />
           </div>

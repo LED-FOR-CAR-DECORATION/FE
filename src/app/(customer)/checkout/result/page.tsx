@@ -37,7 +37,7 @@ function ResultContent() {
               <CheckCircle size={32} />
             </div>
             <h1 className="text-2xl font-black uppercase">
-              {isFree ? "Xác nhận đơn 0đ thành công!" : isPaid ? "Thanh toán & Đặt hàng thành công!" : "Đặt hàng thành công!"}
+              {isFree ? "Xác nhận đơn 0 VND thành công!" : isPaid ? "Thanh toán & Đặt hàng thành công!" : "Đặt hàng thành công!"}
             </h1>
             <p className="mt-2 text-sm text-text-muted">
               {isFree

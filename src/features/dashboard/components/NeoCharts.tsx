@@ -8,6 +8,7 @@ import type {
   TopProductItem,
   UserRoleBreakdownItem,
 } from "../types";
+import { formatPrice } from "@/lib/currency";
 
 // =========================================================================
 // 1. REVENUE BY CATEGORY (NEO-BRUTALIST BAR CHART)
@@ -21,10 +22,6 @@ export function RevenueCategoryBarChart({
   totalRevenue: number;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-
-  const formatVnd = (val: number) => {
-    return `${(val / 1000000).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} tr VNĐ`;
-  };
 
   return (
     <div className="flex h-full flex-col justify-between border-3 border-black bg-white p-5 shadow-[5px_5px_0_0_#000]">
@@ -44,7 +41,7 @@ export function RevenueCategoryBarChart({
           </div>
         </div>
         <span className="border-2 border-black bg-[#a7f3d0] px-2 py-0.5 font-mono text-xs font-black text-black shadow-[2px_2px_0_0_#000]">
-          Total: {formatVnd(totalRevenue)}
+          Total: {formatPrice(totalRevenue)}
         </span>
       </div>
 
@@ -68,7 +65,7 @@ export function RevenueCategoryBarChart({
                   {item.category}
                 </span>
                 <span className="text-neutral-900">
-                  {formatVnd(item.revenue)} ({item.percentage}%)
+                  {formatPrice(item.revenue)} ({item.percentage}%)
                 </span>
               </div>
 
@@ -113,10 +110,6 @@ export function RevenueCategoryBarChart({
 // =========================================================================
 
 export function TopSellingProductsList({ items }: { items: TopProductItem[] }) {
-  const formatMoney = (val: number) => {
-    return `${(val / 1000).toLocaleString("vi-VN")}k VNĐ`;
-  };
-
   const getRankBadge = (rank: number) => {
     if (rank === 1) return "bg-[#fef08a] text-black";
     if (rank === 2) return "bg-[#e2e8f0] text-black";
@@ -182,7 +175,7 @@ export function TopSellingProductsList({ items }: { items: TopProductItem[] }) {
             {/* Sales Revenue */}
             <div className="text-right">
               <p className="font-mono text-xs font-black text-black">
-                {formatMoney(prod.revenue)}
+                {formatPrice(prod.revenue)}
               </p>
               <span className="inline-block border border-black bg-[#a7f3d0] px-1.5 py-0.2 font-mono text-[9px] font-black uppercase">
                 {prod.stockStatus || "Active"}

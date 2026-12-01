@@ -19,7 +19,7 @@ import {
   type ManagedSubscriptionPlan,
 } from "@/lib/api/subscriptions";
 import { fetchManagedStoreProducts } from "@/lib/api/products";
-import { formatDateTime, formatVnd } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreListingToolbar, {
   computeStatusCounts,
@@ -40,6 +40,7 @@ import {
   storeRowClass,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
 
 interface EnrichedSubscriptionPlan extends ManagedSubscriptionPlan {
   thumbnailUrl?: string;
@@ -298,7 +299,7 @@ export default function SubscriptionListingTable({
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-sm font-black text-primary-ink tabular-nums">
-                      {formatVnd(plan.basePrice)}
+                      {formatPrice(plan.basePrice)}
                     </td>
                     <td className="px-4 py-2.5">
                       <StatusBadge status={plan.status} />

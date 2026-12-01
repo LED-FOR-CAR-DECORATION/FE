@@ -40,12 +40,14 @@ import {
   isProductOwned,
 } from "@/features/storefront/components/ProductCard";
 import { ROUTES, getRoleHomePath } from "@/config/routes";
+import { formatAmount, formatPrice } from "@/lib/currency";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "BUNDLE", "SUBSCRIPTION"];
 const PRICE_PRESETS: ReadonlyArray<{ label: string; min: number | null; max: number | null }> = [
-  { label: "< 100k", min: null, max: 100_000 },
-  { label: "100k–300k", min: 100_000, max: 300_000 },
-  { label: "> 300k", min: 300_000, max: null },
+  { label: `< ${formatPrice(100_000)}`, min: null, max: 100_000 },
+  { label: `${formatAmount(100_000)} – ${formatPrice(300_000)}`, min: 100_000, max: 300_000 },
+  { label: `> ${formatPrice(300_000)}`, min: 300_000, max: null },
 ];
 
 function useStoreGridLayout(): {
@@ -623,29 +625,25 @@ function StorefrontContent() {
                 </h2>
 
                 {/* Price range (auto-apply + quick presets) */}
-                <p className="mb-1.5 text-[11px] font-bold uppercase text-text-main">Khoảng giá (VNĐ)</p>
+                <p className="mb-1.5 text-[11px] font-bold uppercase text-text-main">Khoảng giá (VND)</p>
                 <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    min="0"
+                  <MoneyInput
                     value={minPriceInput}
-                    onChange={(e) => setMinPriceInput(e.target.value)}
+                    onValueChange={setMinPriceInput}
                     aria-label="Giá tối thiểu"
                     placeholder="Từ"
                     className="w-1/2 border-2 border-black bg-gray-50 px-2 py-1.5 text-xs font-bold text-text-main focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   />
                   <span className="font-bold text-black">-</span>
-                  <input
-                    type="number"
-                    min="0"
+                  <MoneyInput
                     value={maxPriceInput}
-                    onChange={(e) => setMaxPriceInput(e.target.value)}
+                    onValueChange={setMaxPriceInput}
                     aria-label="Giá tối đa"
                     placeholder="Đến"
                     className="w-1/2 border-2 border-black bg-gray-50 px-2 py-1.5 text-xs font-bold text-text-main focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   />
                 </div>
-                <div className="mt-1.5 grid grid-cols-3 gap-1">
+                <div className="mt-1.5 flex flex-wrap gap-1">
                   {PRICE_PRESETS.map((preset) => {
                     const isPresetActive = minPrice === preset.min && maxPrice === preset.max;
                     return (
@@ -654,7 +652,7 @@ function StorefrontContent() {
                         type="button"
                         aria-pressed={isPresetActive}
                         onClick={() => togglePricePreset(preset.min, preset.max)}
-                        className={`cursor-pointer border-2 border-black px-1 py-1 text-[10px] font-black transition-colors ${
+                        className={`flex-1 cursor-pointer whitespace-nowrap border-2 border-black px-1 py-1 text-[10px] font-black tabular-nums transition-colors ${
                           isPresetActive
                             ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
                             : "bg-gray-50 text-text-main hover:bg-primary/20"
@@ -886,10 +884,10 @@ function StorefrontContent() {
                       <span>
                         Giá:{" "}
                         {minPrice !== null && maxPrice !== null
-                          ? `${minPrice.toLocaleString("vi-VN")}đ – ${maxPrice.toLocaleString("vi-VN")}đ`
+                          ? `${formatPrice(minPrice)} – ${formatPrice(maxPrice)}`
                           : minPrice !== null
-                            ? `từ ${minPrice.toLocaleString("vi-VN")}đ`
-                            : `đến ${(maxPrice ?? 0).toLocaleString("vi-VN")}đ`}
+                            ? `từ ${formatPrice(minPrice)}`
+                            : `đến ${formatPrice(maxPrice)}`}
                       </span>
                       <X size={11} />
                     </button>

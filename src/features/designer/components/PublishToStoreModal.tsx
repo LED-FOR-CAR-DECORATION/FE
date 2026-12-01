@@ -377,7 +377,7 @@ export default function PublishToStoreModal({
             <div>
               <p className="font-black uppercase">Chờ manager duyệt</p>
               <p className="mt-0.5 font-medium text-text-muted">
-                Yêu cầu được tạo với giá tạm 0 VNĐ. Manager sẽ đặt giá trước khi đăng bán.
+                Yêu cầu được tạo với giá tạm 0 VND. Manager sẽ đặt giá trước khi đăng bán.
               </p>
             </div>
           </div>

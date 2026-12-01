@@ -13,6 +13,7 @@ import { OpenAPI } from "@/lib/api/client";
 import type { ManagementPricingTierResponse } from "@/api_client/models/ManagementPricingTierResponse";
 import type { ManagementPricingRuleResponse } from "@/api_client/models/ManagementPricingRuleResponse";
 import { commissionErrorMessage } from "../errors";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 const control =
   "mt-1.5 block w-full border-2 border-black bg-gray-50 px-3 py-2 text-xs font-bold text-black placeholder:text-text-muted focus:bg-white disabled:cursor-not-allowed disabled:opacity-60";
@@ -162,16 +163,13 @@ export default function CommissionPresetEditor({ tiers, rules, onSaved }: {
                 />
               </label>
               <label className={fieldLabel}>
-                Giá cơ bản (VNĐ)
-                <input
+                Giá cơ bản (VND)
+                <MoneyInput
                   className={`${control} tabular-nums`}
-                  type="number"
-                  min={0}
                   max={9999999999.99}
-                  step={0.01}
                   required
                   value={draft.basePrice ?? ""}
-                  onChange={(event) => setDraft({ ...draft, basePrice: Number(event.target.value) })}
+                  onValueChange={(next) => setDraft({ ...draft, basePrice: Number(next) })}
                 />
               </label>
               <label className={fieldLabel}>

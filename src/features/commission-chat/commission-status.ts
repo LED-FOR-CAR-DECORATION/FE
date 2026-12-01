@@ -1,3 +1,5 @@
+import { CURRENCY, formatPrice } from "@/lib/currency";
+
 export const COMMISSION_STATUS_LABELS: Record<string, string> = {
   PENDING_REVIEW: "Chờ duyệt",
   PENDING_PAYMENT: "Chờ thanh toán",
@@ -17,9 +19,10 @@ export function commissionStatusLabel(status?: string | null) {
   return status ? COMMISSION_STATUS_LABELS[status] ?? status : "—";
 }
 
-function formatDepositVnd(rawAmount: string): string {
+/** Tin tiền cọc từ backend ghi số thô ("500000 VNĐ"), tiếng Anh cũ có dấu phẩy ("500,000 VND"). */
+function formatDeposit(rawAmount: string): string {
   const numeric = Number(rawAmount.replace(/,/g, ""));
-  return Number.isFinite(numeric) ? numeric.toLocaleString("vi-VN") : rawAmount;
+  return Number.isFinite(numeric) ? formatPrice(numeric) : `${rawAmount} ${CURRENCY}`;
 }
 
 const LEGACY_SYSTEM_MESSAGE_MAP: Record<string, string> = {
@@ -42,11 +45,14 @@ export function formatCommissionSystemMessage(content?: string | null): string {
   const directMatch = LEGACY_SYSTEM_MESSAGE_MAP[trimmed];
   if (directMatch) return directMatch;
 
+  const depositMatch = trimmed.match(/^(Đã xác nhận thanh toán\. Đã nhận khoản cọc ban đầu )(\d+(?:\.\d+)?) VNĐ(\..*)$/);
+  if (depositMatch) return `${depositMatch[1]}${formatDeposit(depositMatch[2])}${depositMatch[3]}`;
+
   const paymentMatch = trimmed.match(
     /^Payment confirmed\. Initial deposit of ([\d.,]+)\s*VND received\. Commission workflow and chat room are now unlocked\.$/i,
   );
   if (paymentMatch) {
-    return `Đã xác nhận thanh toán. Đã nhận khoản cọc ban đầu ${formatDepositVnd(paymentMatch[1])} VNĐ. Quy trình thiết kế và phòng trò chuyện hiện đã được mở khóa.`;
+    return `Đã xác nhận thanh toán. Đã nhận khoản cọc ban đầu ${formatDeposit(paymentMatch[1])}. Quy trình thiết kế và phòng trò chuyện hiện đã được mở khóa.`;
   }
 
   const autoCompleteMatch = trimmed.match(

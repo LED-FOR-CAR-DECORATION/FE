@@ -4,7 +4,7 @@ export interface CommissionOptionConfig {
   id: string;
   value: string;
   label: string;
-  /** Phụ phí cộng thêm (VNĐ). Nếu là null nghĩa là cần nhân viên báo giá riêng sau. */
+  /** Phụ phí cộng thêm (VND). Nếu là null nghĩa là cần nhân viên báo giá riêng sau. */
   price: number | null;
   badge?: string;
 }

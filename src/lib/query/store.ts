@@ -27,7 +27,7 @@ type ForceOption = { force?: boolean };
 export function fetchStoreCatalogCached(queryClient: QueryClient, { force = false }: ForceOption = {}): Promise<CatalogProduct[]> {
   return queryClient.fetchQuery({
     queryKey: queryKeys.store.products(),
-    queryFn: () => fetchAllPages((page) => fetchStoreProducts({ page, size: 100 })),
+    queryFn: () => fetchAllPages((page) => fetchStoreProducts({ sort: "newest", page, size: 100 })),
     staleTime: force ? 0 : STORE_STALE_MS,
   });
 }

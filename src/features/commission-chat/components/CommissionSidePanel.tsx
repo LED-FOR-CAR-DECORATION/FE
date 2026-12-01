@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { CircleDollarSign, FileText, Images, MessageSquare } from "lucide-react";
+import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 import StoreModal from "@/features/store-listing/components/StoreModal";
 import { formatPrice } from "@/lib/currency";
 import { buildProgress, type ProgressEntry } from "../card-state";
@@ -56,6 +58,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
   const references = info.attachments.filter((item) => isHttpUrl(item.imageUrl));
   const deadline = formatDateTime(info.slaDueAt);
   const staffHasWork = info.status === "INTERNAL_REVIEW" || info.status === "PREVIEW_DELIVERED";
+  const completedForCustomer = viewer === "CUSTOMER" && info.status === "COMPLETED";
 
   return (
     <div className="space-y-4 text-xs">
@@ -80,9 +83,15 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
         </div>
       </header>
 
-      <section aria-label="Việc cần xử lý" className="space-y-3">
-        <h3 className="font-black uppercase text-black">Cần xử lý</h3>
-        {viewer === "STAFF" ? (
+      <section aria-label={completedForCustomer ? "Đã hoàn thành" : "Việc cần xử lý"} className="space-y-3">
+        <h3 className="font-black uppercase text-black">{completedForCustomer ? "Đã hoàn thành" : "Cần xử lý"}</h3>
+        {completedForCustomer ? (
+          <div className="space-y-2.5 border-2 border-black bg-primary/10 p-3 shadow-[2px_2px_0_0_#000]">
+            <p className="font-semibold text-black">Tác phẩm đã được thêm vào thư viện nhân vật của bạn.</p>
+            <CompletedGalleryLink commissionId={info.commissionId}
+              className="btn-primary flex min-h-11 w-full items-center justify-center gap-2 text-xs font-black uppercase" />
+          </div>
+        ) : viewer === "STAFF" ? (
           <>
             {staffActions}
             {!staffHasWork && <Empty>Chưa có việc cần bạn xử lý ở bước này.</Empty>}
@@ -181,6 +190,17 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
         </StoreModal>
       )}
     </div>
+  );
+}
+
+/** Đi thẳng tới tác phẩm đã chấp nhận: thư viện đọc `?commissionId=` để mở đúng trang và khung xem ảnh. */
+export function CompletedGalleryLink({ commissionId, className }: { commissionId: number; className: string }) {
+  return (
+    <Link href={`/profile/gallery?commissionId=${commissionId}`} className={className}
+      // Đơn có thể tự hoàn thành phía server, nên buộc thư viện tải lại thay vì dùng dữ liệu còn trong cache.
+      onClick={() => window.dispatchEvent(new CustomEvent(ENTITLEMENTS_CHANGED_EVENT))}>
+      <Images size={16} aria-hidden="true" /> Xem trong thư viện
+    </Link>
   );
 }
 

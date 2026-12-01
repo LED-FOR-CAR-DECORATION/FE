@@ -9,7 +9,7 @@ import StaffRevisionCard from "@/features/commission/components/StaffRevisionCar
 import { useStaffLock } from "@/features/commission/hooks/useStaffLock";
 import { DeliverableCard, RevisionCard, type CardContext } from "./CommissionCards";
 import CommissionAvatar from "./CommissionAvatar";
-import CommissionSidePanel from "./CommissionSidePanel";
+import CommissionSidePanel, { CompletedGalleryLink } from "./CommissionSidePanel";
 import { commissionStatusLabel, formatCommissionSystemMessage } from "../commission-status";
 import { useCommissionRoom, type ChatViewer, type CommissionRoomInfo, type PendingMessage } from "../hooks/useCommissionRoom";
 import { MAX_MESSAGE_LENGTH, parseMetadata, type CommissionMessage } from "../services/commission-messages.api";
@@ -287,11 +287,18 @@ function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack, lock
       {readable && (canSend && !lockedReason ? (
         <Composer onSend={(text, file) => { stickToBottom.current = true; room.send(text, file); }} />
       ) : (
-        <p className="border-t-2 border-black bg-gray-100 px-4 py-3 text-center text-xs font-bold text-text-muted">
-          {canSend && lockedReason ? lockedReason : info.status === "COMPLETED"
-            ? "Yêu cầu thiết kế đã hoàn thành. Bạn vẫn có thể xem lại lịch sử trao đổi."
-            : "Phòng trao đổi không còn hoạt động ở trạng thái hiện tại."}
-        </p>
+        <div className="border-t-2 border-black bg-gray-100 px-4 py-3 text-center text-xs font-bold text-text-muted">
+          <p>
+            {canSend && lockedReason ? lockedReason : info.status === "COMPLETED"
+              ? "Yêu cầu thiết kế đã hoàn thành. Bạn vẫn có thể xem lại lịch sử trao đổi."
+              : "Phòng trao đổi không còn hoạt động ở trạng thái hiện tại."}
+          </p>
+          {/* Hộp thư ẩn thanh bên trên màn hình hẹp, nên lối vào thư viện được lặp lại ở đây. */}
+          {variant === "messenger" && viewer === "CUSTOMER" && info.status === "COMPLETED" && (
+            <CompletedGalleryLink commissionId={info.commissionId}
+              className="btn-primary mt-2 inline-flex min-h-11 items-center justify-center gap-2 text-xs font-black uppercase lg:hidden!" />
+          )}
+        </div>
       ))}
     </section>
   );

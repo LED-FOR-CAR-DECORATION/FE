@@ -118,6 +118,24 @@ export default function GalleryPage() {
     }
   }, [isLoading, ready, page, totalPages, setPage]);
 
+  // `?commissionId=<id>` (nút ở phòng chat commission): tới đúng trang và mở khung xem ảnh của tác phẩm đó.
+  // Đọc từ window.location như usePageParam; chưa thấy thì giữ tham số để thử lại khi dữ liệu mới về.
+  useEffect(() => {
+    if (isLoading || !ready) return;
+    const url = new URL(window.location.href);
+    const target = Number(url.searchParams.get("commissionId"));
+    if (!target) return;
+    const index = ownedCharacters.findIndex(
+      (item) => item.sourceType === "COMMISSION" && item.commissionId === target,
+    );
+    if (index < 0) return;
+    // Bỏ tham số trước khi đổi trang, để tải lại trang không bật khung lần nữa.
+    url.searchParams.delete("commissionId");
+    window.history.replaceState(window.history.state, "", url);
+    setPage(Math.floor(index / pageSize) + 1);
+    setPreviewItem(ownedCharacters[index]);
+  }, [isLoading, ready, ownedCharacters, pageSize, setPage]);
+
   const changePage = (next: number) => {
     setPage(next);
     if (!isViewportLocked) {

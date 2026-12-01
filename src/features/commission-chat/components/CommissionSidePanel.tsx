@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { CircleDollarSign, FileText, Images, MessageSquare } from "lucide-react";
+import { galleryArtworkPath } from "@/config/routes";
 import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 import StoreModal from "@/features/store-listing/components/StoreModal";
 import { formatPrice } from "@/lib/currency";
@@ -196,7 +197,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
 /** Đi thẳng tới tác phẩm đã chấp nhận: thư viện đọc `?commissionId=` để mở đúng trang và khung xem ảnh. */
 export function CompletedGalleryLink({ commissionId, className }: { commissionId: number; className: string }) {
   return (
-    <Link href={`/profile/gallery?commissionId=${commissionId}`} className={className}
+    <Link href={galleryArtworkPath(commissionId)} className={className}
       // Đơn có thể tự hoàn thành phía server, nên buộc thư viện tải lại thay vì dùng dữ liệu còn trong cache.
       onClick={() => window.dispatchEvent(new CustomEvent(ENTITLEMENTS_CHANGED_EVENT))}>
       <Images size={16} aria-hidden="true" /> Xem trong thư viện

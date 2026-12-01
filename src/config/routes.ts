@@ -71,6 +71,8 @@ export const ROUTES = {
 type Id = string | number;
 
 export const productPath = (productId: Id) => `${ROUTES.products}/${productId}`;
+/** Thư viện mở sẵn tác phẩm của một yêu cầu thiết kế đã hoàn thành. */
+export const galleryArtworkPath = (commissionId: Id) => `${ROUTES.profile.gallery}?commissionId=${commissionId}`;
 export const orderPath = (orderId: Id) => `${ROUTES.profile.orders}/${orderId}`;
 export const commissionPaymentPath = (commissionId: Id) => `/commissions/${commissionId}/payment`;
 export const messagesPath = (commissionId: Id) => `${ROUTES.messages}?commissionId=${commissionId}`;

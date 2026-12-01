@@ -573,10 +573,7 @@ export default function CommissionPricingConfigPage() {
         {/* 3-Tier Workspace Header & Toolbar */}
         <header className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-              Manager Workspace
-            </p>
-            <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+            <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
               Tiêu chí và bảng giá Commission
             </h1>
             <p className="mt-0.5 text-xs text-black/75 sm:text-sm">

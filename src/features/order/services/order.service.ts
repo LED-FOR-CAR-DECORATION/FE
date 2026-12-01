@@ -56,6 +56,8 @@ export function mapBackendOrderStatus(status?: string): OrderStatus {
       return "COMPLETED";
     case "DELIVERY_FAILED":
       return "DELIVERY_FAILED";
+    case "REFUND":
+      return "REFUND";
     case "REFUNDED":
       return "REFUNDED";
     case "CANCELED":
@@ -97,7 +99,8 @@ export function mapBackendPaymentStatus(orderStatus?: string, paymentStatus?: st
     orderStatus === "PARTIALLY_FULFILLED" ||
     orderStatus === "SHIPPING" ||
     orderStatus === "DELIVERED" ||
-    orderStatus === "COMPLETED"
+    orderStatus === "COMPLETED" ||
+    orderStatus === "REFUND"
   ) {
     return "Paid";
   }
@@ -358,6 +361,7 @@ export const orderService = {
     let backendStatus = status;
     if (status === "Completed" || status === "COMPLETED" || status === "Confirmed") backendStatus = "COMPLETED";
     else if (status === "Preparing" || status === "PROCESSING") backendStatus = "PROCESSING";
+    else if (status === "REFUND") backendStatus = "REFUND";
     else if (status === "REFUNDED") backendStatus = "REFUNDED";
     else if (status === "Cancelled" || status === "CANCELED") backendStatus = "CANCELED";
     await apiUpdateStaffOrderStatus(orderId, backendStatus, reason);

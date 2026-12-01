@@ -154,14 +154,11 @@ export default function ManagementCommissionQueue() {
   }
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] flex-col gap-3 font-sans xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard viewport-lock-xl flex flex-col gap-3 font-sans">
       {/* Header */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Staff & Manager Workspace
-          </p>
-          <h1 className="mt-0.5 text-xl font-black uppercase tracking-tight text-black sm:text-2xl">
+          <h1 className="text-xl font-black uppercase tracking-tight text-black sm:text-2xl">
             Quản lý Commission
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">

@@ -271,7 +271,7 @@ export default function InventoryPage() {
 
   return (
     <div className="manager-neo-dashboard mx-auto w-full max-w-[1440px] font-sans text-text-main">
-      <div className="flex min-h-[calc(100dvh-114px)] flex-col gap-3 xl:h-[calc(100dvh-114px)]">
+      <div className="viewport-lock-xl flex flex-col gap-3">
         {/* Top Row: Compact Header Banner */}
         <header className="shrink-0 border-2 border-black border-l-8 border-l-primary bg-white px-4 py-2.5 shadow-[4px_4px_0_0_#000] sm:px-5 sm:py-3">
           <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">

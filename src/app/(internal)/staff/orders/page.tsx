@@ -52,6 +52,10 @@ const STATUS_CONFIG: Record<
     label: "Vận chuyển thất bại",
     badgeClass: "bg-[#fed7aa] text-black",
   },
+  REFUND: {
+    label: "Cần hoàn tiền",
+    badgeClass: "bg-[#fde047] text-black",
+  },
   REFUNDED: {
     label: "Đã hoàn tiền",
     badgeClass: "bg-gray-200 text-black",
@@ -118,23 +122,24 @@ const NEXT_SORT_MODE: Record<SortMode, SortMode> = {
 
 const STATUS_SORT_PRIORITY: Record<string, number> = {
   DELIVERY_FAILED: 1,
-  PROCESSING: 2,
-  Preparing: 2,
-  Confirmed: 2,
-  PARTIALLY_FULFILLED: 3,
-  HandedOver: 3,
-  SHIPPING: 4,
-  Shipping: 4,
-  PENDING_PAYMENT: 5,
-  PendingPayment: 5,
-  Pending: 5,
-  DELIVERED: 6,
-  Delivered: 6,
-  COMPLETED: 7,
-  Completed: 7,
-  REFUNDED: 8,
-  CANCELED: 9,
-  Cancelled: 9,
+  REFUND: 2,
+  PROCESSING: 3,
+  Preparing: 3,
+  Confirmed: 3,
+  PARTIALLY_FULFILLED: 4,
+  HandedOver: 4,
+  SHIPPING: 5,
+  Shipping: 5,
+  PENDING_PAYMENT: 6,
+  PendingPayment: 6,
+  Pending: 6,
+  DELIVERED: 7,
+  Delivered: 7,
+  COMPLETED: 8,
+  Completed: 8,
+  REFUNDED: 9,
+  CANCELED: 10,
+  Cancelled: 10,
 };
 
 function getDisplayStatus(order: MockOrder): DisplayStatus {
@@ -216,12 +221,13 @@ export default function StaffOrdersPage() {
     "DELIVERED",
     "COMPLETED",
     "DELIVERY_FAILED",
+    "REFUND",
     "REFUNDED",
     "CANCELED",
   ];
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard viewport-lock-xl flex flex-col gap-3 font-sans text-black">
       {/* Header Banner */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-2 border-black border-l-8 border-l-primary bg-white px-4 py-3 shadow-[4px_4px_0_0_#000] sm:px-5">
         <div className="min-w-0">
@@ -516,6 +522,11 @@ export default function StaffOrdersPage() {
                           {order.status === "DELIVERY_FAILED" && (
                             <span className="text-[10px] font-black uppercase text-red-700">
                               Cần giao lại / hoàn tiền
+                            </span>
+                          )}
+                          {order.status === "REFUND" && (
+                            <span className="text-[10px] font-black uppercase text-amber-800">
+                              Liên hệ khách &amp; chuyển khoản hoàn tiền
                             </span>
                           )}
                         </div>

@@ -83,13 +83,25 @@ function StatusChip({ status }: { status: string }) {
   return <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase ${TONE_CHIP[meta.tone]}`}>{meta.label}</span>;
 }
 
-function SkeletonGrid({ count = 8, rows = 2, columns = 4 }: { count?: number; rows?: number; columns?: number }) {
+function SkeletonGrid({
+  count = 8,
+  rows = 2,
+  columns = 4,
+  isViewportLocked = true,
+}: {
+  count?: number;
+  rows?: number;
+  columns?: number;
+  isViewportLocked?: boolean;
+}) {
   return (
     <div
       className="t-skel-skeleton is-pulsing grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       style={{
         "--pulse-count": "infinite",
-        ...(columns >= 2 ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : {}),
+        ...(isViewportLocked && columns >= 2
+          ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
+          : {}),
       } as CSSProperties}
       aria-busy="true"
     >
@@ -126,7 +138,7 @@ const TABS: { key: string; label: string; statuses?: string[] }[] = [
 ];
 
 export function DesignerCommissionBoard() {
-  const { columns, rows, pageSize, ready } = useAdaptiveGridLayout({
+  const { columns, rows, pageSize, ready, isViewportLocked } = useAdaptiveGridLayout({
     estimatedRowHeight: 224,
     chromeHeight: 320,
     maxRows: 3,
@@ -278,14 +290,11 @@ export function DesignerCommissionBoard() {
   };
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)] xl:overflow-hidden">
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
       {/* 3-Tier Workspace Header & Toolbar */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Designer Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
             Yêu cầu thiết kế được giao
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
@@ -336,7 +345,7 @@ export function DesignerCommissionBoard() {
 
       {error && <ErrorBox message={error} onRetry={refresh} />}
 
-      {loading ? <SkeletonGrid count={pageSize} rows={rows} columns={columns} /> : visible.length === 0 ? (
+      {loading ? <SkeletonGrid count={pageSize} rows={rows} columns={columns} isViewportLocked={isViewportLocked} /> : visible.length === 0 ? (
         <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center">
           <Sparkles size={30} className="mx-auto mb-2 text-black/40" />
           <h2 className="text-base font-black uppercase text-black">{tab === "todo" ? "Không có commission nào cần làm" : "Chưa có commission ở mục này"}</h2>
@@ -346,7 +355,11 @@ export function DesignerCommissionBoard() {
       ) : (
         <ul
           className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-          style={columns >= 2 ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
+          style={
+            isViewportLocked && columns >= 2
+              ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
+              : undefined
+          }
         >
           {visible.map((item) => {
             const character = characters.get(item.commissionId);

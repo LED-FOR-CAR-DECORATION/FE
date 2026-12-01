@@ -519,13 +519,8 @@ export default function OrderHistoryPage() {
                     : "Chưa có đơn hàng nào trong mục này."}
                 </p>
                 <Link
-<<<<<<< HEAD
-                  href="/products"
-                  className="mt-4 inline-flex items-center gap-1.5 rounded-xs bg-[#155e59] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48]"
-=======
                   href={ROUTES.products}
-                  className="btn-primary mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black uppercase"
->>>>>>> c2cdf4263cd5f13165f217c01fb3073f51138680
+                  className="mt-4 inline-flex items-center gap-1.5 rounded-xs bg-[#155e59] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48]"
                 >
                   <Store size={14} /> Khám phá cửa hàng
                 </Link>
@@ -579,13 +574,8 @@ export default function OrderHistoryPage() {
 
                         {/* Card Body: Product Items */}
                         <Link
-<<<<<<< HEAD
-                          href={`/profile/orders/${order.id}`}
-                          className="block divide-y divide-gray-100 px-5 transition-colors hover:bg-gray-50/50"
-=======
                           href={orderPath(order.id)}
-                          className="block divide-y divide-black/15 px-3.5 transition-colors hover:bg-[#f3faf5]"
->>>>>>> c2cdf4263cd5f13165f217c01fb3073f51138680
+                          className="block divide-y divide-gray-100 px-5 transition-colors hover:bg-gray-50/50"
                         >
                           {order.items.map((item, idx) => (
                             <div
@@ -636,7 +626,6 @@ export default function OrderHistoryPage() {
                           <div className="flex flex-wrap items-center justify-between gap-3">
                             <p className="max-w-md text-xs text-gray-500">{footerHint}</p>
 
-<<<<<<< HEAD
                             <div className="flex flex-wrap items-center gap-2.5">
                               {isDelivered ? (
                                 <>
@@ -657,7 +646,7 @@ export default function OrderHistoryPage() {
                                     Đã nhận hàng
                                   </button>
                                   <Link
-                                    href={`/profile/orders/${order.id}`}
+                                    href={orderPath(order.id)}
                                     className="inline-flex items-center justify-center gap-1.5 rounded-xs border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"
                                   >
                                     Xem chi tiết
@@ -666,7 +655,7 @@ export default function OrderHistoryPage() {
                               ) : isPendingPayment ? (
                                 <>
                                   <Link
-                                    href={`/profile/orders/${order.id}#sepay-payment`}
+                                    href={`${orderPath(order.id)}#sepay-payment`}
                                     className="inline-flex items-center justify-center gap-1.5 rounded-xs bg-[#155e59] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48]"
                                   >
                                     Thanh toán ngay
@@ -685,7 +674,7 @@ export default function OrderHistoryPage() {
                                     </button>
                                   )}
                                   <Link
-                                    href={`/profile/orders/${order.id}`}
+                                    href={orderPath(order.id)}
                                     className="inline-flex items-center justify-center gap-1.5 rounded-xs border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"
                                   >
                                     Xem chi tiết
@@ -694,7 +683,7 @@ export default function OrderHistoryPage() {
                               ) : (
                                 <>
                                   <Link
-                                    href={`/profile/orders/${order.id}`}
+                                    href={orderPath(order.id)}
                                     className="inline-flex items-center justify-center gap-1.5 rounded-xs bg-[#155e59] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48]"
                                   >
                                     Xem chi tiết
@@ -715,56 +704,6 @@ export default function OrderHistoryPage() {
                                 </>
                               )}
                             </div>
-=======
-                            {isDelivered && (
-                              <button
-                                type="button"
-                                disabled={confirmingId === order.id}
-                                onClick={() => {
-                                  setConfirmError("");
-                                  setConfirmTargetId(order.id);
-                                }}
-                                className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase disabled:opacity-60"
-                              >
-                                {confirmingId === order.id ? (
-                                  <Loader2 size={12} className="animate-spin" />
-                                ) : (
-                                  <CheckCircle size={12} />
-                                )}
-                                Đã nhận hàng
-                              </button>
-                            )}
-
-                            {isPendingPayment && (
-                              <Link
-                                href={`${orderPath(order.id)}#sepay-payment`}
-                                className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
-                              >
-                                Thanh toán
-                              </Link>
-                            )}
-
-                            {canCancel && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setCancelError("");
-                                  setCancelReason("");
-                                  setCancelTargetOrder(order);
-                                }}
-                                className="border-2 border-black bg-[#fecaca] px-3 py-1.5 text-xs font-black uppercase text-black hover:bg-red-300"
-                              >
-                                Hủy đơn
-                              </button>
-                            )}
-
-                            <Link
-                              href={orderPath(order.id)}
-                              className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
-                            >
-                              <Eye size={12} /> Chi tiết
-                            </Link>
->>>>>>> c2cdf4263cd5f13165f217c01fb3073f51138680
                           </div>
                         </div>
                       </article>

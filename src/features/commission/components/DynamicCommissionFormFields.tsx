@@ -3,8 +3,8 @@
 import React from "react";
 import { Check } from "lucide-react";
 import type { CommissionFieldConfig } from "../config/commissionConfigs";
+import { formatPrice } from "@/lib/currency";
 
-const formatMoney = (value: number) => `${value.toLocaleString("vi-VN")} VNĐ`;
 
 interface DynamicCommissionFormFieldsProps {
   /** Mảng cấu hình các trường truyền vào (mặc định lấy từ commissionConfigs) */
@@ -79,8 +79,8 @@ export default function DynamicCommissionFormFields({
                     option.price === null
                       ? "Báo giá riêng"
                       : option.price === 0
-                      ? "Miễn phí (+0 VNĐ)"
-                      : `+${formatMoney(option.price)}`;
+                      ? "Miễn phí (+0 VND)"
+                      : `+${formatPrice(option.price)}`;
 
                   return (
                     <label
@@ -151,8 +151,8 @@ export default function DynamicCommissionFormFields({
                       {option.price === null
                         ? "(Báo giá sau)"
                         : option.price > 0
-                        ? `(+${formatMoney(option.price)})`
-                        : "(+0 VNĐ)"}
+                        ? `(+${formatPrice(option.price)})`
+                        : "(+0 VND)"}
                     </option>
                   ))}
                 </select>

@@ -69,6 +69,7 @@ import {
 import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import CommissionPagination from "@/features/commission/components/CommissionPagination";
 import { ROUTES, productPath } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
 
 type InstanceStatusValue =
   | LedInstanceItem.status
@@ -2019,7 +2020,7 @@ function LinkedProductDetailModal({
                     <StatusBadge status={product.status} />
                   </div>
                   <p className="text-base font-black text-primary-ink tabular-nums">
-                    {Number(product.basePrice ?? 0).toLocaleString("vi-VN")} VNĐ
+                    {formatPrice(product.basePrice)}
                   </p>
                   <p className="text-xs font-medium leading-relaxed text-text-muted">
                     {product.description || "Chưa có mô tả chi tiết."}

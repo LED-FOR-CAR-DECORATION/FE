@@ -21,7 +21,7 @@ import {
   type ManagedBundleItem,
 } from "@/lib/api/bundles";
 import { fetchManagedStoreProducts, fetchStoreProductDetail } from "@/lib/api/products";
-import { formatDateTime, formatVnd } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreListingToolbar, {
   computeStatusCounts,
@@ -43,6 +43,7 @@ import {
   storeRowClass,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
 
 interface EnrichedBundleItem extends ManagedBundleItem {
   thumbnailUrl?: string;
@@ -325,12 +326,12 @@ export default function BundleListingTable({
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <p className="text-sm font-black text-primary-ink tabular-nums">
-                        {formatVnd(bundle.bundlePrice)}
+                        {formatPrice(bundle.bundlePrice)}
                       </p>
                       {discount > 0 && (
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <span className="text-[11px] font-medium text-text-muted line-through tabular-nums">
-                            {formatVnd(bundle.originalPrice)}
+                            {formatPrice(bundle.originalPrice)}
                           </span>
                           <span className="border border-black bg-[#fecaca] px-1.5 py-0.2 text-[10px] font-black text-black tabular-nums">
                             -{discount}%
@@ -519,7 +520,7 @@ export default function BundleListingTable({
                             {name}
                           </p>
                           <p className="text-[11px] font-medium text-text-muted tabular-nums">
-                            {unitPrice != null ? `Giá lẻ: ${formatVnd(unitPrice)}` : "Đã bao gồm"}
+                            {unitPrice != null ? `Giá lẻ: ${formatPrice(unitPrice)}` : "Đã bao gồm"}
                             {isLed && it.stockQuantity != null
                               ? ` · Tồn kho: ${it.stockQuantity}`
                               : ""}
@@ -533,7 +534,7 @@ export default function BundleListingTable({
                         </span>
                         {unitPrice != null && (
                           <p className="mt-1 text-xs font-black text-primary-ink tabular-nums">
-                            {formatVnd(unitPrice * it.quantity)}
+                            {formatPrice(unitPrice * it.quantity)}
                           </p>
                         )}
                       </div>
@@ -546,13 +547,13 @@ export default function BundleListingTable({
                 <div>
                   <span className="font-bold text-text-muted">Giá gốc: </span>
                   <span className="font-black text-black line-through tabular-nums">
-                    {formatVnd(inspectBundle.originalPrice)}
+                    {formatPrice(inspectBundle.originalPrice)}
                   </span>
                 </div>
                 <div>
                   <span className="font-bold text-text-muted">Giá bán Combo: </span>
                   <span className="text-sm font-black text-primary-ink tabular-nums">
-                    {formatVnd(inspectBundle.bundlePrice)}
+                    {formatPrice(inspectBundle.bundlePrice)}
                   </span>
                 </div>
               </div>

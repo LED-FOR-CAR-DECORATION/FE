@@ -443,12 +443,12 @@ select,
 }
 
 .viewport-lock-xl {
-  min-height: calc(100dvh - 114px);
+  min-height: calc(100dvh - 74px);
 }
 
 @media (min-width: 1280px) and (min-height: 760px) {
   .viewport-lock-xl {
-    height: calc(100dvh - 114px);
+    height: calc(100dvh - 74px);
     min-height: 0;
     overflow: hidden;
   }

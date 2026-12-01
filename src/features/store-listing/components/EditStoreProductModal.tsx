@@ -6,8 +6,9 @@ import StoreModal from "./StoreModal";
 import CategoryTagSelector from "./CategoryTagSelector";
 import { apiUpdateProductStatus, apiUpdateStoreProduct, fetchStoreTags } from "@/lib/api/products";
 import { uploadMediaFile, type MediaPurposeType } from "@/lib/api/media";
-import { formatVnd } from "../format";
 import type { TagItem, UpdateStoreProductRequest } from "@/api_client";
+import { formatPrice } from "@/lib/currency";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 export interface EditableProductData {
   id: string | number;
@@ -200,7 +201,7 @@ export default function EditStoreProductModal({
       !Number.isFinite(priceNum) ||
       priceNum < 0
     ) {
-      setError("Vui lòng nhập giá bán cơ bản hợp lệ (lớn hơn hoặc bằng 0 VNĐ).");
+      setError("Vui lòng nhập giá bán cơ bản hợp lệ (lớn hơn hoặc bằng 0 VND).");
       return;
     }
 
@@ -336,19 +337,16 @@ export default function EditStoreProductModal({
           </div>
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              {isApproveMode ? "Giá bán đề xuất / niêm yết (VNĐ)" : "Giá bán cơ bản (VNĐ)"}{" "}
+              {isApproveMode ? "Giá bán đề xuất / niêm yết (VND)" : "Giá bán cơ bản (VND)"}{" "}
               <span className="text-red-600">*</span>
             </label>
-            <input
-              type="number"
-              min={0}
-              max={9999999999.99}
-              step={0.01}
+            <MoneyInput
               required
               autoFocus={isApproveMode}
-              placeholder={isApproveMode ? "Nhập giá bán (VD: 49000)" : undefined}
+              placeholder={isApproveMode ? "Nhập giá bán (VD: 49.000)" : undefined}
+              max={9999999999.99}
               value={basePrice}
-              onChange={(e) => setBasePrice(e.target.value)}
+              onValueChange={setBasePrice}
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-black text-primary-ink tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
             {isApproveMode && (
@@ -357,7 +355,7 @@ export default function EditStoreProductModal({
                 {basePrice.trim() !== "" &&
                   /^\d{1,10}(?:\.\d{1,2})?$/.test(basePrice.trim()) && (
                     <span className="font-black text-primary-ink tabular-nums">
-                      {formatVnd(Number(basePrice.trim()))}
+                      {formatPrice(Number(basePrice.trim()))}
                     </span>
                   )}
               </div>

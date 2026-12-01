@@ -115,8 +115,17 @@ const ROLE_SECTIONS: Record<Exclude<UserRole, "CUSTOMER" | "ADMIN">, string[]> =
     ROUTES.staff.warranty,
     ROUTES.staff.profile,
   ],
-  // Ngoại lệ có chủ đích: Manager dùng chung hàng chờ yêu cầu thiết kế và hộp thư của Staff.
-  MANAGER: [ROUTES.manager.root, ROUTES.staff.commissions, ROUTES.staff.messages],
+  // Liệt kê từng trang: "Đơn nhân vật" không thuộc quyền Manager.
+  MANAGER: [
+    ROUTES.manager.inventory,
+    ROUTES.manager.store,
+    ROUTES.manager.tags,
+    ROUTES.manager.warranty,
+    ROUTES.manager.commissionPricing,
+    // Ngoại lệ có chủ đích: Manager dùng chung hàng chờ yêu cầu thiết kế và hộp thư của Staff.
+    ROUTES.staff.commissions,
+    ROUTES.staff.messages,
+  ],
   DESIGNER: [ROUTES.designer.root],
 };
 

@@ -36,6 +36,7 @@ import { apiUpdateProductStatus, apiUpdateStoreProduct } from "@/lib/api/product
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { ManagerKpiSummary, RevenueCategoryItem, TopProductItem } from "../types";
 import { ROUTES } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
 
 const EMPTY_KPI: ManagerKpiSummary = {
   totalRevenue: 0,
@@ -208,22 +209,6 @@ const STOCK_STATUS_MAP: Record<
   OUT_OF_STOCK: { label: "Hết hàng", className: "bg-[#fecaca] text-black" },
 };
 
-function formatMillionVnd(value: number): string {
-  return `${(value / 1_000_000).toLocaleString("vi-VN", {
-    maximumFractionDigits: 1,
-  })} tr VNĐ`;
-}
-
-function formatThousandVnd(value: number): string {
-  return `${(value / 1_000).toLocaleString("vi-VN")}k VNĐ`;
-}
-
-function formatRevenueCompact(value: number): string {
-  if (value >= 1_000_000) return formatMillionVnd(value);
-  if (value >= 1_000) return formatThousandVnd(value);
-  return `${value.toLocaleString("vi-VN")} VNĐ`;
-}
-
 function RevenueDonutChart({
   items,
   totalRevenue,
@@ -325,8 +310,8 @@ function RevenueDonutChart({
               ? PRODUCT_CATEGORY_LABELS[hoveredItem.category] ?? hoveredItem.category
               : "Tổng thu"}
           </span>
-          <span className="mt-0.5 text-sm font-black text-primary-ink tabular-nums">
-            {formatRevenueCompact(hoveredItem ? hoveredItem.revenue : totalRevenue)}
+          <span className="mt-0.5 max-w-[116px] text-xs font-black leading-tight text-primary-ink tabular-nums">
+            {formatPrice(hoveredItem ? hoveredItem.revenue : totalRevenue)}
           </span>
           {hoveredItem && (
             <span className="mt-0.5 border border-black bg-primary px-1.5 py-0.2 text-[10px] font-black text-black tabular-nums">
@@ -376,7 +361,7 @@ function RevenueDonutChart({
               <div className="flex shrink-0 items-center gap-2">
                 <div className="text-right">
                   <p className="font-black text-primary-ink tabular-nums">
-                    {formatRevenueCompact(item.revenue)}
+                    {formatPrice(item.revenue)}
                   </p>
                   <p className="text-[11px] font-bold text-text-muted tabular-nums">
                     {item.percentage}%
@@ -466,7 +451,7 @@ function CategoryRevenueCard({
             onClick={onDrilldownAll}
             className={`inline-flex shrink-0 cursor-pointer items-center border-2 border-black px-2.5 py-1 text-xs font-black uppercase tabular-nums shadow-[2px_2px_0_0_#000] transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${badgeClass}`}
           >
-            Tổng: {formatRevenueCompact(totalRevenue)}
+            Tổng: {formatPrice(totalRevenue)}
           </button>
         </div>
 
@@ -617,7 +602,7 @@ function TopProductsCard({
                         {prod.unitsSold.toLocaleString("vi-VN")} đơn vị
                       </span>
                       <span className="inline-flex items-center gap-1 font-black text-primary-ink tabular-nums">
-                        {formatRevenueCompact(prod.revenue)}
+                        {formatPrice(prod.revenue)}
                         <ChevronRight
                           className="h-3.5 w-3.5 text-text-muted transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-black"
                           aria-hidden="true"
@@ -1007,8 +992,8 @@ export default function ManagerDashboard() {
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             title="Tổng doanh thu"
-            subtitle={`Tháng ${month || "—"} (VNĐ)`}
-            value={kpiLoading && !overview ? "…" : `${kpi.totalRevenue.toLocaleString("vi-VN")} VNĐ`}
+            subtitle={`Tháng ${month || "—"} (VND)`}
+            value={kpiLoading && !overview ? "…" : formatPrice(kpi.totalRevenue)}
             valueClassName="text-primary-ink"
             icon={Wallet}
             iconBoxClass="bg-primary"
@@ -1166,14 +1151,14 @@ export default function ManagerDashboard() {
                   <span className="h-2.5 w-2.5 border border-black bg-primary" aria-hidden="true" />
                   <span className="font-bold text-text-muted">{formatMonthTitle(month)}:</span>
                   <strong className="font-black text-primary-ink">
-                    {kpi.totalRevenue.toLocaleString("vi-VN")} VNĐ
+                    {formatPrice(kpi.totalRevenue)}
                   </strong>
                 </div>
                 <div className="flex items-center gap-2 border-2 border-black bg-[#fef9c3] px-2.5 py-1">
                   <span className="h-2.5 w-2.5 border border-black bg-[#f59e0b]" aria-hidden="true" />
                   <span className="font-bold text-text-muted">{formatMonthTitle(compareWith)}:</span>
                   <strong className="font-black text-black">
-                    {compareKpi.totalRevenue.toLocaleString("vi-VN")} VNĐ
+                    {formatPrice(compareKpi.totalRevenue)}
                   </strong>
                 </div>
                 <span
@@ -1189,7 +1174,7 @@ export default function ManagerDashboard() {
                     <ArrowDownRight className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden="true" />
                   )}
                   {compareDeltaVnd >= 0 ? "+" : ""}
-                  {compareDeltaVnd.toLocaleString("vi-VN")} VNĐ ({compareDeltaPct >= 0 ? "+" : ""}
+                  {formatPrice(compareDeltaVnd)} ({compareDeltaPct >= 0 ? "+" : ""}
                   {compareDeltaPct}%)
                 </span>
               </div>
@@ -1447,8 +1432,8 @@ export default function ManagerDashboard() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right text-sm font-black text-primary-ink tabular-nums">
                         {Number(row.basePrice ?? 0) === 0
-                          ? "Chưa định giá (0 VNĐ)"
-                          : `${Number(row.basePrice).toLocaleString("vi-VN")} VNĐ`}
+                          ? "Chưa định giá (0 VND)"
+                          : formatPrice(Number(row.basePrice))}
                       </td>
                       <td className="px-4 py-3.5">
                         <span className="inline-flex items-center border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">

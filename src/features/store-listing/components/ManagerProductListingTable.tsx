@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react";
 import type { StoreCharacterRow } from "../types";
-import { formatVnd, formatDateTime } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreModal from "./StoreModal";
 import EditStoreProductModal from "./EditStoreProductModal";
@@ -28,6 +28,7 @@ import {
   StoreTablePagination,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
 
 interface ManagerProductListingTableProps {
   rows: StoreCharacterRow[];
@@ -384,7 +385,7 @@ export default function ManagerProductListingTable({
           }}
           onClose={() => setApproveTarget(null)}
           onSuccess={(productName, savedPrice) => {
-            const priceLabel = savedPrice !== undefined ? ` (${formatVnd(savedPrice)})` : "";
+            const priceLabel = savedPrice !== undefined ? ` (${formatPrice(savedPrice)})` : "";
             setActionNotice(
               `Đã xét duyệt nhân vật "${productName}"${priceLabel} sang trạng thái Đang bán!`,
             );

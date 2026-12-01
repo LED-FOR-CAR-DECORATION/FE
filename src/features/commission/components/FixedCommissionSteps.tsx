@@ -3,8 +3,9 @@ import { useEffect, useId, useState } from "react";
 import { CheckCircle2, Plus, Trash2, Upload, X } from "lucide-react";
 import {
   COMMISSION_DESIGN_FIELDS, MAX_COMMISSION_FRAMES, MIN_COMMISSION_FRAMES,
-  formatCommissionMoney, type CommissionDesign, type CommissionDesignField,
+  type CommissionDesign, type CommissionDesignField,
 } from "../config/fixedPricing";
+import { formatPrice } from "@/lib/currency";
 
 export const commissionButton = "rounded-lg bg-[#155e59] px-4 py-2.5 font-semibold text-white hover:bg-[#0e4b47] disabled:opacity-50";
 const field = "mt-1 block w-full rounded-lg border border-[#819e8c] bg-white p-2.5 text-[#26352f]";
@@ -233,7 +234,7 @@ export function CommissionPayment({ code, amount, onPay, onBack }: {
     <div className="space-y-4">
       <p>Thanh toán SePay mô phỏng. Tài khoản nhận tiền là tài khoản demo.</p>
       <dl className="space-y-2 rounded-lg bg-white p-4">
-        <div><dt>Số tiền</dt><dd className="font-bold">{formatCommissionMoney(amount)}</dd></div>
+        <div><dt>Số tiền</dt><dd className="font-bold">{formatPrice(amount)}</dd></div>
         <div><dt>Nội dung chuyển khoản</dt><dd className="font-mono font-bold">{code}</dd></div>
       </dl>
       <CommissionActions>

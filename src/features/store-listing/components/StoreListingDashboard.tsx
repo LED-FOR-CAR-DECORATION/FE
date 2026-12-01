@@ -6,7 +6,6 @@ import {
   apiUpdateProductStatus,
   fetchManagedStoreProducts,
 } from "@/lib/api/products";
-import { formatVnd } from "../format";
 import { useStoreCharacters } from "../hooks/useStoreCharacters";
 import type { PublishMode, StoreCharacterRow } from "../types";
 import CatalogListingTable, { type StoreCatalogItem } from "./CatalogListingTable";
@@ -34,6 +33,7 @@ import {
   fetchManagedSubscriptions,
   type ManagedSubscriptionPlan,
 } from "@/lib/api/subscriptions";
+import { formatPrice } from "@/lib/currency";
 
 type TabId = "characters" | "led-models" | "bundles" | "subscriptions";
 
@@ -576,7 +576,7 @@ export default function StoreListingDashboard() {
           previewFallbackUrl={modal.previewFallbackUrl}
           onClose={() => setModal(null)}
           onSuccess={(productName, savedPrice) => {
-            const priceLabel = savedPrice !== undefined ? ` với giá ${formatVnd(savedPrice)}` : "";
+            const priceLabel = savedPrice !== undefined ? ` với giá ${formatPrice(savedPrice)}` : "";
             setNotice(`Đã xét duyệt nhân vật "${productName}"${priceLabel} sang trạng thái Đang bán!`);
             refreshCatalog();
           }}

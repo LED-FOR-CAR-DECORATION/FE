@@ -11,6 +11,11 @@ import { menuItems, roleLabels, type MenuItem } from "@/components/layout/intern
 import { ROUTES, getRoleHomePath } from "@/config/routes";
 
 const COLLAPSE_KEY = "internal_rail_collapsed";
+const AVATAR_CLASS =
+  "flex h-10 w-10 shrink-0 items-center justify-center border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]";
+
+const RAIL_BUTTON_CLASS =
+  "flex cursor-pointer items-center gap-2 border-2 border-black bg-white text-xs font-black uppercase tracking-wider text-black transition-all hover:bg-gray-50 hover:shadow-[2px_2px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-50";
 
 /** Paths that belong to another menu entry (e.g. the studio lives under "Danh sách nhân vật"). */
 const PATH_ALIASES: Array<[prefix: string, owner: string]> = [[ROUTES.designer.studio, ROUTES.designer.characters]];
@@ -66,20 +71,9 @@ function NavLink({ item, active, collapsed }: { item: MenuItem; active: boolean;
   );
 }
 
-function ProfileBadge({ name }: { name?: string }) {
-  return (
-    <>
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2d6a4f] text-[10px] font-black text-white">
-        {name?.charAt(0)?.toUpperCase() ?? "M"}
-      </span>
-      <span className="hidden max-w-44 truncate text-[12px] font-medium sm:inline">{name ?? "Người dùng"}</span>
-    </>
-  );
-}
-
 /**
  * Shared chrome for every internal role (designer, staff, manager, admin):
- * thin menu bar, collapsible icon rail, light workspace and a status bar.
+ * collapsible icon rail (with the account and logout), light workspace and a status bar.
  */
 export default function InternalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -91,6 +85,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   const { main, account } = buildNav(role);
   const active = findActive(pathname, [...main, ...account]);
   const isStudio = pathname.startsWith(ROUTES.designer.studio);
+  const initial = user?.fullName?.trim().charAt(0)?.toUpperCase() || "L";
 
   useEffect(() => {
     const root = document.documentElement;
@@ -129,48 +124,6 @@ export default function InternalShell({ children }: { children: React.ReactNode 
 
   return (
     <div className="manager-shell flex h-dvh flex-col overflow-hidden text-[var(--ps-text)]">
-      <header className="ps-menubar relative flex h-10 shrink-0 items-center gap-2 px-2 text-[12px]">
-        <Link
-          href={getRoleHomePath(role)}
-          aria-label={`${SITE.name} — trang chủ nội bộ`}
-          className="flex items-center gap-2 rounded-[4px] px-1 py-0.5"
-        >
-          <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#2d6a4f] text-[11px] font-black text-white">{SITE.name[0]}</span>
-          <span className="hidden text-[13px] font-black tracking-tight sm:inline">{SITE.name}</span>
-        </Link>
-        <span className="rounded-[3px] bg-[var(--ps-active)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#2d6a4f]">
-          {role ? roleLabels[role] : "Nội bộ"}
-        </span>
-        <span className="mx-1 hidden h-4 w-px bg-[var(--ps-edge)] md:block" aria-hidden="true" />
-        <span className="hidden truncate text-[12px] text-[var(--ps-text-dim)] md:inline">{active?.label ?? ""}</span>
-
-        <div className="ml-auto flex items-center gap-1.5">
-          {role === "STAFF" ? (
-            <Link href={ROUTES.staff.profile} title="Hồ sơ của tôi" className="ps-menu-item flex items-center gap-1.5 rounded-[3px] px-1.5 py-0.5">
-              <ProfileBadge name={user?.fullName} />
-            </Link>
-          ) : (
-            <span className="flex items-center gap-1.5 px-1.5 py-0.5">
-              <ProfileBadge name={user?.fullName} />
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="ps-menu-item flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-[12px] disabled:opacity-50"
-          >
-            <LogOut size={14} />
-            <span className="hidden sm:inline">{loggingOut ? "Đang thoát..." : "Đăng xuất"}</span>
-          </button>
-        </div>
-        {logoutError && (
-          <p role="alert" className="absolute right-2 top-11 z-50 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-            {logoutError}
-          </p>
-        )}
-      </header>
-
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label="Menu nội bộ"
@@ -184,9 +137,13 @@ export default function InternalShell({ children }: { children: React.ReactNode 
               collapsed ? "justify-center" : "gap-2.5"
             }`}
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]">
-              {user?.fullName?.trim().charAt(0)?.toUpperCase() || "L"}
-            </div>
+            {collapsed && role === "STAFF" ? (
+              <Link href={ROUTES.staff.profile} aria-label="Hồ sơ của tôi" title="Hồ sơ của tôi" className={AVATAR_CLASS}>
+                {initial}
+              </Link>
+            ) : (
+              <div className={AVATAR_CLASS}>{initial}</div>
+            )}
             {!collapsed && (
               <div className="min-w-0">
                 <p className="truncate text-xs font-black uppercase text-black">
@@ -228,15 +185,34 @@ export default function InternalShell({ children }: { children: React.ReactNode 
               ))}
             </div>
           )}
-          <div className={`mt-2.5 shrink-0 border-t-2 border-black pt-2.5 ${collapsed ? "flex justify-center" : ""}`}>
+          <div className={`mt-2.5 flex shrink-0 flex-col gap-1.5 border-t-2 border-black pt-2.5 ${collapsed ? "items-center" : ""}`}>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label={collapsed ? "Đăng xuất" : undefined}
+                title={collapsed ? "Đăng xuất" : undefined}
+                className={`${RAIL_BUTTON_CLASS} ${collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"}`}
+              >
+                <LogOut size={16} className="shrink-0 text-primary-ink" />
+                {!collapsed && <span>{loggingOut ? "Đang thoát..." : "Đăng xuất"}</span>}
+              </button>
+              {logoutError && (
+                <p
+                  role="alert"
+                  className="absolute bottom-0 left-full z-50 ml-2.5 w-56 border-2 border-red-500 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"
+                >
+                  {logoutError}
+                </p>
+              )}
+            </div>
             <button
               type="button"
               onClick={toggleCollapsed}
               aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
               title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
-              className={`flex cursor-pointer items-center gap-2 border-2 border-black bg-white text-xs font-black uppercase tracking-wider text-black transition-all hover:bg-gray-50 hover:shadow-[2px_2px_0_0_#000] ${
-                collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"
-              }`}
+              className={`${RAIL_BUTTON_CLASS} ${collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"}`}
             >
               {collapsed ? (
                 <PanelLeftOpen size={16} className="text-primary-ink" />

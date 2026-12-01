@@ -51,6 +51,7 @@ import {
 } from "@/lib/api/orders";
 import { fetchAllPages } from "@/lib/api/paging";
 import { ROUTES } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
 
 function getOrderSteps(orderKind: OrderKind, status: string) {
   if (orderKind === "DIGITAL") {
@@ -193,10 +194,6 @@ const ORDER_KIND_BADGE: Record<OrderKind, { label: string; className: string }> 
   MIXED: { label: "Mixed", className: "border border-black bg-[#ede9fe] text-black" },
   DIGITAL: { label: "Character", className: "border border-black bg-primary/40 text-black" },
 };
-
-function formatMoney(value: number) {
-  return `${value.toLocaleString("vi-VN")} VNĐ`;
-}
 
 function formatDate(isoDate?: string) {
   if (!isoDate) return "";
@@ -1115,7 +1112,7 @@ export default function OrderDetailPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-black uppercase">Đơn hàng cần hoàn tiền — Chờ nhân viên chuyển khoản</p>
                   <span className="border border-black bg-[#fde047] px-2 py-0.5 font-mono text-[11px] font-black text-black">
-                    Số tiền hoàn: {formatMoney(order.total)}
+                    Số tiền hoàn: {formatPrice(order.total)}
                   </span>
                 </div>
                 <p className="text-xs font-medium text-black">
@@ -1291,13 +1288,13 @@ export default function OrderDetailPage({
                         )}
                       </td>
                       <td className="px-3 py-3 text-right font-mono font-bold text-black">
-                        {formatMoney(item.price)}
+                        {formatPrice(item.price)}
                       </td>
                       <td className="px-3 py-3 text-center font-mono font-black text-black">
                         {item.quantity}
                       </td>
                       <td className="px-3 py-3 text-right font-mono font-black text-black">
-                        {formatMoney(item.price * item.quantity)}
+                        {formatPrice(item.price * item.quantity)}
                       </td>
                     </tr>
                   );
@@ -1310,19 +1307,19 @@ export default function OrderDetailPage({
           <div className="mt-5 flex flex-col items-end gap-1.5 border-t-2 border-black pt-4 text-xs">
             <div className="flex w-64 justify-between font-semibold text-text-muted">
               <span>Tạm tính:</span>
-              <span className="font-mono font-bold text-black">{formatMoney(order.subtotal)}</span>
+              <span className="font-mono font-bold text-black">{formatPrice(order.subtotal)}</span>
             </div>
             <div className="flex w-64 justify-between font-semibold text-text-muted">
               <span>Phí vận chuyển:</span>
-              <span className="font-mono font-bold text-black">{formatMoney(order.shipping)}</span>
+              <span className="font-mono font-bold text-black">{formatPrice(order.shipping)}</span>
             </div>
             <div className="flex w-64 justify-between font-semibold text-text-muted">
               <span>Giảm giá:</span>
-              <span className="font-mono font-bold text-black">{formatMoney(0)}</span>
+              <span className="font-mono font-bold text-black">{formatPrice(0)}</span>
             </div>
             <div className="mt-1 flex w-64 justify-between border-t-2 border-dashed border-gray-300 pt-2 text-sm font-black uppercase text-black">
               <span>Tổng cộng:</span>
-              <span className="font-mono">{formatMoney(order.total)}</span>
+              <span className="font-mono">{formatPrice(order.total)}</span>
             </div>
 
             <div className="mt-2.5 flex items-center gap-1.5 border border-black bg-[#e9f5ed] px-2.5 py-1 text-xs font-black text-primary-ink">
@@ -1409,7 +1406,7 @@ export default function OrderDetailPage({
                   <div className="mt-1.5 flex items-center justify-between">
                     <span className="text-[11px] font-black uppercase text-text-muted">Cước AhaMove:</span>
                     <span className="font-mono text-xs font-black text-black">
-                      {formatMoney(order.delivery.carrierFee)}
+                      {formatPrice(order.delivery.carrierFee)}
                     </span>
                   </div>
                 )}
@@ -1657,7 +1654,7 @@ export default function OrderDetailPage({
                         Sản phẩm cần đóng gói ({order.items.length} mặt hàng)
                       </h4>
                       <span className="font-mono text-xs font-black text-primary-ink">
-                        Tổng giá trị: {formatMoney(order.total)}
+                        Tổng giá trị: {formatPrice(order.total)}
                       </span>
                     </div>
                     <div className="divide-y-2 divide-black/10">
@@ -1693,7 +1690,7 @@ export default function OrderDetailPage({
                           <div className="shrink-0 text-right">
                             <p className="font-mono font-black text-black">× {item.quantity}</p>
                             <p className="font-mono text-[11px] font-semibold text-text-muted">
-                              {formatMoney(item.price * item.quantity)}
+                              {formatPrice(item.price * item.quantity)}
                             </p>
                           </div>
                         </div>
@@ -1918,7 +1915,7 @@ export default function OrderDetailPage({
             </div>
             <p className="mt-2 text-xs font-medium text-text-muted">
               Xác nhận bạn đã liên hệ khách hàng và chuyển khoản hoàn lại{" "}
-              <strong className="font-mono text-black">{formatMoney(order.total)}</strong> cho đơn hàng{" "}
+              <strong className="font-mono text-black">{formatPrice(order.total)}</strong> cho đơn hàng{" "}
               <strong className="text-black">#ORD-{order.id}</strong>. Trạng thái đơn và giao dịch thanh toán sẽ được cập nhật thành{" "}
               <strong className="font-mono text-black">REFUNDED (Đã hoàn tiền)</strong>.
             </p>
@@ -1933,7 +1930,7 @@ export default function OrderDetailPage({
                 maxLength={500}
                 value={refundTransferNote}
                 onChange={(e) => setRefundTransferNote(e.target.value)}
-                placeholder="Ví dụ: Đã chuyển khoản VCB 250.000đ tới STK 0123456789 - Chủ TK Nguyễn Văn A..."
+                placeholder="Ví dụ: Đã chuyển khoản VCB 250.000 VND tới STK 0123456789 - Chủ TK Nguyễn Văn A..."
                 className="mt-1 w-full border-2 border-black bg-white px-3 py-2 text-xs font-medium text-black outline-none"
               />
             </div>

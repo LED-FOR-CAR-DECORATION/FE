@@ -24,10 +24,9 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { fetchPublicSubscriptionPlans } from "@/lib/api/subscriptions";
 import type { CatalogProduct } from "@/features/cart/catalog";
-import { formatProductPrice } from "@/lib/currency";
+import { formatProductPrice, formatPrice } from "@/lib/currency";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
 
-const formatPrice = (price: number) => `${price.toLocaleString("vi-VN")} VNĐ`;
 
 function useSubscriptionGridLayout(): {
   columns: 1 | 2 | 3 | 4;

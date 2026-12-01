@@ -242,7 +242,7 @@ function QuoteCard({ onPay }: { onPay: () => void }) {
         <div>
           <p className="text-sm font-bold text-gray-900">Staff đã gửi một báo giá</p>
           <p className="mt-1 text-xs text-gray-600">Báo giá cho thiết kế Rồng Lửa Pixel</p>
-          <p className="mt-2 text-xl font-black text-amber-700">500.000 VNĐ</p>
+          <p className="mt-2 text-xl font-black text-amber-700">500.000 VND</p>
         </div>
       </div>
       <button onClick={onPay} className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
@@ -401,12 +401,12 @@ function RevisionModal({ onClose }: { onClose: () => void }) {
       <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 p-4">
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm font-semibold text-orange-900">Phí chỉnh sửa</span>
-          <strong className="text-lg text-orange-700">50.000 VNĐ</strong>
+          <strong className="text-lg text-orange-700">50.000 VND</strong>
         </div>
-        <p className="mt-1 text-xs text-orange-700/80">10% của 500.000 VNĐ</p>
+        <p className="mt-1 text-xs text-orange-700/80">10% của 500.000 VND</p>
       </div>
       <button disabled={!request.trim() || loading} onClick={submit} className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
-        {loading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> Đang xử lý...</> : "Thanh toán 50.000 VNĐ để Gửi yêu cầu"}
+        {loading ? <><span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" /> Đang xử lý...</> : "Thanh toán 50.000 VND để Gửi yêu cầu"}
       </button>
     </ModalShell>
   );

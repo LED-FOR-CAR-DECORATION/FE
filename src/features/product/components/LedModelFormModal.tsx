@@ -40,6 +40,7 @@ import type {
   UpdateStoreProductRequest,
 } from "@/api_client";
 import LedSpecAttributesEditor from "./LedSpecAttributesEditor";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 interface LedModelFormModalProps {
   mode: "create" | "edit";
@@ -396,7 +397,7 @@ export default function LedModelFormModal({
       }
       resolvedPrice = Number(basePrice);
       if (basePrice.trim() === "" || !Number.isFinite(resolvedPrice) || resolvedPrice < 0) {
-        setError("Giá bán sản phẩm trên Cửa hàng phải là số lớn hơn hoặc bằng 0 VNĐ.");
+        setError("Giá bán sản phẩm trên Cửa hàng phải là số lớn hơn hoặc bằng 0 VND.");
         return;
       }
       const thumbCheck = normalizeOptionalHttpUrl(thumbnailUrl, "Ảnh đại diện");
@@ -795,15 +796,13 @@ export default function LedModelFormModal({
                             htmlFor="led-store-base-price"
                             className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
                           >
-                            Giá bán trên Cửa hàng (VNĐ) <span className="text-red-600">*</span>
+                            Giá bán trên Cửa hàng (VND) <span className="text-red-600">*</span>
                           </label>
-                          <input
+                          <MoneyInput
                             id="led-store-base-price"
-                            type="number"
-                            min={0}
-                            step={1000}
+                            max={9999999999.99}
                             value={basePrice}
-                            onChange={(e) => setBasePrice(e.target.value)}
+                            onValueChange={setBasePrice}
                             className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-black text-primary-ink tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                           />
                         </div>

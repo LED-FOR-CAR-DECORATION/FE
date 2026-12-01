@@ -7,18 +7,19 @@ import { Edit2, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { UserRole } from "@/features/auth/types";
 import { SITE } from "@/config/site";
-import { getRoleHome, menuItems, roleLabels, type MenuItem } from "@/components/layout/internal-nav";
+import { menuItems, roleLabels, type MenuItem } from "@/components/layout/internal-nav";
+import { ROUTES, getRoleHomePath } from "@/config/routes";
 
 const COLLAPSE_KEY = "internal_rail_collapsed";
 
 /** Paths that belong to another menu entry (e.g. the studio lives under "Danh sách nhân vật"). */
-const PATH_ALIASES: Array<[prefix: string, owner: string]> = [["/designer/studio", "/designer/characters"]];
+const PATH_ALIASES: Array<[prefix: string, owner: string]> = [[ROUTES.designer.studio, ROUTES.designer.characters]];
 
 function buildNav(role: UserRole | undefined) {
   const visible = menuItems.filter((item) => role && item.roles.includes(role));
   const overview = visible.find((item) => item.label === "Tổng quan");
   const main: MenuItem[] = [
-    ...(overview ? [{ ...overview, href: getRoleHome(role) }] : []),
+    ...(overview ? [{ ...overview, href: getRoleHomePath(role) }] : []),
     ...visible.filter((item) => item !== overview),
   ];
   // No account entries for now: there is no admin profile page yet.
@@ -89,7 +90,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   const [collapsed, setCollapsed] = useState(false);
   const { main, account } = buildNav(role);
   const active = findActive(pathname, [...main, ...account]);
-  const isStudio = pathname.startsWith("/designer/studio");
+  const isStudio = pathname.startsWith(ROUTES.designer.studio);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -130,7 +131,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
     <div className="manager-shell flex h-dvh flex-col overflow-hidden text-[var(--ps-text)]">
       <header className="ps-menubar relative flex h-10 shrink-0 items-center gap-2 px-2 text-[12px]">
         <Link
-          href={getRoleHome(role)}
+          href={getRoleHomePath(role)}
           aria-label={`${SITE.name} — trang chủ nội bộ`}
           className="flex items-center gap-2 rounded-[4px] px-1 py-0.5"
         >
@@ -145,7 +146,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
 
         <div className="ml-auto flex items-center gap-1.5">
           {role === "STAFF" ? (
-            <Link href="/staff/profile" title="Hồ sơ của tôi" className="ps-menu-item flex items-center gap-1.5 rounded-[3px] px-1.5 py-0.5">
+            <Link href={ROUTES.staff.profile} title="Hồ sơ của tôi" className="ps-menu-item flex items-center gap-1.5 rounded-[3px] px-1.5 py-0.5">
               <ProfileBadge name={user?.fullName} />
             </Link>
           ) : (
@@ -193,7 +194,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
                 </p>
                 {role === "STAFF" ? (
                   <Link
-                    href="/staff/profile"
+                    href={ROUTES.staff.profile}
                     className="mt-0.5 inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-text-muted hover:text-primary-ink hover:underline"
                   >
                     <Edit2 size={11} /> Sửa hồ sơ

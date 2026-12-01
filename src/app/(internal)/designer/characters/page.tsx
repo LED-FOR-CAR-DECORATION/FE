@@ -30,6 +30,7 @@ import {
 } from "@/lib/api/designerCharacters";
 import { getCharacterArtwork } from "@/features/designer/character-artwork";
 import { hasStudioDraft } from "@/features/designer/studio-draft";
+import { ROUTES, studioPath } from "@/config/routes";
 
 const TYPE_FILTER_TABS: Array<{ key: CharacterType | "ALL"; label: string }> = [
   { key: "ALL", label: "Tất cả" },
@@ -74,7 +75,7 @@ function DesignerDashboardContent({
   useEffect(() => {
     if (searchParams?.get("create") === "1") {
       setShowCreateModal(true);
-      router.replace("/designer/characters");
+      router.replace(ROUTES.designer.characters);
     }
   }, [searchParams, router]);
 
@@ -87,7 +88,7 @@ function DesignerDashboardContent({
           ? `Đã lưu phiên bản mới cho nhân vật "${savedName}" thành công!`
           : "Đã lưu phiên bản mới thành công!",
       );
-      router.replace("/designer/characters");
+      router.replace(ROUTES.designer.characters);
     }
   }, [searchParams, router]);
 
@@ -109,7 +110,7 @@ function DesignerDashboardContent({
   };
 
   const handleOpenStudio = (char: DesignerCharacterItem) => {
-    router.push(`/designer/studio/${char.characterId}`);
+    router.push(studioPath(char.characterId));
   };
 
   const showCreateCardInGrid = showInlineCreateCard && page === 0;
@@ -462,7 +463,7 @@ function DesignerDashboardContent({
                               onClick={(e) => {
                                 e.stopPropagation();
                                 router.push(
-                                  `/designer/publish?characterId=${char.characterId}`,
+                                  `${ROUTES.designer.publish}?characterId=${char.characterId}`,
                                 );
                               }}
                               title="Đăng bán lên Store"
@@ -497,7 +498,7 @@ function DesignerDashboardContent({
           onClose={() => setShowCreateModal(false)}
           onCreated={(created) => {
             setShowCreateModal(false);
-            router.push(`/designer/studio/${created.characterId}`);
+            router.push(studioPath(created.characterId));
           }}
         />
       )}

@@ -33,6 +33,7 @@ import {
 } from "@/features/commission/services/management-commission.api";
 import { isRequestCancelled } from "@/features/commission/errors";
 import { COMMISSION_STATUS_LABELS } from "@/features/commission-chat/commission-status";
+import { ROUTES, designerCommissionPath, studioPath } from "@/config/routes";
 
 const TODO_STATUSES = [
   "IN_PROGRESS",
@@ -289,13 +290,13 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/designer/commissions"
+            href={ROUTES.designer.commissions}
             className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
           >
             Commission ({todoTotal}) <ArrowRight size={13} />
           </Link>
           <Link
-            href="/designer/characters"
+            href={ROUTES.designer.characters}
             className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
           >
             Tất cả nhân vật <ArrowRight size={13} />
@@ -455,7 +456,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                       <button
                         type="button"
                         onClick={() =>
-                          router.push(`/designer/studio/${char.characterId}`)
+                          router.push(studioPath(char.characterId))
                         }
                         className="group grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-2 text-left transition hover:bg-[#eef8f0] sm:grid-cols-[minmax(0,1fr)_140px_120px]"
                       >
@@ -563,7 +564,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
               Việc cần làm ({todoTotal})
             </h2>
             <Link
-              href="/designer/commissions"
+              href={ROUTES.designer.commissions}
               className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-primary-ink hover:underline"
             >
               Xem bảng <ArrowRight size={12} />
@@ -603,7 +604,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                 {todoItems.map((item) => (
                   <li key={item.commissionId}>
                     <Link
-                      href={`/designer/commissions/${item.commissionId}`}
+                      href={designerCommissionPath(item.commissionId)}
                       className="flex items-center gap-2.5 px-3.5 py-2 transition hover:bg-[#eef8f0]"
                     >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-black bg-primary font-mono text-[10px] font-black text-black">
@@ -669,7 +670,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
           onClose={() => setCreatePresetSize(null)}
           onCreated={(created) => {
             setCreatePresetSize(null);
-            router.push(`/designer/studio/${created.characterId}`);
+            router.push(studioPath(created.characterId));
           }}
         />
       )}

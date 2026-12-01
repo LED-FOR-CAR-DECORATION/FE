@@ -15,6 +15,7 @@ import {
 import type { ChatViewer, CommissionRoomInfo } from "../hooks/useCommissionRoom";
 import { deliverableCardState, revisionCardState } from "../card-state";
 import { parseMetadata, type CommissionMessage } from "../services/commission-messages.api";
+import { commissionPaymentPath } from "@/config/routes";
 
 /** Thông tin chung để thẻ biết mình có còn hiệu lực và ai đang xem. */
 export interface CardContext {
@@ -175,7 +176,7 @@ export function RevisionCard({ message, ctx }: { message: CommissionMessage; ctx
       ? meta.rejectedReason.trim()
       : null;
 
-  const paymentHref = `/commission/${info.commissionId}/payment`;
+  const paymentHref = commissionPaymentPath(info.commissionId);
 
   const feeText = zeroFee
     ? "Miễn phí"

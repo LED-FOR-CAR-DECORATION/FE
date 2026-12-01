@@ -28,6 +28,7 @@ import {
   StaffWarrantyTodoModal,
   type ModalSortMode,
 } from "@/features/staff/components/StaffTodoModals";
+import { ROUTES, staffOrderPath } from "@/config/routes";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Chờ thanh toán",
@@ -222,7 +223,7 @@ export default function StaffDashboard() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
           >
             <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
@@ -306,7 +307,7 @@ export default function StaffDashboard() {
         </button>
 
         <Link
-          href="/staff/chat"
+          href={ROUTES.staff.messages}
           className="neo-box group flex items-center gap-3 bg-white p-3 transition-transform hover:-translate-y-0.5"
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center border-2 border-black bg-primary text-black shadow-[2px_2px_0_0_#000]">
@@ -341,7 +342,7 @@ export default function StaffDashboard() {
             </h2>
           </div>
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink hover:underline"
           >
             Xem tất cả ({sortedRecentOrders.length}) <ArrowRight size={13} aria-hidden="true" />
@@ -397,7 +398,7 @@ export default function StaffDashboard() {
                   <tr key={order.id} className="transition-colors hover:bg-[#f3faf5]">
                     <td className="whitespace-nowrap px-3.5 py-2 align-middle">
                       <Link
-                        href={`/staff/orders/${order.id}`}
+                        href={staffOrderPath(order.id)}
                         className="font-mono text-xs font-black text-black hover:underline"
                       >
                         #{order.id}
@@ -427,7 +428,7 @@ export default function StaffDashboard() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-right align-middle">
                       <HoverIconAction
-                        href={`/staff/orders/${order.id}`}
+                        href={staffOrderPath(order.id)}
                         label="Chi tiết"
                         ariaLabel={`Xem chi tiết đơn hàng #${order.id}`}
                         tone="primary"

@@ -27,6 +27,7 @@ import {
   isPaymentPendingStatus,
   parsePriceBreakdown,
 } from "../config/statusMeta";
+import { commissionPaymentPath, messagesPath } from "@/config/routes";
 
 interface CommissionDetailDialogProps {
   commissionId: number | null;
@@ -124,7 +125,7 @@ export default function CommissionDetailDialog({ commissionId, onClose }: Commis
       </button>
       {detail && isPaymentPendingStatus(detail.status) && (
         <Link
-          href={`/commission/${detail.commissionId}/payment`}
+          href={commissionPaymentPath(detail.commissionId)}
           className="btn-primary inline-flex min-h-11 items-center gap-2 text-xs font-black uppercase"
         >
           <QrCode size={15} />
@@ -133,7 +134,7 @@ export default function CommissionDetailDialog({ commissionId, onClose }: Commis
       )}
       {detail && !isPaymentPendingStatus(detail.status) && canReadHistory(detail.status) && (
         <Link
-          href={`/messages?commissionId=${detail.commissionId}`}
+          href={messagesPath(detail.commissionId)}
           className="btn-primary inline-flex min-h-11 items-center gap-2 text-xs font-black uppercase"
         >
           <MessageSquare size={15} />

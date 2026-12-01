@@ -3,6 +3,7 @@ import { INFO_LINKS, SHOP_LINKS, SITE } from "@/config/site";
 import SocialLinks from "./SocialLinks";
 import CopyrightYear from "./CopyrightYear";
 import FooterContactList from "./FooterContactList";
+import { ROUTES } from "@/config/routes";
 
 const linkClass = "inline-flex min-h-8 items-center hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black";
 
@@ -16,7 +17,7 @@ export default function Footer() {
             {SITE.name}
           </Link>
           <p className="mt-4 max-w-md text-sm font-medium leading-6">{SITE.description}</p>
-          <Link href="/contact" className="btn-secondary neo-box-no-hover mt-5 inline-flex min-h-11 items-center px-4 text-sm">
+          <Link href={ROUTES.contact} className="btn-secondary neo-box-no-hover mt-5 inline-flex min-h-11 items-center px-4 text-sm">
             Liên hệ với chúng tôi
           </Link>
         </div>

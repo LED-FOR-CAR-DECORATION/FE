@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { ROUTES } from "@/config/routes";
 
 export default function CustomerSidebar() {
   const { user } = useAuth();
@@ -21,57 +22,54 @@ export default function CustomerSidebar() {
   const displayName = user?.fullName ?? "Khách hàng";
   const avatarInitial = displayName.trim().charAt(0).toUpperCase() || "K";
 
-  const isAccountActive =
-    pathname === "/profile" ||
-    pathname.startsWith("/profile/account") ||
-    pathname.startsWith("/profile/addresses");
-  const isOrdersActive = pathname.startsWith("/profile/orders");
-  const isSubscriptionActive = pathname.startsWith("/profile/subscription");
-  const isGalleryActive = pathname.startsWith("/profile/gallery");
-  const isWarrantyActive = pathname.startsWith("/profile/warranty");
+  const isAccountActive = pathname === ROUTES.profile.root;
+  const isOrdersActive = pathname.startsWith(ROUTES.profile.orders);
+  const isSubscriptionActive = pathname.startsWith(ROUTES.profile.subscriptions);
+  const isGalleryActive = pathname.startsWith(ROUTES.profile.gallery);
+  const isWarrantyActive = pathname.startsWith(ROUTES.profile.warranty);
   const isCommissionActive =
-    pathname.startsWith("/profile/commissions") || pathname.startsWith("/commission");
-  const isMessagesActive = pathname.startsWith("/messages");
+    pathname.startsWith(ROUTES.profile.commissions) || pathname.startsWith(ROUTES.commissionsArea);
+  const isMessagesActive = pathname.startsWith(ROUTES.messages);
 
   const navItems = [
     {
-      href: "/profile",
+      href: ROUTES.profile.root,
       label: "Tài khoản của tôi",
       active: isAccountActive,
       icon: <User size={16} className={isAccountActive ? "text-black" : "text-primary-ink"} />,
     },
     {
-      href: "/profile/orders",
+      href: ROUTES.profile.orders,
       label: "Lịch sử đơn mua",
       active: isOrdersActive,
       icon: <ClipboardList size={16} className={isOrdersActive ? "text-black" : "text-primary-ink"} />,
     },
     {
-      href: "/profile/subscription",
+      href: ROUTES.profile.subscriptions,
       label: "Gói hội viên",
       active: isSubscriptionActive,
       icon: <Crown size={16} className={isSubscriptionActive ? "text-black" : "text-primary-ink"} />,
     },
     {
-      href: "/profile/gallery",
+      href: ROUTES.profile.gallery,
       label: "Thư viện nhân vật",
       active: isGalleryActive,
       icon: <ImageIcon size={16} className={isGalleryActive ? "text-black" : "text-primary-ink"} />,
     },
     {
-      href: "/profile/warranty",
+      href: ROUTES.profile.warranty,
       label: "Bảo hành thiết bị",
       active: isWarrantyActive,
       icon: <ShieldCheck size={16} className={isWarrantyActive ? "text-black" : "text-primary-ink"} />,
     },
     {
-      href: "/profile/commissions",
+      href: ROUTES.profile.commissions,
       label: "Yêu cầu thiết kế",
       active: isCommissionActive,
       icon: <Sparkles size={16} className={isCommissionActive ? "text-black" : "text-primary-ink"} />,
     },
     {
-      href: "/messages",
+      href: ROUTES.messages,
       label: "Hộp thư tin nhắn",
       active: isMessagesActive,
       icon: <MessageCircle size={16} className={isMessagesActive ? "text-black" : "text-primary-ink"} />,
@@ -90,7 +88,7 @@ export default function CustomerSidebar() {
             {displayName}
           </p>
           <Link
-            href="/profile"
+            href={ROUTES.profile.root}
             className="cursor-pointer mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-text-muted hover:text-primary-ink hover:underline"
           >
             <Edit2 size={11} /> Sửa hồ sơ

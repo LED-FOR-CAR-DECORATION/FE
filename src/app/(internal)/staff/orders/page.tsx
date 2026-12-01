@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { staffOrderPath } from "@/config/routes";
 
 type DisplayStatus = OrderStatus | "Paid";
 
@@ -451,7 +452,7 @@ export default function StaffOrdersPage() {
                     <tr key={order.id} className="group transition-colors hover:bg-[#f3faf5]">
                       <td className="whitespace-nowrap py-2.5 pl-5 pr-4">
                         <Link
-                          href={`/staff/orders/${order.id}`}
+                          href={staffOrderPath(order.id)}
                           className="inline-flex items-center border border-black bg-primary px-2 py-0.5 font-mono text-xs font-black text-black shadow-[1px_1px_0_0_#000] transition-colors hover:bg-primary-dark"
                         >
                           #{order.id}
@@ -538,7 +539,7 @@ export default function StaffOrdersPage() {
 
                       <td className="whitespace-nowrap py-2.5 pl-4 pr-5 text-right">
                         <Link
-                          href={`/staff/orders/${order.id}`}
+                          href={staffOrderPath(order.id)}
                           aria-label={`Xem chi tiết đơn hàng #${order.id}`}
                           title="Chi tiết"
                           className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"

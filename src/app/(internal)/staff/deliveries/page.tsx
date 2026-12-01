@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { ROUTES, staffOrderPath } from "@/config/routes";
 
 type StatusFilter = OrderStatus | "All";
 type Delivery = {
@@ -273,7 +274,7 @@ export default function DeliveriesPage() {
           </label>
 
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -396,7 +397,7 @@ export default function DeliveriesPage() {
                           >
                             <div className="inline-flex flex-nowrap items-center justify-end gap-1">
                               <Link
-                                href={`/staff/orders/${delivery.orderId}`}
+                                href={staffOrderPath(delivery.orderId)}
                                 aria-label={`Xem chi tiết đơn hàng #${delivery.orderId}`}
                                 title="Chi tiết"
                                 className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
@@ -458,7 +459,7 @@ export default function DeliveriesPage() {
                       </p>
                     )}
                     <Link
-                      href={`/staff/orders/${selected.orderId}`}
+                      href={staffOrderPath(selected.orderId)}
                       className="mt-1.5 inline-flex items-center gap-1 font-black uppercase underline"
                     >
                       Xử lý trong chi tiết đơn →
@@ -530,7 +531,7 @@ export default function DeliveriesPage() {
                   Làm mới
                 </button>
                 <Link
-                  href={`/staff/orders/${selected.orderId}`}
+                  href={staffOrderPath(selected.orderId)}
                   className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
                 >
                   <Truck size={13} />

@@ -6,6 +6,7 @@ import { isAxiosError } from "axios";
 import { getManagedUserDetail } from "@/lib/api/users";
 import type { ManagedUserDetail } from "../types";
 import UserAccountActions from "./UserAccountActions";
+import { ROUTES } from "@/config/routes";
 
 const ROLE_STYLES: Record<string, string> = {
   ADMIN: "bg-red-100 text-red-700 border-red-200",
@@ -77,7 +78,7 @@ export default function UserDetailPage({ userId }: { userId: string }) {
     <section className="max-w-2xl space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-black">Chi tiết người dùng</h1>
-        <Link href="/admin/users" className="text-sm font-semibold text-[#155e59] underline">
+        <Link href={ROUTES.admin.users} className="text-sm font-semibold text-[#155e59] underline">
           ← Quay lại danh sách
         </Link>
       </div>

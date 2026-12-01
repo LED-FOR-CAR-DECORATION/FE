@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Cpu, Monitor, ShoppingCart, Sparkles } from "lucide-react";
 import type { RecommendedCatalogProduct } from "@/lib/api/products";
 import { formatProductPrice } from "@/lib/currency";
+import { ROUTES, productPath } from "@/config/routes";
 
 interface NewLedArrivalsBannerProps {
   items: RecommendedCatalogProduct[];
@@ -143,7 +144,7 @@ export function NewLedArrivalsBanner({
 
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Link
-                    href={`/products/${activeLed.id}`}
+                    href={productPath(activeLed.id)}
                     prefetch={false}
                     className="btn-primary inline-flex min-h-12 items-center gap-2 border-2 border-black px-6 py-3 text-xs font-black uppercase shadow-[4px_4px_0_0_#000]"
                   >
@@ -162,7 +163,7 @@ export function NewLedArrivalsBanner({
                     </button>
                   ) : (
                     <Link
-                      href="/products?type=LED_MODEL"
+                      href={`${ROUTES.products}?type=LED_MODEL`}
                       className="btn-secondary inline-flex min-h-12 items-center gap-2 border-2 border-black px-6 py-3 text-xs font-black uppercase shadow-[4px_4px_0_0_#000]"
                     >
                       <Monitor size={15} className="text-primary-ink" />
@@ -207,7 +208,7 @@ export function NewLedArrivalsBanner({
                       </p>
                     </div>
                     <Link
-                      href={`/products/${activeLed.id}`}
+                      href={productPath(activeLed.id)}
                       prefetch={false}
                       className="btn-primary shrink-0 px-3 py-1.5 text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
                     >

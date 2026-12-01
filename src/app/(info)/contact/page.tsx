@@ -4,6 +4,7 @@ import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import InfoPage, { InfoSection } from "@/components/layout/InfoPage";
 import SocialLinks from "@/components/layout/SocialLinks";
 import { MAP_EMBED_URL, MAP_LINK_URL, SITE } from "@/config/site";
+import { ROUTES } from "@/config/routes";
 
 export const metadata: Metadata = { title: `Liên hệ | ${SITE.name}`, description: `Liên hệ ${SITE.name}: địa chỉ, điện thoại, email và mạng xã hội.` };
 
@@ -16,7 +17,7 @@ const CARDS = [
 
 export default function ContactPage() {
   return (
-    <InfoPage title="Liên hệ" currentHref="/contact" intro="Cần tư vấn thiết bị, hỗ trợ đơn hàng hay ý tưởng thiết kế nhân vật? Liên hệ với chúng tôi qua các kênh dưới đây.">
+    <InfoPage title="Liên hệ" currentHref={ROUTES.contact} intro="Cần tư vấn thiết bị, hỗ trợ đơn hàng hay ý tưởng thiết kế nhân vật? Liên hệ với chúng tôi qua các kênh dưới đây.">
       <ul className="grid gap-4 sm:grid-cols-2">
         {CARDS.map(({ Icon, label, value, href, external }) => (
           <li key={label} className="border-2 border-black bg-white p-5 shadow-[3px_3px_0_#000]">
@@ -29,8 +30,8 @@ export default function ContactPage() {
       </ul>
 
       <InfoSection title="Đã có yêu cầu thiết kế?">
-        <p>Sau khi thanh toán commission, bạn trao đổi trực tiếp với nhân viên phụ trách trong mục <Link href="/messages">Tin nhắn</Link> — nhanh hơn email và giữ toàn bộ lịch sử bản xem trước.</p>
-        <Link href="/messages" className="btn-primary neo-box !ml-0 inline-flex min-h-11 items-center gap-2 px-5 font-bold !text-black !no-underline"><MessageCircle size={16} aria-hidden="true" /> Mở Tin nhắn</Link>
+        <p>Sau khi thanh toán commission, bạn trao đổi trực tiếp với nhân viên phụ trách trong mục <Link href={ROUTES.messages}>Tin nhắn</Link> — nhanh hơn email và giữ toàn bộ lịch sử bản xem trước.</p>
+        <Link href={ROUTES.messages} className="btn-primary neo-box !ml-0 inline-flex min-h-11 items-center gap-2 px-5 font-bold !text-black !no-underline"><MessageCircle size={16} aria-hidden="true" /> Mở Tin nhắn</Link>
       </InfoSection>
 
       <InfoSection title="Mạng xã hội">

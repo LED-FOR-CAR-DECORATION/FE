@@ -3,9 +3,9 @@
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { getRoleHomePath } from "@/features/auth/services/auth.service";
+import { ROUTES, getRoleHomePath } from "@/config/routes";
 
-const protectedRoutes = ["/cart", "/checkout", "/commission", "/profile"];
+const protectedRoutes: string[] = [ROUTES.cart, ROUTES.checkout, ROUTES.commissionsArea, ROUTES.messages, ROUTES.profile.root];
 
 export default function CustomerRouteGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -17,7 +17,7 @@ export default function CustomerRouteGuard({ children }: { children: ReactNode }
   useEffect(() => {
     if (isLoading) return;
     if (protectedPage && !isAuthenticated) {
-      router.replace("/");
+      router.replace(ROUTES.home);
       return;
     }
     if (isInternalUser) {

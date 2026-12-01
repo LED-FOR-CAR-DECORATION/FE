@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import InfoPage, { InfoSection } from "@/components/layout/InfoPage";
 import { SITE } from "@/config/site";
+import { ROUTES } from "@/config/routes";
 
 export const metadata: Metadata = { title: `Điều khoản dịch vụ | ${SITE.name}` };
 
 export default function TermsPage() {
   return (
-    <InfoPage title="Điều khoản dịch vụ" currentHref="/terms" updatedAt="19/11/2026"
+    <InfoPage title="Điều khoản dịch vụ" currentHref={ROUTES.terms} updatedAt="19/11/2026"
       intro={`Khi sử dụng website và dịch vụ của ${SITE.name}, bạn đồng ý với các điều khoản dưới đây.`}>
       <InfoSection title="1. Tài khoản">
         <ul>
@@ -18,7 +19,7 @@ export default function TermsPage() {
       <InfoSection title="2. Đặt hàng và thanh toán">
         <ul>
           <li>Giá hiển thị tại thời điểm đặt hàng được lưu lại trong đơn và không thay đổi sau đó.</li>
-          <li>Đơn hàng và commission chỉ được xử lý sau khi thanh toán được xác nhận. Chi tiết tại <Link href="/shipping-returns">Vận chuyển & đổi trả</Link>.</li>
+          <li>Đơn hàng và commission chỉ được xử lý sau khi thanh toán được xác nhận. Chi tiết tại <Link href={ROUTES.shippingReturns}>Vận chuyển & đổi trả</Link>.</li>
         </ul>
       </InfoSection>
       <InfoSection title="3. Nhân vật và quyền sử dụng">
@@ -35,7 +36,7 @@ export default function TermsPage() {
         </ul>
       </InfoSection>
       <InfoSection title="5. Liên hệ">
-        <p>Mọi thắc mắc về điều khoản, vui lòng <Link href="/contact">liên hệ</Link> với {SITE.team}.</p>
+        <p>Mọi thắc mắc về điều khoản, vui lòng <Link href={ROUTES.contact}>liên hệ</Link> với {SITE.team}.</p>
       </InfoSection>
     </InfoPage>
   );

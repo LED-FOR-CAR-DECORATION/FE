@@ -33,6 +33,7 @@ import {
 import Link from "next/link";
 import { use, useState } from "react";
 import { CancelOrderDialog, ConfirmReceivedDialog } from "@/features/order/components/OrderActionDialogs";
+import { ROUTES } from "@/config/routes";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Chờ thanh toán",
@@ -369,7 +370,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                 Đơn hàng không tồn tại hoặc không thuộc tài khoản của bạn.
               </p>
               <Link
-                href="/profile/orders"
+                href={ROUTES.profile.orders}
                 className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#155e59] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90"
               >
                 <ArrowLeft size={15} /> Về lịch sử đơn hàng
@@ -457,7 +458,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-xs">
               <div className="flex items-center gap-3">
                 <Link
-                  href="/profile/orders"
+                  href={ROUTES.profile.orders}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-700 transition hover:bg-gray-100"
                 >
                   <ArrowLeft size={14} /> Trở lại
@@ -764,7 +765,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                     </div>
                     {order.paymentStatus === "Paid" && (
                       <Link
-                        href="/profile/subscription"
+                        href={ROUTES.profile.subscriptions}
                         className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#155e59] px-4 py-2 text-xs font-bold text-white transition hover:opacity-90"
                       >
                         Xem gói hội viên
@@ -797,7 +798,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                     </div>
                     {entitlementComplete && (
                       <Link
-                        href="/profile/gallery"
+                        href={ROUTES.profile.gallery}
                         className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#155e59] px-4 py-2 text-xs font-bold text-white transition hover:opacity-90"
                       >
                         Mở Thư viện nhân vật

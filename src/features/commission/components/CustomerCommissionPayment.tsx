@@ -28,6 +28,7 @@ import {
   isPaymentPendingStatus,
 } from "../config/statusMeta";
 import { scheduleVisiblePoll } from "@/lib/polling";
+import { commissionPaymentPath, messagesPath, loginPath } from "@/config/routes";
 
 const PENDING_PAYMENT_MESSAGE = "Hệ thống đang chuẩn bị mã thanh toán. Vui lòng chờ.";
 const CHAT_REDIRECT_DELAY_MS = 1600;
@@ -49,7 +50,7 @@ export default function CustomerCommissionPayment({ commissionId }: { commission
           Đăng nhập bằng tài khoản khách hàng để xem thông tin thanh toán.
         </p>
         <Link
-          href={`/login?returnUrl=${encodeURIComponent(`/commission/${commissionId}/payment`)}`}
+          href={loginPath(commissionPaymentPath(commissionId))}
           className="btn-primary mt-4 inline-flex min-h-11 items-center text-xs font-black uppercase"
         >
           Đăng nhập ngay
@@ -71,7 +72,7 @@ function PaymentDetails({ commissionId }: { commissionId: number }) {
   const [cancelError, setCancelError] = useState("");
   const router = useRouter();
   const redirectTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const chatHref = `/messages?commissionId=${commissionId}`;
+  const chatHref = messagesPath(commissionId);
 
   useEffect(() => () => clearTimeout(redirectTimer.current), []);
 

@@ -25,6 +25,7 @@ import { getApiErrorMessage } from "@/lib/api/auth";
 import { fetchPublicSubscriptionPlans } from "@/lib/api/subscriptions";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { formatProductPrice } from "@/lib/currency";
+import { ROUTES, productPath, loginPath } from "@/config/routes";
 
 const formatPrice = (price: number) => `${price.toLocaleString("vi-VN")} VNĐ`;
 
@@ -174,7 +175,7 @@ export default function SubscriptionsStorePage() {
   const handleAddToCart = async (plan: CatalogProduct) => {
     setActionError(null);
     if (!isAuthenticated && !authLoading) {
-      router.push("/login?redirect=/subscriptions");
+      router.push(loginPath(ROUTES.subscriptions));
       return;
     }
 
@@ -264,7 +265,7 @@ export default function SubscriptionsStorePage() {
                 Vui lòng quay lại sau hoặc khám phá các sản phẩm khác tại cửa hàng.
               </p>
               <Link
-                href="/products"
+                href={ROUTES.products}
                 className="btn-primary mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold"
               >
                 Xem cửa hàng sản phẩm
@@ -427,7 +428,7 @@ export default function SubscriptionsStorePage() {
                       <div className="mt-2 shrink-0 space-y-1.5">
                         {isCurrentActivePlan && (
                           <Link
-                            href={allAccess ? "/profile/gallery" : "/commission/new"}
+                            href={allAccess ? ROUTES.profile.gallery : ROUTES.newCommission}
                             className="flex h-8 w-full items-center justify-center gap-1.5 border-2 border-black bg-[#e3f5e9] text-xs font-black uppercase text-black"
                           >
                             <Check size={13} />
@@ -452,7 +453,7 @@ export default function SubscriptionsStorePage() {
                                   : "Thêm giỏ"}
                           </button>
                           <Link
-                            href={`/products/${plan.id}`}
+                            href={productPath(plan.id)}
                             prefetch={false}
                             className="btn-secondary flex h-9 items-center justify-center py-0! text-xs font-bold uppercase"
                           >

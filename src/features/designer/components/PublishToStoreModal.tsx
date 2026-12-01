@@ -30,6 +30,7 @@ import {
 } from "@/lib/api/designerCharacters";
 import { useDesignerCharacters } from "../context/DesignerCharactersContext";
 import type { CreatedStoreProductResponse, TagItem } from "@/api_client";
+import { studioPath } from "@/config/routes";
 
 interface PublishToStoreModalProps {
   character: DesignerCharacterItem;
@@ -289,8 +290,8 @@ export default function PublishToStoreModal({
                 <Link
                   href={
                     selectedVersion
-                      ? `/designer/studio/${character.characterId}?versionId=${selectedVersion.versionId}`
-                      : `/designer/studio/${character.characterId}`
+                      ? `${studioPath(character.characterId)}?versionId=${selectedVersion.versionId}`
+                      : studioPath(character.characterId)
                   }
                   className="btn-secondary inline-flex items-center gap-2 text-sm"
                 >
@@ -302,8 +303,8 @@ export default function PublishToStoreModal({
                 <Link
                   href={
                     selectedVersion
-                      ? `/designer/studio/${character.characterId}?versionId=${selectedVersion.versionId}&newVersion=1`
-                      : `/designer/studio/${character.characterId}?newVersion=1`
+                      ? `${studioPath(character.characterId)}?versionId=${selectedVersion.versionId}&newVersion=1`
+                      : `${studioPath(character.characterId)}?newVersion=1`
                   }
                   className="btn-primary inline-flex items-center gap-2 text-sm"
                 >

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { ROUTES, staffOrderPath } from "@/config/routes";
 
 type StatusFilter = OrderStatus | "All";
 type Delivery = {
@@ -47,6 +48,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   DELIVERED: { label: "Đã giao", className: "bg-[#d1fae5] text-black" },
   COMPLETED: { label: "Đã hoàn thành", className: "bg-primary text-black" },
   DELIVERY_FAILED: { label: "Giao thất bại", className: "bg-[#fed7aa] text-black" },
+  REFUND: { label: "Cần hoàn tiền", className: "bg-[#fde047] text-black" },
   REFUNDED: { label: "Đã hoàn tiền", className: "bg-gray-200 text-black" },
   CANCELED: { label: "Đã hủy", className: "bg-[#fecaca] text-black" },
   PendingPayment: { label: "Chờ thanh toán", className: "bg-[#fef08a] text-black" },
@@ -69,6 +71,7 @@ const FILTER_STATUS_KEYS: OrderStatus[] = [
   "DELIVERED",
   "COMPLETED",
   "DELIVERY_FAILED",
+  "REFUND",
   "REFUNDED",
   "CANCELED",
 ];
@@ -237,14 +240,11 @@ export default function DeliveriesPage() {
   };
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
       {/* 3-Tier Workspace Header & Toolbar */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Staff Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
             Quản lý vận chuyển
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
@@ -274,7 +274,7 @@ export default function DeliveriesPage() {
           </label>
 
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -397,7 +397,7 @@ export default function DeliveriesPage() {
                           >
                             <div className="inline-flex flex-nowrap items-center justify-end gap-1">
                               <Link
-                                href={`/staff/orders/${delivery.orderId}`}
+                                href={staffOrderPath(delivery.orderId)}
                                 aria-label={`Xem chi tiết đơn hàng #${delivery.orderId}`}
                                 title="Chi tiết"
                                 className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
@@ -459,7 +459,7 @@ export default function DeliveriesPage() {
                       </p>
                     )}
                     <Link
-                      href={`/staff/orders/${selected.orderId}`}
+                      href={staffOrderPath(selected.orderId)}
                       className="mt-1.5 inline-flex items-center gap-1 font-black uppercase underline"
                     >
                       Xử lý trong chi tiết đơn →
@@ -531,7 +531,7 @@ export default function DeliveriesPage() {
                   Làm mới
                 </button>
                 <Link
-                  href={`/staff/orders/${selected.orderId}`}
+                  href={staffOrderPath(selected.orderId)}
                   className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
                 >
                   <Truck size={13} />

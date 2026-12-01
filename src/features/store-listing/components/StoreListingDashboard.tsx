@@ -189,53 +189,29 @@ export default function StoreListingDashboard() {
   };
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-text-main xl:h-[calc(100dvh-114px)]">
-      <header className="shrink-0 border-2 border-black border-l-8 border-l-primary bg-white px-4 py-2.5 shadow-[4px_4px_0_0_#000] sm:px-5">
-        <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="border border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-                CỬA HÀNG SẢN PHẨM
-              </span>
-              <nav
-                aria-label="Đường dẫn"
-                className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-text-muted"
-              >
-                <span>Quản lý</span>
-                <ChevronRight className="h-3.5 w-3.5 text-black" aria-hidden="true" />
-                <span className="text-black">Quản lý cửa hàng sản phẩm</span>
-              </nav>
-            </div>
-
-            <div className="mt-1 flex items-center gap-2">
-              <Store
-                size={20}
-                className="shrink-0 text-primary-ink"
-                aria-hidden="true"
-              />
-              <h1 className="text-lg font-black uppercase tracking-tight text-black sm:text-xl">
-                QUẢN LÝ CỬA HÀNG SẢN PHẨM
-              </h1>
-            </div>
-
-            <p className="mt-0.5 text-xs font-medium text-text-muted">
-              Quản lý danh mục sản phẩm, duyệt nhân vật, chỉnh sửa và điều chỉnh trạng thái hiển thị trên cửa hàng.
-            </p>
-          </div>
-
-          {canManage && (
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setModal({ kind: "select-product-type" })}
-                className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
-              >
-                <Plus size={14} strokeWidth={2.75} aria-hidden="true" />
-                Tạo sản phẩm
-              </button>
-            </div>
-          )}
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
+      <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+            Quản lý cửa hàng sản phẩm
+          </h1>
+          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
+            Quản lý danh mục sản phẩm, duyệt nhân vật, chỉnh sửa và điều chỉnh trạng thái hiển thị trên cửa hàng.
+          </p>
         </div>
+
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setModal({ kind: "select-product-type" })}
+              className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
+            >
+              <Plus size={14} strokeWidth={2.75} aria-hidden="true" />
+              Tạo sản phẩm
+            </button>
+          </div>
+        )}
       </header>
 
       {!canManage && (

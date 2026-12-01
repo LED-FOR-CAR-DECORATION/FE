@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useManagedUsers } from "../hooks/useManagedUsers";
 import type { ManagedUserQuery } from "../types";
+import { ROUTES, adminUserPath } from "@/config/routes";
 
 const initialQuery: ManagedUserQuery = { page: 0, size: 10 };
 
@@ -35,14 +36,11 @@ export default function ManagedUsersPanel() {
   const data = result?.data;
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
       {/* 3-Tier Workspace Header & Toolbar */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Admin Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
             Quản lý người dùng
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
@@ -63,7 +61,7 @@ export default function ManagedUsersPanel() {
           {user?.role === "ADMIN" && (
             <button
               type="button"
-              onClick={() => router.push("/admin/users/create")}
+              onClick={() => router.push(ROUTES.admin.newUser)}
               className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -80,7 +78,7 @@ export default function ManagedUsersPanel() {
       ) : !user || result?.unauthorized ? (
         <div className="neo-box-no-hover bg-white p-6 text-sm font-bold text-black">
           {result?.error ?? "Vui lòng đăng nhập bằng tài khoản Admin hoặc Manager."}{" "}
-          <Link className="underline" href="/login">
+          <Link className="underline" href={ROUTES.login}>
             Đăng nhập
           </Link>
         </div>
@@ -159,7 +157,7 @@ export default function ManagedUsersPanel() {
               <span>{result.error}</span>
               <button
                 type="button"
-                className="border-2 border-black bg-white px-2.5 py-1 text-xs font-black uppercase"
+                className="btn-secondary px-2.5 py-1 text-xs font-black uppercase"
                 onClick={() => setAttempt((value) => value + 1)}
               >
                 Thử lại
@@ -169,7 +167,7 @@ export default function ManagedUsersPanel() {
 
           {/* Standardized Table Card */}
           <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col overflow-hidden bg-white">
-            <div className="min-h-0 flex-1 overflow-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
               <table className="w-full table-fixed border-collapse text-left text-sm">
                 <colgroup>
                   <col className="w-[20%]" />
@@ -231,7 +229,7 @@ export default function ManagedUsersPanel() {
                         <td className="px-3 py-2">
                           <span
                             title={row.active ? "Đang hoạt động" : row.status}
-                            className={`inline-flex max-w-full items-center truncate border-2 border-black px-2 py-0.5 text-xs font-black uppercase leading-normal ${
+                            className={`inline-flex max-w-full items-center truncate border-2 border-black px-2 pb-0.5 pt-0.5 text-xs font-black uppercase leading-normal ${
                               row.active ? "bg-primary text-black" : "bg-gray-200 text-black"
                             }`}
                           >
@@ -241,7 +239,7 @@ export default function ManagedUsersPanel() {
                         <td className="px-3.5 py-2 text-right">
                           <div className="inline-flex flex-nowrap items-center justify-end gap-1">
                             <Link
-                              href={`/admin/users/${row.accountId}`}
+                              href={adminUserPath(row.accountId)}
                               aria-label={`Xem chi tiết ${row.email}`}
                               title="Chi tiết"
                               className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
@@ -261,16 +259,15 @@ export default function ManagedUsersPanel() {
             </div>
           </div>
 
-          {data && (
-            <CommissionPagination
-              page={data.meta.page}
-              size={query.size}
-              totalElements={data.meta.totalElements}
-              totalPages={Math.max(1, data.meta.totalPages)}
-              onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
-              className="mt-auto shrink-0"
-            />
-          )}
+          <CommissionPagination
+            page={data?.meta.page ?? query.page}
+            size={query.size}
+            totalElements={data?.meta.totalElements ?? 0}
+            totalPages={Math.max(1, data?.meta.totalPages ?? 1)}
+            onPageChange={(nextPage) => setQuery({ ...query, page: nextPage })}
+            disabled={!result}
+            className="mt-auto shrink-0"
+          />
         </>
       )}
     </div>

@@ -28,6 +28,7 @@ import {
   StaffWarrantyTodoModal,
   type ModalSortMode,
 } from "@/features/staff/components/StaffTodoModals";
+import { ROUTES, staffOrderPath } from "@/config/routes";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Chờ thanh toán",
@@ -37,6 +38,7 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   DELIVERED: "Đã giao",
   COMPLETED: "Đã hoàn thành",
   DELIVERY_FAILED: "Vận chuyển thất bại",
+  REFUND: "Cần hoàn tiền",
   REFUNDED: "Đã hoàn tiền",
   CANCELED: "Đã hủy",
   PendingPayment: "Chờ thanh toán",
@@ -58,6 +60,7 @@ const STATUS_CLASS: Record<OrderStatus, string> = {
   DELIVERED: "border-black bg-primary/40 text-black",
   COMPLETED: "border-black bg-primary/25 text-primary-ink",
   DELIVERY_FAILED: "border-amber-700 bg-[#fed7aa] text-black",
+  REFUND: "border-amber-700 bg-[#fde047] text-black",
   REFUNDED: "border-black bg-gray-200 text-black",
   CANCELED: "border-red-600 bg-red-50 text-red-700",
   PendingPayment: "border-black bg-[#fef08a] text-black",
@@ -73,11 +76,12 @@ const STATUS_CLASS: Record<OrderStatus, string> = {
 
 const PENDING_ORDER_PRIORITY: Record<string, number> = {
   DELIVERY_FAILED: 1,
-  PROCESSING: 2,
-  Confirmed: 2,
-  Preparing: 2,
-  PARTIALLY_FULFILLED: 3,
-  HandedOver: 3,
+  REFUND: 2,
+  PROCESSING: 3,
+  Confirmed: 3,
+  Preparing: 3,
+  PARTIALLY_FULFILLED: 4,
+  HandedOver: 4,
 };
 
 type ActiveStaffTodoModal = "orders" | "commissions" | "warranty" | null;
@@ -205,14 +209,11 @@ export default function StaffDashboard() {
   const isRefreshing = ordersLoading || statsLoading;
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] flex-col gap-3 font-sans xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard viewport-lock-xl flex flex-col gap-3 font-sans">
       {/* 1. Workspace Header (Aligned with /staff/commission standard) */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Staff Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
             Tổng quan Nhân viên
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
@@ -222,7 +223,7 @@ export default function StaffDashboard() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
           >
             <ShoppingCart className="h-3.5 w-3.5" aria-hidden="true" />
@@ -306,7 +307,7 @@ export default function StaffDashboard() {
         </button>
 
         <Link
-          href="/staff/chat"
+          href={ROUTES.staff.messages}
           className="neo-box group flex items-center gap-3 bg-white p-3 transition-transform hover:-translate-y-0.5"
         >
           <span className="grid h-10 w-10 shrink-0 place-items-center border-2 border-black bg-primary text-black shadow-[2px_2px_0_0_#000]">
@@ -341,7 +342,7 @@ export default function StaffDashboard() {
             </h2>
           </div>
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink hover:underline"
           >
             Xem tất cả ({sortedRecentOrders.length}) <ArrowRight size={13} aria-hidden="true" />
@@ -397,7 +398,7 @@ export default function StaffDashboard() {
                   <tr key={order.id} className="transition-colors hover:bg-[#f3faf5]">
                     <td className="whitespace-nowrap px-3.5 py-2 align-middle">
                       <Link
-                        href={`/staff/orders/${order.id}`}
+                        href={staffOrderPath(order.id)}
                         className="font-mono text-xs font-black text-black hover:underline"
                       >
                         #{order.id}
@@ -427,7 +428,7 @@ export default function StaffDashboard() {
                     </td>
                     <td className="whitespace-nowrap px-3 py-2 text-right align-middle">
                       <HoverIconAction
-                        href={`/staff/orders/${order.id}`}
+                        href={staffOrderPath(order.id)}
                         label="Chi tiết"
                         ariaLabel={`Xem chi tiết đơn hàng #${order.id}`}
                         tone="primary"

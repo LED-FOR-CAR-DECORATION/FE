@@ -179,8 +179,8 @@ export default function SubscriptionListingTable({
         canReset={hasFilters}
       />
 
-      <div className="min-h-0 flex-1 overflow-auto">
-        <table className={`${STORE_TABLE_CLASS} min-w-[1180px]`}>
+      <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
+        <table className={STORE_TABLE_CLASS}>
           <caption className="sr-only">
             Danh sách gói hội viên đang quản lý trên cửa hàng
           </caption>
@@ -282,12 +282,12 @@ export default function SubscriptionListingTable({
                         )}
                         {(plan.maxMobileProfiles ?? 3) > 3 && (
                           <span className="inline-flex w-fit items-center gap-1 border border-black bg-[#e0e7ff] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
-                            Tối đa {plan.maxMobileProfiles} profile Mobile
+                            Tối đa {plan.maxMobileProfiles} mẫu chữ trên điện thoại
                           </span>
                         )}
                         {(plan.maxCommissionRevisions ?? 0) > 0 && (
                           <span className="inline-flex w-fit items-center gap-1 border border-black bg-primary/40 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
-                            {plan.maxCommissionRevisions} lượt sửa miễn phí / đơn thiết kế
+                            +{plan.maxCommissionRevisions} lượt sửa miễn phí / đơn thiết kế riêng
                           </span>
                         )}
                         {!plan.allAccessCharacters &&

@@ -1,5 +1,6 @@
 import { cachedManagerStore, markStoreChanged } from "@/lib/query/manager-store";
 import axios from "axios";
+import { fetchAllPages } from "./paging";
 import {
   ProductFilterRequest,
   StoreProductsService,
@@ -41,6 +42,7 @@ export function mapFrontendToBackendProductType(
 
 /** Plan items of the list carry their benefits on a newer BE (absent on an older one). */
 type ProductItemWithPlan = ProductItem & {
+  soldCount?: number;
   subscriptionDetails?: ProductDetailResponse["subscriptionDetails"];
   ledDetails?: ProductDetailResponse["ledDetails"];
 };
@@ -71,6 +73,7 @@ export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProdu
     previewUrl: item.thumbnailUrl || item.galleryUrls?.[0] || undefined,
     galleryUrls: item.galleryUrls ?? [],
     tags: item.tags ?? [],
+    ...(typeof item.soldCount === "number" ? { soldCount: item.soldCount } : {}),
     ...(item.ledDetails ? { ledDetails: item.ledDetails } : {}),
     ...(item.subscriptionDetails ? { subscriptionDetails: item.subscriptionDetails } : {}),
   };
@@ -129,6 +132,7 @@ export interface FetchProductsParams {
   categoryTag?: string;
   minPrice?: number;
   maxPrice?: number;
+  sort?: "newest" | "priceAsc" | "priceDesc" | "name" | "nameDesc";
   page?: number;
   size?: number;
 }
@@ -144,6 +148,7 @@ export async function fetchStoreProducts(
       categoryTag: params.categoryTag,
       minPrice: params.minPrice,
       maxPrice: params.maxPrice,
+      sort: params.sort,
       page: params.page ?? 0,
       size: params.size ?? 100,
     },
@@ -284,7 +289,7 @@ export interface ManagedStoreProductItem {
   updatedAt?: string | null;
 }
 
-async function fetchManagedStoreProductsUncached(params?: {
+async function fetchManagedStoreProductsPage(params?: {
   productType?: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION";
   status?: BackendProductStatus;
   page?: number;
@@ -310,6 +315,31 @@ async function fetchManagedStoreProductsUncached(params?: {
     items,
     totalElements: envelope?.meta?.totalElements ?? items.length,
     totalPages: envelope?.meta?.totalPages ?? 1,
+  };
+}
+
+const createdTime = (item: ManagedStoreProductItem) => Date.parse(item.createdAt ?? "") || 0;
+
+/**
+ * Sắp mới nhất trước. Backend trả theo mã tăng dần, nên phải tải đủ các trang rồi mới sắp: nếu chỉ lấy trang đầu
+ * thì khi quá một trang, chính các sản phẩm mới nhất bị thiếu. Truyền `page` để chỉ lấy đúng trang đó.
+ */
+async function fetchManagedStoreProductsUncached(params?: Parameters<typeof fetchManagedStoreProductsPage>[0]) {
+  let result: { items: ManagedStoreProductItem[]; totalElements: number; totalPages: number };
+  if (params?.page !== undefined) {
+    result = await fetchManagedStoreProductsPage(params);
+  } else {
+    let totalElements = 0;
+    const items = await fetchAllPages(async (page) => {
+      const res = await fetchManagedStoreProductsPage({ ...params, page });
+      if (page === 0) totalElements = res.totalElements;
+      return res;
+    });
+    result = { items, totalElements, totalPages: 1 };
+  }
+  return {
+    ...result,
+    items: [...result.items].sort((a, b) => createdTime(b) - createdTime(a) || b.productId - a.productId),
   };
 }
 

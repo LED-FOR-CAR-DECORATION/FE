@@ -11,6 +11,7 @@ import { fetchCartRecommendations, type RecommendedCatalogProduct } from "@/lib/
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { queryKeys } from "@/lib/query/keys";
 import { ProductCard, StoreCartToast, isProductOwned } from "./ProductCard";
+import { ROUTES } from "@/config/routes";
 
 const PAGE_SIZE = 4;
 
@@ -119,7 +120,7 @@ export function CartRecommendationsSection({ cartProductIds }: CartRecommendatio
             </>
           )}
           <Link
-            href="/products"
+            href={ROUTES.products}
             className="btn-secondary inline-flex min-h-9 items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
           >
             <span>Cửa hàng</span>

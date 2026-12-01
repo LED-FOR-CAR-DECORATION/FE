@@ -251,7 +251,7 @@ export function useOrderActions() {
     async (input: { customer: AuthUser; items: CartItem[]; address: Address; shipping: number; paymentMethod: string }) => {
       // checkout() tự phát ORDERS_CHANGED → cache đơn của khách được làm mới qua bridge.
       const result = await orderService.checkout({ customer: input.customer, items: input.items, address: input.address });
-      return { id: result.orderId, paymentCode: result.paymentCode };
+      return { id: result.orderId, paymentCode: result.paymentCode, total: result.total };
     },
     [],
   );
@@ -264,11 +264,13 @@ export function useOrderActions() {
           ? "CANCELED"
           : status === "Confirmed" || status === "PROCESSING" || status === "Preparing"
             ? "PROCESSING"
-            : status === "REFUNDED"
-              ? "REFUNDED"
-              : status === "Delivered" || status === "COMPLETED"
-                ? "COMPLETED"
-                : undefined;
+            : status === "REFUND"
+              ? "REFUND"
+              : status === "REFUNDED"
+                ? "REFUNDED"
+                : status === "Delivered" || status === "COMPLETED"
+                  ? "COMPLETED"
+                  : undefined;
       if (!targetBackendStatus) return;
       await orderService.updateStaffStatus(id, targetBackendStatus, reason);
       await invalidateOrder(queryClient, "STAFF", id);

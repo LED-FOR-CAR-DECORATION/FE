@@ -4,21 +4,16 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowLeft, ImagePlus, Loader2, RotateCcw, Send, Trash2, X } from "lucide-react";
 import "@/styles/transitions.css";
-import { formatPrice } from "@/lib/currency";
 import StaffDraftReview from "@/features/commission/components/StaffDraftReview";
 import StaffRevisionCard from "@/features/commission/components/StaffRevisionCard";
+import { useStaffLock } from "@/features/commission/hooks/useStaffLock";
 import { DeliverableCard, RevisionCard, type CardContext } from "./CommissionCards";
 import CommissionAvatar from "./CommissionAvatar";
+import CommissionSidePanel, { CompletedGalleryLink } from "./CommissionSidePanel";
 import { commissionStatusLabel, formatCommissionSystemMessage } from "../commission-status";
 import { useCommissionRoom, type ChatViewer, type CommissionRoomInfo, type PendingMessage } from "../hooks/useCommissionRoom";
 import { MAX_MESSAGE_LENGTH, parseMetadata, type CommissionMessage } from "../services/commission-messages.api";
-
-const SUBMISSION_STATUS_LABELS: Record<string, string> = {
-  PENDING_STAFF_REVIEW: "Chờ staff duyệt",
-  STAFF_REJECTED: "Staff từ chối",
-  STAFF_APPROVED: "Đã duyệt",
-  CUSTOMER_ACCEPTED: "Khách chấp nhận",
-};
+import { ROUTES, commissionPaymentPath } from "@/config/routes";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -41,12 +36,6 @@ function formatDay(iso: string) {
   return date.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function formatDateTime(iso?: string | null) {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
-}
-
 export default function CommissionChatRoom({ commissionId, viewer, variant = "page", onBack, onLastMessage }: {
   commissionId: number;
   viewer: ChatViewer;
@@ -60,6 +49,7 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
   const messenger = variant === "messenger";
   const room = useCommissionRoom(commissionId, viewer);
   const { info, infoError, messages, addMessages, refreshInfo, refreshHistory } = room;
+  const { lockedReason, canPostRevisionCard } = useStaffLock(info);
   const lastMessage = messages.length ? messages[messages.length - 1] : undefined;
   useEffect(() => {
     if (lastMessage) onLastMessage?.(lastMessage);
@@ -70,7 +60,12 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
     void refreshInfo();
     void refreshHistory();
   }, [addMessages, refreshInfo, refreshHistory]);
-  const backHref = viewer === "CUSTOMER" ? "/commission" : "/staff/commission";
+  const backHref = viewer === "CUSTOMER" ? ROUTES.profile.commissions : ROUTES.staff.commissions;
+  // `nonce` để bấm lại cùng một mốc vẫn cuộn tới.
+  const [focus, setFocus] = useState<{ messageId: number; nonce: number }>();
+  const showInChat = useCallback((messageId: number) => {
+    setFocus((current) => ({ messageId, nonce: (current?.nonce ?? 0) + 1 }));
+  }, []);
 
   if (!info) {
     return infoError ? (
@@ -90,22 +85,25 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
     <>
       <StaffDraftReview commissionId={info.commissionId} status={info.status}
         drafts={info.deliveredPreviews.map((item) => ({ ...item, submissionId: item.id }))}
-        onChanged={() => void room.refreshInfo()} />
-      <StaffRevisionCard commissionId={info.commissionId} status={info.status}
+        onChanged={() => void room.refreshInfo()} lockedReason={lockedReason} />
+      {canPostRevisionCard && <StaffRevisionCard commissionId={info.commissionId} status={info.status}
         revisionsUsed={info.revisionsUsed} maxRevisions={info.maxRevisions} initialPrice={info.initialPrice}
         hasPendingCard={cardIds.hasPendingRevision}
-        onPosted={(message) => onCardChanged([message])} />
+        onPosted={(message) => onCardChanged([message])} />}
     </>
   );
   const cardCtx: CardContext = { viewer, info, ...cardIds, onChanged: onCardChanged };
+  const sidePanel = (
+    <CommissionSidePanel info={info} viewer={viewer} messages={messages} historyLoaded={room.historyLoaded}
+      readable={room.readable} cardCtx={cardCtx} staffActions={staffPanels || undefined} onShowInChat={showInChat} />
+  );
 
   if (messenger) {
     return (
       <div className="grid h-full min-h-0 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <ChatPanel room={room} info={info} viewer={viewer} cardCtx={cardCtx} variant="messenger" onBack={onBack} />
+        <ChatPanel room={room} focus={focus} lockedReason={lockedReason} info={info} viewer={viewer} cardCtx={cardCtx} variant="messenger" onBack={onBack} />
         <aside aria-label="Thông tin yêu cầu" className="hidden min-h-0 space-y-4 overflow-y-auto border-l-2 border-black bg-background p-4 lg:block">
-          {staffPanels}
-          <div className="border-2 border-black bg-white p-4 shadow-[3px_3px_0_0_#000]"><CommissionInfoPanel info={info} viewer={viewer} /></div>
+          {sidePanel}
         </aside>
       </div>
     );
@@ -113,37 +111,10 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <ChatPanel room={room} info={info} viewer={viewer} cardCtx={cardCtx} />
-      <aside className="order-first space-y-4 lg:order-none">
-        {staffPanels}
-        <InfoAccordion title={<>Thông tin #{info.commissionId} <span className="text-xs font-bold text-text-muted">({commissionStatusLabel(info.status)})</span></>}>
-          <CommissionInfoPanel info={info} viewer={viewer} />
-        </InfoAccordion>
-        <div className="neo-box-no-hover sticky top-4 hidden bg-white p-5 lg:block">
-          <CommissionInfoPanel info={info} viewer={viewer} />
-        </div>
+      <ChatPanel room={room} focus={focus} lockedReason={lockedReason} info={info} viewer={viewer} cardCtx={cardCtx} />
+      <aside aria-label="Thông tin yêu cầu" className="order-first max-h-[55vh] overflow-y-auto pb-1 pr-1 lg:order-none lg:h-[calc(100vh-180px)] lg:max-h-none lg:min-h-[480px]">
+        {sidePanel}
       </aside>
-    </div>
-  );
-}
-
-/** Accordion cho panel thông tin trên mobile — transitions.dev "Accordion expand". */
-function InfoAccordion({ title, children }: { title: ReactNode; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="t-acc neo-box-no-hover bg-white lg:hidden" data-open={String(open)}>
-      <button type="button" className="t-acc-head flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 p-4 text-left text-sm font-black uppercase text-black"
-        aria-expanded={open} aria-controls="commission-info-panel" onClick={() => setOpen((value) => !value)}>
-        <span>{title}</span>
-        <span className="t-acc-chevron" aria-hidden="true">
-          <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 6.5L8 10.5L12 6.5" />
-          </svg>
-        </span>
-      </button>
-      <div className="t-acc-panel" id="commission-info-panel">
-        <div className="t-acc-panel-inner"><div className="border-t-2 border-black p-4">{children}</div></div>
-      </div>
     </div>
   );
 }
@@ -190,8 +161,9 @@ function latestCardIds(messages: CommissionMessage[]) {
   return { latestDeliverableId, latestRevisionId, hasPendingRevision };
 }
 
-function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack }: {
-  room: Room; info: CommissionRoomInfo; viewer: ChatViewer; cardCtx: CardContext; variant?: "page" | "messenger"; onBack?: () => void;
+function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack, lockedReason, focus }: {
+  room: Room; info: CommissionRoomInfo; viewer: ChatViewer; cardCtx: CardContext; variant?: "page" | "messenger"; onBack?: () => void; lockedReason?: string;
+  focus?: { messageId: number; nonce: number };
 }) {
   const { messages, liveIds, pending, historyLoaded, historyError, readable, canSend, realtime } = room;
   const listRef = useRef<HTMLDivElement>(null);
@@ -210,6 +182,22 @@ function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack }: {
     const list = listRef.current;
     if (list) stickToBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
   }
+
+  // Cuộn tới tin được chọn ở thanh bên và làm nổi vài giây.
+  useEffect(() => {
+    if (!focus) return;
+    const target = listRef.current?.querySelector<HTMLElement>(`[data-message-id="${focus.messageId}"]`);
+    if (!target) return;
+    stickToBottom.current = false;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    const highlight = ["outline-4", "outline-offset-2", "outline-amber-400", "outline-solid"];
+    target.classList.add(...highlight);
+    const timer = setTimeout(() => target.classList.remove(...highlight), 2500);
+    return () => {
+      clearTimeout(timer);
+      target.classList.remove(...highlight);
+    };
+  }, [focus]);
 
   const grouped = useMemo(() => {
     const groups: { day: string; items: CommissionMessage[] }[] = [];
@@ -283,7 +271,9 @@ function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack }: {
                   </span>
                 </div>
                 {group.items.map((message) => (
-                  <MessageItem key={message.messageId} message={message} viewer={viewer} info={info} animate={liveIds.has(message.messageId)} cardCtx={cardCtx} />
+                  <div key={message.messageId} data-message-id={message.messageId}>
+                    <MessageItem message={message} viewer={viewer} info={info} animate={liveIds.has(message.messageId)} cardCtx={cardCtx} />
+                  </div>
                 ))}
               </div>
             ))}
@@ -294,14 +284,21 @@ function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack }: {
         )}
       </div>
 
-      {readable && (canSend ? (
+      {readable && (canSend && !lockedReason ? (
         <Composer onSend={(text, file) => { stickToBottom.current = true; room.send(text, file); }} />
       ) : (
-        <p className="border-t-2 border-black bg-gray-100 px-4 py-3 text-center text-xs font-bold text-text-muted">
-          {info.status === "COMPLETED"
-            ? "Yêu cầu thiết kế đã hoàn thành. Bạn vẫn có thể xem lại lịch sử trao đổi."
-            : "Phòng trao đổi không còn hoạt động ở trạng thái hiện tại."}
-        </p>
+        <div className="border-t-2 border-black bg-gray-100 px-4 py-3 text-center text-xs font-bold text-text-muted">
+          <p>
+            {canSend && lockedReason ? lockedReason : info.status === "COMPLETED"
+              ? "Yêu cầu thiết kế đã hoàn thành. Bạn vẫn có thể xem lại lịch sử trao đổi."
+              : "Phòng trao đổi không còn hoạt động ở trạng thái hiện tại."}
+          </p>
+          {/* Hộp thư ẩn thanh bên trên màn hình hẹp, nên lối vào thư viện được lặp lại ở đây. */}
+          {variant === "messenger" && viewer === "CUSTOMER" && info.status === "COMPLETED" && (
+            <CompletedGalleryLink commissionId={info.commissionId}
+              className="btn-primary mt-2 inline-flex min-h-11 items-center justify-center gap-2 text-xs font-black uppercase lg:hidden!" />
+          )}
+        </div>
       ))}
     </section>
   );
@@ -338,7 +335,7 @@ function ChatNotReady({ info, viewer }: { info: CommissionRoomInfo; viewer: Chat
         <p className="text-xs font-medium text-text-muted">Phòng trao đổi sẽ tự mở ngay khi hệ thống ghi nhận giao dịch.</p>
       )}
       {viewer === "CUSTOMER" && info.status === "PENDING_PAYMENT" && (
-        <Link href={`/commission/${info.commissionId}/payment`} className="btn-primary inline-flex min-h-11 items-center text-xs font-black uppercase">
+        <Link href={commissionPaymentPath(info.commissionId)} className="btn-primary inline-flex min-h-11 items-center text-xs font-black uppercase">
           Quay lại trang thanh toán
         </Link>
       )}
@@ -527,83 +524,5 @@ function Composer({ onSend }: { onSend: (text: string, file?: File) => void }) {
         <p className={`mt-1 text-right text-xs font-bold ${tooLong ? "text-red-700" : "text-text-muted"}`}>{trimmed.length}/{MAX_MESSAGE_LENGTH}</p>
       )}
     </form>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Bảng thông tin Commission
-// ---------------------------------------------------------------------------
-
-function CommissionInfoPanel({ info, viewer }: { info: CommissionRoomInfo; viewer: ChatViewer }) {
-  const rows: [string, string | null | undefined][] = [
-    ["Mã", `#${info.commissionId}`],
-    ["Trạng thái", commissionStatusLabel(info.status)],
-    ["Khách hàng", viewer === "STAFF" ? info.customerName : undefined],
-    ["Điện thoại", viewer === "STAFF" ? info.customerPhone : undefined],
-    ["Gói", info.tierCode],
-    ["Kích thước LED", info.targetMatrixDimensions],
-    ["Giá ban đầu", typeof info.initialPrice === "number" ? formatPrice(info.initialPrice) : undefined],
-    ["Phí bổ sung", info.extraRevisionFee ? formatPrice(info.extraRevisionFee) : undefined],
-    ["Tổng", typeof info.totalPrice === "number" ? formatPrice(info.totalPrice) : undefined],
-    ["Lượt chỉnh sửa", typeof info.maxRevisions === "number" ? `${info.revisionsUsed ?? 0}/${info.maxRevisions}` : undefined],
-    ["Hạn bàn giao", formatDateTime(info.slaDueAt)],
-    ["Staff phụ trách", info.assignedStaffName],
-    ["Designer", viewer === "STAFF" ? info.assignedDesignerName : undefined],
-    ["Ngày tạo", formatDateTime(info.createdAt)],
-  ];
-
-  return (
-    <div className="space-y-4 text-xs">
-      <div className="border-b-2 border-black pb-3">
-        <h2 className="break-words text-base font-black uppercase text-black">{info.title}</h2>
-        <span className="mt-1.5 inline-block border border-black bg-primary/15 px-2 py-0.5 text-[11px] font-black uppercase text-primary-ink">
-          {commissionStatusLabel(info.status)}
-        </span>
-      </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2">
-        {rows.filter(([, value]) => value).map(([label, value]) => (
-          <div key={label} className="contents">
-            <dt className="font-semibold text-text-muted">{label}</dt>
-            <dd className="text-right font-black text-black">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {info.description && (
-        <div className="border-t-2 border-dashed border-black pt-3">
-          <h3 className="mb-1.5 font-black uppercase text-black">Mô tả yêu cầu</h3>
-          <p className="max-h-48 overflow-y-auto whitespace-pre-wrap break-words border-2 border-black bg-background p-2.5 text-xs leading-relaxed text-text-main">{info.description}</p>
-        </div>
-      )}
-      {info.attachments.length > 0 && (
-        <ImageGrid title="Ảnh tham khảo" items={info.attachments.map((item) => ({ key: item.id, url: item.imageUrl, label: item.caption || "Ảnh tham khảo" }))} />
-      )}
-      {info.deliveredPreviews.length > 0 && (
-        <ImageGrid title={viewer === "STAFF" ? "Bản nộp của designer" : "Bản xem trước đã giao"}
-          items={info.deliveredPreviews.map((item) => ({
-            key: item.id, url: item.imageUrl,
-            label: viewer === "STAFF" ? `v${item.versionNumber} · ${SUBMISSION_STATUS_LABELS[item.status] ?? item.status}` : `v${item.versionNumber}`,
-          }))} />
-      )}
-    </div>
-  );
-}
-
-function ImageGrid({ title, items }: { title: string; items: { key: number; url: string; label: string }[] }) {
-  const safe = items.filter((item) => isHttpUrl(item.url));
-  if (safe.length === 0) return null;
-  return (
-    <div className="border-t-2 border-dashed border-black pt-3">
-      <h3 className="mb-2 font-black uppercase text-black">{title}</h3>
-      <ul className="grid grid-cols-3 gap-2">
-        {safe.map((item) => (
-          <li key={item.key}>
-            <a href={item.url} target="_blank" rel="noreferrer" title={item.label} className="block overflow-hidden border-2 border-black bg-white shadow-[2px_2px_0_0_#000] transition-transform hover:-translate-y-0.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={item.url} alt={item.label} loading="lazy" decoding="async" className="aspect-square w-full bg-black object-contain [image-rendering:pixelated]" />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

@@ -7,6 +7,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useOrder } from "@/features/order/context/OrderContext";
 import { getCharacterOrderComposition, getCharacterRevenue, getCharacterSaleItems } from "@/features/order/character-orders";
 import { formatPrice } from "@/lib/currency";
+import { ROUTES } from "@/config/routes";
 
 const PAYMENT_METHOD_LABELS: Record<string, string> = {
   SEPAY: "Chuyển khoản SePay (VietQR)",
@@ -45,14 +46,14 @@ export default function CharacterOrderDetailPage({ params }: { params: Promise<{
     );
   }
 
-  if (!order) return <div className="mx-auto max-w-3xl py-12 text-center"><p className="mb-4 text-xl font-black">Không tìm thấy đơn nhân vật</p><Link href="/manager/character-orders" className="btn-primary">← Về quản lý đơn nhân vật</Link></div>;
+  if (!order) return <div className="mx-auto max-w-3xl py-12 text-center"><p className="mb-4 text-xl font-black">Không tìm thấy đơn nhân vật</p><Link href={ROUTES.manager.characterOrders} className="btn-primary">← Về quản lý đơn nhân vật</Link></div>;
 
   const characters = getCharacterSaleItems(order);
   const revenue = getCharacterRevenue(order);
   const composition = getCharacterOrderComposition(order);
 
   return <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-5">
-    <Link href="/manager/character-orders" className="inline-flex items-center gap-1.5 text-sm font-bold text-primary-dark hover:underline"><ArrowLeft size={15} /> Quản lý đơn nhân vật</Link>
+    <Link href={ROUTES.manager.characterOrders} className="inline-flex items-center gap-1.5 text-sm font-bold text-primary-dark hover:underline"><ArrowLeft size={15} /> Quản lý đơn nhân vật</Link>
     <div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-black">Đơn nhân vật #{order.id}</h1><p className="mt-1 text-sm text-text-muted">{new Date(order.createdAt).toLocaleString("vi-VN")} · {formatCompositionVi(composition)}</p></div><span className={`rounded-full border px-3 py-1 text-xs font-bold ${order.paymentStatus === "Paid" ? "border-green-300 bg-green-50 text-green-700" : "border-amber-300 bg-amber-50 text-amber-700"}`}>{PAYMENT_STATUS_LABELS[order.paymentStatus] ?? order.paymentStatus}</span></div>
     <div className="grid gap-5 lg:grid-cols-[1.35fr_.65fr]">
       <div className="flex flex-col gap-5">

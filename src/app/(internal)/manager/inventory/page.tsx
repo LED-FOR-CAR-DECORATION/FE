@@ -68,6 +68,7 @@ import {
 } from "@/lib/qr/factoryQr";
 import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import CommissionPagination from "@/features/commission/components/CommissionPagination";
+import { ROUTES, productPath } from "@/config/routes";
 
 type InstanceStatusValue =
   | LedInstanceItem.status
@@ -271,7 +272,7 @@ export default function InventoryPage() {
 
   return (
     <div className="manager-neo-dashboard mx-auto w-full max-w-[1440px] font-sans text-text-main">
-      <div className="flex min-h-[calc(100dvh-114px)] flex-col gap-3 xl:h-[calc(100dvh-114px)]">
+      <div className="viewport-lock-xl flex flex-col gap-3">
         {/* Top Row: Compact Header Banner */}
         <header className="shrink-0 border-2 border-black border-l-8 border-l-primary bg-white px-4 py-2.5 shadow-[4px_4px_0_0_#000] sm:px-5 sm:py-3">
           <div className="flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between">
@@ -2078,14 +2079,14 @@ function LinkedProductDetailModal({
 
         <div className="flex flex-wrap items-center justify-end gap-2.5 border-t-2 border-dashed border-gray-200 bg-white px-6 py-4">
           <Link
-            href="/staff/pricing"
+            href={ROUTES.manager.store}
             className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
           >
             Quản lý tại Cửa hàng
           </Link>
           {canOpenStorefront && (
             <Link
-              href={`/products/${productId}`}
+              href={productPath(productId)}
               target="_blank"
               className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
             >

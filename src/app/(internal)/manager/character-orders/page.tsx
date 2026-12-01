@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { characterOrderPath } from "@/config/routes";
 
 const PAYMENT_LABEL: Record<PaymentStatus, string> = {
   Pending: "Chưa thanh toán",
@@ -124,14 +125,11 @@ export default function CharacterOrdersPage() {
   };
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
       {/* 3-Tier Workspace Header & Toolbar */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Manager Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
             Quản lý đơn nhân vật
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
@@ -364,7 +362,7 @@ export default function CharacterOrdersPage() {
                   <td className="px-3.5 py-2 text-right">
                     <div className="inline-flex flex-nowrap items-center justify-end gap-1">
                       <Link
-                        href={`/manager/character-orders/${order.id}`}
+                        href={characterOrderPath(order.id)}
                         aria-label={`Xem chi tiết đơn nhân vật #${order.id}`}
                         title="Chi tiết"
                         className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"

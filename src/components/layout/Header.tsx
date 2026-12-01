@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
-  Search,
   ShoppingBag,
   Menu,
   User,
@@ -19,9 +18,9 @@ import {
 } from "lucide-react";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { getRoleHomePath } from "@/features/auth/services/auth.service";
 import { useCart } from "@/features/cart/context/CartContext";
 import { SITE } from "@/config/site";
+import { ROUTES, getRoleHomePath } from "@/config/routes";
 
 /* ── User dropdown (shown when logged in) ── */
 function UserDropdown() {
@@ -33,49 +32,46 @@ function UserDropdown() {
 
   const customerMenuItems = [
     {
-      href: "/profile",
+      href: ROUTES.profile.root,
       label: "Tài khoản của tôi",
       icon: User,
-      active:
-        pathname === "/profile" ||
-        pathname.startsWith("/profile/account") ||
-        pathname.startsWith("/profile/addresses"),
+      active: pathname === ROUTES.profile.root,
     },
     {
-      href: "/profile/orders",
+      href: ROUTES.profile.orders,
       label: "Lịch sử đơn mua",
       icon: ClipboardList,
-      active: pathname.startsWith("/profile/orders"),
+      active: pathname.startsWith(ROUTES.profile.orders),
     },
     {
-      href: "/profile/subscription",
+      href: ROUTES.profile.subscriptions,
       label: "Gói hội viên",
       icon: Crown,
-      active: pathname.startsWith("/profile/subscription"),
+      active: pathname.startsWith(ROUTES.profile.subscriptions),
     },
     {
-      href: "/profile/gallery",
+      href: ROUTES.profile.gallery,
       label: "Thư viện nhân vật",
       icon: ImageIcon,
-      active: pathname.startsWith("/profile/gallery"),
+      active: pathname.startsWith(ROUTES.profile.gallery),
     },
     {
-      href: "/profile/warranty",
+      href: ROUTES.profile.warranty,
       label: "Bảo hành thiết bị",
       icon: ShieldCheck,
-      active: pathname.startsWith("/profile/warranty"),
+      active: pathname.startsWith(ROUTES.profile.warranty),
     },
     {
-      href: "/profile/commissions",
+      href: ROUTES.profile.commissions,
       label: "Yêu cầu thiết kế",
       icon: Sparkles,
-      active: pathname.startsWith("/profile/commissions") || pathname.startsWith("/commission"),
+      active: pathname.startsWith(ROUTES.profile.commissions) || pathname.startsWith(ROUTES.commissionsArea),
     },
     {
-      href: "/messages",
+      href: ROUTES.messages,
       label: "Hộp thư tin nhắn",
       icon: MessageCircle,
-      active: pathname.startsWith("/messages"),
+      active: pathname.startsWith(ROUTES.messages),
     },
   ];
 
@@ -139,7 +135,7 @@ function UserDropdown() {
             onClick={async () => {
               await logout();
               setOpen(false);
-              window.location.assign(isInternalRole ? "/login" : "/");
+              window.location.assign(isInternalRole ? ROUTES.login : "/");
             }}
             className="cursor-pointer flex w-full items-center gap-2.5 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-red-600 transition-colors hover:bg-red-50"
           >
@@ -156,13 +152,13 @@ function GuestButtons() {
   return (
     <div className="flex items-center gap-2">
       <Link
-        href="/login"
+        href={ROUTES.login}
         className="btn-secondary px-3.5 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
       >
         Đăng nhập
       </Link>
       <Link
-        href="/register"
+        href={ROUTES.register}
         className="btn-primary px-3.5 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
       >
         Đăng ký
@@ -176,7 +172,6 @@ function GuestButtons() {
 const MARQUEE_DURATION_MS = 26_000;
 
 export default function Header() {
-  const router = useRouter();
   const marqueeRef = useRef<HTMLDivElement>(null);
   // Each page renders its own Header, so the marquee remounts on navigation. Offsetting the animation by the time
   // since the document loaded (which client navigation does not reset) keeps it running from where it was.
@@ -190,20 +185,7 @@ export default function Header() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const { itemCount } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const isCustomer = !user?.role || user.role === "CUSTOMER";
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const query = searchQuery.trim();
-    if (query) {
-      router.push(`/products?search=${encodeURIComponent(query)}`);
-    } else if (pathname.startsWith("/products")) {
-      router.push("/products");
-    } else {
-      router.push("/products");
-    }
-  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b-2 border-black bg-primary">
@@ -220,33 +202,33 @@ export default function Header() {
 
           <nav className="hidden items-center gap-6 text-xs font-black uppercase tracking-wider text-black md:flex">
             <Link
-              href="/products"
+              href={ROUTES.products}
               className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                pathname.startsWith("/products") ? "border-b-2 border-black pb-0.5" : ""
+                pathname.startsWith(ROUTES.products) ? "border-b-2 border-black pb-0.5" : ""
               }`}
             >
               Cửa hàng
             </Link>
             <Link
-              href="/subscriptions"
+              href={ROUTES.subscriptions}
               className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                pathname === "/subscriptions" ? "border-b-2 border-black pb-0.5" : ""
+                pathname === ROUTES.subscriptions ? "border-b-2 border-black pb-0.5" : ""
               }`}
             >
               Gói hội viên
             </Link>
             <Link
-              href="/about"
+              href={ROUTES.about}
               className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                pathname === "/about" ? "border-b-2 border-black pb-0.5" : ""
+                pathname === ROUTES.about ? "border-b-2 border-black pb-0.5" : ""
               }`}
             >
               Giới thiệu
             </Link>
             <Link
-              href="/commission/new"
+              href={ROUTES.newCommission}
               className={`cursor-pointer inline-flex items-center gap-1.5 transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                pathname.startsWith("/commission") ? "border-b-2 border-black pb-0.5" : ""
+                pathname.startsWith(ROUTES.commissionsArea) ? "border-b-2 border-black pb-0.5" : ""
               }`}
             >
               <Sparkles size={14} aria-hidden="true" />
@@ -257,23 +239,6 @@ export default function Header() {
 
         {/* Right-side actions */}
         <div className="flex items-center gap-3">
-          {/* Search bar */}
-          <form
-            onSubmit={handleSearchSubmit}
-            className="hidden items-center border-2 border-black bg-white px-3 py-1.5 shadow-[2px_2px_0_0_#000] transition-shadow focus-within:shadow-[3px_3px_0_0_#000] md:flex"
-          >
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm sản phẩm..."
-              className="w-52 bg-transparent text-xs font-bold text-text-main placeholder:text-text-muted focus:outline-none"
-            />
-            <button type="submit" aria-label="Tìm kiếm" className="cursor-pointer text-black hover:text-primary-ink">
-              <Search size={16} />
-            </button>
-          </form>
-
           {/* Auth-aware zone */}
           {isLoading ? (
             <div
@@ -284,7 +249,7 @@ export default function Header() {
             <>
               {isCustomer && (
                 <Link
-                  href="/cart"
+                  href={ROUTES.cart}
                   className="cursor-pointer relative flex items-center justify-center border-2 border-black bg-white p-2 text-black shadow-[2px_2px_0_0_#000] transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_#000] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   aria-label={`Giỏ hàng (${itemCount} sản phẩm)`}
                 >
@@ -317,47 +282,29 @@ export default function Header() {
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="flex flex-col gap-3 border-t-2 border-black bg-white px-5 py-4 text-xs font-black uppercase tracking-wider md:hidden">
-          <form
-            onSubmit={(e) => {
-              handleSearchSubmit(e);
-              setMobileOpen(false);
-            }}
-            className="mb-2 flex items-center border-2 border-black bg-gray-50 px-3 py-2 shadow-[2px_2px_0_0_#000]"
-          >
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm sản phẩm..."
-              className="w-full bg-transparent text-xs font-bold text-text-main placeholder:text-text-muted focus:outline-none"
-            />
-            <button type="submit" aria-label="Tìm kiếm" className="cursor-pointer text-black">
-              <Search size={16} />
-            </button>
-          </form>
           <Link
-            href="/products"
+            href={ROUTES.products}
             onClick={() => setMobileOpen(false)}
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
           >
             Cửa hàng
           </Link>
           <Link
-            href="/subscriptions"
+            href={ROUTES.subscriptions}
             onClick={() => setMobileOpen(false)}
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
           >
             Gói hội viên
           </Link>
           <Link
-            href="/about"
+            href={ROUTES.about}
             onClick={() => setMobileOpen(false)}
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
           >
             Giới thiệu
           </Link>
           <Link
-            href="/commission/new"
+            href={ROUTES.newCommission}
             onClick={() => setMobileOpen(false)}
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
           >
@@ -366,14 +313,14 @@ export default function Header() {
           {!isLoading && !isAuthenticated && (
             <div className="flex gap-2 border-t-2 border-black pt-3">
               <Link
-                href="/login"
+                href={ROUTES.login}
                 onClick={() => setMobileOpen(false)}
                 className="btn-secondary flex-1 text-center text-xs font-black uppercase py-2"
               >
                 Đăng nhập
               </Link>
               <Link
-                href="/register"
+                href={ROUTES.register}
                 onClick={() => setMobileOpen(false)}
                 className="btn-primary flex-1 text-center text-xs font-black uppercase py-2"
               >

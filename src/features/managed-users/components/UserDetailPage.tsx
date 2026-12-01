@@ -5,6 +5,8 @@ import Link from "next/link";
 import { isAxiosError } from "axios";
 import { getManagedUserDetail } from "@/lib/api/users";
 import type { ManagedUserDetail } from "../types";
+import UserAccountActions from "./UserAccountActions";
+import { ROUTES } from "@/config/routes";
 
 const ROLE_STYLES: Record<string, string> = {
   ADMIN: "bg-red-100 text-red-700 border-red-200",
@@ -40,6 +42,7 @@ export default function UserDetailPage({ userId }: { userId: string }) {
     user?: ManagedUserDetail;
     error?: string;
   }>();
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -66,7 +69,7 @@ export default function UserDetailPage({ userId }: { userId: string }) {
       },
     );
     return () => controller.abort();
-  }, [userId]);
+  }, [userId, reloadKey]);
 
   const current = state?.id === userId ? state : undefined;
   const user = current?.user;
@@ -75,7 +78,7 @@ export default function UserDetailPage({ userId }: { userId: string }) {
     <section className="max-w-2xl space-y-5">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-black">Chi tiết người dùng</h1>
-        <Link href="/admin/users" className="text-sm font-semibold text-[#155e59] underline">
+        <Link href={ROUTES.admin.users} className="text-sm font-semibold text-[#155e59] underline">
           ← Quay lại danh sách
         </Link>
       </div>
@@ -96,6 +99,8 @@ export default function UserDetailPage({ userId }: { userId: string }) {
 
       {user && (
         <div className="space-y-4">
+          <UserAccountActions key={user.accountId} user={user} onChanged={() => setReloadKey((key) => key + 1)} />
+
           <dl className="rounded border border-gray-200 bg-white px-5 py-2">
             <h2 className="pt-3 text-xs font-black uppercase tracking-wide text-gray-400">Thông tin cá nhân</h2>
             <Row label="Họ và tên">{user.name ?? "—"}</Row>

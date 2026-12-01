@@ -1,7 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { fetchStoreCatalogCached, fetchStoreTagsCached } from "@/lib/query/store";
+import {
+  fetchBestSellersCached,
+  fetchStoreCatalogCached,
+  fetchStoreTagsCached,
+} from "@/lib/query/store";
+import type { RecommendedCatalogProduct } from "@/lib/api/products";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -20,13 +25,13 @@ import {
 import Header from "@/components/layout/Header";
 import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
+import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import type { TagItem } from "@/api_client";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import type { ProductType } from "@/features/cart/types";
 import { useCart } from "@/features/cart/context/CartContext";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { getRoleHomePath } from "@/features/auth/services/auth.service";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { isRequestCancelled } from "@/features/commission/errors";
 import {
@@ -34,6 +39,7 @@ import {
   StoreCartToast,
   isProductOwned,
 } from "@/features/storefront/components/ProductCard";
+import { ROUTES, getRoleHomePath } from "@/config/routes";
 
 const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "BUNDLE", "SUBSCRIPTION"];
 const PRICE_PRESETS: ReadonlyArray<{ label: string; min: number | null; max: number | null }> = [
@@ -47,17 +53,20 @@ function useStoreGridLayout(): {
   rows: number;
   pageSize: number;
   isDesktopSplit: boolean;
+  isViewportLocked: boolean;
   ready: boolean;
 } {
   const [layout, setLayout] = useState<{
     columns: 2 | 3 | 4;
     rows: number;
     isDesktopSplit: boolean;
+    isViewportLocked: boolean;
     ready: boolean;
   }>({
     columns: 4,
     rows: 2,
     isDesktopSplit: true,
+    isViewportLocked: true,
     ready: false,
   });
 
@@ -68,12 +77,14 @@ function useStoreGridLayout(): {
       const height = window.innerHeight;
       const columns: 2 | 3 | 4 = width >= 1280 ? 4 : width >= 640 ? 3 : 2;
       const isDesktopSplit = width >= 1024;
-      // On desktop (>=1024px), lock catalog to 1 screen (100dvh - 106px sticky header):
-      // 2 rows at 800-1019px height, 3 rows at >=1020px height (1080p).
-      const rows = isDesktopSplit
+      const isViewportLocked = isDesktopSplit && isViewportHeightLocked(height);
+      // On tall desktop viewports (>= 1024px wide & >= 760px tall, e.g. 16:10 / 1080p@100%):
+      // lock catalog to 1 screen (2-3 rows). On shorter 16:9 laptops (< 760px tall): unlock
+      // scrolling and keep 2 full rows (8 items at xl) instead of collapsing to 1 row (4 items).
+      const rows = isViewportLocked
         ? Math.max(1, Math.min(3, Math.floor((Math.max(0, height - 276) + 12) / (236 + 12))))
         : 2;
-      setLayout({ columns, rows, isDesktopSplit, ready: true });
+      setLayout({ columns, rows, isDesktopSplit, isViewportLocked, ready: true });
     };
 
     compute();
@@ -93,6 +104,7 @@ function useStoreGridLayout(): {
     rows: layout.rows,
     pageSize: layout.columns * layout.rows,
     isDesktopSplit: layout.isDesktopSplit,
+    isViewportLocked: layout.isViewportLocked,
     ready: layout.ready,
   };
 }
@@ -115,9 +127,10 @@ function StorefrontContent() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const isInternalUser = isAuthenticated && Boolean(user?.role) && user?.role !== "CUSTOMER";
 
-  const { rows, pageSize, isDesktopSplit, ready: gridReady } = useStoreGridLayout();
+  const { rows, pageSize, isViewportLocked, ready: gridReady } = useStoreGridLayout();
 
   const [products, setProducts] = useState<CatalogProduct[]>([]);
+  const [bestSellers, setBestSellers] = useState<RecommendedCatalogProduct[]>([]);
   const [storeTags, setStoreTags] = useState<TagItem[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -159,11 +172,13 @@ function StorefrontContent() {
     Promise.all([
       fetchStoreCatalogCached(queryClient, { force }),
       fetchStoreTagsCached(queryClient, { force }),
+      fetchBestSellersCached(queryClient, 8, { force }).catch(() => [] as RecommendedCatalogProduct[]),
     ])
-      .then(([allItems, tagsRes]) => {
+      .then(([allItems, tagsRes, topSellingItems]) => {
         if (!cancelled) {
           setProducts(allItems);
           setStoreTags(tagsRes);
+          setBestSellers(topSellingItems);
         }
       })
       .catch((err: unknown) => {
@@ -264,7 +279,7 @@ function StorefrontContent() {
     setPriceError("");
     setPage(1);
     if (activeSearchQuery || urlType) {
-      router.replace("/products", { scroll: false });
+      router.replace(ROUTES.products, { scroll: false });
     }
   };
 
@@ -291,7 +306,7 @@ function StorefrontContent() {
     }
     nextParams.delete("page");
     const qs = nextParams.toString();
-    router.replace(qs ? `/products?${qs}` : "/products", { scroll: false });
+    router.replace(qs ? `${ROUTES.products}?${qs}` : ROUTES.products, { scroll: false });
   };
 
   const availableTags = useMemo(() => {
@@ -383,15 +398,47 @@ function StorefrontContent() {
     maxPrice,
   ]);
 
+  const bestSellerMap = useMemo(() => {
+    const map = new Map<string, { rank: number; soldCount: number }>();
+    if (bestSellers.length > 0) {
+      bestSellers.slice(0, 8).forEach((item, idx) => {
+        map.set(String(item.id), {
+          rank: item.rank ?? idx + 1,
+          soldCount: item.soldCount ?? 0,
+        });
+      });
+      return map;
+    }
+    const rankedFromCatalog = [...products]
+      .filter((p) => (p.soldCount ?? 0) > 0)
+      .sort((a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0))
+      .slice(0, 8);
+    rankedFromCatalog.forEach((item, idx) => {
+      map.set(String(item.id), {
+        rank: idx + 1,
+        soldCount: item.soldCount ?? 0,
+      });
+    });
+    return map;
+  }, [bestSellers, products]);
+
   const sortedProducts = useMemo(() => {
     return [...filteredProducts].sort((a, b) => {
+      if (sort === "Bán chạy") {
+        const aSold = a.soldCount ?? bestSellerMap.get(String(a.id))?.soldCount ?? 0;
+        const bSold = b.soldCount ?? bestSellerMap.get(String(b.id))?.soldCount ?? 0;
+        if (bSold !== aSold) return bSold - aSold;
+        const aRank = bestSellerMap.get(String(a.id))?.rank ?? Number.MAX_SAFE_INTEGER;
+        const bRank = bestSellerMap.get(String(b.id))?.rank ?? Number.MAX_SAFE_INTEGER;
+        return aRank - bRank;
+      }
       if (sort === "Tên A → Z") return a.name.localeCompare(b.name, "vi");
       if (sort === "Tên Z → A") return b.name.localeCompare(a.name, "vi");
       if (sort === "Giá thấp") return a.price - b.price;
       if (sort === "Giá cao") return b.price - a.price;
       return 0;
     });
-  }, [filteredProducts, sort]);
+  }, [filteredProducts, sort, bestSellerMap]);
 
   const pageCount = Math.max(1, Math.ceil(sortedProducts.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -443,7 +490,7 @@ function StorefrontContent() {
   const handlePageChange = (nextPage: number) => {
     const clampedPage = Math.min(pageCount, Math.max(1, nextPage));
     setPage(clampedPage);
-    if (!isDesktopSplit && typeof window !== "undefined") {
+    if (!isViewportLocked && typeof window !== "undefined") {
       window.requestAnimationFrame(() => scrollToTop(catalogRef.current));
     }
   };
@@ -478,7 +525,7 @@ function StorefrontContent() {
       <main className="flex-1 bg-background text-text-main">
         <section
           aria-label="Cửa hàng sản phẩm"
-          className="mx-auto flex w-full max-w-[1320px] flex-col px-4 py-4 lg:h-[calc(100dvh-106px)] lg:overflow-hidden lg:px-8 lg:py-3"
+          className="viewport-lock-lg mx-auto flex w-full max-w-[1320px] flex-col px-4 py-4 lg:px-8 lg:py-3"
         >
             {/* Breadcrumb */}
             <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-muted lg:mb-2.5">
@@ -486,7 +533,7 @@ function StorefrontContent() {
                 Trang chủ
               </Link>
               <span>›</span>
-              <Link href="/products" className="cursor-pointer text-black hover:underline">
+              <Link href={ROUTES.products} className="cursor-pointer text-black hover:underline">
                 Cửa hàng sản phẩm
               </Link>
               {activeSearchQuery && (
@@ -496,7 +543,7 @@ function StorefrontContent() {
                     Tìm: &ldquo;{activeSearchQuery}&rdquo;
                     <button
                       type="button"
-                      onClick={() => router.push("/products")}
+                      onClick={() => router.push(ROUTES.products)}
                       className="ml-1 cursor-pointer text-black hover:text-red-700"
                       aria-label="Hủy tìm kiếm"
                     >
@@ -509,7 +556,7 @@ function StorefrontContent() {
 
             <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[250px_minmax(0,1fr)]">
               {/* ── Sidebar (Zero-Scroll Compact Filter & Categories) ── */}
-              <aside className="neo-box-no-hover h-fit bg-white p-3.5">
+              <aside className="neo-box-no-hover h-fit bg-white p-3.5 lg:sticky lg:top-[118px]">
               {/* Category section */}
               <div className="mb-3.5">
                 <h2 className="mb-2 flex items-center gap-2 border-b-2 border-black pb-1.5 text-xs font-black uppercase tracking-wider text-black">
@@ -814,6 +861,7 @@ function StorefrontContent() {
                     className="cursor-pointer border-2 border-black bg-white px-3 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   >
                     <option value="Phổ biến">Mặc định</option>
+                    <option value="Bán chạy">Bán chạy nhất</option>
                     <option value="Tên A → Z">Tên A → Z</option>
                     <option value="Tên Z → A">Tên Z → A</option>
                     <option value="Giá thấp">Giá thấp → cao</option>
@@ -866,12 +914,12 @@ function StorefrontContent() {
                 <div
                   className="grid min-h-0 flex-1 grid-cols-2 gap-3 pb-1 pr-1 sm:grid-cols-3 xl:grid-cols-4"
                   style={
-                    isDesktopSplit
+                    isViewportLocked
                       ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
                       : undefined
                   }
                 >
-                  {Array.from({ length: gridReady ? pageSize : 4 }).map((_, i) => (
+                  {Array.from({ length: gridReady ? pageSize : 8 }).map((_, i) => (
                     <div
                       key={i}
                       className="neo-box-no-hover flex h-full min-h-0 animate-pulse flex-col overflow-hidden bg-white"
@@ -879,10 +927,10 @@ function StorefrontContent() {
                     >
                       <div
                         className={`border-b-2 border-black bg-gray-100 ${
-                          isDesktopSplit ? "min-h-[112px] flex-1" : "aspect-square"
+                          isViewportLocked ? "min-h-[112px] flex-1" : "aspect-square"
                         }`}
                       />
-                      <div className={isDesktopSplit ? "shrink-0 space-y-2 p-2.5" : "space-y-2.5 p-3.5"}>
+                      <div className={isViewportLocked ? "shrink-0 space-y-2 p-2.5" : "space-y-2.5 p-3.5"}>
                         <div className="h-3 w-16 bg-gray-200" />
                         <div className="h-4 w-full bg-gray-200" />
                         <div className="mt-2 border-t-2 border-dashed border-gray-200 pt-2">
@@ -912,23 +960,32 @@ function StorefrontContent() {
                 <div
                   className="grid min-h-0 flex-1 grid-cols-2 gap-3 pb-1 pr-1 sm:grid-cols-3 xl:grid-cols-4"
                   style={
-                    isDesktopSplit
+                    isViewportLocked
                       ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
                       : undefined
                   }
                 >
-                  {paginatedProducts.map((product) => (
-                    <ProductCard
-                      key={product.id}
-                      product={product}
-                      onAdd={addProduct}
-                      canBuy={isAuthenticated}
-                      isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
-                      isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
-                    cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
-                      compact={isDesktopSplit}
-                    />
-                  ))}
+                  {paginatedProducts.map((product) => {
+                    const bestSeller = bestSellerMap.get(String(product.id));
+                    const resolvedSoldCount =
+                      typeof product.soldCount === "number"
+                        ? product.soldCount
+                        : (bestSeller?.soldCount ?? 0);
+                    return (
+                      <ProductCard
+                        key={product.id}
+                        product={product}
+                        onAdd={addProduct}
+                        canBuy={isAuthenticated}
+                        isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
+                        isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
+                        cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
+                        compact={isViewportLocked}
+                        highlightBadge={bestSeller ? `TOP #${bestSeller.rank}` : undefined}
+                        soldCount={resolvedSoldCount}
+                      />
+                    );
+                  })}
                 </div>
               ) : (
                 <div className="neo-box-no-hover flex flex-1 flex-col items-center justify-center bg-white p-12 text-center">

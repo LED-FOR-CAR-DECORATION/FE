@@ -4,7 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Filter, History, LineChart, ListOrdered, Timer, X } from "lucide-react";
 import {
   describeMonitoringError,
+  fetchHistoryEndpointMetrics,
   fetchMetricsHistory,
+  type EndpointListQuery,
   type HistoryInterval,
   type MetricsHistory,
 } from "@/lib/api/monitoring";
@@ -21,9 +23,13 @@ import {
   latencyTone,
 } from "../format";
 import MetricLineChart, { type LineSeries } from "./MetricLineChart";
-import { EndpointTable, ErrorBanner, MethodBadge, Panel, PillGroup } from "./MonitoringUi";
+import EndpointMetricsTable from "./EndpointMetricsTable";
+import { ErrorBanner, MethodBadge, Panel, PillGroup } from "./MonitoringUi";
 
 type RangePreset = "1h" | "6h" | "24h" | "7d" | "30d";
+/** A preset relative to now, or "custom": whole Vietnam days picked by the admin. */
+type RangeChoice = RangePreset | "custom";
+type DayRange = { start: string; end: string };
 
 const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
 const HOUR_MS = 60 * 60 * 1000;
@@ -45,7 +51,51 @@ const PRESETS: Record<RangePreset, { label: string; interval: HistoryInterval }>
   "30d": { label: "30 ngày", interval: "1d" },
 };
 
-const PRESET_OPTIONS = (Object.keys(PRESETS) as RangePreset[]).map((value) => ({ value, label: PRESETS[value].label }));
+const RANGE_OPTIONS: { value: RangeChoice; label: string }[] = [
+  ...(Object.keys(PRESETS) as RangePreset[]).map((value) => ({ value, label: PRESETS[value].label })),
+  { value: "custom", label: "Tùy chọn" },
+];
+
+/**
+ * Stored metrics are kept 30 days. Midnight 30 days ago is already a bit older than "now - 30 days",
+ * so the earliest day that can be picked is 29 days back.
+ */
+const MAX_DAYS_BACK = 29;
+
+/* ---- Whole days in Vietnam time, as "yyyy-mm-dd" strings (the value of <input type="date">). ---- */
+
+function vnToday(now: Date = new Date()): string {
+  return new Date(now.getTime() + VN_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function addDays(day: string, days: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
+}
+
+/** 00:00 of that day in Vietnam, as an instant. */
+function vnMidnight(day: string): Date {
+  const [y, m, d] = day.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d) - VN_OFFSET_MS);
+}
+
+function formatDayInput(day: string): string {
+  const [y, m, d] = day.split("-");
+  return `${d}/${m}/${y}`;
+}
+
+/** "From day X to day Y" includes all of day Y, so the (exclusive) end is the next day's midnight. */
+function rangeForDays(days: DayRange): { from: Date; to: Date } {
+  return { from: vnMidnight(days.start), to: vnMidnight(addDays(days.end, 1)) };
+}
+
+function validateDays(days: DayRange, today: string): string {
+  if (!days.start || !days.end) return "Chọn đủ ngày bắt đầu và ngày kết thúc.";
+  if (days.start > days.end) return "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.";
+  if (days.start < addDays(today, -MAX_DAYS_BACK)) return `Chỉ xem được số liệu trong ${MAX_DAYS_BACK + 1} ngày gần nhất.`;
+  if (days.end > today) return "Ngày kết thúc không được sau hôm nay.";
+  return "";
+}
 
 function rangeFor(preset: RangePreset, now: Date): { from: Date; to: Date } {
   const to = now;
@@ -67,34 +117,61 @@ function rangeFor(preset: RangePreset, now: Date): { from: Date; to: Date } {
   }
 }
 
-/** Ranges longer than a day need the date on the axis, not just the time. */
-function axisLabel(iso: string, preset: RangePreset): string {
-  if (preset === "30d") return formatDay(iso);
-  if (preset === "7d") return `${formatDay(iso)} ${formatClock(iso)}`;
+/**
+ * Axis label for a point, based on the interval the backend used (custom ranges let it choose):
+ * daily points show the date, ranges longer than a day show date and time, shorter ones the time.
+ */
+function axisLabel(iso: string, interval: HistoryInterval, spansDays: boolean): string {
+  if (interval === "1d") return formatDay(iso);
+  if (spansDays) return `${formatDay(iso)} ${formatClock(iso)}`;
   return formatClock(iso);
 }
 
-function fullLabel(iso: string, preset: RangePreset): string {
-  return preset === "30d" ? `Ngày ${formatDay(iso)}` : formatDateTime(iso);
+function fullLabel(iso: string, interval: HistoryInterval): string {
+  return interval === "1d" ? `Ngày ${formatDay(iso)}` : formatDateTime(iso);
 }
 
 export default function MetricsHistorySection({ refreshSignal }: { refreshSignal: number }) {
-  const [preset, setPreset] = useState<RangePreset>("24h");
+  const [choice, setChoice] = useState<RangeChoice>("24h");
+  const today = vnToday();
+  // Applied custom days, and the values being edited in the date fields.
+  const [customDays, setCustomDays] = useState<DayRange | null>(null);
+  const [draftDays, setDraftDays] = useState<DayRange>(() => ({ start: addDays(vnToday(), -6), end: vnToday() }));
+  const [dayError, setDayError] = useState("");
   const [endpointFilter, setEndpointFilter] = useState<{ method: string; uri: string } | null>(null);
   const [data, setData] = useState<MetricsHistory | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // The charts and the endpoint table share one range, fixed when the choice changes or on refresh.
+  const [range, setRange] = useState<{ from: Date; to: Date } | null>(null);
   const requestId = useRef(0);
 
+  useEffect(() => {
+    if (choice === "custom") {
+      // Nothing to load until a valid custom range has been applied.
+      setRange(customDays ? rangeForDays(customDays) : null);
+    } else {
+      setRange(rangeFor(choice, new Date()));
+    }
+  }, [choice, customDays, refreshSignal]);
+
+  const applyCustomDays = () => {
+    const message = validateDays(draftDays, vnToday());
+    setDayError(message);
+    if (!message) setCustomDays({ ...draftDays });
+  };
+
   const load = useCallback(async () => {
+    if (!range) return;
     const id = ++requestId.current;
     setLoading(true);
     try {
-      const { from, to } = rangeFor(preset, new Date());
+      const { from, to } = range;
       const result = await fetchMetricsHistory({
         from,
         to,
-        interval: PRESETS[preset].interval,
+        // Presets keep their chosen point size; a custom range lets the backend pick one for its length.
+        interval: choice === "custom" ? undefined : PRESETS[choice].interval,
         method: endpointFilter?.method,
         uri: endpointFilter?.uri,
       });
@@ -107,14 +184,25 @@ export default function MetricsHistorySection({ refreshSignal }: { refreshSignal
     } finally {
       if (id === requestId.current) setLoading(false);
     }
-  }, [preset, endpointFilter]);
+  }, [range, choice, endpointFilter]);
 
   useEffect(() => {
     void load();
-  }, [load, refreshSignal]);
+  }, [load]);
+
+  const fetchEndpointPage = useCallback(
+    (query: EndpointListQuery) =>
+      range ? fetchHistoryEndpointMetrics(range, query) : new Promise<never>(() => {}),
+    [range],
+  );
 
   const points = useMemo(() => data?.points ?? [], [data]);
-  const axisLabels = useMemo(() => points.map((p) => axisLabel(p.periodStart, preset)), [points, preset]);
+  const interval: HistoryInterval = data?.interval ?? "1h";
+  const spansDays = !!data && new Date(data.to).getTime() - new Date(data.from).getTime() > DAY_MS;
+  const axisLabels = useMemo(
+    () => points.map((p) => axisLabel(p.periodStart, interval, spansDays)),
+    [points, interval, spansDays],
+  );
 
   const trafficSeries: LineSeries[] = useMemo(
     () => [
@@ -133,7 +221,10 @@ export default function MetricsHistorySection({ refreshSignal }: { refreshSignal
 
   const summary = data?.summary;
   const chartLoading = loading && !data;
-  const maxTicks = preset === "7d" ? 5 : 7;
+  // "dd/MM HH:mm" labels are wider, so show fewer of them.
+  const maxTicks = interval !== "1d" && spansDays ? 5 : 7;
+  // "Tùy chọn" picked but no range applied yet: show a prompt instead of the previous range's data.
+  const waitingForCustom = choice === "custom" && !customDays;
 
   return (
     <div className="flex flex-col gap-5">
@@ -143,7 +234,7 @@ export default function MetricsHistorySection({ refreshSignal }: { refreshSignal
           <History className="h-3 w-3" aria-hidden="true" />
           Lịch sử
         </span>
-        <PillGroup label="Khoảng" options={PRESET_OPTIONS} value={preset} onChange={setPreset} />
+        <PillGroup label="Khoảng" options={RANGE_OPTIONS} value={choice} onChange={setChoice} />
 
         <div className="hidden h-6 w-0.5 bg-black/15 sm:block" aria-hidden="true" />
 
@@ -169,145 +260,200 @@ export default function MetricsHistorySection({ refreshSignal }: { refreshSignal
           </span>
         )}
 
-        {data && (
+        {data && !waitingForCustom && (
           <span className="ml-auto text-[11px] font-bold tabular-nums text-text-muted">
             {formatDateTime(data.from)} → {formatDateTime(data.to)}
           </span>
         )}
       </div>
 
+      {choice === "custom" && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            applyCustomDays();
+          }}
+          className="flex flex-wrap items-end gap-3 border-2 border-black bg-[#fef9c3] px-4 py-3 shadow-[4px_4px_0_0_#000] sm:px-5"
+        >
+          <label className="flex flex-col gap-1 text-[11px] font-black uppercase tracking-wider text-text-muted">
+            Từ ngày
+            <input
+              type="date"
+              required
+              min={addDays(today, -MAX_DAYS_BACK)}
+              max={draftDays.end || today}
+              value={draftDays.start}
+              onChange={(e) => setDraftDays((d) => ({ ...d, start: e.target.value }))}
+              className="border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black tabular-nums"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-[11px] font-black uppercase tracking-wider text-text-muted">
+            Đến ngày
+            <input
+              type="date"
+              required
+              min={draftDays.start || addDays(today, -MAX_DAYS_BACK)}
+              max={today}
+              value={draftDays.end}
+              onChange={(e) => setDraftDays((d) => ({ ...d, end: e.target.value }))}
+              className="border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black tabular-nums"
+            />
+          </label>
+          <button type="submit" className="btn-primary px-3.5 py-1.5 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]">
+            Xem
+          </button>
+          <span className="text-[11px] font-bold text-text-muted">
+            Tính cả ngày kết thúc (giờ Việt Nam). Lưu trữ tối đa {MAX_DAYS_BACK + 1} ngày.
+          </span>
+          {customDays && (
+            <span className="ml-auto text-[11px] font-black text-black tabular-nums">
+              Đang xem: {formatDayInput(customDays.start)} – {formatDayInput(customDays.end)}
+            </span>
+          )}
+          {dayError && (
+            <p role="alert" className="w-full text-xs font-bold text-red-700">
+              {dayError}
+            </p>
+          )}
+        </form>
+      )}
+
       {error && <ErrorBanner message={error} onRetry={() => void load()} />}
 
-      {/* Charts */}
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
-        <Panel
-          label="Biểu đồ lưu lượng"
-          icon={LineChart}
-          title="Lưu lượng"
-        >
-          <div className="p-4 sm:p-5">
-            <MetricLineChart
-              label="Biểu đồ số lượt gọi theo thời gian"
-              axisLabels={axisLabels}
-              series={trafficSeries}
-              // 5xx counts are tiny next to request counts, so they get their own lane and scale under the plot.
-              lane={{ label: "Lỗi 5xx", color: COLORS.errors, values: points.map((p) => p.serverErrors) }}
-              maxTicks={maxTicks}
-              loading={chartLoading}
-              formatValue={(v) => Math.round(v).toLocaleString("vi-VN")}
-              emptyTitle="Chưa có lượt gọi nào"
-              emptyHint="Không có số liệu được lưu trong khoảng thời gian này."
-              summary={
-                <>
-                  <SummaryItem label="Tổng" value={`${formatCount(summary?.requestCount)} lượt`} />
-                  <SummaryItem label="TB" value={formatPerMinute(summary?.requestsPerMinute)} />
-                  <SummaryItem color={COLORS.errors} label="Lỗi 5xx" value={formatCount(summary?.serverErrors)} />
-                  <SummaryItem label="4xx" value={formatCount(summary?.clientErrors)} />
-                  <SummaryItem
-                    label="Tỉ lệ lỗi 5xx"
-                    value={formatRate(summary?.errorRate)}
-                    valueClassName={TONE_TEXT[errorRateTone(summary?.errorRate)]}
-                  />
-                </>
-              }
-              tooltip={(idx) => {
-                const p = points[idx];
-                return {
-                  title: fullLabel(p.periodStart, preset),
-                  rows: [
-                    { label: "Lượt gọi", value: formatCount(p.requestCount), color: COLORS.requests },
-                    {
-                      label: "Lỗi 5xx",
-                      value: formatCount(p.serverErrors),
-                      color: COLORS.errors,
-                      valueClassName: p.serverErrors > 0 ? "text-red-700" : undefined,
-                    },
-                    {
-                      label: "Tỉ lệ lỗi 5xx",
-                      value: formatRate(p.errorRate),
-                      valueClassName: TONE_TEXT[errorRateTone(p.errorRate)],
-                    },
-                    { label: "4xx", value: formatCount(p.clientErrors) },
-                    { label: "Lưu lượng", value: formatPerMinute(p.requestsPerMinute) },
-                  ],
-                };
+      {waitingForCustom ? (
+        <div className="flex flex-col items-center justify-center border-2 border-dashed border-black/30 bg-white px-6 py-10 text-center">
+          <p className="text-sm font-black uppercase tracking-wide text-black">Chọn khoảng ngày cần xem</p>
+          <p className="mt-1 text-xs font-medium text-text-muted">Chọn ngày bắt đầu và ngày kết thúc ở trên rồi bấm “Xem”.</p>
+        </div>
+      ) : (
+        <>
+          {/* Charts */}
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+            <Panel
+              label="Biểu đồ lưu lượng"
+              icon={LineChart}
+              title="Lưu lượng"
+            >
+              <div className="p-4 sm:p-5">
+                <MetricLineChart
+                  label="Biểu đồ số lượt gọi theo thời gian"
+                  axisLabels={axisLabels}
+                  series={trafficSeries}
+                  // 5xx counts are tiny next to request counts, so they get their own lane and scale under the plot.
+                  lane={{ label: "Lỗi 5xx", color: COLORS.errors, values: points.map((p) => p.serverErrors) }}
+                  maxTicks={maxTicks}
+                  loading={chartLoading}
+                  formatValue={(v) => Math.round(v).toLocaleString("vi-VN")}
+                  emptyTitle="Chưa có lượt gọi nào"
+                  emptyHint="Không có số liệu được lưu trong khoảng thời gian này."
+                  summary={
+                    <>
+                      <SummaryItem label="Tổng" value={`${formatCount(summary?.requestCount)} lượt`} />
+                      <SummaryItem label="TB" value={formatPerMinute(summary?.requestsPerMinute)} />
+                      <SummaryItem color={COLORS.errors} label="Lỗi 5xx" value={formatCount(summary?.serverErrors)} />
+                      <SummaryItem label="4xx" value={formatCount(summary?.clientErrors)} />
+                      <SummaryItem
+                        label="Tỉ lệ lỗi 5xx"
+                        value={formatRate(summary?.errorRate)}
+                        valueClassName={TONE_TEXT[errorRateTone(summary?.errorRate)]}
+                      />
+                    </>
+                  }
+                  tooltip={(idx) => {
+                    const p = points[idx];
+                    return {
+                      title: fullLabel(p.periodStart, interval),
+                      rows: [
+                        { label: "Lượt gọi", value: formatCount(p.requestCount), color: COLORS.requests },
+                        {
+                          label: "Lỗi 5xx",
+                          value: formatCount(p.serverErrors),
+                          color: COLORS.errors,
+                          valueClassName: p.serverErrors > 0 ? "text-red-700" : undefined,
+                        },
+                        {
+                          label: "Tỉ lệ lỗi 5xx",
+                          value: formatRate(p.errorRate),
+                          valueClassName: TONE_TEXT[errorRateTone(p.errorRate)],
+                        },
+                        { label: "4xx", value: formatCount(p.clientErrors) },
+                        { label: "Lưu lượng", value: formatPerMinute(p.requestsPerMinute) },
+                      ],
+                    };
+                  }}
+                />
+              </div>
+            </Panel>
+
+            <Panel
+              label="Biểu đồ độ trễ"
+              icon={Timer}
+              iconBoxClass="bg-[#bae6fd]"
+              title="Độ trễ (latency)"
+            >
+              <div className="p-4 sm:p-5">
+                <MetricLineChart
+                  label="Biểu đồ độ trễ theo thời gian"
+                  axisLabels={axisLabels}
+                  series={latencySeries}
+                  maxTicks={maxTicks}
+                  loading={chartLoading}
+                  formatValue={(v) => formatLatency(v)}
+                  emptyTitle="Chưa có số liệu độ trễ"
+                  emptyHint="Không có yêu cầu nào trong khoảng thời gian này."
+                  summary={
+                    <>
+                      <SummaryItem
+                        color={COLORS.p95}
+                        label="p95"
+                        value={formatLatency(summary?.p95LatencyMs)}
+                        valueClassName={TONE_TEXT[latencyTone(summary?.p95LatencyMs)]}
+                      />
+                      <SummaryItem color={COLORS.avg} label="Trung bình" value={formatLatency(summary?.avgLatencyMs)} />
+                      <SummaryItem label="p99" value={formatLatency(summary?.p99LatencyMs)} />
+                      <SummaryItem label="Tối đa" value={formatLatency(summary?.maxLatencyMs)} />
+                    </>
+                  }
+                  tooltip={(idx) => {
+                    const p = points[idx];
+                    if (p.requestCount === 0) {
+                      return { title: fullLabel(p.periodStart, interval), rows: [{ label: "Không có yêu cầu", value: "—" }] };
+                    }
+                    return {
+                      title: fullLabel(p.periodStart, interval),
+                      rows: [
+                        {
+                          label: "p95",
+                          value: formatLatency(p.p95LatencyMs),
+                          color: COLORS.p95,
+                          valueClassName: TONE_TEXT[latencyTone(p.p95LatencyMs)],
+                        },
+                        { label: "Trung bình", value: formatLatency(p.avgLatencyMs), color: COLORS.avg },
+                        { label: "p99", value: formatLatency(p.p99LatencyMs) },
+                        { label: "Tối đa", value: formatLatency(p.maxLatencyMs) },
+                        { label: "Lượt gọi", value: formatCount(p.requestCount) },
+                      ],
+                    };
+                  }}
+                />
+              </div>
+            </Panel>
+          </div>
+
+          {/* Every endpoint over the same range; "Xem xu hướng" filters the charts above. */}
+          <Panel label="Endpoint" icon={ListOrdered} iconBoxClass="bg-[#fed7aa]" title="Endpoint">
+            <EndpointMetricsTable
+              fetchPage={fetchEndpointPage}
+              selectLabel="Xem xu hướng"
+              selectedKey={endpointFilter ? `${endpointFilter.method} ${endpointFilter.uri}` : null}
+              onSelect={(item) => {
+                const isSelected = endpointFilter?.method === item.method && endpointFilter?.uri === item.uri;
+                setEndpointFilter(isSelected ? null : { method: item.method, uri: item.uri });
+                if (!isSelected) globalThis.scrollTo({ top: 0, behavior: "smooth" });
               }}
             />
-          </div>
-        </Panel>
-
-        <Panel
-          label="Biểu đồ độ trễ"
-          icon={Timer}
-          iconBoxClass="bg-[#bae6fd]"
-          title="Độ trễ (latency)"
-        >
-          <div className="p-4 sm:p-5">
-            <MetricLineChart
-              label="Biểu đồ độ trễ theo thời gian"
-              axisLabels={axisLabels}
-              series={latencySeries}
-              maxTicks={maxTicks}
-              loading={chartLoading}
-              formatValue={(v) => formatLatency(v)}
-              emptyTitle="Chưa có số liệu độ trễ"
-              emptyHint="Không có yêu cầu nào trong khoảng thời gian này."
-              summary={
-                <>
-                  <SummaryItem
-                    color={COLORS.p95}
-                    label="p95"
-                    value={formatLatency(summary?.p95LatencyMs)}
-                    valueClassName={TONE_TEXT[latencyTone(summary?.p95LatencyMs)]}
-                  />
-                  <SummaryItem color={COLORS.avg} label="Trung bình" value={formatLatency(summary?.avgLatencyMs)} />
-                  <SummaryItem label="p99" value={formatLatency(summary?.p99LatencyMs)} />
-                  <SummaryItem label="Tối đa" value={formatLatency(summary?.maxLatencyMs)} />
-                </>
-              }
-              tooltip={(idx) => {
-                const p = points[idx];
-                if (p.requestCount === 0) {
-                  return { title: fullLabel(p.periodStart, preset), rows: [{ label: "Không có yêu cầu", value: "—" }] };
-                }
-                return {
-                  title: fullLabel(p.periodStart, preset),
-                  rows: [
-                    {
-                      label: "p95",
-                      value: formatLatency(p.p95LatencyMs),
-                      color: COLORS.p95,
-                      valueClassName: TONE_TEXT[latencyTone(p.p95LatencyMs)],
-                    },
-                    { label: "Trung bình", value: formatLatency(p.avgLatencyMs), color: COLORS.avg },
-                    { label: "p99", value: formatLatency(p.p99LatencyMs) },
-                    { label: "Tối đa", value: formatLatency(p.maxLatencyMs) },
-                    { label: "Lượt gọi", value: formatCount(p.requestCount) },
-                  ],
-                };
-              }}
-            />
-          </div>
-        </Panel>
-      </div>
-
-      {/* Top endpoints (only when not filtered by one endpoint) */}
-      {!endpointFilter && (
-        <Panel
-          label="Endpoint chậm nhất"
-          icon={ListOrdered}
-          iconBoxClass="bg-[#fed7aa]"
-          title="Endpoint chậm nhất"
-        >
-          <EndpointTable
-            items={data?.topEndpoints ?? []}
-            loading={chartLoading}
-            emptyTitle="Chưa có endpoint nào"
-            emptyHint="Không có số liệu được lưu trong khoảng thời gian này."
-            selectLabel="Xem xu hướng"
-            onSelect={(item) => setEndpointFilter({ method: item.method, uri: item.uri })}
-          />
-        </Panel>
+          </Panel>
+        </>
       )}
     </div>
   );

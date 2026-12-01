@@ -2,7 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchStoreProductDetailCached } from "@/lib/query/store";
-import { maxQuantityOf } from "@/features/cart/quantity";
+import { bundleIncludesCharacter, maxQuantityOf } from "@/features/cart/quantity";
+import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,7 +29,8 @@ import { useAddresses } from "@/features/address/context/AddressContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useOrderActions } from "@/features/order/context/OrderContext";
 import { getApiErrorMessage } from "@/lib/api/auth";
-import { formatPrice } from "@/lib/currency";
+import { formatPrice, formatProductPrice } from "@/lib/currency";
+import { ROUTES } from "@/config/routes";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -38,6 +40,7 @@ export default function CheckoutPage() {
     selectedSubtotal: subtotal,
     isLoading: cartLoading,
     adjustQuantity,
+    refreshCart,
   } = useCart();
   const {
     addresses: allAddresses,
@@ -142,6 +145,13 @@ export default function CheckoutPage() {
 
   // Shipping fee is decided by the backend (currently 0); shown as "Miễn phí" in both cart and checkout.
   const shipping = 0;
+  // Đơn 0đ không qua cổng thanh toán: backend hoàn tất đơn ngay khi xác nhận.
+  const isFreeOrder = items.length > 0 && subtotal + shipping === 0;
+  const includesCharacter = items.some(
+    (item) =>
+      item.productType === "CHARACTER" ||
+      (item.productType === "BUNDLE" && (item.maxQuantity === 1 || bundleIncludesCharacter(item))),
+  );
 
   useEffect(() => {
     if (addresses.length === 0) {
@@ -178,8 +188,14 @@ export default function CheckoutPage() {
         shipping,
         paymentMethod: "SEPAY",
       });
+      if (order.total === 0) {
+        window.dispatchEvent(new CustomEvent(ENTITLEMENTS_CHANGED_EVENT));
+        void refreshCart();
+        router.push(includesCharacter ? ROUTES.profile.gallery : `${ROUTES.checkoutResult}?orderId=${encodeURIComponent(order.id)}&free=1`);
+        return;
+      }
       router.push(
-        `/checkout/result?orderId=${encodeURIComponent(order.id)}${
+        `${ROUTES.checkoutResult}?orderId=${encodeURIComponent(order.id)}${
           order.paymentCode ? `&paymentCode=${encodeURIComponent(order.paymentCode)}` : ""
         }`,
       );
@@ -225,7 +241,7 @@ export default function CheckoutPage() {
           ) : !items.length && !processing ? (
             <div className="neo-box-no-hover bg-white p-12 text-center">
               <p className="font-bold">Bạn chưa chọn sản phẩm nào để đặt hàng.</p>
-              <Link href="/cart" className="btn-primary mt-4 inline-block text-xs font-black uppercase">
+              <Link href={ROUTES.cart} className="btn-primary mt-4 inline-block text-xs font-black uppercase">
                 Quay lại giỏ hàng
               </Link>
             </div>
@@ -377,7 +393,7 @@ export default function CheckoutPage() {
                         >
                           <div className="min-w-0 flex-1">
                             <p className="font-bold uppercase text-black truncate">{item.name}</p>
-                            <p className="text-[11px] text-text-muted">{formatPrice(item.price)}</p>
+                            <p className="text-[11px] text-text-muted">{formatProductPrice(item.price)}</p>
                           </div>
 
                           <div className="flex items-center gap-2.5 shrink-0">
@@ -416,7 +432,7 @@ export default function CheckoutPage() {
                             )}
 
                             <strong className="min-w-16 text-right font-black text-black">
-                              {formatPrice(item.price * item.quantity)}
+                              {formatProductPrice(item.price * item.quantity)}
                             </strong>
                           </div>
                         </div>
@@ -427,7 +443,7 @@ export default function CheckoutPage() {
                   <div className="mt-4 flex flex-col gap-1.5 border-t-2 border-black pt-3 text-xs font-bold">
                     <div className="flex justify-between">
                       <span className="text-text-muted uppercase">Tạm tính</span>
-                      <span>{formatPrice(subtotal)}</span>
+                      <span>{formatProductPrice(subtotal)}</span>
                     </div>
                     {hasLedItems && (
                       <div className="flex justify-between">
@@ -440,7 +456,7 @@ export default function CheckoutPage() {
                   <div className="mt-3 border-t-2 border-dashed border-black pt-3 text-lg font-black">
                     <div className="flex justify-between items-center">
                       <span className="uppercase">Tổng thanh toán</span>
-                      <span className="text-primary-ink text-xl">{formatPrice(subtotal + shipping)}</span>
+                      <span className="text-primary-ink text-xl">{formatProductPrice(subtotal + shipping)}</span>
                     </div>
                   </div>
                 </div>
@@ -450,6 +466,11 @@ export default function CheckoutPage() {
                   <h3 className="mb-3 flex items-center gap-1.5 text-xs font-black uppercase text-black">
                     <CreditCard size={15} className="text-primary-ink" /> Phương thức thanh toán
                   </h3>
+                  {isFreeOrder ? (
+                    <p className="border-2 border-primary-ink bg-primary/10 p-3 text-xs font-bold text-black">
+                      Đơn hàng 0đ nên không cần thanh toán. Bấm xác nhận để nhận ngay.
+                    </p>
+                  ) : (
                   <div className="flex items-start gap-2.5 border-2 border-primary-ink bg-primary/10 p-3 text-xs">
                     <QrCode size={18} className="mt-0.5 shrink-0 text-primary-ink" aria-hidden />
                     <div>
@@ -459,6 +480,7 @@ export default function CheckoutPage() {
                       </p>
                     </div>
                   </div>
+                  )}
                 </div>
 
                 {/* Consent Checkbox */}
@@ -468,9 +490,9 @@ export default function CheckoutPage() {
                     onChange={setAgreedToTerms}
                     disabled={processing}
                   >
-                    Tôi đã đọc và đồng ý với <PolicyLink href="/terms">Điều khoản sử dụng</PolicyLink>,{" "}
-                    <PolicyLink href="/privacy">Chính sách bảo mật</PolicyLink> và{" "}
-                    <PolicyLink href="/shipping-returns">Chính sách vận chuyển &amp; đổi trả</PolicyLink>.
+                    Tôi đã đọc và đồng ý với <PolicyLink href={ROUTES.terms}>Điều khoản sử dụng</PolicyLink>,{" "}
+                    <PolicyLink href={ROUTES.privacy}>Chính sách bảo mật</PolicyLink> và{" "}
+                    <PolicyLink href={ROUTES.shippingReturns}>Chính sách vận chuyển &amp; đổi trả</PolicyLink>.
                   </ConsentCheckbox>
                 </div>
 
@@ -491,7 +513,7 @@ export default function CheckoutPage() {
                     aria-describedby={blockReason ? "checkout-block-reason" : undefined}
                     className="btn-primary flex w-full items-center justify-center gap-2 py-3.5 text-sm font-black uppercase shadow-[2px_2px_0_0_#000]"
                   >
-                    <span>{processing ? "Đang xử lý đơn hàng..." : "Xác nhận đặt hàng"}</span>
+                    <span>{processing ? "Đang xử lý đơn hàng..." : isFreeOrder ? "Xác nhận nhận miễn phí" : "Xác nhận đặt hàng"}</span>
                     <CheckCircle size={16} />
                   </button>
                   {blockReason && !processing && (

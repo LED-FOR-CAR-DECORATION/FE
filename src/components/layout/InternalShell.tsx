@@ -3,22 +3,23 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Edit2, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { UserRole } from "@/features/auth/types";
 import { SITE } from "@/config/site";
-import { getRoleHome, menuItems, roleLabels, type MenuItem } from "@/components/layout/internal-nav";
+import { menuItems, roleLabels, type MenuItem } from "@/components/layout/internal-nav";
+import { ROUTES, getRoleHomePath } from "@/config/routes";
 
 const COLLAPSE_KEY = "internal_rail_collapsed";
 
 /** Paths that belong to another menu entry (e.g. the studio lives under "Danh sách nhân vật"). */
-const PATH_ALIASES: Array<[prefix: string, owner: string]> = [["/designer/studio", "/designer/characters"]];
+const PATH_ALIASES: Array<[prefix: string, owner: string]> = [[ROUTES.designer.studio, ROUTES.designer.characters]];
 
 function buildNav(role: UserRole | undefined) {
   const visible = menuItems.filter((item) => role && item.roles.includes(role));
   const overview = visible.find((item) => item.label === "Tổng quan");
   const main: MenuItem[] = [
-    ...(overview ? [{ ...overview, href: getRoleHome(role) }] : []),
+    ...(overview ? [{ ...overview, href: getRoleHomePath(role) }] : []),
     ...visible.filter((item) => item !== overview),
   ];
   // No account entries for now: there is no admin profile page yet.
@@ -42,22 +43,37 @@ function NavLink({ item, active, collapsed }: { item: MenuItem; active: boolean;
       aria-label={collapsed ? item.label : undefined}
       aria-current={active ? "page" : undefined}
       title={collapsed ? undefined : item.description}
-      className={`ps-rail-btn group relative flex items-center gap-2.5 rounded-[4px] transition-colors ${
-        collapsed ? "h-9 w-9 justify-center" : "min-h-9 w-full px-2.5 py-1.5"
+      className={`group relative flex shrink-0 items-center gap-2.5 border-2 text-xs font-black uppercase tracking-wider transition-all ${
+        collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"
+      } ${
+        active
+          ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
+          : "border-transparent text-text-main hover:border-black hover:bg-gray-50"
       }`}
     >
-      <Icon size={17} className="shrink-0" />
+      <Icon size={16} className={`shrink-0 ${active ? "text-black" : "text-primary-ink"}`} />
       {collapsed ? (
         <span
           role="tooltip"
-          className="pointer-events-none absolute left-full z-50 ml-2 whitespace-nowrap rounded-[3px] border border-black/60 bg-[#1b1b1b] px-2 py-1 text-[11px] text-[#e3e3e3] opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          className="pointer-events-none absolute left-full z-50 ml-2.5 whitespace-nowrap border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-black opacity-0 shadow-[2px_2px_0_0_#000] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
         >
           {item.label}
         </span>
       ) : (
-        <span className="min-w-0 text-[13px] font-medium leading-tight">{item.label}</span>
+        <span className="min-w-0 leading-snug">{item.label}</span>
       )}
     </Link>
+  );
+}
+
+function ProfileBadge({ name }: { name?: string }) {
+  return (
+    <>
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2d6a4f] text-[10px] font-black text-white">
+        {name?.charAt(0)?.toUpperCase() ?? "M"}
+      </span>
+      <span className="hidden max-w-44 truncate text-[12px] font-medium sm:inline">{name ?? "Người dùng"}</span>
+    </>
   );
 }
 
@@ -74,7 +90,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   const [collapsed, setCollapsed] = useState(false);
   const { main, account } = buildNav(role);
   const active = findActive(pathname, [...main, ...account]);
-  const isStudio = pathname.startsWith("/designer/studio");
+  const isStudio = pathname.startsWith(ROUTES.designer.studio);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -115,7 +131,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
     <div className="manager-shell flex h-dvh flex-col overflow-hidden text-[var(--ps-text)]">
       <header className="ps-menubar relative flex h-10 shrink-0 items-center gap-2 px-2 text-[12px]">
         <Link
-          href={getRoleHome(role)}
+          href={getRoleHomePath(role)}
           aria-label={`${SITE.name} — trang chủ nội bộ`}
           className="flex items-center gap-2 rounded-[4px] px-1 py-0.5"
         >
@@ -129,12 +145,15 @@ export default function InternalShell({ children }: { children: React.ReactNode 
         <span className="hidden truncate text-[12px] text-[var(--ps-text-dim)] md:inline">{active?.label ?? ""}</span>
 
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="flex items-center gap-1.5 px-1.5 py-0.5">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2d6a4f] text-[10px] font-black text-white">
-              {user?.fullName?.charAt(0)?.toUpperCase() ?? "M"}
+          {role === "STAFF" ? (
+            <Link href={ROUTES.staff.profile} title="Hồ sơ của tôi" className="ps-menu-item flex items-center gap-1.5 rounded-[3px] px-1.5 py-0.5">
+              <ProfileBadge name={user?.fullName} />
+            </Link>
+          ) : (
+            <span className="flex items-center gap-1.5 px-1.5 py-0.5">
+              <ProfileBadge name={user?.fullName} />
             </span>
-            <span className="hidden max-w-44 truncate text-[12px] font-medium sm:inline">{user?.fullName ?? "Người dùng"}</span>
-          </span>
+          )}
           <button
             type="button"
             onClick={handleLogout}
@@ -155,32 +174,78 @@ export default function InternalShell({ children }: { children: React.ReactNode 
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label="Menu nội bộ"
-          className={`ps-rail flex shrink-0 flex-col gap-1 py-2 transition-[width] duration-200 ${
-            collapsed ? "w-12 items-center" : "w-60 px-2"
+          className={`flex shrink-0 flex-col border-r-2 border-black bg-white py-3 transition-[width] duration-200 ${
+            collapsed ? "w-14 items-center px-2" : "w-60 px-3"
           }`}
         >
-          <div className={`flex flex-1 flex-col gap-0.5 overflow-y-auto ${collapsed ? "items-center" : ""}`}>
+          {/* User / Role header matching CustomerSidebar */}
+          <div
+            className={`mb-3 flex shrink-0 items-center border-b-2 border-black pb-3 ${
+              collapsed ? "justify-center" : "gap-2.5"
+            }`}
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]">
+              {user?.fullName?.trim().charAt(0)?.toUpperCase() || "L"}
+            </div>
+            {!collapsed && (
+              <div className="min-w-0">
+                <p className="truncate text-xs font-black uppercase text-black">
+                  {user?.fullName ?? "Người dùng"}
+                </p>
+                {role === "STAFF" ? (
+                  <Link
+                    href={ROUTES.staff.profile}
+                    className="mt-0.5 inline-flex cursor-pointer items-center gap-1 text-[11px] font-bold text-text-muted hover:text-primary-ink hover:underline"
+                  >
+                    <Edit2 size={11} /> Sửa hồ sơ
+                  </Link>
+                ) : (
+                  <p className="mt-0.5 truncate text-[11px] font-bold text-text-muted">
+                    {role ? roleLabels[role] : "Nội bộ"}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div
+            className={`flex flex-1 flex-col gap-1.5 ${
+              collapsed ? "items-center overflow-visible" : "overflow-y-auto pr-0.5 no-scrollbar"
+            }`}
+          >
             {main.map((item) => (
               <NavLink key={item.href} item={item} active={item === active} collapsed={collapsed} />
             ))}
           </div>
           {account.length > 0 && (
-            <div className={`flex flex-col gap-0.5 border-t border-[var(--ps-edge)] pt-2 ${collapsed ? "items-center" : ""}`}>
+            <div
+              className={`mt-2 flex flex-col gap-1.5 border-t-2 border-black pt-2.5 ${
+                collapsed ? "items-center" : ""
+              }`}
+            >
               {account.map((item) => (
                 <NavLink key={item.href} item={item} active={item === active} collapsed={collapsed} />
               ))}
             </div>
           )}
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
-            title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
-            className={`ps-rail-btn flex items-center gap-2 rounded-[4px] text-[12px] ${collapsed ? "h-9 w-9 justify-center" : "px-2.5 py-1.5"}`}
-          >
-            {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
-            {!collapsed && <span>Thu gọn</span>}
-          </button>
+          <div className={`mt-2.5 shrink-0 border-t-2 border-black pt-2.5 ${collapsed ? "flex justify-center" : ""}`}>
+            <button
+              type="button"
+              onClick={toggleCollapsed}
+              aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
+              title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
+              className={`flex cursor-pointer items-center gap-2 border-2 border-black bg-white text-xs font-black uppercase tracking-wider text-black transition-all hover:bg-gray-50 hover:shadow-[2px_2px_0_0_#000] ${
+                collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"
+              }`}
+            >
+              {collapsed ? (
+                <PanelLeftOpen size={16} className="text-primary-ink" />
+              ) : (
+                <PanelLeftClose size={16} className="text-primary-ink" />
+              )}
+              {!collapsed && <span>Thu gọn</span>}
+            </button>
+          </div>
         </nav>
 
         <main

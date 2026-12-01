@@ -19,10 +19,12 @@ import { useGallery } from "@/features/character/context/GalleryContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
+import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { ProductCompatibilityCard } from "@/features/storefront/components/ProductCompatibilityCard";
 import { getApiErrorMessage } from "@/lib/api/auth";
-import { formatPrice } from "@/lib/currency";
+import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isSingleUnit } from "@/features/cart/quantity";
+import { ROUTES, productPath, loginPath } from "@/config/routes";
 
 export default function ProductDetailPage() {
   const router = useRouter();
@@ -97,7 +99,7 @@ export default function ProductDetailPage() {
             <p className="mt-2 text-xs font-semibold text-text-muted">
               Sản phẩm bạn đang tìm kiếm có thể đã được gỡ hoặc không tồn tại.
             </p>
-            <Link href="/products" className="btn-primary mt-5 inline-block text-xs font-black uppercase">
+            <Link href={ROUTES.products} className="btn-primary mt-5 inline-block text-xs font-black uppercase">
               Quay lại cửa hàng
             </Link>
           </div>
@@ -112,11 +114,6 @@ export default function ProductDetailPage() {
   // Bought once: characters, plans and bundles that include a character (no quantity picker, no second add).
   const isDigital = isSingleUnit(item);
   const hasAllAccess = hasAllAccessCharacters;
-  const ownedCharIdSet = new Set(
-    ownedCharacters
-      .map((o) => o.characterId)
-      .filter((id): id is number => id != null),
-  );
   const isOwnedCharacter =
     isCharacter &&
     (hasAllAccess ||
@@ -126,14 +123,10 @@ export default function ProductDetailPage() {
           (item.characterDetails?.characterId != null &&
             owned.characterId === item.characterDetails.characterId)
       ));
-  const isOwnedBundle =
-    isBundle &&
-    (item.bundleDetails?.items?.some(
-      (bi) =>
-        bi.itemType === "CHARACTER" &&
-        (hasAllAccess || (bi.characterId != null && ownedCharIdSet.has(bi.characterId)))
-    ) ??
-      false);
+  const bundlePricing = isBundle
+    ? computeBundlePricing(item.bundleDetails, item.price, ownedCharacters)
+    : null;
+  const isOwnedBundle = Boolean(bundlePricing?.isFullyOwned);
   const subDetail = item.subscriptionDetails;
   const subAllAccess = Boolean(subDetail?.allAccessCharacters);
   const subMobileProfiles = Number(subDetail?.maxMobileProfiles ?? 3);
@@ -161,7 +154,12 @@ export default function ProductDetailPage() {
     ownedAllAccessOnlyPrice > 0
       ? ownedAllAccessOnlyPrice
       : 0;
-  const effectiveItemPrice = Math.max(0, item.price - upgradeDeduction);
+  const bundleOwnedDeduction =
+    !isOwned && isBundle && bundlePricing ? bundlePricing.ownedDeduction : 0;
+  const effectiveItemPrice =
+    isBundle && bundlePricing && !isOwned
+      ? bundlePricing.effectivePrice
+      : Math.max(0, item.price - upgradeDeduction);
   const isAlreadyInCart = cartItems.some((i) => i.id === String(item.id));
 
   const productTypeLabel = isSubscription
@@ -209,9 +207,9 @@ export default function ProductDetailPage() {
     ]);
     const perks: string[] = [];
     if (subAllAccess) perks.push("Mở khóa toàn bộ thư viện nhân vật");
-    if (subMobileProfiles > 3) perks.push(`Tối đa ${subMobileProfiles} profile chữ trên Mobile`);
+    if (subMobileProfiles > 3) perks.push(`Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`);
     if (subCommissionRevisions > 0)
-      perks.push(`${subCommissionRevisions} lượt chỉnh sửa miễn phí / mỗi đơn thiết kế`);
+      perks.push(`Cộng thêm +${subCommissionRevisions} lượt chỉnh sửa miễn phí / mỗi đơn thiết kế riêng`);
     if (perks.length > 0) {
       specifications.push(["Quyền lợi", perks.join(" · ")]);
     }
@@ -219,7 +217,7 @@ export default function ProductDetailPage() {
 
   const add = async (): Promise<boolean> => {
     if (!isAuthenticated) {
-      router.push(`/login?returnUrl=${encodeURIComponent(`/products/${params.productId}`)}`);
+      router.push(loginPath(productPath(params.productId)));
       return false;
     }
     if (isOwned) return false;
@@ -249,12 +247,12 @@ export default function ProductDetailPage() {
               Trang chủ
             </Link>
             <span>›</span>
-            <Link href="/products" className="cursor-pointer hover:text-primary-ink hover:underline">
+            <Link href={ROUTES.products} className="cursor-pointer hover:text-primary-ink hover:underline">
               Cửa hàng
             </Link>
             <span>›</span>
             <Link
-              href={`/products?type=${item.productType}`}
+              href={`${ROUTES.products}?type=${item.productType}`}
               className="cursor-pointer hover:text-primary-ink hover:underline"
             >
               {productTypeLabel}
@@ -340,9 +338,11 @@ export default function ProductDetailPage() {
                   <span className="block text-xs font-bold uppercase text-text-muted">
                     {upgradeDeduction > 0
                       ? "Giá nâng cấp dành riêng cho bạn"
-                      : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
-                        ? "Giá ưu đãi gói Combo"
-                        : "Giá niêm yết"}
+                      : bundleOwnedDeduction > 0
+                        ? "Giá hoàn tất gói Combo dành riêng cho bạn"
+                        : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
+                          ? "Giá ưu đãi gói Combo"
+                          : "Giá niêm yết"}
                   </span>
                   {upgradeDeduction > 0 && (
                     <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -354,8 +354,22 @@ export default function ProductDetailPage() {
                       </span>
                     </div>
                   )}
+                  {bundleOwnedDeduction > 0 && bundlePricing && (
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-bold text-text-muted line-through tabular-nums">
+                        {formatPrice(item.price)}
+                      </span>
+                      <span className="border border-black bg-emerald-200 px-2 py-0.5 text-[11px] font-black text-black tabular-nums">
+                        Đã trừ {bundlePricing.ownedCharacterCount}/{bundlePricing.totalCharacterCount} nhân vật sở hữu (-{formatPrice(bundleOwnedDeduction)})
+                        {bundlePricing.bundleDiscountPercent > 0
+                          ? ` · Giữ ưu đãi -${bundlePricing.bundleDiscountPercent}%`
+                          : ""}
+                      </span>
+                    </div>
+                  )}
                   {isBundle &&
                     upgradeDeduction === 0 &&
+                    bundleOwnedDeduction === 0 &&
                     Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice && (
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-text-muted line-through">
@@ -370,7 +384,7 @@ export default function ProductDetailPage() {
                       </div>
                     )}
                   <strong className="text-3xl font-black text-primary-ink">
-                    {formatPrice(effectiveItemPrice)}
+                    {formatProductPrice(effectiveItemPrice)}
                   </strong>
                 </div>
 
@@ -379,10 +393,10 @@ export default function ProductDetailPage() {
                     ? [
                         subAllAccess ? "Mở khóa toàn bộ thư viện nhân vật" : null,
                         subMobileProfiles > 3
-                          ? `Tối đa ${subMobileProfiles} profile chữ trên ứng dụng Mobile`
+                          ? `Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`
                           : null,
                         subCommissionRevisions > 0
-                          ? `${subCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế`
+                          ? `Cộng thêm +${subCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`
                           : null,
                       ]
                         .filter(Boolean)
@@ -430,7 +444,7 @@ export default function ProductDetailPage() {
                       Bạn đã sở hữu sản phẩm này!
                     </p>
                     <Link
-                      href="/profile/gallery"
+                      href={ROUTES.profile.gallery}
                       className="btn-primary mt-3 inline-block w-full py-2.5 text-center text-xs font-black uppercase"
                     >
                       Mở Thư viện nhân vật
@@ -464,7 +478,7 @@ export default function ProductDetailPage() {
                   <p className="mt-3 text-center text-xs font-bold text-text-muted">
                     Vui lòng{" "}
                     <Link
-                      href={`/login?returnUrl=${encodeURIComponent(`/products/${params.productId}`)}`}
+                      href={loginPath(productPath(params.productId))}
                       className="cursor-pointer text-primary-ink underline font-black"
                     >
                       đăng nhập
@@ -483,9 +497,8 @@ export default function ProductDetailPage() {
           {isBundle && item.bundleDetails && item.bundleDetails.items.length > 0 && (
             <BundleContentsSection
               bundleDetails={item.bundleDetails}
-              sellingPrice={effectiveItemPrice}
-              hasAllAccess={hasAllAccess}
-              ownedCharacterIds={ownedCharIdSet}
+              bundlePrice={item.price}
+              ownedCharacters={ownedCharacters}
             />
           )}
 
@@ -522,7 +535,7 @@ export default function ProductDetailPage() {
                 <h2 className="text-base font-black uppercase tracking-wider text-black">
                   Sản phẩm tương tự
                 </h2>
-                <Link href={`/products?type=${item.productType}`} className="cursor-pointer text-xs font-black uppercase text-primary-ink hover:underline">
+                <Link href={`${ROUTES.products}?type=${item.productType}`} className="cursor-pointer text-xs font-black uppercase text-primary-ink hover:underline">
                   Xem tất cả ›
                 </Link>
               </div>
@@ -530,7 +543,7 @@ export default function ProductDetailPage() {
                 {relatedProducts.map((p) => (
                   <Link
                     key={p.id}
-                    href={`/products/${p.id}`}
+                    href={productPath(p.id)}
                     prefetch={false}
                     className="cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5"
                   >
@@ -552,7 +565,7 @@ export default function ProductDetailPage() {
                         {p.name}
                       </p>
                       <p className="mt-1 text-xs font-black text-primary-ink">
-                        {formatPrice(p.price)}
+                        {formatProductPrice(p.price)}
                       </p>
                     </div>
                   </Link>

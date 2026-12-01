@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 
 export type GridColumnCount = 1 | 2 | 3 | 4;
 
@@ -50,8 +51,10 @@ export function useResponsiveGridColumns(): { columns: GridColumnCount; ready: b
 }
 
 /**
- * Computes BOTH responsive columns (1..4 by width) and adaptive rows (1..maxRows by viewport height)
- * so every page shows as many full card rows as fit on the current machine without vertical scrolling.
+ * Computes BOTH responsive columns (1..4 by width) and adaptive rows (1..maxRows by viewport height).
+ * - On tall desktop viewports (>= 1280px wide & >= 760px tall, e.g. 16:10): fits rows cleanly in 1 screen.
+ * - On shorter 16:9 laptop viewports (< 760px tall): keeps 2 comfortable card rows per page instead of
+ *   collapsing into 1 row per page with excessive pagination.
  */
 export function useAdaptiveGridLayout({
   estimatedRowHeight = 224,
@@ -61,29 +64,37 @@ export function useAdaptiveGridLayout({
   estimatedRowHeight?: number;
   chromeHeight?: number;
   maxRows?: number;
-} = {}): { columns: GridColumnCount; rows: number; pageSize: number; ready: boolean } {
+} = {}): {
+  columns: GridColumnCount;
+  rows: number;
+  pageSize: number;
+  ready: boolean;
+  isViewportLocked: boolean;
+} {
   const [state, setState] = useState<{
     columns: GridColumnCount;
     rows: number;
     ready: boolean;
+    isViewportLocked: boolean;
   }>({
     columns: 4,
     rows: 2,
     ready: false,
+    isViewportLocked: true,
   });
 
   useEffect(() => {
     let timer: number | undefined;
     const compute = () => {
-      const cols = computeGridColumns(window.innerWidth);
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const cols = computeGridColumns(width);
+      const locked = width >= 1280 && isViewportHeightLocked(height);
       const effectiveMaxRows = cols === 1 ? Math.min(2, maxRows) : maxRows;
-      const rows = computeAdaptiveRows(
-        window.innerHeight,
-        estimatedRowHeight,
-        chromeHeight,
-        effectiveMaxRows,
-      );
-      setState({ columns: cols, rows, ready: true });
+      const rows = locked
+        ? computeAdaptiveRows(height, estimatedRowHeight, chromeHeight, effectiveMaxRows)
+        : Math.min(effectiveMaxRows, 2);
+      setState({ columns: cols, rows, ready: true, isViewportLocked: locked });
     };
 
     compute();
@@ -103,6 +114,7 @@ export function useAdaptiveGridLayout({
     rows: state.rows,
     pageSize: state.columns * state.rows,
     ready: state.ready,
+    isViewportLocked: state.isViewportLocked,
   };
 }
 
@@ -124,24 +136,33 @@ export function useAdaptiveListRows({
   minRows?: number;
   maxRows?: number;
   defaultRows?: number;
-} = {}): { rows: number; ready: boolean } {
-  const [state, setState] = useState<{ rows: number; ready: boolean }>({
+} = {}): { rows: number; ready: boolean; isViewportLocked: boolean } {
+  const [state, setState] = useState<{
+    rows: number;
+    ready: boolean;
+    isViewportLocked: boolean;
+  }>({
     rows: defaultRows,
     ready: false,
+    isViewportLocked: true,
   });
 
   useEffect(() => {
     let timer: number | undefined;
     const compute = () => {
-      const rows = computeAdaptiveRows(
-        window.innerHeight,
-        estimatedRowHeight,
-        chromeHeight,
-        maxRows,
-        rowGap,
-        minRows,
-      );
-      setState({ rows, ready: true });
+      const height = window.innerHeight;
+      const locked = isViewportHeightLocked(height);
+      const rows = locked
+        ? computeAdaptiveRows(
+            height,
+            estimatedRowHeight,
+            chromeHeight,
+            maxRows,
+            rowGap,
+            minRows,
+          )
+        : Math.min(maxRows, Math.max(minRows, defaultRows, 6));
+      setState({ rows, ready: true, isViewportLocked: locked });
     };
 
     compute();
@@ -154,7 +175,7 @@ export function useAdaptiveListRows({
       if (timer !== undefined) window.clearTimeout(timer);
       window.removeEventListener("resize", onResize);
     };
-  }, [estimatedRowHeight, rowGap, chromeHeight, minRows, maxRows]);
+  }, [estimatedRowHeight, rowGap, chromeHeight, minRows, maxRows, defaultRows]);
 
   return state;
 }
@@ -162,15 +183,15 @@ export function useAdaptiveListRows({
 /**
  * Computes compact list page size (3-8 rows) based on viewport height
  * with 120ms resize debounce so /designer/dashboard stays within one screen
- * without vertical scrolling.
+ * on tall displays and shows a comfortable page size on shorter 16:9 laptops.
  */
-export function useDashboardRowLimit(): { rows: number; ready: boolean } {
+export function useDashboardRowLimit(): { rows: number; ready: boolean; isViewportLocked: boolean } {
   return useAdaptiveListRows({
     estimatedRowHeight: 54,
     rowGap: 0,
-    chromeHeight: 388,
+    chromeHeight: 416,
     minRows: 3,
     maxRows: 8,
-    defaultRows: 4,
+    defaultRows: 6,
   });
 }

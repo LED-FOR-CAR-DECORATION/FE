@@ -22,12 +22,14 @@ import {
 } from "@/features/designer/commission-link";
 import { commissionErrorMessage, isRequestCancelled } from "../errors";
 import { resolveImageMimeAndExtension, uploadMediaFile } from "@/lib/api/media";
+import CommissionPagination from "./CommissionPagination";
 import CommissionRevisionTimeline from "./CommissionRevisionTimeline";
 import {
   getCommissionQueue, getManagementCommission, uploadCommissionDraft,
   type CommissionManagementDetail, type CommissionQueueItem, type CommissionSubmissionItem,
 } from "../services/management-commission.api";
 import { scheduleVisiblePoll } from "@/lib/polling";
+import { ROUTES, designerCommissionPath, studioPath } from "@/config/routes";
 
 // ---------------------------------------------------------------------------
 // Trạng thái
@@ -82,19 +84,31 @@ function StatusChip({ status }: { status: string }) {
   return <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase ${TONE_CHIP[meta.tone]}`}>{meta.label}</span>;
 }
 
-function SkeletonGrid({ count = 8, rows = 2, columns = 4 }: { count?: number; rows?: number; columns?: number }) {
+function SkeletonGrid({
+  count = 8,
+  rows = 2,
+  columns = 4,
+  isViewportLocked = true,
+}: {
+  count?: number;
+  rows?: number;
+  columns?: number;
+  isViewportLocked?: boolean;
+}) {
   return (
     <div
-      className="t-skel-skeleton is-pulsing grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+      className="t-skel-skeleton is-pulsing grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       style={{
         "--pulse-count": "infinite",
-        ...(columns >= 2 ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : {}),
+        ...(isViewportLocked && columns >= 2
+          ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
+          : {}),
       } as CSSProperties}
       aria-busy="true"
     >
       <span className="sr-only" role="status">Đang tải…</span>
       {Array.from({ length: count }, (_, index) => (
-        <div key={index} className={`${shell} flex h-full flex-col overflow-hidden`} aria-hidden="true">
+        <div key={index} className={`${shell} flex h-full min-h-0 flex-col overflow-hidden`} aria-hidden="true">
           <div className="min-h-[112px] flex-1 border-b-2 border-black bg-gray-200" />
           <div className="shrink-0 space-y-2 p-2.5"><div className="h-3.5 w-3/4 bg-gray-200" /><div className="h-3 w-1/2 bg-gray-100" /></div>
         </div>
@@ -125,9 +139,9 @@ const TABS: { key: string; label: string; statuses?: string[] }[] = [
 ];
 
 export function DesignerCommissionBoard() {
-  const { columns, rows, pageSize, ready } = useAdaptiveGridLayout({
+  const { columns, rows, pageSize, ready, isViewportLocked } = useAdaptiveGridLayout({
     estimatedRowHeight: 224,
-    chromeHeight: 268,
+    chromeHeight: 320,
     maxRows: 3,
   });
   const [items, setItems] = useState<CommissionQueueItem[]>();
@@ -277,9 +291,31 @@ export function DesignerCommissionBoard() {
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-112px)] flex-col gap-3">
-      {/* Slim Neo-Brutalist Header & Status Filter Bar */}
-      <div className="neo-box-no-hover flex flex-col gap-2.5 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
+      {/* 3-Tier Workspace Header & Toolbar */}
+      <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+            Yêu cầu thiết kế được giao
+          </h1>
+          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
+            Theo dõi yêu cầu được phân công, vẽ trong Pixel Studio và tải bản nháp gửi nhân viên duyệt.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={refresh}
+          disabled={loading}
+          className="btn-primary inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 text-xs font-black"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} aria-hidden="true" />
+          Làm mới
+        </button>
+      </header>
+
+      {/* Status Filter Bar */}
+      <div className="neo-box-no-hover flex shrink-0 flex-wrap items-center justify-between gap-2 bg-white px-3 py-2">
         <div role="tablist" aria-label="Lọc commission" className="flex flex-wrap gap-1.5">
           {TABS.map((entry) => {
             const active = tab === entry.key;
@@ -290,7 +326,7 @@ export function DesignerCommissionBoard() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => handleTabChange(entry.key)}
-                className={`min-h-9 cursor-pointer border-2 border-black px-3 text-xs uppercase transition-transform hover:-translate-y-0.5 ${
+                className={`cursor-pointer border-2 border-black px-2.5 py-1 text-xs uppercase transition-transform hover:-translate-y-0.5 ${
                   active
                     ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
                     : "bg-white font-bold text-black hover:bg-gray-50"
@@ -306,35 +342,35 @@ export function DesignerCommissionBoard() {
             );
           })}
         </div>
-
-        <button type="button" onClick={refresh} className={`${secondaryBtn} min-h-9! shrink-0 px-3! py-1!`}>
-          <RefreshCw size={14} className={loading ? "animate-spin" : ""} /> Làm mới
-        </button>
       </div>
 
       {error && <ErrorBox message={error} onRetry={refresh} />}
 
-      {loading ? <SkeletonGrid count={pageSize} rows={rows} columns={columns} /> : visible.length === 0 ? (
-        <div className="neo-box-no-hover flex flex-1 flex-col items-center justify-center bg-white p-10 text-center">
-          <Sparkles size={32} className="mx-auto mb-2.5 text-black/40" />
+      {loading ? <SkeletonGrid count={pageSize} rows={rows} columns={columns} isViewportLocked={isViewportLocked} /> : visible.length === 0 ? (
+        <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center">
+          <Sparkles size={30} className="mx-auto mb-2 text-black/40" />
           <h2 className="text-base font-black uppercase text-black">{tab === "todo" ? "Không có commission nào cần làm" : "Chưa có commission ở mục này"}</h2>
           <p className="mx-auto mt-1 max-w-md text-xs font-medium text-text-muted">Commission mới được staff phân công sẽ xuất hiện ở mục “Cần làm”.</p>
           {tab !== "all" && <button type="button" onClick={() => handleTabChange("all")} className={`${secondaryBtn} mt-4`}>Xem tất cả</button>}
         </div>
       ) : (
         <ul
-          className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-          style={columns >= 2 ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
+          className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+          style={
+            isViewportLocked && columns >= 2
+              ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
+              : undefined
+          }
         >
           {visible.map((item) => {
             const character = characters.get(item.commissionId);
             const preview = character?.currentVersion?.previewGifUrl;
             const todo = DESIGNER_DRAFTABLE.has(item.status);
             return (
-              <li key={item.commissionId} className="h-full">
-                <Link href={`/designer/commissions/${item.commissionId}`}
-                  className={`neo-box group flex h-full flex-col overflow-hidden bg-white transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${todo ? "border-l-8 border-l-amber-400" : ""}`}>
-                  <div className="relative min-h-[104px] w-full flex-1 overflow-hidden border-b-2 border-black bg-[#090d14]">
+              <li key={item.commissionId} className="h-full min-h-0">
+                <Link href={designerCommissionPath(item.commissionId)}
+                  className={`neo-box group flex h-full min-h-0 flex-col overflow-hidden bg-white transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${todo ? "border-l-8 border-l-amber-400" : ""}`}>
+                  <div className="relative min-h-[96px] w-full flex-1 overflow-hidden border-b-2 border-black bg-[#090d14]">
                     {isHttpUrl(preview) ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={preview} alt={`Version hiện hành của ${item.title}`} loading="lazy"
@@ -355,7 +391,7 @@ export function DesignerCommissionBoard() {
                   <div className="flex shrink-0 flex-col justify-between p-2.5">
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <h2 className="line-clamp-1 text-xs font-black text-black group-hover:underline">{item.title}</h2>
+                        <h2 className="line-clamp-1 pt-0.5 text-xs font-black uppercase leading-normal text-black group-hover:underline">{item.title}</h2>
                         <span className="shrink-0 font-mono text-[10px] font-bold text-text-muted">#{item.commissionId}</span>
                       </div>
                       {item.customerName && <p className="mt-0.5 truncate text-[11px] font-medium text-text-muted">Khách: {item.customerName}</p>}
@@ -374,37 +410,14 @@ export function DesignerCommissionBoard() {
         </ul>
       )}
 
-      <div className="neo-box-no-hover mt-auto flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-2 text-xs">
-        <span className="font-bold text-black">
-          {totalElements > 0 && (
-            <>
-              <strong className="font-mono">
-                {rangeStart}–{rangeEnd}
-              </strong>{" "}
-              / {totalElements} ·{" "}
-            </>
-          )}
-          Trang <strong className="font-mono">{safePage + 1}</strong> / {totalPages}
-        </span>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={loading || safePage <= 0}
-            onClick={() => setPage(Math.max(0, safePage - 1))}
-            className="btn-secondary inline-flex items-center gap-1 px-3 py-1 text-xs font-black uppercase disabled:opacity-40"
-          >
-            <ChevronLeft size={14} /> Trước
-          </button>
-          <button
-            type="button"
-            disabled={loading || safePage >= totalPages - 1}
-            onClick={() => setPage(Math.min(totalPages - 1, safePage + 1))}
-            className="btn-secondary inline-flex items-center gap-1 px-3 py-1 text-xs font-black uppercase disabled:opacity-40"
-          >
-            Sau <ChevronRight size={14} />
-          </button>
-        </div>
-      </div>
+      <CommissionPagination
+        page={safePage}
+        size={pageSize}
+        totalElements={totalElements}
+        totalPages={totalPages}
+        onPageChange={setPage}
+        className="mt-auto shrink-0"
+      />
     </div>
   );
 }
@@ -518,7 +531,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
   if (!detail) {
     return detailError ? (
       <div className="space-y-4">
-        <Link href="/designer/commissions" className={secondaryBtn}><ArrowLeft size={15} /> Commission được phân công</Link>
+        <Link href={ROUTES.designer.commissions} className={secondaryBtn}><ArrowLeft size={15} /> Commission được phân công</Link>
         <ErrorBox message={detailError} onRetry={reload} />
       </div>
     ) : (
@@ -534,7 +547,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
   const rejected = detail.status === "INTERNAL_REVISION_REQUIRED" ? latestBy(submissions, (item) => item.status === "STAFF_REJECTED") : undefined;
   const submittedUrls = new Map(submissions.map((item) => [item.imageUrl, item.versionNumber]));
   const selected = versions?.find((item) => item.versionId === selectedId);
-  const studioHref = character ? `/designer/studio/${character.characterId}` : undefined;
+  const studioHref = character ? studioPath(character.characterId) : undefined;
   const matrix = studioMatrixSize(detail.targetMatrixDimensions);
 
   const createCharacter = async () => {
@@ -543,7 +556,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
     setCharacterError("");
     try {
       const created = await createCommissionCharacter(detail);
-      router.push(`/designer/studio/${created.characterId}`);
+      router.push(studioPath(created.characterId));
     } catch (failure) {
       setCharacterError(formatDesignerApiError(failure, "Không tạo được character cho commission."));
       setCreating(false);
@@ -614,7 +627,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
 
   return (
     <div className="space-y-6 pb-8">
-      <Link href="/designer/commissions" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-black uppercase text-black hover:underline">
+      <Link href={ROUTES.designer.commissions} className="inline-flex min-h-11 items-center gap-1.5 text-xs font-black uppercase text-black hover:underline">
         <ArrowLeft size={15} /> Commission được phân công
       </Link>
 

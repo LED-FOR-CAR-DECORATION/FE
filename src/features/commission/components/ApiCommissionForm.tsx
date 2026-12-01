@@ -27,8 +27,10 @@ import { loadSession } from "@/lib/auth/session";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { isRequestCancelled } from "@/features/commission/errors";
+import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { getCommissionPricing, submitCommission, uploadCommissionReference } from "../services/customer-commission.api";
 import { CommissionBrief } from "./FixedCommissionSteps";
+import { ROUTES, commissionPaymentPath, loginPath } from "@/config/routes";
 
 type Rule = PricingRuleResponse & {
   configId: number;
@@ -159,7 +161,7 @@ function useCommissionWizardViewport(): {
     let timer: number | undefined;
     const compute = () => {
       setViewport({
-        isDesktop: window.innerWidth >= 1024,
+        isDesktop: window.innerWidth >= 1024 && isViewportHeightLocked(window.innerHeight),
         height: window.innerHeight,
       });
     };
@@ -431,7 +433,7 @@ export default function ApiCommissionForm() {
         openPaymentImmediately: false,
         selectedOptions,
       });
-      router.replace(`/commission/${data.commissionId}/payment`);
+      router.replace(commissionPaymentPath(data.commissionId));
     } catch (cause) {
       const body = (cause as { body?: { message?: string } }).body;
       setError(body?.message || "Không thể gửi yêu cầu thiết kế riêng. Hãy thử lại.");
@@ -454,7 +456,7 @@ export default function ApiCommissionForm() {
         </div>
       </div>
       <Link
-        href="/commission"
+        href={ROUTES.profile.commissions}
         className="btn-secondary inline-flex h-9 shrink-0 items-center gap-1.5 px-3! py-0! text-xs font-black uppercase"
       >
         <ArrowLeft size={14} />
@@ -627,7 +629,9 @@ export default function ApiCommissionForm() {
 
                         <div className="mt-auto flex items-center justify-between gap-2 border-t border-black/15 pt-1.5 text-[11px]">
                           <span className="font-semibold text-text-muted">
-                            {item.maxRevisions ?? 0} lượt sửa miễn phí
+                            {extraCommissionRevisions > 0
+                              ? `${(item.maxRevisions ?? 0) + extraCommissionRevisions} lượt sửa miễn phí (${item.maxRevisions ?? 0} + ${extraCommissionRevisions} hội viên)`
+                              : `${item.maxRevisions ?? 0} lượt sửa miễn phí`}
                           </span>
                           <span className="font-black tabular-nums text-primary-ink">{priceLabel}</span>
                         </div>
@@ -957,11 +961,11 @@ export default function ApiCommissionForm() {
                 <div className="min-w-0">
                   <p className="truncate font-black uppercase text-black">{tier?.tierName}</p>
                   <p className="text-[11px] font-semibold text-primary-ink">
-                    {Math.max(tier?.maxRevisions ?? 1, extraCommissionRevisions)} lượt chỉnh sửa miễn phí
+                    {(tier?.maxRevisions ?? 1) + extraCommissionRevisions} lượt chỉnh sửa miễn phí
                   </p>
-                  {extraCommissionRevisions > (tier?.maxRevisions ?? 1) && (
+                  {extraCommissionRevisions > 0 && (
                     <p className="text-[10px] font-bold text-[#2d6a4f]">
-                      Nâng từ {tier?.maxRevisions ?? 1} lượt nhờ gói hội viên
+                      {tier?.maxRevisions ?? 1} lượt gốc của gói + {extraCommissionRevisions} lượt từ gói hội viên
                     </p>
                   )}
                 </div>
@@ -1036,7 +1040,7 @@ export default function ApiCommissionForm() {
               {user?.role !== "CUSTOMER" && (
                 <p className="mt-2 text-center text-[11px] font-bold text-red-600">
                   Vui lòng{" "}
-                  <Link href="/login?returnUrl=/commission/new" className="underline">
+                  <Link href={loginPath(ROUTES.newCommission)} className="underline">
                     đăng nhập tài khoản khách hàng
                   </Link>{" "}
                   để gửi yêu cầu.

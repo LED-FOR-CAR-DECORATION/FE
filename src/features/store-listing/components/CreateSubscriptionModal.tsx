@@ -358,8 +358,8 @@ export default function CreateSubscriptionModal({
                   desc: "Mở khóa toàn bộ thư viện nhân vật",
                 },
                 {
-                  label: "5 Profile · 3 Sửa (30 ngày)",
-                  name: "Gói Hội Viên Standard 30 Ngày",
+                  label: "5 Mẫu chữ · +3 Sửa (30 ngày)",
+                  name: "Gói Hội Viên Tiêu Chuẩn 30 Ngày",
                   code: "VIP_STANDARD_30D",
                   price: 399999,
                   lifetime: false,
@@ -367,11 +367,11 @@ export default function CreateSubscriptionModal({
                   allChar: false,
                   profiles: 5,
                   revisions: 3,
-                  desc: "Tối đa 5 profile chữ trên ứng dụng Mobile · 3 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế",
+                  desc: "Tối đa 5 mẫu chữ trên ứng dụng điện thoại · Cộng thêm +3 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
                 },
                 {
-                  label: "10 Profile · 5 Sửa (30 ngày)",
-                  name: "Gói Hội Viên Pro 30 Ngày",
+                  label: "10 Mẫu chữ · +5 Sửa (30 ngày)",
+                  name: "Gói Hội Viên Mở Rộng 30 Ngày",
                   code: "VIP_PRO_30D",
                   price: 599999,
                   lifetime: false,
@@ -379,11 +379,11 @@ export default function CreateSubscriptionModal({
                   allChar: false,
                   profiles: 10,
                   revisions: 5,
-                  desc: "Tối đa 10 profile chữ trên ứng dụng Mobile · 5 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế",
+                  desc: "Tối đa 10 mẫu chữ trên ứng dụng điện thoại · Cộng thêm +5 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
                 },
                 {
-                  label: "Ultimate · 4.999.999đ",
-                  name: "Gói VIP Ultimate Trọn Đời Lumintra",
+                  label: "Toàn diện · 4.999.999đ",
+                  name: "Gói Hội Viên Toàn Diện Trọn Đời",
                   code: "VIP_ULTIMATE_LIFETIME",
                   price: 4999999,
                   lifetime: true,
@@ -391,7 +391,7 @@ export default function CreateSubscriptionModal({
                   allChar: true,
                   profiles: 20,
                   revisions: 10,
-                  desc: "Mở khóa toàn bộ thư viện nhân vật · Tối đa 20 profile chữ trên ứng dụng Mobile · 10 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế",
+                  desc: "Mở khóa toàn bộ thư viện nhân vật · Tối đa 20 mẫu chữ trên ứng dụng điện thoại · Cộng thêm +10 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
                 },
               ].map((preset) => (
                 <button
@@ -436,7 +436,7 @@ export default function CreateSubscriptionModal({
           <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-                Số lượng Profile chữ trên App Mobile (tối đa)
+                Số lượng mẫu chữ trên ứng dụng điện thoại (tối đa)
               </label>
               <input
                 type="number"
@@ -449,13 +449,13 @@ export default function CreateSubscriptionModal({
                 className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
               />
               <p className="mt-1 text-[11px] font-medium text-text-muted">
-                Tài khoản thường có 3 profile. Nhập 5, 10, 20... để mở rộng giới hạn trên App Mobile.
+                Tài khoản thường có 3 mẫu chữ. Nhập 5, 10, 20... để mở rộng giới hạn trên ứng dụng điện thoại.
               </p>
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-                Lượt chỉnh sửa miễn phí / mỗi đơn Commission
+                Lượt chỉnh sửa cộng thêm / mỗi đơn thiết kế riêng
               </label>
               <input
                 type="number"
@@ -468,7 +468,7 @@ export default function CreateSubscriptionModal({
                 className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
               />
               <p className="mt-1 text-[11px] font-medium text-text-muted">
-                Mỗi đơn thiết kế mặc định 1 lượt miễn phí. Nhập 3, 5, 10... để nâng hạn mức cho từng đơn khi gói đang hiệu lực.
+                Cộng trực tiếp vào số lượt chỉnh sửa gốc của gói thiết kế riêng khách chọn (VD: gói gốc 2 lượt + 3 lượt hội viên = 5 lượt).
               </p>
             </div>
           </div>

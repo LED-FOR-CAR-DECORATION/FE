@@ -2,6 +2,7 @@
 
 import "@/lib/api/client";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -19,6 +20,7 @@ import { CustomerCommissionsService } from "@/api_client/services/CustomerCommis
 import { CustomerCommissionFilterRequest } from "@/api_client/models/CustomerCommissionFilterRequest";
 import type { CustomerCommissionSummaryItem } from "@/api_client/models/CustomerCommissionSummaryItem";
 import Pagination from "@/components/ui/Pagination";
+import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { canReadHistory } from "@/features/commission-chat/services/commission-messages.api";
 import { isRequestCancelled } from "@/features/commission/errors";
@@ -31,6 +33,7 @@ import {
   getTierLabel,
   isPaymentPendingStatus,
 } from "../config/statusMeta";
+import { ROUTES, commissionPaymentPath, messagesPath, loginPath } from "@/config/routes";
 
 type TabKey = "ALL" | "PENDING_REVIEW" | "PAYMENT" | "DESIGNING" | "COMPLETED" | "CANCELLED";
 
@@ -81,18 +84,18 @@ function useCommissionGridLayout(): {
   columns: 1 | 2;
   rows: number;
   pageSize: number;
-  isDesktop: boolean;
+  isViewportLocked: boolean;
   ready: boolean;
 } {
   const [layout, setLayout] = useState<{
     columns: 1 | 2;
     rows: number;
-    isDesktop: boolean;
+    isViewportLocked: boolean;
     ready: boolean;
   }>({
     columns: 2,
     rows: 2,
-    isDesktop: true,
+    isViewportLocked: true,
     ready: false,
   });
 
@@ -102,12 +105,13 @@ function useCommissionGridLayout(): {
       const width = window.innerWidth;
       const height = window.innerHeight;
       const isDesktop = width >= 1024;
+      const isViewportLocked = isDesktop && isViewportHeightLocked(height);
       const columns: 1 | 2 = width >= 768 ? 2 : 1;
       // Header (106px) + main py (24px) + heading (56px) + tabs bar (58px) + pager (56px) + gaps (36px) = ~336px
       const chromeHeight = 336;
       const estimatedRowHeight = 192;
       const rowGap = 12;
-      const rows = isDesktop
+      const rows = isViewportLocked
         ? Math.max(
             1,
             Math.min(
@@ -116,9 +120,9 @@ function useCommissionGridLayout(): {
             ),
           )
         : columns === 2
-          ? 2
+          ? 3
           : 4;
-      setLayout({ columns, rows, isDesktop, ready: true });
+      setLayout({ columns, rows, isViewportLocked, ready: true });
     };
 
     compute();
@@ -137,7 +141,7 @@ function useCommissionGridLayout(): {
     columns: layout.columns,
     rows: layout.rows,
     pageSize: layout.columns * layout.rows,
-    isDesktop: layout.isDesktop,
+    isViewportLocked: layout.isViewportLocked,
     ready: layout.ready,
   };
 }
@@ -164,7 +168,7 @@ export default function CommissionRequestList() {
           </div>
         </div>
         <Link
-          href="/commission/new"
+          href={ROUTES.newCommission}
           className="btn-primary inline-flex h-9 items-center gap-1.5 px-3.5! py-0! text-xs font-black uppercase"
         >
           <Plus size={15} />
@@ -189,7 +193,7 @@ export default function CommissionRequestList() {
           <p className="text-sm font-bold text-text-main">
             Đăng nhập bằng tài khoản khách hàng để xem các yêu cầu thiết kế riêng của bạn.
           </p>
-          <Link href="/login?returnUrl=/commission" className="btn-primary mt-4 inline-flex min-h-11 items-center text-xs font-black uppercase">
+          <Link href={loginPath(ROUTES.profile.commissions)} className="btn-primary mt-4 inline-flex min-h-11 items-center text-xs font-black uppercase">
             Đăng nhập ngay
           </Link>
         </div>
@@ -208,7 +212,11 @@ interface FetchState {
 }
 
 function ServerCommissionRequests() {
-  const { rows, pageSize, isDesktop, ready } = useCommissionGridLayout();
+  const router = useRouter();
+  const pathname = usePathname() ?? ROUTES.profile.commissions;
+  const searchParams = useSearchParams();
+  const commissionIdParam = searchParams.get("commissionId");
+  const { rows, pageSize, isViewportLocked, ready } = useCommissionGridLayout();
   const [activeTab, setActiveTab] = useState<TabKey>("ALL");
   const [sortDirection, setSortDirection] = useState<"DESC" | "ASC">("DESC");
   const [page, setPage] = useState(0);
@@ -217,6 +225,21 @@ function ServerCommissionRequests() {
   const [retryCount, setRetryCount] = useState(0);
   const [errorTraceId, setErrorTraceId] = useState<string>();
   const [selectedDetailId, setSelectedDetailId] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!commissionIdParam) return;
+    const parsed = Number(commissionIdParam);
+    if (Number.isInteger(parsed) && parsed > 0) {
+      setSelectedDetailId(parsed);
+    }
+  }, [commissionIdParam]);
+
+  const handleCloseDetailModal = () => {
+    setSelectedDetailId(null);
+    if (commissionIdParam) {
+      router.replace(pathname, { scroll: false });
+    }
+  };
 
   const isGroupedTab = activeTab === "PAYMENT" || activeTab === "DESIGNING" || activeTab === "CANCELLED";
   const requestKey = isGroupedTab
@@ -392,7 +415,7 @@ function ServerCommissionRequests() {
       ) : !ready || !visibleItems ? (
         <div
           className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2"
-          style={isDesktop ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
+          style={isViewportLocked ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
           role="status"
           aria-busy="true"
           aria-label="Đang tải yêu cầu Commission"
@@ -426,7 +449,7 @@ function ServerCommissionRequests() {
               </button>
             )}
             <Link
-              href="/commission/new"
+              href={ROUTES.newCommission}
               className="btn-primary inline-flex min-h-10 items-center gap-1.5 text-xs font-black uppercase"
             >
               <Plus size={15} />
@@ -438,7 +461,7 @@ function ServerCommissionRequests() {
         <ul
           className="grid min-h-0 flex-1 grid-cols-1 gap-3 md:grid-cols-2"
           style={
-            isDesktop && visibleItems.length > 0
+            isViewportLocked && visibleItems.length > 0
               ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
               : undefined
           }
@@ -542,7 +565,7 @@ function ServerCommissionRequests() {
 
                     {paymentPending && item.commissionId !== undefined && (
                       <Link
-                        href={`/commission/${item.commissionId}/payment`}
+                        href={commissionPaymentPath(item.commissionId)}
                         className="btn-primary inline-flex h-8 items-center gap-1.5 px-3! py-0! text-[11px] font-black uppercase"
                       >
                         <QrCode size={13} />
@@ -553,7 +576,7 @@ function ServerCommissionRequests() {
 
                     {!paymentPending && chatReadable && item.commissionId !== undefined && (
                       <Link
-                        href={`/messages?commissionId=${item.commissionId}`}
+                        href={messagesPath(item.commissionId)}
                         className="btn-primary inline-flex h-8 items-center gap-1.5 px-3! py-0! text-[11px] font-black uppercase"
                       >
                         <MessageSquare size={13} />
@@ -588,7 +611,7 @@ function ServerCommissionRequests() {
       {/* Detail Modal */}
       <CommissionDetailDialog
         commissionId={selectedDetailId}
-        onClose={() => setSelectedDetailId(null)}
+        onClose={handleCloseDetailModal}
       />
     </div>
   );

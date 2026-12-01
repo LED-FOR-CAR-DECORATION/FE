@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import InfoPage, { InfoSection } from "@/components/layout/InfoPage";
 import { SITE } from "@/config/site";
+import { ROUTES } from "@/config/routes";
 
 export const metadata: Metadata = { title: `Chính sách bảo mật | ${SITE.name}` };
 
 export default function PrivacyPage() {
   return (
-    <InfoPage title="Chính sách bảo mật" currentHref="/privacy" updatedAt="19/11/2026"
+    <InfoPage title="Chính sách bảo mật" currentHref={ROUTES.privacy} updatedAt="19/11/2026"
       intro="Chúng tôi chỉ thu thập thông tin cần thiết để cung cấp dịch vụ và không bán dữ liệu của bạn.">
       <InfoSection title="Thông tin chúng tôi thu thập">
         <ul>
@@ -30,7 +31,7 @@ export default function PrivacyPage() {
         </ul>
       </InfoSection>
       <InfoSection title="Quyền của bạn">
-        <p>Bạn có thể xem và cập nhật thông tin cá nhân, địa chỉ trong <Link href="/profile">hồ sơ</Link>. Để yêu cầu xoá tài khoản hoặc dữ liệu, vui lòng <Link href="/contact">liên hệ</Link>.</p>
+        <p>Bạn có thể xem và cập nhật thông tin cá nhân, địa chỉ trong <Link href={ROUTES.profile.root}>hồ sơ</Link>. Để yêu cầu xoá tài khoản hoặc dữ liệu, vui lòng <Link href={ROUTES.contact}>liên hệ</Link>.</p>
       </InfoSection>
     </InfoPage>
   );

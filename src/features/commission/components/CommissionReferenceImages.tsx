@@ -43,7 +43,7 @@ function ReferencePreview({ item, index, onReload }: { item: ReferenceImage; ind
               setFailed(false);
               onReload();
             }}
-            className="border-2 border-black bg-white px-3 py-1.5 font-bold text-black hover:bg-neutral-100"
+            className="btn-secondary px-3 py-1.5 text-xs font-bold"
           >
             Tải lại ảnh
           </button>

@@ -55,3 +55,23 @@ export interface CreateInternalUserPayload {
   role: InternalRole;
   phone: string;
 }
+
+export const ASSIGNABLE_ROLES = [...INTERNAL_ROLES, "ADMIN"] as const;
+
+/** Khớp enum UserDeletionReason của backend. */
+export const DEACTIVATION_REASONS = [
+  { value: "DUPLICATE_ACCOUNT", label: "Trùng tài khoản" },
+  { value: "POLICY_VIOLATION", label: "Vi phạm chính sách" },
+  { value: "USER_REQUEST", label: "Người dùng yêu cầu" },
+  { value: "ADMINISTRATIVE", label: "Lý do hành chính" },
+  { value: "OTHER", label: "Khác" },
+] as const;
+export type DeactivationReason = (typeof DEACTIVATION_REASONS)[number]["value"];
+
+/** PUT chỉ đổi các trường được gửi; cần ít nhất một trường. */
+export interface UpdateManagedUserPayload {
+  name?: string;
+  phone?: string;
+  role?: string;
+  locked?: boolean;
+}

@@ -25,6 +25,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import AhamoveTrackingEmbed, { resolveAhamoveTrackingUrl } from "@/components/common/AhamoveTrackingEmbed";
 import EditOrderDeliveryAddressModal from "@/components/ui/EditOrderDeliveryAddressModal";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useOrder } from "@/features/order/context/OrderContext";
@@ -49,6 +50,7 @@ import {
   type UpdateStaffDeliveryAddressRequest,
 } from "@/lib/api/orders";
 import { fetchAllPages } from "@/lib/api/paging";
+import { ROUTES } from "@/config/routes";
 
 function getOrderSteps(orderKind: OrderKind, status: string) {
   if (orderKind === "DIGITAL") {
@@ -172,6 +174,7 @@ const BADGE_CONFIG: Record<
   DELIVERED: { label: "ĐÃ GIAO", bg: "bg-primary/50", text: "text-black" },
   COMPLETED: { label: "ĐÃ HOÀN THÀNH", bg: "bg-primary", text: "text-black" },
   DELIVERY_FAILED: { label: "VẬN CHUYỂN THẤT BẠI", bg: "bg-[#fed7aa]", text: "text-black" },
+  REFUND: { label: "CẦN HOÀN TIỀN", bg: "bg-[#fde047]", text: "text-black" },
   REFUNDED: { label: "ĐÃ HOÀN TIỀN", bg: "bg-gray-200", text: "text-black" },
   CANCELED: { label: "ĐÃ HỦY", bg: "bg-[#fecaca]", text: "text-black" },
   PendingPayment: { label: "CHỜ THANH TOÁN", bg: "bg-[#fef08a]", text: "text-black" },
@@ -255,6 +258,8 @@ export default function OrderDetailPage({
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
   const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
   const [refundReason, setRefundReason] = useState("");
+  const [isCompleteRefundModalOpen, setIsCompleteRefundModalOpen] = useState(false);
+  const [refundTransferNote, setRefundTransferNote] = useState("");
   const [isEditAddressModalOpen, setIsEditAddressModalOpen] = useState(false);
   const [actionSuccessBanner, setActionSuccessBanner] = useState("");
   const [serviceId, setServiceId] = useState("SGN-BIKE");
@@ -467,7 +472,7 @@ export default function OrderDetailPage({
               <RefreshCw size={15} /> Thử lại
             </button>
             <Link
-              href="/staff/orders"
+              href={ROUTES.staff.orders}
               className="btn-secondary inline-flex items-center gap-2 px-5! py-2.5! text-xs font-black uppercase"
             >
               <ArrowLeft size={15} /> Quay lại danh sách đơn hàng
@@ -487,7 +492,7 @@ export default function OrderDetailPage({
             Đơn hàng không tồn tại hoặc đã bị xóa khỏi hệ thống.
           </p>
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="btn-primary inline-flex items-center gap-2 px-5! py-2.5! text-xs font-black uppercase"
           >
             <ArrowLeft size={15} /> Quay lại danh sách đơn hàng
@@ -523,6 +528,7 @@ export default function OrderDetailPage({
   const canPrepareOrder = isReadyStatus && hasPhysicalItem && isDeliveryNotDispatched;
 
   const isDeliveryFailedOrder = order.status === "DELIVERY_FAILED";
+  const isRefundPendingOrder = order.status === "REFUND";
   const deliveryAttemptCount =
     staffDetail?.delivery?.deliveryAttemptCount ?? order.delivery?.attemptCount ?? 0;
   const maxDeliveryAttempts =
@@ -668,6 +674,7 @@ export default function OrderDetailPage({
     order.status === "COMPLETED" ||
     order.status === "Completed" ||
     order.status === "DELIVERY_FAILED" ||
+    order.status === "REFUND" ||
     order.status === "REFUNDED" ||
     Boolean(rawDeliveryStatus && rawDeliveryStatus.toUpperCase() !== "PENDING");
 
@@ -763,15 +770,35 @@ export default function OrderDetailPage({
     setErrorMessage("");
     setActionSuccessBanner("");
     try {
-      await updateOrderStatus(order.id, "REFUNDED", refundReason.trim() || undefined);
+      await updateOrderStatus(order.id, "REFUND", refundReason.trim() || undefined);
       await loadFulfillmentData();
       setIsRefundModalOpen(false);
       setRefundReason("");
       setActionSuccessBanner(
-        "Đã chuyển đơn sang Hoàn tiền (REFUNDED), nhập lại tồn kho & thiết bị LED về kho và thu hồi nhân vật đi kèm (nếu có).",
+        "Đã nhập lại tồn kho & chuyển thiết bị LED về kho (IN_STOCK), thu hồi nhân vật đi kèm (nếu có) và chuyển đơn sang Cần hoàn tiền (REFUND). Vui lòng liên hệ khách hàng để chuyển khoản hoàn tiền ngoài hệ thống.",
       );
     } catch (err) {
-      setErrorMessage(err instanceof Error ? err.message : "Hoàn tiền đơn hàng thất bại.");
+      setErrorMessage(err instanceof Error ? err.message : "Chuyển đơn sang Cần hoàn tiền thất bại.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleCompleteManualRefund = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setErrorMessage("");
+    setActionSuccessBanner("");
+    try {
+      await updateOrderStatus(order.id, "REFUNDED", refundTransferNote.trim() || undefined);
+      await loadFulfillmentData();
+      setIsCompleteRefundModalOpen(false);
+      setRefundTransferNote("");
+      setActionSuccessBanner(
+        "Đã xác nhận chuyển khoản hoàn tiền thành công! Đơn hàng đã chuyển sang Đã hoàn tiền (REFUNDED).",
+      );
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Xác nhận đã hoàn tiền thất bại.");
     } finally {
       setIsSubmitting(false);
     }
@@ -797,7 +824,7 @@ export default function OrderDetailPage({
       order.status === "Delivered" ||
       upperDelivery === "DELIVERED";
     const isDeliveryFailed = order.status === "DELIVERY_FAILED" || upperDelivery === "FAILED";
-    const isRefunded = order.status === "REFUNDED" || upperDelivery === "RETURNED";
+    const isRefunded = order.status === "REFUND" || order.status === "REFUNDED" || upperDelivery === "RETURNED";
     const isPickedUp = upperDelivery === "PICKED_UP" || upperDelivery === "PICKING_UP";
     const isInTransit = upperDelivery === "SHIPPING" || upperDelivery === "IN_TRANSIT" || upperDelivery === "DRIVING";
     const isAssigned = upperDelivery === "ASSIGNED" || upperDelivery === "ASSIGNING_DRIVER";
@@ -886,7 +913,7 @@ export default function OrderDetailPage({
       <div className="neo-box-no-hover bg-white p-4 md:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b-2 border-black pb-3">
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="btn-secondary inline-flex items-center gap-1.5 px-3! py-1.5! text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
           >
             <ArrowLeft size={14} /> Quay lại danh sách
@@ -961,16 +988,20 @@ export default function OrderDetailPage({
             </span>
           </div>
           <div className="flex items-center gap-3">
-            {dispatchSuccessBanner.trackingUrl && (
-              <a
-                href={dispatchSuccessBanner.trackingUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
-              >
-                <ExternalLink size={13} /> Theo dõi hành trình tài xế
-              </a>
-            )}
+            {dispatchSuccessBanner.trackingUrl && (() => {
+              const tracking = resolveAhamoveTrackingUrl(dispatchSuccessBanner.trackingUrl);
+              if (!tracking) return null;
+              return (
+                <a
+                  href={tracking.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
+                >
+                  <ExternalLink size={13} /> Theo dõi hành trình tài xế
+                </a>
+              );
+            })()}
             <button
               type="button"
               onClick={() => setDispatchSuccessBanner(null)}
@@ -1064,7 +1095,75 @@ export default function OrderDetailPage({
                 disabled={isSubmitting}
                 className="btn-danger inline-flex items-center gap-1.5 px-3.5! py-1.5! text-xs font-black uppercase"
               >
-                <RotateCcw size={13} /> Hoàn hàng &amp; Hoàn tiền
+                <RotateCcw size={13} /> Hoàn hàng &amp; Cần hoàn tiền
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Refund Pending Action Banner (REFUND -> REFUNDED) */}
+      {isRefundPendingOrder && (
+        <div
+          role="alert"
+          className="neo-box-no-hover border-l-8 border-l-amber-500 bg-[#fefce8] p-4"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <RotateCcw size={20} className="mt-0.5 shrink-0 text-amber-800" />
+              <div className="space-y-1.5 text-sm text-black">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-black uppercase">Đơn hàng cần hoàn tiền — Chờ nhân viên chuyển khoản</p>
+                  <span className="border border-black bg-[#fde047] px-2 py-0.5 font-mono text-[11px] font-black text-black">
+                    Số tiền hoàn: {formatMoney(order.total)}
+                  </span>
+                </div>
+                <p className="text-xs font-medium text-black">
+                  Tồn kho mẫu LED và trạng thái thiết bị LED đã được trả về <strong>Trong kho (IN_STOCK)</strong>.
+                  Vì SePay không hỗ trợ API hoàn tiền tự động, vui lòng liên hệ khách hàng để lấy số tài khoản ngân hàng,
+                  tự chuyển khoản hoàn tiền ngoài hệ thống rồi bấm xác nhận bên dưới.
+                </p>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border border-black/20 bg-white px-3 py-2 text-xs">
+                  <span>
+                    <strong>Khách hàng:</strong>{" "}
+                    {order.address.fullName || order.customer.fullName || "—"}
+                  </span>
+                  <span>
+                    <strong>SĐT:</strong>{" "}
+                    <span className="font-mono font-bold">
+                      {order.address.phoneNumber || "—"}
+                    </span>
+                  </span>
+                  {order.customer.email && (
+                    <span>
+                      <strong>Email:</strong> {order.customer.email}
+                    </span>
+                  )}
+                </div>
+                {deliveryFailureReason && (
+                  <p className="text-xs font-medium text-text-muted">
+                    <strong>Ghi chú / Lý do hoàn:</strong> {deliveryFailureReason}
+                  </p>
+                )}
+                {errorMessage && !isCompleteRefundModalOpen && (
+                  <p className="pt-1 text-xs font-bold text-red-700">{errorMessage}</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setErrorMessage("");
+                  setRefundTransferNote("");
+                  setIsCompleteRefundModalOpen(true);
+                }}
+                disabled={isSubmitting}
+                className="btn-primary inline-flex items-center gap-1.5 px-4! py-2! text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
+              >
+                <CheckCircle2 size={14} />
+                Xác nhận đã chuyển khoản hoàn tiền
               </button>
             </div>
           </div>
@@ -1314,18 +1413,35 @@ export default function OrderDetailPage({
                     </span>
                   </div>
                 )}
-                {order.delivery?.trackingUrl && (
-                  <div className="mt-2 text-right">
-                    <a
-                      href={order.delivery.trackingUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
-                    >
-                      <ExternalLink size={12} /> Theo dõi lộ trình trên AhaMove
-                    </a>
-                  </div>
-                )}
+                {order.delivery?.trackingUrl && (() => {
+                  const tracking = resolveAhamoveTrackingUrl(order.delivery.trackingUrl);
+                  if (!tracking) return null;
+                  return (
+                    <div className="mt-2.5 flex flex-wrap items-center justify-end gap-3">
+                      {tracking.canEmbed && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            document
+                              .getElementById("staff-ahamove-tracking-map")
+                              ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                          }}
+                          className="inline-flex cursor-pointer items-center gap-1 text-xs font-black uppercase text-black underline"
+                        >
+                          <MapPin size={12} /> Xem bản đồ trực tiếp
+                        </button>
+                      )}
+                      <a
+                        href={tracking.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
+                      >
+                        <ExternalLink size={12} /> Mở trên AhaMove
+                      </a>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>
@@ -1414,6 +1530,16 @@ export default function OrderDetailPage({
           </div>
         </div>
       </div>
+
+      {/* Embedded AhaMove Live Tracking Map */}
+      {order.delivery?.trackingUrl && (
+        <AhamoveTrackingEmbed
+          trackingUrl={order.delivery.trackingUrl}
+          trackingNumber={order.delivery.orderId}
+          variant="staff"
+          sectionId="staff-ahamove-tracking-map"
+        />
+      )}
 
       {/* Pop-up Chuẩn bị hàng & Đóng gói hàng (POST /api/management/staff/orders/{id}/dispatch) */}
       {isPrepareModalOpen && (
@@ -1717,23 +1843,23 @@ export default function OrderDetailPage({
         </div>
       )}
 
-      {/* Modal Xác nhận Hoàn hàng & Hoàn tiền (DELIVERY_FAILED -> REFUNDED) */}
+      {/* Modal Xác nhận Hoàn hàng & Chuyển sang Cần hoàn tiền (DELIVERY_FAILED -> REFUND) */}
       {isRefundModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-lg border-2 border-black bg-white p-6 shadow-[6px_6px_0_0_#000]">
             <div className="flex items-center gap-2 text-red-700">
               <RotateCcw size={20} />
               <h3 className="text-base font-black uppercase text-black">
-                Xác nhận hoàn hàng &amp; hoàn tiền
+                Xác nhận hoàn hàng &amp; chuyển sang Cần hoàn tiền
               </h3>
             </div>
             <p className="mt-2 text-xs font-medium text-text-muted">
               Đơn hàng <strong className="text-black">#ORD-{order.id}</strong> sẽ được chuyển sang trạng thái{" "}
-              <strong className="font-mono text-black">REFUNDED (Đã hoàn tiền)</strong>. Hệ thống sẽ tự động thực hiện:
+              <strong className="font-mono text-black">REFUND (Cần hoàn tiền)</strong> để nhân viên liên hệ khách chuyển khoản hoàn tiền. Hệ thống sẽ tự động thực hiện ngay:
             </p>
             <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs font-medium text-black">
               <li>Cộng trả lại tồn kho <strong>mẫu LED</strong> trong hệ thống.</li>
-              <li>Gỡ liên kết serial thiết bị LED đã đóng gói và trả về trạng thái <strong>Trong kho (IN_STOCK)</strong>.</li>
+              <li>Gỡ liên kết serial thiết bị LED đã đóng gói và chuyển từ <strong>Đang vận chuyển</strong> về <strong>Trong kho (IN_STOCK)</strong>.</li>
               <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số</strong> đi kèm đơn hàng này (nếu là đơn kết hợp).</li>
               <li>Chuyển trạng thái vận đơn sang <strong>Hoàn hàng (RETURNED)</strong>.</li>
             </ul>
@@ -1748,7 +1874,7 @@ export default function OrderDetailPage({
                 maxLength={500}
                 value={refundReason}
                 onChange={(e) => setRefundReason(e.target.value)}
-                placeholder="Ví dụ: Khách từ chối nhận hàng sau 2 lần giao lại, xác nhận nhập kho và hoàn tiền..."
+                placeholder="Ví dụ: Khách từ chối nhận hàng sau 2 lần giao lại, nhập lại kho và chờ chuyển khoản hoàn tiền..."
                 className="mt-1 w-full border-2 border-black bg-white px-3 py-2 text-xs font-medium text-black outline-none"
               />
             </div>
@@ -1773,7 +1899,66 @@ export default function OrderDetailPage({
                 className="btn-danger inline-flex items-center gap-1.5 px-4! py-2! text-xs font-black uppercase"
               >
                 <RotateCcw size={14} />
-                {isSubmitting ? "Đang xử lý hoàn tiền..." : "Xác nhận hoàn tiền"}
+                {isSubmitting ? "Đang xử lý..." : "Nhập kho & Chuyển Cần hoàn tiền"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Xác nhận đã chuyển khoản hoàn tiền ngoài hệ thống (REFUND -> REFUNDED) */}
+      {isCompleteRefundModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-lg border-2 border-black bg-white p-6 shadow-[6px_6px_0_0_#000]">
+            <div className="flex items-center gap-2 text-primary-ink">
+              <CheckCircle2 size={20} />
+              <h3 className="text-base font-black uppercase text-black">
+                Xác nhận đã chuyển khoản hoàn tiền
+              </h3>
+            </div>
+            <p className="mt-2 text-xs font-medium text-text-muted">
+              Xác nhận bạn đã liên hệ khách hàng và chuyển khoản hoàn lại{" "}
+              <strong className="font-mono text-black">{formatMoney(order.total)}</strong> cho đơn hàng{" "}
+              <strong className="text-black">#ORD-{order.id}</strong>. Trạng thái đơn và giao dịch thanh toán sẽ được cập nhật thành{" "}
+              <strong className="font-mono text-black">REFUNDED (Đã hoàn tiền)</strong>.
+            </p>
+
+            <div className="mt-4">
+              <label htmlFor="refund-transfer-note-input" className="text-xs font-black uppercase text-black">
+                Ghi chú giao dịch chuyển khoản (không bắt buộc)
+              </label>
+              <textarea
+                id="refund-transfer-note-input"
+                rows={3}
+                maxLength={500}
+                value={refundTransferNote}
+                onChange={(e) => setRefundTransferNote(e.target.value)}
+                placeholder="Ví dụ: Đã chuyển khoản VCB 250.000đ tới STK 0123456789 - Chủ TK Nguyễn Văn A..."
+                className="mt-1 w-full border-2 border-black bg-white px-3 py-2 text-xs font-medium text-black outline-none"
+              />
+            </div>
+
+            {errorMessage && (
+              <p className="mt-3 text-xs font-bold text-red-700">{errorMessage}</p>
+            )}
+
+            <div className="mt-6 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setIsCompleteRefundModalOpen(false)}
+                disabled={isSubmitting}
+                className="btn-secondary px-4! py-2! text-xs font-black uppercase"
+              >
+                Đóng
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleCompleteManualRefund()}
+                disabled={isSubmitting}
+                className="btn-primary inline-flex items-center gap-1.5 px-4! py-2! text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
+              >
+                <CheckCircle2 size={14} />
+                {isSubmitting ? "Đang xác nhận..." : "Xác nhận Đã hoàn tiền"}
               </button>
             </div>
           </div>

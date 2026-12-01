@@ -1,17 +1,9 @@
 "use client";
 
 import { useId, type ReactNode } from "react";
-import { AlertTriangle, CircleHelp, Inbox, X, type LucideIcon } from "lucide-react";
-import type { ComponentStatus, LiveEndpointItem } from "@/lib/api/monitoring";
-import {
-  TONE_BADGE,
-  TONE_TEXT,
-  errorRateTone,
-  formatCount,
-  formatLatency,
-  formatRate,
-  latencyTone,
-} from "../format";
+import { AlertTriangle, CircleHelp, X, type LucideIcon } from "lucide-react";
+import type { ComponentStatus } from "@/lib/api/monitoring";
+import { TONE_TEXT, formatLatency, latencyTone } from "../format";
 
 /* ------------------------------ Panel ------------------------------ */
 
@@ -25,6 +17,7 @@ export function Panel({
   actions,
   children,
   className = "",
+  compact = false,
 }: {
   label: string;
   icon: LucideIcon;
@@ -36,6 +29,7 @@ export function Panel({
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
+  compact?: boolean;
 }) {
   return (
     <section
@@ -43,12 +37,16 @@ export function Panel({
       className={`flex flex-col border-2 border-black bg-white shadow-[4px_4px_0_0_#000] ${className}`}
     >
       <div
-        className={`flex flex-wrap justify-between gap-3 border-b-2 border-black px-4 py-3 sm:px-5 ${description ? "items-start" : "items-center"}`}
+        className={`flex shrink-0 flex-wrap justify-between gap-3 border-b-2 border-black ${
+          compact ? "px-4 py-2.5" : "px-4 py-3 sm:px-5"
+        } ${description ? "items-start" : "items-center"}`}
       >
         {/* Without a subtitle the title is a single line, so centre it on the icon. */}
         <div className={`flex min-w-0 gap-2.5 ${description ? "items-start" : "items-center"}`}>
           <div
-            className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${description ? "mt-0.5" : ""} ${iconBoxClass}`}
+            className={`grid shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
+              compact ? "h-8 w-8" : "h-9 w-9"
+            } ${description ? "mt-0.5" : ""} ${iconBoxClass}`}
           >
             <Icon className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
           </div>
@@ -79,6 +77,7 @@ export function MetricCard({
   badge,
   footer,
   loading = false,
+  compact = false,
 }: {
   title: string;
   subtitle: string;
@@ -89,14 +88,21 @@ export function MetricCard({
   badge?: { label: string; className: string };
   footer: ReactNode;
   loading?: boolean;
+  compact?: boolean;
 }) {
   return (
-    <div className="flex h-full flex-col justify-between border-2 border-black bg-white p-5 shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000]">
+    <div
+      className={`flex h-full flex-col justify-between border-2 border-black bg-white shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000] ${
+        compact ? "p-3.5 sm:p-4" : "p-5"
+      }`}
+    >
       <div>
         <div className="flex items-start justify-between gap-2.5">
           <div className="flex min-w-0 items-start gap-2.5">
             <div
-              className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${iconBoxClass}`}
+              className={`grid shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
+                compact ? "h-8 w-8" : "h-9 w-9"
+              } ${iconBoxClass}`}
             >
               <Icon className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
             </div>
@@ -114,16 +120,20 @@ export function MetricCard({
           )}
         </div>
 
-        <div className="mt-4">
+        <div className={compact ? "mt-2.5" : "mt-4"}>
           {loading ? (
-            <div className="h-8 w-32 animate-pulse bg-gray-200" />
+            <div className="h-7 w-28 animate-pulse bg-gray-200" />
           ) : (
             <span className={`text-xl font-black tracking-tight tabular-nums sm:text-2xl ${valueClassName}`}>{value}</span>
           )}
         </div>
       </div>
 
-      <div className="mt-4 border-t-2 border-dashed border-gray-200 pt-3.5 text-xs font-medium leading-relaxed text-text-muted">
+      <div
+        className={`border-t-2 border-dashed border-gray-200 text-xs font-medium leading-relaxed text-text-muted ${
+          compact ? "mt-2.5 pt-2.5" : "mt-4 pt-3.5"
+        }`}
+      >
         {footer}
       </div>
     </div>
@@ -236,6 +246,8 @@ const STATUS_STYLES: Record<string, { label: string; className: string; dot: str
   DOWN: { label: "Mất kết nối", className: "bg-[#fecaca] text-black", dot: "bg-red-700" },
   OUT_OF_SERVICE: { label: "Ngừng phục vụ", className: "bg-[#fed7aa] text-black", dot: "bg-[#c2410c]" },
   UNKNOWN: { label: "Không rõ", className: "bg-gray-100 text-black", dot: "bg-gray-500" },
+  // Redis switched off by configuration (app.redis.enabled=false), not a failure.
+  DISABLED: { label: "Đã tắt", className: "bg-white text-text-muted", dot: "bg-gray-300" },
 };
 
 export function StatusBadge({ status }: { status: ComponentStatus }) {
@@ -337,128 +349,6 @@ export function ErrorBanner({ message, onRetry, onDismiss }: { message: string; 
           </button>
         )}
       </span>
-    </div>
-  );
-}
-
-/* -------------------------- Endpoint table -------------------------- */
-
-export function EndpointTable({
-  items,
-  loading,
-  skeletonRows = 5,
-  emptyTitle,
-  emptyHint,
-  onSelect,
-  selectLabel,
-}: {
-  items: LiveEndpointItem[];
-  loading: boolean;
-  skeletonRows?: number;
-  emptyTitle: string;
-  emptyHint: string;
-  onSelect?: (item: LiveEndpointItem) => void;
-  selectLabel?: string;
-}) {
-  const header = (
-    <thead>
-      <tr className="border-b-2 border-black bg-[#e9f5ed] text-[11px] font-black uppercase tracking-wider text-black">
-        <th className="px-4 py-2.5 text-left">Endpoint</th>
-        <th className="w-[92px] px-3 py-2.5 text-right">Lượt gọi</th>
-        <th className="w-[92px] px-3 py-2.5 text-right">TB</th>
-        <th className="w-[92px] px-3 py-2.5 text-right">p95</th>
-        <th className="w-[92px] px-3 py-2.5 text-right">p99</th>
-        <th className="w-[92px] px-3 py-2.5 text-right">Tối đa</th>
-        <th className="w-[72px] px-3 py-2.5 text-right" title="Yêu cầu bị từ chối: dữ liệu sai, chưa đăng nhập, không có quyền, không tìm thấy">
-          4xx
-        </th>
-        <th className="w-[72px] px-3 py-2.5 text-right" title="Lỗi máy chủ">
-          5xx
-        </th>
-        <th className="w-[96px] px-3 py-2.5 text-right">Tỉ lệ lỗi</th>
-        {onSelect && <th className="w-[136px] px-4 py-2.5 text-right">Thao tác</th>}
-      </tr>
-    </thead>
-  );
-
-  if (!loading && items.length === 0) {
-    return (
-      <div className="flex min-h-[160px] flex-col items-center justify-center bg-gray-50 px-6 py-8 text-center">
-        <div className="mb-3 grid h-11 w-11 place-items-center border-2 border-black bg-white shadow-[2px_2px_0_0_#000]">
-          <Inbox size={22} className="text-black" aria-hidden="true" />
-        </div>
-        <p className="text-xs font-black uppercase tracking-wide text-black sm:text-sm">{emptyTitle}</p>
-        <p className="mt-1 text-xs font-medium text-text-muted">{emptyHint}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] table-fixed border-collapse text-left text-sm">
-        {header}
-        <tbody className="divide-y-2 divide-black/10 bg-white">
-          {loading
-            ? Array.from({ length: skeletonRows }).map((_, idx) => (
-                <tr key={`skeleton-${idx}`} className="animate-pulse">
-                  <td className="px-4 py-2.5">
-                    <div className="h-5 w-64 bg-gray-200" />
-                  </td>
-                  {Array.from({ length: onSelect ? 9 : 8 }).map((__, cell) => (
-                    <td key={cell} className="px-3 py-2.5">
-                      <div className="ml-auto h-4 w-12 bg-gray-100" />
-                    </td>
-                  ))}
-                </tr>
-              ))
-            : items.map((item) => {
-                const p95Tone = latencyTone(item.p95LatencyMs);
-                const rateTone = errorRateTone(item.errorRate);
-                return (
-                  <tr key={`${item.method} ${item.uri}`} className="transition-colors duration-150 hover:bg-[#f3faf5]">
-                    <td className="px-4 py-2.5">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <MethodBadge method={item.method} />
-                        <span className="truncate font-mono text-xs font-bold text-black" title={item.uri}>
-                          {item.uri}
-                        </span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5 text-right text-xs font-black tabular-nums text-black">{formatCount(item.count)}</td>
-                    <td className="px-3 py-2.5 text-right text-xs font-bold tabular-nums text-black">{formatLatency(item.avgLatencyMs)}</td>
-                    <td className={`px-3 py-2.5 text-right text-xs font-black tabular-nums ${TONE_TEXT[p95Tone]}`}>
-                      {formatLatency(item.p95LatencyMs)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right text-xs font-bold tabular-nums text-black">{formatLatency(item.p99LatencyMs)}</td>
-                    <td className="px-3 py-2.5 text-right text-xs font-bold tabular-nums text-black">{formatLatency(item.maxLatencyMs)}</td>
-                    <td className="px-3 py-2.5 text-right text-xs font-bold tabular-nums text-text-muted">{formatCount(item.clientErrors)}</td>
-                    <td className={`px-3 py-2.5 text-right text-xs font-black tabular-nums ${item.serverErrors > 0 ? "text-red-700" : "text-text-muted"}`}>
-                      {formatCount(item.serverErrors)}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <span
-                        className={`inline-flex border border-black px-1.5 py-0.5 text-[11px] font-black tabular-nums ${TONE_BADGE[rateTone]}`}
-                      >
-                        {formatRate(item.errorRate)}
-                      </span>
-                    </td>
-                    {onSelect && (
-                      <td className="px-4 py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => onSelect(item)}
-                          aria-label={`${selectLabel ?? "Xem"} ${item.method} ${item.uri}`}
-                          className="inline-flex h-7 cursor-pointer items-center border-2 border-black bg-white px-2 text-[11px] font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                        >
-                          {selectLabel ?? "Xem"}
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-        </tbody>
-      </table>
     </div>
   );
 }

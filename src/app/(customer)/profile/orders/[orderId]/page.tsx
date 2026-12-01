@@ -1,5 +1,6 @@
 "use client";
 
+import AhamoveTrackingEmbed, { resolveAhamoveTrackingUrl } from "@/components/common/AhamoveTrackingEmbed";
 import CustomerSidebar from "@/components/layout/CustomerSidebar";
 import Header from "@/components/layout/Header";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -32,6 +33,7 @@ import {
 import Link from "next/link";
 import { use, useState } from "react";
 import { CancelOrderDialog, ConfirmReceivedDialog } from "@/features/order/components/OrderActionDialogs";
+import { ROUTES } from "@/config/routes";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Chờ thanh toán",
@@ -41,6 +43,7 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   DELIVERED: "Đã giao",
   COMPLETED: "Đã hoàn thành",
   DELIVERY_FAILED: "Vận chuyển thất bại",
+  REFUND: "Chờ hoàn tiền",
   REFUNDED: "Đã hoàn tiền",
   CANCELED: "Đã hủy",
   PendingPayment: "Chờ thanh toán",
@@ -62,6 +65,7 @@ const STATUS_BADGE_CLASS: Record<OrderStatus, string> = {
   DELIVERED: "bg-teal-100 text-teal-800 border-teal-200",
   COMPLETED: "bg-emerald-100 text-emerald-800 border-emerald-200",
   DELIVERY_FAILED: "bg-red-100 text-red-800 border-red-200",
+  REFUND: "bg-amber-100 text-amber-900 border-amber-300",
   REFUNDED: "bg-gray-100 text-gray-800 border-gray-200",
   CANCELED: "bg-red-100 text-red-800 border-red-200",
   PendingPayment: "bg-orange-100 text-orange-800 border-orange-200",
@@ -162,6 +166,7 @@ function OrderStatusStepper({
   const isTerminalNegative =
     status === "CANCELED" ||
     status === "Cancelled" ||
+    status === "REFUND" ||
     status === "REFUNDED" ||
     status === "DELIVERY_FAILED";
 
@@ -180,11 +185,6 @@ function OrderStatusStepper({
             Trạng thái đơn hàng
           </h2>
         </div>
-        <span
-          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold ${STATUS_BADGE_CLASS[status]}`}
-        >
-          {STATUS_LABEL[status]}
-        </span>
       </div>
 
       {isTerminalNegative ? (
@@ -192,11 +192,13 @@ function OrderStatusStepper({
           <AlertTriangle size={18} className="mt-0.5 shrink-0 text-red-600" />
           <div className="space-y-1">
             <p className="font-bold">
-              {status === "REFUNDED"
-                ? "Đơn hàng đã được hoàn tiền và thu hồi quyền lợi sản phẩm liên quan."
-                : status === "DELIVERY_FAILED"
-                  ? "Đơn hàng gặp sự cố khi giao hàng."
-                  : "Đơn hàng này đã bị hủy."}
+              {status === "REFUND"
+                ? "Đơn hàng đang chờ hoàn tiền — Cửa hàng sẽ liên hệ với bạn để thực hiện chuyển khoản hoàn tiền."
+                : status === "REFUNDED"
+                  ? "Đơn hàng đã được hoàn tiền thành công và thu hồi quyền lợi sản phẩm liên quan."
+                  : status === "DELIVERY_FAILED"
+                    ? "Đơn hàng gặp sự cố khi giao hàng."
+                    : "Đơn hàng này đã bị hủy."}
             </p>
             {failureReason && (
               <p className="text-xs text-red-800">
@@ -334,7 +336,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
       <>
         <Header />
         <main className="flex-1 bg-[#f5f5f5] py-10">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 lg:flex-row lg:items-start">
+          <div className="flex w-full flex-col gap-6 px-4 lg:flex-row lg:items-start lg:px-5">
             <CustomerSidebar />
             <div
               role="status"
@@ -360,7 +362,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
       <>
         <Header />
         <main className="flex-1 bg-[#f5f5f5] py-10">
-          <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 lg:flex-row lg:items-start">
+          <div className="flex w-full flex-col gap-6 px-4 lg:flex-row lg:items-start lg:px-5">
             <CustomerSidebar />
             <div className="flex-1 rounded-xl border border-gray-200 bg-white p-12 text-center shadow-xs">
               <p className="text-xl font-black text-gray-900">Không tìm thấy đơn hàng #{orderId}</p>
@@ -368,7 +370,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                 Đơn hàng không tồn tại hoặc không thuộc tài khoản của bạn.
               </p>
               <Link
-                href="/profile/orders"
+                href={ROUTES.profile.orders}
                 className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#155e59] px-5 py-2.5 text-sm font-bold text-white hover:opacity-90"
               >
                 <ArrowLeft size={15} /> Về lịch sử đơn hàng
@@ -414,10 +416,13 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
     setCancelError("");
     try {
       const res = await cancelCustomerOrder(order.id, cancelReason);
+      const nextStatus = String(res.status ?? "");
       setCancelSuccessMessage(
-        res.status === "REFUNDED"
-          ? "Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Đã hoàn tiền."
-          : "Đã hủy đơn hàng thành công! Tồn kho sản phẩm đã được hoàn lại.",
+        nextStatus === "REFUND"
+          ? "Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Chờ hoàn tiền — nhân viên sẽ liên hệ bạn để chuyển khoản hoàn tiền."
+          : nextStatus === "REFUNDED"
+            ? "Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Đã hoàn tiền."
+            : "Đã hủy đơn hàng thành công! Tồn kho sản phẩm đã được hoàn lại.",
       );
       setIsCancelModalOpen(false);
     } catch (err) {
@@ -445,7 +450,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
     <>
       <Header />
       <main className="flex-1 bg-[#f5f5f5] py-6 md:py-8">
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 lg:flex-row lg:items-start">
+        <div className="flex w-full flex-col gap-6 px-4 lg:flex-row lg:items-start lg:px-5">
           <CustomerSidebar />
 
           <div className="min-w-0 flex-1 space-y-5">
@@ -453,7 +458,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-5 py-4 shadow-xs">
               <div className="flex items-center gap-3">
                 <Link
-                  href="/profile/orders"
+                  href={ROUTES.profile.orders}
                   className="inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-bold text-gray-700 transition hover:bg-gray-100"
                 >
                   <ArrowLeft size={14} /> Trở lại
@@ -696,16 +701,35 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                             {order.delivery.rawStatus || order.delivery.status}
                           </span>
                         </div>
-                        {order.delivery.trackingUrl && (
-                          <a
-                            href={order.delivery.trackingUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-[#155e59]/30 bg-white py-1.5 font-bold text-[#155e59] transition hover:bg-[#155e59]/5"
-                          >
-                            <ExternalLink size={12} /> Theo dõi lộ trình AhaMove
-                          </a>
-                        )}
+                        {order.delivery.trackingUrl && (() => {
+                          const tracking = resolveAhamoveTrackingUrl(order.delivery.trackingUrl);
+                          if (!tracking) return null;
+                          return (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              {tracking.canEmbed && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    document
+                                      .getElementById("ahamove-tracking-map")
+                                      ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                                  }}
+                                  className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#155e59] px-3 py-1.5 font-bold text-white transition hover:opacity-90"
+                                >
+                                  <MapPin size={12} /> Xem bản đồ trực tiếp
+                                </button>
+                              )}
+                              <a
+                                href={tracking.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center justify-center gap-1 rounded-md border border-[#155e59]/30 bg-white px-3 py-1.5 font-bold text-[#155e59] transition hover:bg-[#155e59]/5"
+                              >
+                                <ExternalLink size={12} /> Mở AhaMove
+                              </a>
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </section>
@@ -741,7 +765,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                     </div>
                     {order.paymentStatus === "Paid" && (
                       <Link
-                        href="/profile/subscription"
+                        href={ROUTES.profile.subscriptions}
                         className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#155e59] px-4 py-2 text-xs font-bold text-white transition hover:opacity-90"
                       >
                         Xem gói hội viên
@@ -774,7 +798,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                     </div>
                     {entitlementComplete && (
                       <Link
-                        href="/profile/gallery"
+                        href={ROUTES.profile.gallery}
                         className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#155e59] px-4 py-2 text-xs font-bold text-white transition hover:opacity-90"
                       >
                         Mở Thư viện nhân vật
@@ -784,6 +808,14 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                 )}
               </div>
             </div>
+
+            {order.delivery?.trackingUrl && (
+              <AhamoveTrackingEmbed
+                trackingUrl={order.delivery.trackingUrl}
+                trackingNumber={order.delivery.orderId}
+                variant="customer"
+              />
+            )}
 
             {isDelivered && (
               <div className="flex justify-end">

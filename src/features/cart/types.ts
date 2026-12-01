@@ -19,6 +19,7 @@ export interface ProductDefinition {
   previewUrl?: string;
   galleryUrls?: string[];
   tags?: TagItem[];
+  soldCount?: number;
   format?: string;
   animationType?: string;
   components?: ProductDefinition[];

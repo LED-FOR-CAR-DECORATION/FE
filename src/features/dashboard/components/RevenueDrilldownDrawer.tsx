@@ -23,6 +23,7 @@ import {
   type ManagerRevenueDrilldown,
   type RevenueSourceItem,
 } from "@/lib/api/dashboard";
+import { ROUTES } from "@/config/routes";
 
 export interface RevenueDrilldownQuery {
   month: string;
@@ -540,7 +541,7 @@ export default function RevenueDrilldownDrawer({
                           </span>
                         ) : (
                           <Link
-                            href="/staff/commission"
+                            href={ROUTES.staff.commissions}
                             className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
                           >
                             Mở yêu cầu <ExternalLink className="h-3 w-3" aria-hidden="true" />

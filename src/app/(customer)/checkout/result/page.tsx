@@ -14,6 +14,7 @@ function ResultContent() {
   const orderId = searchParams.get("orderId") ?? "";
   const paymentCode = searchParams.get("paymentCode") ?? undefined;
   const isPaidParam = searchParams.get("paid") === "1";
+  const freeParam = searchParams.get("free") === "1";
   const { refreshCart } = useCart();
   const { order, refreshOrder: refreshOrders } = useOrder(orderId ?? undefined);
 
@@ -21,7 +22,9 @@ function ResultContent() {
     void refreshCart();
   }, [refreshCart]);
 
-  const isPaid = isPaidParam || order?.paymentStatus === "Paid";
+  // Khi đơn đã tải thì tin số tiền của đơn; tham số `free` chỉ tránh chớp thẻ QR trong lúc đang tải.
+  const isFree = order ? order.total === 0 && order.paymentStatus === "Paid" : freeParam;
+  const isPaid = isPaidParam || isFree || order?.paymentStatus === "Paid";
 
   return (
     <>
@@ -33,10 +36,12 @@ function ResultContent() {
               <CheckCircle size={32} />
             </div>
             <h1 className="text-2xl font-black uppercase">
-              {isPaid ? "Thanh toán & Đặt hàng thành công!" : "Đặt hàng thành công!"}
+              {isFree ? "Xác nhận đơn 0đ thành công!" : isPaid ? "Thanh toán & Đặt hàng thành công!" : "Đặt hàng thành công!"}
             </h1>
             <p className="mt-2 text-sm text-text-muted">
-              {isPaid
+              {isFree
+                ? "Đơn hàng không cần thanh toán và đang được hệ thống xử lý."
+                : isPaid
                 ? "Giao dịch SePay của bạn đã được xác nhận. Đơn hàng đang được hệ thống xử lý."
                 : "Đơn hàng của bạn đã được ghi nhận trên hệ thống."}
             </p>

@@ -2,7 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchStoreProductDetailCached } from "@/lib/query/store";
-import { maxQuantityOf } from "@/features/cart/quantity";
+import { bundleIncludesCharacter, maxQuantityOf } from "@/features/cart/quantity";
+import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,6 +39,7 @@ export default function CheckoutPage() {
     selectedSubtotal: subtotal,
     isLoading: cartLoading,
     adjustQuantity,
+    refreshCart,
   } = useCart();
   const {
     addresses: allAddresses,
@@ -142,6 +144,13 @@ export default function CheckoutPage() {
 
   // Shipping fee is decided by the backend (currently 0); shown as "Miễn phí" in both cart and checkout.
   const shipping = 0;
+  // Đơn 0đ không qua cổng thanh toán: backend hoàn tất đơn ngay khi xác nhận.
+  const isFreeOrder = items.length > 0 && subtotal + shipping === 0;
+  const includesCharacter = items.some(
+    (item) =>
+      item.productType === "CHARACTER" ||
+      (item.productType === "BUNDLE" && (item.maxQuantity === 1 || bundleIncludesCharacter(item))),
+  );
 
   useEffect(() => {
     if (addresses.length === 0) {
@@ -178,6 +187,12 @@ export default function CheckoutPage() {
         shipping,
         paymentMethod: "SEPAY",
       });
+      if (order.total === 0) {
+        window.dispatchEvent(new CustomEvent(ENTITLEMENTS_CHANGED_EVENT));
+        void refreshCart();
+        router.push(includesCharacter ? "/profile/gallery" : `/checkout/result?orderId=${encodeURIComponent(order.id)}&free=1`);
+        return;
+      }
       router.push(
         `/checkout/result?orderId=${encodeURIComponent(order.id)}${
           order.paymentCode ? `&paymentCode=${encodeURIComponent(order.paymentCode)}` : ""
@@ -450,6 +465,11 @@ export default function CheckoutPage() {
                   <h3 className="mb-3 flex items-center gap-1.5 text-xs font-black uppercase text-black">
                     <CreditCard size={15} className="text-primary-ink" /> Phương thức thanh toán
                   </h3>
+                  {isFreeOrder ? (
+                    <p className="border-2 border-primary-ink bg-primary/10 p-3 text-xs font-bold text-black">
+                      Đơn hàng 0đ nên không cần thanh toán. Bấm xác nhận để nhận ngay.
+                    </p>
+                  ) : (
                   <div className="flex items-start gap-2.5 border-2 border-primary-ink bg-primary/10 p-3 text-xs">
                     <QrCode size={18} className="mt-0.5 shrink-0 text-primary-ink" aria-hidden />
                     <div>
@@ -459,6 +479,7 @@ export default function CheckoutPage() {
                       </p>
                     </div>
                   </div>
+                  )}
                 </div>
 
                 {/* Consent Checkbox */}
@@ -491,7 +512,7 @@ export default function CheckoutPage() {
                     aria-describedby={blockReason ? "checkout-block-reason" : undefined}
                     className="btn-primary flex w-full items-center justify-center gap-2 py-3.5 text-sm font-black uppercase shadow-[2px_2px_0_0_#000]"
                   >
-                    <span>{processing ? "Đang xử lý đơn hàng..." : "Xác nhận đặt hàng"}</span>
+                    <span>{processing ? "Đang xử lý đơn hàng..." : isFreeOrder ? "Xác nhận nhận miễn phí" : "Xác nhận đặt hàng"}</span>
                     <CheckCircle size={16} />
                   </button>
                   {blockReason && !processing && (

@@ -380,7 +380,7 @@ export const orderService = {
     customer: AuthUser;
     items: CartItem[];
     address?: Address;
-  }): Promise<{ orderId: string; paymentCode?: string }> {
+  }): Promise<{ orderId: string; paymentCode?: string; total: number }> {
     const cartItemIds = input.items
       .map((item) => item.cartItemId)
       .filter((id): id is number => typeof id === "number" && id > 0);
@@ -400,6 +400,7 @@ export const orderService = {
     return {
       orderId: String(res.orderId),
       paymentCode: detail?.payment?.paymentContent ?? undefined,
+      total: Number(res.totalAmount),
     };
   },
   async confirmDelivery(orderId: number | string) {

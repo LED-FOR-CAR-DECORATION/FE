@@ -227,6 +227,7 @@ export function StaffPendingOrdersModal({
     minRows: 3,
     maxRows: 7,
     defaultRows: 5,
+    strictViewportFit: true,
   });
   const [page, setPage] = useState(1);
 
@@ -414,6 +415,7 @@ export function StaffCommissionTodoModal({
     minRows: 3,
     maxRows: 7,
     defaultRows: 5,
+    strictViewportFit: true,
   });
 
   const [statusFilter, setStatusFilter] = useState<CommissionModalStatusFilter>("ALL");
@@ -797,6 +799,7 @@ export function StaffWarrantyTodoModal({
     minRows: 3,
     maxRows: 7,
     defaultRows: 5,
+    strictViewportFit: true,
   });
 
   const [page, setPage] = useState(0);

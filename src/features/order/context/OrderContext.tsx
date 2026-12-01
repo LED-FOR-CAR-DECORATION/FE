@@ -264,11 +264,13 @@ export function useOrderActions() {
           ? "CANCELED"
           : status === "Confirmed" || status === "PROCESSING" || status === "Preparing"
             ? "PROCESSING"
-            : status === "REFUNDED"
-              ? "REFUNDED"
-              : status === "Delivered" || status === "COMPLETED"
-                ? "COMPLETED"
-                : undefined;
+            : status === "REFUND"
+              ? "REFUND"
+              : status === "REFUNDED"
+                ? "REFUNDED"
+                : status === "Delivered" || status === "COMPLETED"
+                  ? "COMPLETED"
+                  : undefined;
       if (!targetBackendStatus) return;
       await orderService.updateStaffStatus(id, targetBackendStatus, reason);
       await invalidateOrder(queryClient, "STAFF", id);

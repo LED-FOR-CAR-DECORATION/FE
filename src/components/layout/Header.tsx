@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
-  Search,
   ShoppingBag,
   Menu,
   User,
@@ -176,7 +175,6 @@ function GuestButtons() {
 const MARQUEE_DURATION_MS = 26_000;
 
 export default function Header() {
-  const router = useRouter();
   const marqueeRef = useRef<HTMLDivElement>(null);
   // Each page renders its own Header, so the marquee remounts on navigation. Offsetting the animation by the time
   // since the document loaded (which client navigation does not reset) keeps it running from where it was.
@@ -190,20 +188,7 @@ export default function Header() {
   const { user, isAuthenticated, isLoading } = useAuth();
   const { itemCount } = useCart();
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
   const isCustomer = !user?.role || user.role === "CUSTOMER";
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const query = searchQuery.trim();
-    if (query) {
-      router.push(`/products?search=${encodeURIComponent(query)}`);
-    } else if (pathname.startsWith("/products")) {
-      router.push("/products");
-    } else {
-      router.push("/products");
-    }
-  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b-2 border-black bg-primary">
@@ -257,23 +242,6 @@ export default function Header() {
 
         {/* Right-side actions */}
         <div className="flex items-center gap-3">
-          {/* Search bar */}
-          <form
-            onSubmit={handleSearchSubmit}
-            className="hidden items-center border-2 border-black bg-white px-3 py-1.5 shadow-[2px_2px_0_0_#000] transition-shadow focus-within:shadow-[3px_3px_0_0_#000] md:flex"
-          >
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm sản phẩm..."
-              className="w-52 bg-transparent text-xs font-bold text-text-main placeholder:text-text-muted focus:outline-none"
-            />
-            <button type="submit" aria-label="Tìm kiếm" className="cursor-pointer text-black hover:text-primary-ink">
-              <Search size={16} />
-            </button>
-          </form>
-
           {/* Auth-aware zone */}
           {isLoading ? (
             <div
@@ -317,24 +285,6 @@ export default function Header() {
       {/* Mobile drawer */}
       {mobileOpen && (
         <div className="flex flex-col gap-3 border-t-2 border-black bg-white px-5 py-4 text-xs font-black uppercase tracking-wider md:hidden">
-          <form
-            onSubmit={(e) => {
-              handleSearchSubmit(e);
-              setMobileOpen(false);
-            }}
-            className="mb-2 flex items-center border-2 border-black bg-gray-50 px-3 py-2 shadow-[2px_2px_0_0_#000]"
-          >
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm sản phẩm..."
-              className="w-full bg-transparent text-xs font-bold text-text-main placeholder:text-text-muted focus:outline-none"
-            />
-            <button type="submit" aria-label="Tìm kiếm" className="cursor-pointer text-black">
-              <Search size={16} />
-            </button>
-          </form>
           <Link
             href="/products"
             onClick={() => setMobileOpen(false)}

@@ -47,6 +47,7 @@ const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
   DELIVERED: { label: "Đã giao", className: "bg-[#d1fae5] text-black" },
   COMPLETED: { label: "Đã hoàn thành", className: "bg-primary text-black" },
   DELIVERY_FAILED: { label: "Giao thất bại", className: "bg-[#fed7aa] text-black" },
+  REFUND: { label: "Cần hoàn tiền", className: "bg-[#fde047] text-black" },
   REFUNDED: { label: "Đã hoàn tiền", className: "bg-gray-200 text-black" },
   CANCELED: { label: "Đã hủy", className: "bg-[#fecaca] text-black" },
   PendingPayment: { label: "Chờ thanh toán", className: "bg-[#fef08a] text-black" },
@@ -69,6 +70,7 @@ const FILTER_STATUS_KEYS: OrderStatus[] = [
   "DELIVERED",
   "COMPLETED",
   "DELIVERY_FAILED",
+  "REFUND",
   "REFUNDED",
   "CANCELED",
 ];
@@ -237,14 +239,11 @@ export default function DeliveriesPage() {
   };
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)]">
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
       {/* 3-Tier Workspace Header & Toolbar */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Staff Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
             Quản lý vận chuyển
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">

@@ -422,14 +422,11 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
 
   return (
     <div className="manager-neo-dashboard w-full font-sans text-text-main">
-      <div className="flex min-h-[calc(100dvh-114px)] flex-col gap-3 xl:h-[calc(100dvh-114px)]">
+      <div className="viewport-lock-xl flex flex-col gap-3">
         {/* Compact Header & Toolbar (modeled after /staff/commission) */}
         <header className="flex shrink-0 flex-col gap-2.5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-              {isStaffMode ? "Staff Workspace" : "Manager Workspace"}
-            </p>
-            <h1 className="mt-0.5 text-xl font-black uppercase tracking-tight text-black sm:text-2xl">
+            <h1 className="text-xl font-black uppercase tracking-tight text-black sm:text-2xl">
               {isStaffMode ? "Xử lý bảo hành tại quầy" : "Quản lý bảo hành"}
             </h1>
             <p className="mt-0.5 text-xs text-black/75 sm:text-sm">

@@ -17,6 +17,7 @@ import {
 import Header from "@/components/layout/Header";
 import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
+import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { useCart } from "@/features/cart/context/CartContext";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -27,21 +28,24 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 const formatPrice = (price: number) => `${price.toLocaleString("vi-VN")} VNĐ`;
 
 function useSubscriptionGridLayout(): {
-  columns: 1 | 2 | 3;
+  columns: 1 | 2 | 3 | 4;
   rows: number;
   pageSize: number;
   isDesktop: boolean;
+  isViewportLocked: boolean;
   ready: boolean;
 } {
   const [layout, setLayout] = useState<{
-    columns: 1 | 2 | 3;
+    columns: 1 | 2 | 3 | 4;
     rows: number;
     isDesktop: boolean;
+    isViewportLocked: boolean;
     ready: boolean;
   }>({
-    columns: 3,
+    columns: 4,
     rows: 1,
     isDesktop: true,
+    isViewportLocked: true,
     ready: false,
   });
 
@@ -51,12 +55,13 @@ function useSubscriptionGridLayout(): {
       const width = window.innerWidth;
       const height = window.innerHeight;
       const isDesktop = width >= 1024;
-      const columns: 1 | 2 | 3 = isDesktop ? 3 : width >= 768 ? 2 : 1;
-      // Header (106px) + main py (24px) + top bar + active banner (~84px) + pager (52px) + gaps (36px) = ~302px
-      const chromeHeight = 304;
+      const isViewportLocked = isDesktop && isViewportHeightLocked(height);
+      const columns: 1 | 2 | 3 | 4 =
+        width >= 1280 ? 4 : width >= 1024 ? 3 : width >= 768 ? 2 : 1;
+      const chromeHeight = 220;
       const estimatedRowHeight = 420;
       const rowGap = 14;
-      const rows = isDesktop
+      const rows = isViewportLocked
         ? Math.max(
             1,
             Math.min(
@@ -64,10 +69,12 @@ function useSubscriptionGridLayout(): {
               Math.floor((Math.max(0, height - chromeHeight) + rowGap) / (estimatedRowHeight + rowGap)),
             ),
           )
-        : columns === 2
+        : columns >= 3
           ? 2
-          : 3;
-      setLayout({ columns, rows, isDesktop, ready: true });
+          : columns === 2
+            ? 2
+            : 4;
+      setLayout({ columns, rows, isDesktop, isViewportLocked, ready: true });
     };
 
     compute();
@@ -87,6 +94,7 @@ function useSubscriptionGridLayout(): {
     rows: layout.rows,
     pageSize: layout.columns * layout.rows,
     isDesktop: layout.isDesktop,
+    isViewportLocked: layout.isViewportLocked,
     ready: layout.ready,
   };
 }
@@ -109,7 +117,7 @@ export default function SubscriptionsStorePage() {
   const [addedId, setAddedId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  const { rows, pageSize, isDesktop, ready } = useSubscriptionGridLayout();
+  const { rows, pageSize, isViewportLocked, ready } = useSubscriptionGridLayout();
   const [page, setPage] = usePageParam();
   const gridRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
@@ -157,7 +165,7 @@ export default function SubscriptionsStorePage() {
 
   const changePage = (next: number) => {
     setPage(next);
-    if (!isDesktop) {
+    if (!isViewportLocked) {
       scrollToTop(gridRef.current);
     }
   };
@@ -200,18 +208,14 @@ export default function SubscriptionsStorePage() {
   return (
     <>
       <Header />
-      <main className="flex-1 bg-[#f7fbf8] py-5 lg:h-[calc(100dvh-106px)] lg:flex-none lg:overflow-hidden lg:py-3">
-        <div className="container mx-auto flex max-w-6xl flex-col gap-3 px-4 lg:h-full lg:min-h-0">
+      <main className="viewport-lock-lg flex-1 bg-[#f7fbf8] py-5 lg:py-3">
+        <div className="container mx-auto flex max-w-7xl flex-col gap-3 px-4 lg:h-full lg:min-h-0">
           {/* Compact Membership Header Bar */}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 border-2 border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-                <Crown size={12} /> LUMINTRA MEMBERSHIP
-              </span>
-              <h1 className="text-xl font-black uppercase tracking-tight text-[#155e59] sm:text-2xl">
-                Gói Hội Viên Lumintra
-              </h1>
-            </div>
+            <h1 className="inline-flex items-center gap-2 border-2 border-black bg-primary px-3 py-1 text-sm font-black uppercase tracking-wider text-black shadow-[2px_2px_0_0_#000] sm:text-base">
+              <Crown size={16} />
+              Gói Hội Viên Lumintra
+            </h1>
           </div>
 
           {actionError && (
@@ -224,23 +228,23 @@ export default function SubscriptionsStorePage() {
           {isLoading || !ready ? (
             <div
               aria-busy="true"
-              className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3"
-              style={isDesktop ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
+              className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              style={isViewportLocked ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
             >
               <span className="sr-only" role="status">
                 Đang tải các gói hội viên...
               </span>
-              {Array.from({ length: ready ? pageSize : 3 }).map((_, idx) => (
+              {Array.from({ length: ready ? pageSize : 4 }).map((_, idx) => (
                 <div
                   key={idx}
                   aria-hidden="true"
-                  className="neo-box-no-hover flex h-full min-h-[280px] animate-pulse flex-col justify-between bg-white p-4"
+                  className="neo-box-no-hover flex h-full min-h-[380px] animate-pulse flex-col justify-between bg-white p-3.5"
                 >
-                  <div className="space-y-3">
-                    <div className="h-5 w-24 bg-gray-200" />
-                    <div className="h-24 w-full bg-gray-100" />
-                    <div className="h-5 w-2/3 bg-gray-200" />
-                    <div className="h-7 w-1/2 bg-gray-200" />
+                  <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+                    <div className="h-5 w-24 shrink-0 bg-gray-200" />
+                    <div className="min-h-[200px] w-full flex-1 bg-gray-100" />
+                    <div className="h-5 w-2/3 shrink-0 bg-gray-200" />
+                    <div className="h-7 w-1/2 shrink-0 bg-gray-200" />
                   </div>
                   <div className="grid grid-cols-2 gap-2 pt-3">
                     <div className="h-9 bg-gray-100" />
@@ -269,9 +273,9 @@ export default function SubscriptionsStorePage() {
             <>
               <div
                 ref={gridRef}
-                className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3"
+                className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
                 style={
-                  isDesktop && pagedPlans.length > 0
+                  isViewportLocked && pagedPlans.length > 0
                     ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
                     : undefined
                 }
@@ -313,7 +317,7 @@ export default function SubscriptionsStorePage() {
                   return (
                     <article
                       key={plan.id}
-                      className={`neo-box flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white p-3.5 transition-transform hover:-translate-y-0.5 ${
+                      className={`neo-box flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${
                         isAllAccessUpgradePlan ? "ring-2 ring-black" : ""
                       }`}
                     >
@@ -345,21 +349,27 @@ export default function SubscriptionsStorePage() {
 
                         {plan.previewUrl && (
                           <div
-                            className={`mt-2 w-full overflow-hidden border-2 border-black bg-[#f4fbf6] ${
-                              isDesktop ? "min-h-[52px] max-h-[120px] flex-1" : "h-28"
+                            className={`relative mt-2 w-full overflow-hidden border-2 border-black bg-[#090d16] ${
+                              isViewportLocked ? "min-h-[200px] flex-1" : "h-56 sm:h-60"
                             }`}
                           >
                             <img
                               src={plan.previewUrl}
+                              alt=""
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-md"
+                            />
+                            <img
+                              src={plan.previewUrl}
                               alt={plan.name}
-                              className="h-full w-full object-cover"
+                              className="relative z-10 h-full w-full object-contain"
                             />
                           </div>
                         )}
 
                         <h2
                           title={sub?.planName || plan.name}
-                          className="mt-2 line-clamp-1 shrink-0 pt-0.5 text-base font-black uppercase leading-normal text-black"
+                          className="mt-2 line-clamp-1 shrink-0 text-sm font-black uppercase leading-snug text-black sm:text-base"
                         >
                           {sub?.planName || plan.name}
                         </h2>
@@ -376,7 +386,7 @@ export default function SubscriptionsStorePage() {
                             </div>
                           )}
                           <div className="flex items-baseline gap-1.5">
-                            <strong className="font-mono text-xl font-black tabular-nums text-primary-ink sm:text-2xl">
+                            <strong className="font-mono text-lg font-black tabular-nums text-primary-ink sm:text-xl">
                               {formatPrice(effectivePrice)}
                             </strong>
                             <span className="text-[11px] font-semibold text-text-muted">
@@ -385,11 +395,11 @@ export default function SubscriptionsStorePage() {
                           </div>
                         </div>
 
-                        <ul className="mt-2 shrink-0 space-y-1 border-t-2 border-black/15 pt-2 text-xs text-black">
+                        <ul className="mt-1.5 shrink-0 space-y-1 border-t-2 border-black/15 pt-1.5 text-xs text-black">
                           {allAccess && (
                             <li className="flex items-start gap-1.5">
                               <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
-                              <span className="line-clamp-1 font-semibold">
+                              <span className="font-semibold leading-snug">
                                 Mở khóa toàn bộ thư viện nhân vật
                               </span>
                             </li>
@@ -397,7 +407,7 @@ export default function SubscriptionsStorePage() {
                           {planMobileProfiles > 3 && (
                             <li className="flex items-start gap-1.5">
                               <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
-                              <span className="line-clamp-1 font-semibold">
+                              <span className="font-semibold leading-snug">
                                 Tối đa {planMobileProfiles} mẫu chữ trên ứng dụng điện thoại
                               </span>
                             </li>
@@ -405,15 +415,15 @@ export default function SubscriptionsStorePage() {
                           {planCommissionRevisions > 0 && (
                             <li className="flex items-start gap-1.5">
                               <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
-                              <span className="line-clamp-1 font-semibold">
-                                Cộng thêm +{planCommissionRevisions} lượt chỉnh sửa miễn phí / đơn thiết kế riêng
+                              <span className="font-semibold leading-snug">
+                                Cộng thêm +{planCommissionRevisions} lượt sửa miễn phí / đơn thiết kế riêng
                               </span>
                             </li>
                           )}
                         </ul>
                       </div>
 
-                      <div className="mt-2.5 shrink-0 space-y-1.5 pt-1">
+                      <div className="mt-2 shrink-0 space-y-1.5">
                         {isCurrentActivePlan && (
                           <Link
                             href={allAccess ? "/profile/gallery" : "/commission/new"}

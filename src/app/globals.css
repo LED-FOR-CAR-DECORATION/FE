@@ -421,3 +421,35 @@ select,
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/*
+ * Responsive 1-screen viewport lock synchronized with VIEWPORT_LOCK_MIN_HEIGHT (760px):
+ * - Tall screens (16:10 laptops, 1080p@100%, 1440p+): lock to 1 screen without page scroll.
+ * - Shorter 16:9 laptops (e.g. 1536x864@125% ~700px, 1280x720@150% ~580px, 1366x768 ~620px):
+ *   stay naturally scrollable so grids/tables keep comfortable pageSize instead of collapsing
+ *   into 1-2 rows per page or clipping cards/pagination off-screen.
+ */
+.viewport-lock-lg {
+  min-height: calc(100dvh - 106px);
+}
+
+@media (min-width: 1024px) and (min-height: 760px) {
+  .viewport-lock-lg {
+    height: calc(100dvh - 106px);
+    min-height: 0;
+    flex: none;
+    overflow: hidden;
+  }
+}
+
+.viewport-lock-xl {
+  min-height: calc(100dvh - 114px);
+}
+
+@media (min-width: 1280px) and (min-height: 760px) {
+  .viewport-lock-xl {
+    height: calc(100dvh - 114px);
+    min-height: 0;
+    overflow: hidden;
+  }
+}

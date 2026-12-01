@@ -9,6 +9,7 @@ export type OrderStatus =
   | "DELIVERED"
   | "COMPLETED"
   | "DELIVERY_FAILED"
+  | "REFUND"
   | "REFUNDED"
   | "CANCELED"
   | "PendingPayment"

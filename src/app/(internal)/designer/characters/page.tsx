@@ -41,10 +41,12 @@ function DesignerDashboardContent({
   showInlineCreateCard,
   gridRows,
   gridColumns,
+  isViewportLocked,
 }: {
   showInlineCreateCard: boolean;
   gridRows: number;
   gridColumns: number;
+  isViewportLocked: boolean;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -124,14 +126,11 @@ function DesignerDashboardContent({
     meta.totalElements === 0 ? 0 : Math.min(meta.totalElements, rangeStart + Math.max(visibleCount, 1) - 1);
 
   return (
-    <div className="manager-neo-dashboard flex min-h-[calc(100dvh-114px)] w-full flex-col gap-3 font-sans text-black xl:h-[calc(100dvh-114px)] xl:overflow-hidden">
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
       {/* 3-Tier Workspace Header & Toolbar */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Designer Workspace
-          </p>
-          <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
             Danh sách nhân vật
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
@@ -253,7 +252,7 @@ function DesignerDashboardContent({
           aria-busy="true"
           className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           style={
-            gridColumns >= 2
+            isViewportLocked && gridColumns >= 2
               ? { gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))` }
               : undefined
           }
@@ -280,7 +279,7 @@ function DesignerDashboardContent({
         <div
           className="grid min-h-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
           style={
-            gridColumns >= 2 && characters.length > 0
+            isViewportLocked && gridColumns >= 2 && characters.length > 0
               ? { gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))` }
               : undefined
           }
@@ -522,7 +521,7 @@ function DesignerDashboardContent({
 }
 
 export default function DesignerCharactersPage() {
-  const { columns, rows, pageSize, ready } = useAdaptiveGridLayout({
+  const { columns, rows, pageSize, ready, isViewportLocked } = useAdaptiveGridLayout({
     estimatedRowHeight: 256,
     chromeHeight: 336,
     maxRows: 3,
@@ -546,6 +545,7 @@ export default function DesignerCharactersPage() {
           showInlineCreateCard={showInlineCreateCard}
           gridRows={rows}
           gridColumns={columns}
+          isViewportLocked={isViewportLocked}
         />
       </Suspense>
     </DesignerCharactersProvider>

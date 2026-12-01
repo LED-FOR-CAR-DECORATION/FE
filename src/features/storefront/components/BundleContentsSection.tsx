@@ -8,6 +8,7 @@ import type { BundleDetail, BundleItemDetail } from "@/api_client";
 import type { CustomerGalleryItem } from "@/lib/api/customerCharacters";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
+import { productPath } from "@/config/routes";
 
 interface BundleContentsSectionProps {
   bundleDetails: BundleDetail;
@@ -136,7 +137,7 @@ export function BundleContentsSection({
           const isOwnedChar = isItemPermanentlyOwned(item);
           const unitPrice = item.unitPrice != null ? Number(item.unitPrice) : null;
           const lineTotal = unitPrice != null ? unitPrice * Math.max(1, item.quantity) : null;
-          const detailHref = item.productId ? `/products/${item.productId}` : null;
+          const detailHref = item.productId ? productPath(item.productId) : null;
 
           return (
             <article

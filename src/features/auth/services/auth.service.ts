@@ -31,21 +31,6 @@ async function withFriendlyError<T>(call: () => Promise<T>, fallback?: string): 
 
 const VALID_ROLES: readonly UserRole[] = ["ADMIN", "MANAGER", "STAFF", "DESIGNER", "CUSTOMER"] as const;
 
-export function getRoleHomePath(role?: UserRole): string {
-  switch (role) {
-    case "ADMIN":
-      return "/admin";
-    case "MANAGER":
-      return "/manager";
-    case "STAFF":
-      return "/staff";
-    case "DESIGNER":
-      return "/designer/characters";
-    default:
-      return "/";
-  }
-}
-
 export function normalizeUserRole(rawRoles: unknown, fallback: UserRole = "CUSTOMER"): UserRole {
   const candidates = Array.isArray(rawRoles) ? rawRoles : [rawRoles];
   for (const item of candidates) {

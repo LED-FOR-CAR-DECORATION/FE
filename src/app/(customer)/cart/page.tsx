@@ -18,6 +18,7 @@ import { fetchStoreProductDetail } from "@/lib/api/products";
 import { CartRecommendationsSection } from "@/features/storefront/components/CartRecommendationsSection";
 
 import { formatPrice, formatProductPrice } from "@/lib/currency";
+import { ROUTES } from "@/config/routes";
 
 export default function CartPage() {
   const router = useRouter();
@@ -99,7 +100,7 @@ export default function CartPage() {
     }
     // An item waiting in the undo window must not travel to checkout.
     if (itemUndo.pending && isSelected(itemUndo.pending.id)) toggleSelect(itemUndo.pending.id);
-    router.push("/checkout");
+    router.push(ROUTES.checkout);
   };
 
 
@@ -115,7 +116,7 @@ export default function CartPage() {
             <div className="neo-box-no-hover bg-white p-14 text-center">
               <ShoppingBag className="mx-auto mb-4 text-primary-dark" size={42} />
               <h2 className="mb-2 text-xl font-black">Giỏ hàng đang trống</h2>
-              <Link href="/products" className="btn-primary inline-block mt-4">Tiếp tục mua sắm</Link>
+              <Link href={ROUTES.products} className="btn-primary inline-block mt-4">Tiếp tục mua sắm</Link>
             </div>
           ) : (
             <div className="grid gap-6 lg:grid-cols-3">

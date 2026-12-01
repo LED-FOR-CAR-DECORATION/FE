@@ -7,14 +7,24 @@ import { ArrowLeft, Cpu, Palette, ShieldCheck, Sparkles } from "lucide-react";
 import AuthWindow from "@/components/ui/AuthWindow";
 import LoginForm from "@/features/auth/components/LoginForm";
 
-const safeRedirect = (value: string | null) =>
-  value?.startsWith("/") && !value.startsWith("//") ? value : "/";
+/**
+ * Chỉ nhận đường dẫn trong chính website. Để trình duyệt tự phân giải rồi so origin, vì nó coi dấu gạch ngược
+ * như gạch xuôi và bỏ qua ký tự tab/xuống dòng nên so chuỗi thô sẽ lọt link ra ngoài.
+ */
+function safeRedirect(value: string | null) {
+  if (!value?.startsWith("/")) return "/";
+  const url = new URL(value, window.location.origin);
+  if (url.origin !== window.location.origin || url.pathname.startsWith("//")) return "/";
+  return `${url.pathname}${url.search}${url.hash}`;
+}
 
 export default function LoginPage() {
   const [redirectTo, setRedirectTo] = useState("/");
 
   useEffect(() => {
-    setRedirectTo(safeRedirect(new URLSearchParams(window.location.search).get("redirect")));
+    const params = new URLSearchParams(window.location.search);
+    // `redirect` là tên tham số cũ, vẫn nhận để link đã lưu không hỏng.
+    setRedirectTo(safeRedirect(params.get("returnUrl") ?? params.get("redirect")));
   }, []);
 
   return (

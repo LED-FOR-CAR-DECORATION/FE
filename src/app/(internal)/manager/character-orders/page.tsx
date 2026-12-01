@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { characterOrderPath } from "@/config/routes";
 
 const PAYMENT_LABEL: Record<PaymentStatus, string> = {
   Pending: "Chưa thanh toán",
@@ -361,7 +362,7 @@ export default function CharacterOrdersPage() {
                   <td className="px-3.5 py-2 text-right">
                     <div className="inline-flex flex-nowrap items-center justify-end gap-1">
                       <Link
-                        href={`/manager/character-orders/${order.id}`}
+                        href={characterOrderPath(order.id)}
                         aria-label={`Xem chi tiết đơn nhân vật #${order.id}`}
                         title="Chi tiết"
                         className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"

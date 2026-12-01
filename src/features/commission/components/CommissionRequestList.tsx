@@ -33,6 +33,7 @@ import {
   getTierLabel,
   isPaymentPendingStatus,
 } from "../config/statusMeta";
+import { ROUTES, commissionPaymentPath, messagesPath, loginPath } from "@/config/routes";
 
 type TabKey = "ALL" | "PENDING_REVIEW" | "PAYMENT" | "DESIGNING" | "COMPLETED" | "CANCELLED";
 
@@ -167,7 +168,7 @@ export default function CommissionRequestList() {
           </div>
         </div>
         <Link
-          href="/commission/new"
+          href={ROUTES.newCommission}
           className="btn-primary inline-flex h-9 items-center gap-1.5 px-3.5! py-0! text-xs font-black uppercase"
         >
           <Plus size={15} />
@@ -192,7 +193,7 @@ export default function CommissionRequestList() {
           <p className="text-sm font-bold text-text-main">
             Đăng nhập bằng tài khoản khách hàng để xem các yêu cầu thiết kế riêng của bạn.
           </p>
-          <Link href="/login?returnUrl=/commission" className="btn-primary mt-4 inline-flex min-h-11 items-center text-xs font-black uppercase">
+          <Link href={loginPath(ROUTES.profile.commissions)} className="btn-primary mt-4 inline-flex min-h-11 items-center text-xs font-black uppercase">
             Đăng nhập ngay
           </Link>
         </div>
@@ -212,7 +213,7 @@ interface FetchState {
 
 function ServerCommissionRequests() {
   const router = useRouter();
-  const pathname = usePathname() ?? "/profile/commissions";
+  const pathname = usePathname() ?? ROUTES.profile.commissions;
   const searchParams = useSearchParams();
   const commissionIdParam = searchParams.get("commissionId");
   const { rows, pageSize, isViewportLocked, ready } = useCommissionGridLayout();
@@ -448,7 +449,7 @@ function ServerCommissionRequests() {
               </button>
             )}
             <Link
-              href="/commission/new"
+              href={ROUTES.newCommission}
               className="btn-primary inline-flex min-h-10 items-center gap-1.5 text-xs font-black uppercase"
             >
               <Plus size={15} />
@@ -564,7 +565,7 @@ function ServerCommissionRequests() {
 
                     {paymentPending && item.commissionId !== undefined && (
                       <Link
-                        href={`/commission/${item.commissionId}/payment`}
+                        href={commissionPaymentPath(item.commissionId)}
                         className="btn-primary inline-flex h-8 items-center gap-1.5 px-3! py-0! text-[11px] font-black uppercase"
                       >
                         <QrCode size={13} />
@@ -575,7 +576,7 @@ function ServerCommissionRequests() {
 
                     {!paymentPending && chatReadable && item.commissionId !== undefined && (
                       <Link
-                        href={`/messages?commissionId=${item.commissionId}`}
+                        href={messagesPath(item.commissionId)}
                         className="btn-primary inline-flex h-8 items-center gap-1.5 px-3! py-0! text-[11px] font-black uppercase"
                       >
                         <MessageSquare size={13} />

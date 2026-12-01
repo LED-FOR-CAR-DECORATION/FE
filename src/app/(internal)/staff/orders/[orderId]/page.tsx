@@ -50,6 +50,7 @@ import {
   type UpdateStaffDeliveryAddressRequest,
 } from "@/lib/api/orders";
 import { fetchAllPages } from "@/lib/api/paging";
+import { ROUTES } from "@/config/routes";
 
 function getOrderSteps(orderKind: OrderKind, status: string) {
   if (orderKind === "DIGITAL") {
@@ -471,7 +472,7 @@ export default function OrderDetailPage({
               <RefreshCw size={15} /> Thử lại
             </button>
             <Link
-              href="/staff/orders"
+              href={ROUTES.staff.orders}
               className="btn-secondary inline-flex items-center gap-2 px-5! py-2.5! text-xs font-black uppercase"
             >
               <ArrowLeft size={15} /> Quay lại danh sách đơn hàng
@@ -491,7 +492,7 @@ export default function OrderDetailPage({
             Đơn hàng không tồn tại hoặc đã bị xóa khỏi hệ thống.
           </p>
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="btn-primary inline-flex items-center gap-2 px-5! py-2.5! text-xs font-black uppercase"
           >
             <ArrowLeft size={15} /> Quay lại danh sách đơn hàng
@@ -912,7 +913,7 @@ export default function OrderDetailPage({
       <div className="neo-box-no-hover bg-white p-4 md:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-4 border-b-2 border-black pb-3">
           <Link
-            href="/staff/orders"
+            href={ROUTES.staff.orders}
             className="btn-secondary inline-flex items-center gap-1.5 px-3! py-1.5! text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
           >
             <ArrowLeft size={14} /> Quay lại danh sách

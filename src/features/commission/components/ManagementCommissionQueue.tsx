@@ -32,6 +32,7 @@ import CommissionPagination from "./CommissionPagination";
 import StaffCommissionDetailModal, {
   type StaffDetailModalTab,
 } from "./StaffCommissionDetailModal";
+import { staffMessagesPath } from "@/config/routes";
 
 const PRIMARY_STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: "PENDING_REVIEW", label: "Chờ duyệt" },
@@ -398,7 +399,7 @@ export default function ManagementCommissionQueue() {
 
                           {canOpenChat && (
                             <Link
-                              href={`/staff/chat?commissionId=${row.commissionId}`}
+                              href={staffMessagesPath(row.commissionId)}
                               aria-label="Mở phòng chat"
                               title="Mở phòng chat"
                               className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-bold text-black transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"

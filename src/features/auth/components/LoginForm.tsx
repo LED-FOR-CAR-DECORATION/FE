@@ -18,9 +18,9 @@ import {
 } from "lucide-react";
 import { authService } from "../services/auth.service";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import type { UserRole } from "@/features/auth/types";
 import AuthField from "./AuthField";
 import ForgotPasswordModal from "./ForgotPasswordModal";
+import { ROUTES, getRoleHomePath, canAccess } from "@/config/routes";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -68,37 +68,10 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
       login(user);
       setSuccess("Đăng nhập thành công! Đang chuyển hướng...");
 
-      const roleHome =
-        user.role === "ADMIN"
-          ? "/admin"
-          : user.role === "MANAGER"
-            ? "/manager"
-            : user.role === "STAFF"
-              ? "/staff"
-              : user.role === "DESIGNER"
-                ? "/designer/dashboard"
-                : "/";
-
-      let targetRedirect = roleHome;
-      if (redirectTo && redirectTo !== "/") {
-        const isStaffArea =
-          redirectTo.startsWith("/manager") ||
-          redirectTo.startsWith("/staff") ||
-          redirectTo.startsWith("/admin") ||
-          redirectTo.startsWith("/designer");
-
-        if (user.role === "ADMIN" && (redirectTo.startsWith("/admin") || redirectTo.startsWith("/manager") || redirectTo.startsWith("/staff"))) {
-          targetRedirect = redirectTo;
-        } else if (user.role === "MANAGER" && (redirectTo.startsWith("/manager") || redirectTo.startsWith("/staff"))) {
-          targetRedirect = redirectTo;
-        } else if (user.role === "STAFF" && redirectTo.startsWith("/staff")) {
-          targetRedirect = redirectTo;
-        } else if (user.role === "DESIGNER" && redirectTo.startsWith("/designer")) {
-          targetRedirect = redirectTo;
-        } else if (user.role === "CUSTOMER" && !isStaffArea) {
-          targetRedirect = redirectTo;
-        }
-      }
+      // Chỉ quay lại `redirectTo` khi vai trò được phép vào; còn lại về trang chủ vai trò.
+      const returnPath = redirectTo.split(/[?#]/)[0];
+      const targetRedirect =
+        returnPath !== ROUTES.home && canAccess(user.role, returnPath) ? redirectTo : getRoleHomePath(user.role);
 
       window.setTimeout(() => window.location.assign(targetRedirect), 300);
     } catch (error) {
@@ -222,7 +195,7 @@ export default function LoginForm({ redirectTo }: { redirectTo: string }) {
         {/* Register prompt */}
         <div className="pt-2 text-center text-xs font-medium text-text-muted">
           Chưa có tài khoản?{" "}
-          <Link href="/register" className="font-black text-black hover:text-[#165d3a] hover:underline">
+          <Link href={ROUTES.register} className="font-black text-black hover:text-[#165d3a] hover:underline">
             Đăng ký tài khoản mới →
           </Link>
         </div>

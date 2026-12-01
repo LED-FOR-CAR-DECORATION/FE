@@ -40,6 +40,7 @@ import {
   type DesignerCharacterItem,
 } from "@/lib/api/designerCharacters";
 import type { TagItem } from "@/api_client";
+import { ROUTES, studioPath } from "@/config/routes";
 
 function getVersionArtwork(
   version: CharacterVersionItem | null,
@@ -410,7 +411,7 @@ function DesignerPublishWorkspace() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/designer/characters"
+            href={ROUTES.designer.characters}
             className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
           >
             <Layers className="h-3.5 w-3.5" aria-hidden="true" /> Danh sách nhân vật
@@ -476,7 +477,7 @@ function DesignerPublishWorkspace() {
               <Layers size={26} className="mb-2 opacity-50" />
               <p className="font-black uppercase text-black">Không có nhân vật cá nhân nào phù hợp.</p>
               <Link
-                href="/designer/characters"
+                href={ROUTES.designer.characters}
                 className="mt-2.5 font-black text-primary-ink underline"
               >
                 Về Danh sách nhân vật
@@ -600,7 +601,7 @@ function DesignerPublishWorkspace() {
                 </div>
 
                 <Link
-                  href={`/designer/studio/${selectedCharacter.characterId}`}
+                  href={studioPath(selectedCharacter.characterId)}
                   className="btn-secondary inline-flex shrink-0 items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                 >
                   <Palette size={14} /> Chỉnh sửa trên Studio
@@ -642,7 +643,7 @@ function DesignerPublishWorkspace() {
                     Hãy vào Pixel Art Studio để hoàn thành bản vẽ và bấm <strong>Chốt v1</strong> trước khi đăng bán lên Store.
                   </p>
                   <Link
-                    href={`/designer/studio/${selectedCharacter.characterId}`}
+                    href={studioPath(selectedCharacter.characterId)}
                     className="btn-primary mt-3 inline-flex items-center gap-2 text-xs font-black uppercase"
                   >
                     <Palette size={14} /> Mở Studio để vẽ v1

@@ -45,6 +45,7 @@ import {
   type DesignerCharacterItem,
   type PaginationMeta,
 } from "@/lib/api/designerCharacters";
+import { ROUTES, studioPath } from "@/config/routes";
 
 const PAGE_SIZE = 12;
 
@@ -355,7 +356,7 @@ export default function MyCharactersPage() {
           </button>
 
           <Link
-            href="/designer/store-uploads"
+            href={ROUTES.designer.characters}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#3f9660] bg-[#eefaf1] px-3.5 py-2 text-xs font-black text-[#198653] shadow-sm transition hover:bg-[#d9f5df]"
           >
             <Store size={15} />
@@ -363,7 +364,7 @@ export default function MyCharactersPage() {
           </Link>
 
           <Link
-            href="/designer/characters"
+            href={ROUTES.designer.characters}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#3f9660] bg-gradient-to-br from-[#8bd49f] to-[#5fb97d] px-4 py-2 text-xs font-black text-[#10351f] shadow-[2px_2px_0_#c6e8cd] transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#c6e8cd]"
           >
             <Palette size={15} />
@@ -607,7 +608,7 @@ export default function MyCharactersPage() {
               </button>
             ) : (
               <Link
-                href="/designer/characters"
+                href={ROUTES.designer.characters}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#198653] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#12633f]"
               >
                 <Plus size={15} />
@@ -755,7 +756,7 @@ export default function MyCharactersPage() {
 
                   {isStoreCharacterType(c.characterType) && (
                     <Link
-                      href={`/designer/store-uploads?characterId=${c.characterId}`}
+                      href={`${studioPath(c.characterId)}?newVersion=1`}
                       className="inline-flex items-center justify-center rounded-lg border border-[#3f9660] bg-[#eefaf1] p-1.5 text-[#198653] transition hover:bg-[#d8f5df]"
                       title="Đăng tải phiên bản Store"
                     >
@@ -890,7 +891,7 @@ export default function MyCharactersPage() {
                           </button>
                           {isStoreCharacterType(c.characterType) && (
                             <Link
-                              href={`/designer/store-uploads?characterId=${c.characterId}`}
+                              href={`${studioPath(c.characterId)}?newVersion=1`}
                               className="rounded-lg border border-[#3f9660] bg-[#eefaf1] px-2.5 py-1 text-xs font-bold text-[#198653] hover:bg-[#d8f5df]"
                             >
                               Đăng Store
@@ -1009,7 +1010,7 @@ export default function MyCharactersPage() {
                   </h4>
                   {isStoreCharacterType(viewingItem.characterType) && (
                     <Link
-                      href={`/designer/store-uploads?characterId=${viewingItem.characterId}`}
+                      href={`${studioPath(viewingItem.characterId)}?newVersion=1`}
                       className="inline-flex items-center gap-1 text-xs font-bold text-[#198653] hover:underline"
                     >
                       <Store size={13} /> Đi tới trang Đăng tải Store
@@ -1132,7 +1133,7 @@ export default function MyCharactersPage() {
                   {uploadingVersion ? "Đang tải lên..." : "Chọn tệp tải lên"}
                 </button>
                 <Link
-                  href="/designer/characters"
+                  href={ROUTES.designer.characters}
                   className="mt-2.5 ml-2 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-1.5 text-xs font-black text-white shadow-sm transition hover:from-emerald-700 hover:to-teal-700"
                 >
                   <Plus size={13} />

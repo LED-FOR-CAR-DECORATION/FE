@@ -33,6 +33,7 @@ import CommissionReferenceImages from "./CommissionReferenceImages";
 import CommissionRequestRejection from "./CommissionRequestRejection";
 import CommissionRevisionTimeline from "./CommissionRevisionTimeline";
 import StaffDraftReview from "./StaffDraftReview";
+import { staffMessagesPath } from "@/config/routes";
 
 export type StaffDetailModalTab = "OVERVIEW" | "MEDIA";
 
@@ -159,7 +160,7 @@ export default function StaffCommissionDetailModal({
           <div className="flex flex-wrap items-center gap-2">
             {detail && chatAvailable && (
               <Link
-                href={`/staff/chat?commissionId=${detail.commissionId}`}
+                href={staffMessagesPath(detail.commissionId)}
                 className="btn-secondary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold"
               >
                 <MessageSquare className="h-3.5 w-3.5" />

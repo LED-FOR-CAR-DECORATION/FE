@@ -22,6 +22,7 @@ import { fetchOrderDetail } from "@/lib/api/orders";
 import { fetchPaymentSession, mockPaymentSuccess } from "@/lib/api/payments";
 import { formatPrice } from "@/lib/currency";
 import { isPageVisible } from "@/lib/polling";
+import { ROUTES } from "@/config/routes";
 
 type SePayOrderPaymentCardProps = {
   onPaymentSuccess?: (session: PaymentSessionResponse) => void;
@@ -102,7 +103,7 @@ export default function SePayOrderPaymentCard({
 
       if (redirectOnSuccess && orderId !== undefined) {
         redirectTimeoutRef.current = setTimeout(() => {
-          router.replace(`/checkout/result?orderId=${encodeURIComponent(orderId)}&paid=1`);
+          router.replace(`${ROUTES.checkoutResult}?orderId=${encodeURIComponent(orderId)}&paid=1`);
         }, REDIRECT_DELAY_MS);
       }
     },

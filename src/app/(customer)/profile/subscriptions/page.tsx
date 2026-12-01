@@ -29,6 +29,7 @@ import {
   type CustomerSubscriptionBenefits,
 } from "@/lib/api/customerCharacters";
 import { formatPrice } from "@/lib/currency";
+import { ROUTES, loginPath } from "@/config/routes";
 
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
@@ -139,7 +140,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                   Làm mới
                 </button>
                 <Link
-                  href="/subscriptions"
+                  href={ROUTES.subscriptions}
                   className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase"
                 >
                   <Crown size={13} />
@@ -161,7 +162,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                   Vui lòng đăng nhập bằng tài khoản Khách hàng để xem trạng thái và quyền lợi các gói đã kích hoạt.
                 </p>
                 <Link
-                  href="/login?returnUrl=/profile/subscription"
+                  href={loginPath(ROUTES.profile.subscriptions)}
                   className="btn-primary mt-5 inline-flex items-center gap-2 px-5 py-2.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
                 >
                   Đăng nhập ngay <ArrowRight size={14} />
@@ -224,7 +225,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                       </p>
                     </div>
                     <Link
-                      href={hasAllAccess ? "/profile/gallery" : "/subscriptions"}
+                      href={hasAllAccess ? ROUTES.profile.gallery : ROUTES.subscriptions}
                       className="mt-4 inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink hover:underline"
                     >
                       {hasAllAccess ? "Mở thư viện nhân vật" : "Mở khóa toàn bộ"}
@@ -300,7 +301,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                       </p>
                     </div>
                     <Link
-                      href="/commission/new"
+                      href={ROUTES.newCommission}
                       className="mt-4 inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink hover:underline"
                     >
                       Đặt thiết kế riêng ngay <ArrowRight size={13} />
@@ -329,7 +330,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                       </div>
                     </div>
                     <Link
-                      href="/subscriptions"
+                      href={ROUTES.subscriptions}
                       className="btn-primary shrink-0 px-4 py-2 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
                     >
                       Nâng cấp ngay
@@ -347,7 +348,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                       </h2>
                     </div>
                     <Link
-                      href="/subscriptions"
+                      href={ROUTES.subscriptions}
                       className="text-xs font-black uppercase text-primary-ink hover:underline"
                     >
                       Nâng cấp / mua thêm gói →
@@ -365,7 +366,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                         {defaultCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng).
                       </p>
                       <Link
-                        href="/subscriptions"
+                        href={ROUTES.subscriptions}
                         className="btn-primary mt-4 inline-flex items-center gap-2 px-5 py-2.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
                       >
                         Khám phá các gói hội viên <ArrowRight size={14} />
@@ -424,7 +425,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                                 )}
                                 {sub.orderId != null && (
                                   <Link
-                                    href="/profile/orders"
+                                    href={ROUTES.profile.orders}
                                     className="mt-0.5 inline-block text-[11px] font-bold text-text-muted hover:text-primary-ink hover:underline"
                                   >
                                     Đơn hàng #{sub.orderId}
@@ -511,7 +512,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                           </div>
 
                           <Link
-                            href="/subscriptions"
+                            href={ROUTES.subscriptions}
                             className="btn-secondary shrink-0 px-3 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
                           >
                             Gia hạn / Mua lại

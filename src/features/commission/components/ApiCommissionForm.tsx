@@ -30,6 +30,7 @@ import { isRequestCancelled } from "@/features/commission/errors";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { getCommissionPricing, submitCommission, uploadCommissionReference } from "../services/customer-commission.api";
 import { CommissionBrief } from "./FixedCommissionSteps";
+import { ROUTES, commissionPaymentPath, loginPath } from "@/config/routes";
 
 type Rule = PricingRuleResponse & {
   configId: number;
@@ -432,7 +433,7 @@ export default function ApiCommissionForm() {
         openPaymentImmediately: false,
         selectedOptions,
       });
-      router.replace(`/commission/${data.commissionId}/payment`);
+      router.replace(commissionPaymentPath(data.commissionId));
     } catch (cause) {
       const body = (cause as { body?: { message?: string } }).body;
       setError(body?.message || "Không thể gửi yêu cầu thiết kế riêng. Hãy thử lại.");
@@ -455,7 +456,7 @@ export default function ApiCommissionForm() {
         </div>
       </div>
       <Link
-        href="/commission"
+        href={ROUTES.profile.commissions}
         className="btn-secondary inline-flex h-9 shrink-0 items-center gap-1.5 px-3! py-0! text-xs font-black uppercase"
       >
         <ArrowLeft size={14} />
@@ -1039,7 +1040,7 @@ export default function ApiCommissionForm() {
               {user?.role !== "CUSTOMER" && (
                 <p className="mt-2 text-center text-[11px] font-bold text-red-600">
                   Vui lòng{" "}
-                  <Link href="/login?returnUrl=/commission/new" className="underline">
+                  <Link href={loginPath(ROUTES.newCommission)} className="underline">
                     đăng nhập tài khoản khách hàng
                   </Link>{" "}
                   để gửi yêu cầu.

@@ -32,7 +32,6 @@ import type { ProductType } from "@/features/cart/types";
 import { useCart } from "@/features/cart/context/CartContext";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { getRoleHomePath } from "@/features/auth/services/auth.service";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { isRequestCancelled } from "@/features/commission/errors";
 import {
@@ -40,6 +39,7 @@ import {
   StoreCartToast,
   isProductOwned,
 } from "@/features/storefront/components/ProductCard";
+import { ROUTES, getRoleHomePath } from "@/config/routes";
 
 const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "BUNDLE", "SUBSCRIPTION"];
 const PRICE_PRESETS: ReadonlyArray<{ label: string; min: number | null; max: number | null }> = [
@@ -279,7 +279,7 @@ function StorefrontContent() {
     setPriceError("");
     setPage(1);
     if (activeSearchQuery || urlType) {
-      router.replace("/products", { scroll: false });
+      router.replace(ROUTES.products, { scroll: false });
     }
   };
 
@@ -306,7 +306,7 @@ function StorefrontContent() {
     }
     nextParams.delete("page");
     const qs = nextParams.toString();
-    router.replace(qs ? `/products?${qs}` : "/products", { scroll: false });
+    router.replace(qs ? `${ROUTES.products}?${qs}` : ROUTES.products, { scroll: false });
   };
 
   const availableTags = useMemo(() => {
@@ -533,7 +533,7 @@ function StorefrontContent() {
                 Trang chủ
               </Link>
               <span>›</span>
-              <Link href="/products" className="cursor-pointer text-black hover:underline">
+              <Link href={ROUTES.products} className="cursor-pointer text-black hover:underline">
                 Cửa hàng sản phẩm
               </Link>
               {activeSearchQuery && (
@@ -543,7 +543,7 @@ function StorefrontContent() {
                     Tìm: &ldquo;{activeSearchQuery}&rdquo;
                     <button
                       type="button"
-                      onClick={() => router.push("/products")}
+                      onClick={() => router.push(ROUTES.products)}
                       className="ml-1 cursor-pointer text-black hover:text-red-700"
                       aria-label="Hủy tìm kiếm"
                     >

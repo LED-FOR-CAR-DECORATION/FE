@@ -12,10 +12,13 @@ import {
   Sparkles,
   Store,
   Tag,
+  Truck,
+  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
 import type { UserRole } from "@/features/auth/types";
+import { ROUTES } from "@/config/routes";
 
 export type MenuItem = {
   label: string;
@@ -29,21 +32,21 @@ export const menuItems: MenuItem[] = [
   {
     label: "Danh sách nhân vật",
     description: "Quản lý danh sách nhân vật & phiên bản",
-    href: "/designer/characters",
+    href: ROUTES.designer.characters,
     icon: Sparkles,
     roles: ["DESIGNER"],
   },
   {
     label: "Đăng bán",
     description: "Chỉnh sửa thông tin và gửi phiên bản nhân vật lên Store",
-    href: "/designer/publish",
+    href: ROUTES.designer.publish,
     icon: Store,
     roles: ["DESIGNER"],
   },
   {
     label: "Đăng tải yêu cầu thiết kế",
     description: "Tải bản thiết kế cho yêu cầu được giao",
-    href: "/designer/commissions",
+    href: ROUTES.designer.commissions,
     icon: ClipboardList,
     roles: ["DESIGNER"],
   },
@@ -57,28 +60,35 @@ export const menuItems: MenuItem[] = [
   {
     label: "Quản lý đơn hàng",
     description: "Xác nhận đơn và chuẩn bị giao hàng",
-    href: "/staff/orders",
+    href: ROUTES.staff.orders,
     icon: ShoppingCart,
+    roles: ["STAFF"],
+  },
+  {
+    label: "Giao hàng",
+    description: "Theo dõi vận đơn và trạng thái giao hàng",
+    href: ROUTES.staff.deliveries,
+    icon: Truck,
     roles: ["STAFF"],
   },
   {
     label: "Quản lý Yêu cầu thiết kế nhân vật",
     description: "Duyệt yêu cầu, báo giá và phân công nhà thiết kế",
-    href: "/staff/commission",
+    href: ROUTES.staff.commissions,
     icon: ClipboardList,
     roles: ["STAFF"],
   },
   {
     label: "Tin nhắn khách hàng",
     description: "Trao đổi với khách, duyệt bản nháp và gửi thẻ chỉnh sửa",
-    href: "/staff/chat",
+    href: ROUTES.staff.messages,
     icon: MessageCircle,
     roles: ["STAFF"],
   },
   {
     label: "Quản lý kho LED",
     description: "Theo dõi mẫu thiết bị và số lượng tồn kho",
-    href: "/manager/inventory",
+    href: ROUTES.manager.inventory,
     icon: Boxes,
     roles: ["MANAGER"],
   },
@@ -86,56 +96,63 @@ export const menuItems: MenuItem[] = [
   {
     label: "Quản lý cửa hàng sản phẩm",
     description: "Quản lý sản phẩm, giá bán và hiển thị",
-    href: "/staff/pricing",
+    href: ROUTES.manager.store,
     icon: Store,
+    roles: ["MANAGER"],
+  },
+  {
+    label: "Đơn nhân vật",
+    description: "Theo dõi đơn mua và doanh thu nhân vật",
+    href: ROUTES.manager.characterOrders,
+    icon: UserRound,
     roles: ["MANAGER"],
   },
   {
     label: "Quản lý thẻ sản phẩm",
     description: "Tạo, sửa và xóa thẻ danh mục phân loại",
-    href: "/manager/tags",
+    href: ROUTES.manager.tags,
     icon: Tag,
     roles: ["MANAGER"],
   },
   {
     label: "Quản lý bảo hành",
     description: "Thẩm định, duyệt và theo dõi phiếu bảo hành",
-    href: "/manager/warranty",
+    href: ROUTES.manager.warranty,
     icon: ShieldCheck,
     roles: ["MANAGER"],
   },
   {
     label: "Quản lý bảo hành",
     description: "Tiếp nhận tại quầy, hoàn thành và từ chối bảo hành",
-    href: "/staff/warranty",
+    href: ROUTES.staff.warranty,
     icon: ShieldCheck,
     roles: ["STAFF"],
   },
   {
     label: "Cấu hình giá Yêu cầu thiết kế",
     description: "Thiết lập tiêu chí, tùy chọn và phụ thu",
-    href: "/staff/commission/pricing",
+    href: ROUTES.manager.commissionPricing,
     icon: Settings2,
     roles: ["MANAGER"],
   },
   {
     label: "Quản lý người dùng",
     description: "Xem danh sách tài khoản nội bộ",
-    href: "/admin/users",
+    href: ROUTES.admin.users,
     icon: Users,
     roles: ["ADMIN"],
   },
   {
     label: "Quản lý firmware",
     description: "Phát hành, theo dõi và thu hồi firmware OTA cho mẫu LED",
-    href: "/admin/firmware",
+    href: ROUTES.admin.firmware,
     icon: Cpu,
     roles: ["ADMIN"],
   },
   {
     label: "Giám sát Endpoint",
     description: "Danh sách endpoint API, bộ lọc số liệu trực tiếp và lịch sử",
-    href: "/admin/monitoring",
+    href: ROUTES.admin.monitoring,
     icon: Activity,
     roles: ["ADMIN"],
   },
@@ -148,11 +165,3 @@ export const roleLabels: Record<UserRole, string> = {
   MANAGER: "Quản lý",
   ADMIN: "Quản trị viên",
 };
-
-export function getRoleHome(role: UserRole | undefined): string {
-  if (role === "STAFF") return "/staff";
-  if (role === "MANAGER") return "/manager";
-  if (role === "ADMIN") return "/admin";
-  if (role === "DESIGNER") return "/designer/dashboard";
-  return "/";
-}

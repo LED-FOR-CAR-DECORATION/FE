@@ -24,6 +24,7 @@ import { ProductCompatibilityCard } from "@/features/storefront/components/Produ
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isSingleUnit } from "@/features/cart/quantity";
+import { ROUTES, productPath, loginPath } from "@/config/routes";
 
 export default function ProductDetailPage() {
   const router = useRouter();
@@ -98,7 +99,7 @@ export default function ProductDetailPage() {
             <p className="mt-2 text-xs font-semibold text-text-muted">
               Sản phẩm bạn đang tìm kiếm có thể đã được gỡ hoặc không tồn tại.
             </p>
-            <Link href="/products" className="btn-primary mt-5 inline-block text-xs font-black uppercase">
+            <Link href={ROUTES.products} className="btn-primary mt-5 inline-block text-xs font-black uppercase">
               Quay lại cửa hàng
             </Link>
           </div>
@@ -216,7 +217,7 @@ export default function ProductDetailPage() {
 
   const add = async (): Promise<boolean> => {
     if (!isAuthenticated) {
-      router.push(`/login?returnUrl=${encodeURIComponent(`/products/${params.productId}`)}`);
+      router.push(loginPath(productPath(params.productId)));
       return false;
     }
     if (isOwned) return false;
@@ -246,12 +247,12 @@ export default function ProductDetailPage() {
               Trang chủ
             </Link>
             <span>›</span>
-            <Link href="/products" className="cursor-pointer hover:text-primary-ink hover:underline">
+            <Link href={ROUTES.products} className="cursor-pointer hover:text-primary-ink hover:underline">
               Cửa hàng
             </Link>
             <span>›</span>
             <Link
-              href={`/products?type=${item.productType}`}
+              href={`${ROUTES.products}?type=${item.productType}`}
               className="cursor-pointer hover:text-primary-ink hover:underline"
             >
               {productTypeLabel}
@@ -443,7 +444,7 @@ export default function ProductDetailPage() {
                       Bạn đã sở hữu sản phẩm này!
                     </p>
                     <Link
-                      href="/profile/gallery"
+                      href={ROUTES.profile.gallery}
                       className="btn-primary mt-3 inline-block w-full py-2.5 text-center text-xs font-black uppercase"
                     >
                       Mở Thư viện nhân vật
@@ -477,7 +478,7 @@ export default function ProductDetailPage() {
                   <p className="mt-3 text-center text-xs font-bold text-text-muted">
                     Vui lòng{" "}
                     <Link
-                      href={`/login?returnUrl=${encodeURIComponent(`/products/${params.productId}`)}`}
+                      href={loginPath(productPath(params.productId))}
                       className="cursor-pointer text-primary-ink underline font-black"
                     >
                       đăng nhập
@@ -534,7 +535,7 @@ export default function ProductDetailPage() {
                 <h2 className="text-base font-black uppercase tracking-wider text-black">
                   Sản phẩm tương tự
                 </h2>
-                <Link href={`/products?type=${item.productType}`} className="cursor-pointer text-xs font-black uppercase text-primary-ink hover:underline">
+                <Link href={`${ROUTES.products}?type=${item.productType}`} className="cursor-pointer text-xs font-black uppercase text-primary-ink hover:underline">
                   Xem tất cả ›
                 </Link>
               </div>
@@ -542,7 +543,7 @@ export default function ProductDetailPage() {
                 {relatedProducts.map((p) => (
                   <Link
                     key={p.id}
-                    href={`/products/${p.id}`}
+                    href={productPath(p.id)}
                     prefetch={false}
                     className="cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5"
                   >

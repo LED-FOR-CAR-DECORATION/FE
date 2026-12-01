@@ -30,6 +30,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useOrderActions } from "@/features/order/context/OrderContext";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
+import { ROUTES } from "@/config/routes";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -190,11 +191,11 @@ export default function CheckoutPage() {
       if (order.total === 0) {
         window.dispatchEvent(new CustomEvent(ENTITLEMENTS_CHANGED_EVENT));
         void refreshCart();
-        router.push(includesCharacter ? "/profile/gallery" : `/checkout/result?orderId=${encodeURIComponent(order.id)}&free=1`);
+        router.push(includesCharacter ? ROUTES.profile.gallery : `${ROUTES.checkoutResult}?orderId=${encodeURIComponent(order.id)}&free=1`);
         return;
       }
       router.push(
-        `/checkout/result?orderId=${encodeURIComponent(order.id)}${
+        `${ROUTES.checkoutResult}?orderId=${encodeURIComponent(order.id)}${
           order.paymentCode ? `&paymentCode=${encodeURIComponent(order.paymentCode)}` : ""
         }`,
       );
@@ -240,7 +241,7 @@ export default function CheckoutPage() {
           ) : !items.length && !processing ? (
             <div className="neo-box-no-hover bg-white p-12 text-center">
               <p className="font-bold">Bạn chưa chọn sản phẩm nào để đặt hàng.</p>
-              <Link href="/cart" className="btn-primary mt-4 inline-block text-xs font-black uppercase">
+              <Link href={ROUTES.cart} className="btn-primary mt-4 inline-block text-xs font-black uppercase">
                 Quay lại giỏ hàng
               </Link>
             </div>
@@ -489,9 +490,9 @@ export default function CheckoutPage() {
                     onChange={setAgreedToTerms}
                     disabled={processing}
                   >
-                    Tôi đã đọc và đồng ý với <PolicyLink href="/terms">Điều khoản sử dụng</PolicyLink>,{" "}
-                    <PolicyLink href="/privacy">Chính sách bảo mật</PolicyLink> và{" "}
-                    <PolicyLink href="/shipping-returns">Chính sách vận chuyển &amp; đổi trả</PolicyLink>.
+                    Tôi đã đọc và đồng ý với <PolicyLink href={ROUTES.terms}>Điều khoản sử dụng</PolicyLink>,{" "}
+                    <PolicyLink href={ROUTES.privacy}>Chính sách bảo mật</PolicyLink> và{" "}
+                    <PolicyLink href={ROUTES.shippingReturns}>Chính sách vận chuyển &amp; đổi trả</PolicyLink>.
                   </ConsentCheckbox>
                 </div>
 

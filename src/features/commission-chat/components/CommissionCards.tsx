@@ -13,6 +13,7 @@ import {
   rejectRevisionCard,
 } from "@/features/commission/services/customer-commission.api";
 import type { ChatViewer, CommissionRoomInfo } from "../hooks/useCommissionRoom";
+import { deliverableCardState, revisionCardState } from "../card-state";
 import { parseMetadata, type CommissionMessage } from "../services/commission-messages.api";
 
 /** Thông tin chung để thẻ biết mình có còn hiệu lực và ai đang xem. */
@@ -87,8 +88,7 @@ export function DeliverableCard({ message, ctx }: { message: CommissionMessage; 
       ? Math.max(metaRevisionsUsed ?? 0, info.revisionsUsed)
       : (metaRevisionsUsed ?? 0);
   const revisions = maxRevisions !== undefined ? `${deliverableRevisionsUsed}/${maxRevisions}` : null;
-  const awaitingCustomer = isLatest && info.status === "PREVIEW_DELIVERED";
-  const accepted = isLatest && info.status === "COMPLETED";
+  const { awaitingCustomer, accepted } = deliverableCardState(message, { status: info.status, latestDeliverableId });
 
   return (
     <div className="w-72 max-w-full overflow-hidden border-2 border-black bg-white shadow-[4px_4px_0_0_#000]">
@@ -154,12 +154,14 @@ export function RevisionCard({ message, ctx }: { message: CommissionMessage; ctx
   const router = useRouter();
   const action = useCardAction(onChanged);
   const [rejectReason, setRejectReason] = useState("");
-  const meta = parseMetadata(message.metadataJson);
+  const { meta, cardStatus, usesFreeQuota, isCurrent, canConfirm, awaitingPayment, label: badge } =
+    revisionCardState(message, { status: info.status, latestDeliverableId, latestRevisionId });
 
   const brief = typeof meta?.brief === "string" && meta.brief ? meta.brief : message.content;
-  const usesFreeQuota = meta?.usesFreeQuota === true;
   const usesSubscriptionCredit = meta?.usesSubscriptionCredit === true;
   const fee = asNumber(meta?.revisionFee) ?? 0;
+  // Hết lượt nhưng phí bằng 0 (đơn miễn phí): backend không mở thanh toán.
+  const zeroFee = !usesFreeQuota && asNumber(meta?.revisionFee) === 0;
   const maxRevisions = asNumber(meta?.maxRevisions) ?? info.maxRevisions;
   const metaRevisionsUsed = asNumber(meta?.revisionsUsed);
   const isLatestRevision = message.messageId === latestRevisionId;
@@ -167,29 +169,17 @@ export function RevisionCard({ message, ctx }: { message: CommissionMessage; ctx
     isLatestRevision && typeof info.revisionsUsed === "number"
       ? Math.max(metaRevisionsUsed ?? 0, info.revisionsUsed)
       : (metaRevisionsUsed ?? info.revisionsUsed ?? 0);
-  const cardStatus = typeof meta?.status === "string" ? meta.status : "PENDING";
   const wasCancelled = typeof meta?.cancelledPaymentCode === "string";
   const rejectedReason =
     typeof meta?.rejectedReason === "string" && meta.rejectedReason.trim()
       ? meta.rejectedReason.trim()
       : null;
 
-  // Chỉ thẻ mới nhất, đăng sau bản xem trước mới nhất, mới còn xác nhận/từ chối được (giống kiểm tra ở backend).
-  const isCurrent = message.messageId === latestRevisionId && (latestDeliverableId ?? 0) < message.messageId;
-  const terminalCommission = info.status === "COMPLETED" || info.status === "CANCELLED" || info.status === "EXPIRED";
-  const canConfirm = isCurrent && cardStatus === "PENDING" && info.status === "PREVIEW_DELIVERED";
-  const syncingCardStatus = isCurrent && cardStatus === "PENDING" && !terminalCommission && info.status !== "PREVIEW_DELIVERED";
-  const awaitingPayment = isCurrent && cardStatus === "CONFIRMED" && !usesFreeQuota && info.status === "AWAITING_EXTRA_PAYMENT";
   const paymentHref = `/commission/${info.commissionId}/payment`;
 
-  const badge = cardStatus === "PAID" ? "Đã thanh toán"
-    : cardStatus === "CONFIRMED" ? (usesFreeQuota ? "Đã xác nhận" : awaitingPayment ? "Chờ thanh toán" : "Đã xác nhận")
-      : cardStatus === "REJECTED" ? "Đã từ chối"
-        : canConfirm ? "Chờ khách xác nhận"
-          : syncingCardStatus ? "Đang đồng bộ"
-            : "Hết hiệu lực";
-
-  const feeText = usesFreeQuota
+  const feeText = zeroFee
+    ? "Miễn phí"
+    : usesFreeQuota
     ? `Miễn phí · dùng 1 lượt${maxRevisions !== undefined ? ` (đã dùng ${revisionsUsed}/${maxRevisions})` : ""}`
     : `${formatPrice(fee)}${typeof meta?.feePercentage === "number" ? ` · ${meta.feePercentage}% giá ban đầu` : ""}`;
 
@@ -223,7 +213,9 @@ export function RevisionCard({ message, ctx }: { message: CommissionMessage; ctx
           {canConfirm && (action.confirming === "confirm" ? (
             <>
               <p className="text-xs font-medium text-text-main">
-                {usesFreeQuota
+                {zeroFee
+                  ? "Yêu cầu này không mất phí. Họa sĩ sẽ xác nhận thời gian thực hiện sau khi bạn đồng ý."
+                  : usesFreeQuota
                   ? "Yêu cầu dùng 1 lượt chỉnh sửa miễn phí trong hạn mức của đơn. Họa sĩ sẽ xác nhận thời gian thực hiện sau khi bạn đồng ý."
                   : `Bạn sẽ được chuyển tới trang thanh toán ${formatPrice(fee)}. Sau thanh toán, họa sĩ sẽ xác nhận thời gian thực hiện.`}
               </p>
@@ -291,7 +283,7 @@ export function RevisionCard({ message, ctx }: { message: CommissionMessage; ctx
           ) : (
             <div className="space-y-2">
               <button type="button" className={`${primaryButton} w-full`} onClick={() => action.setConfirming("confirm")}>
-                {usesFreeQuota ? "Xác nhận chỉnh sửa (miễn phí)" : `Xác nhận & thanh toán ${formatPrice(fee)}`}
+                {usesFreeQuota || zeroFee ? "Xác nhận chỉnh sửa (miễn phí)" : `Xác nhận & thanh toán ${formatPrice(fee)}`}
               </button>
               <button type="button" className={`${dangerButton} w-full`} onClick={() => action.setConfirming("reject")}>
                 Từ chối thẻ

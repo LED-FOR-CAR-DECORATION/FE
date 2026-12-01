@@ -251,7 +251,7 @@ export function useOrderActions() {
     async (input: { customer: AuthUser; items: CartItem[]; address: Address; shipping: number; paymentMethod: string }) => {
       // checkout() tự phát ORDERS_CHANGED → cache đơn của khách được làm mới qua bridge.
       const result = await orderService.checkout({ customer: input.customer, items: input.items, address: input.address });
-      return { id: result.orderId, paymentCode: result.paymentCode };
+      return { id: result.orderId, paymentCode: result.paymentCode, total: result.total };
     },
     [],
   );

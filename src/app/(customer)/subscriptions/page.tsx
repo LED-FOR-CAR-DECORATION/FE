@@ -24,6 +24,7 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { fetchPublicSubscriptionPlans } from "@/lib/api/subscriptions";
 import type { CatalogProduct } from "@/features/cart/catalog";
+import { formatProductPrice } from "@/lib/currency";
 
 const formatPrice = (price: number) => `${price.toLocaleString("vi-VN")} VNĐ`;
 
@@ -387,7 +388,7 @@ export default function SubscriptionsStorePage() {
                           )}
                           <div className="flex items-baseline gap-1.5">
                             <strong className="font-mono text-lg font-black tabular-nums text-primary-ink sm:text-xl">
-                              {formatPrice(effectivePrice)}
+                              {formatProductPrice(effectivePrice)}
                             </strong>
                             <span className="text-[11px] font-semibold text-text-muted">
                               {isLifetime ? "/ vĩnh viễn" : `/ ${durationDays ?? 30} ngày`}

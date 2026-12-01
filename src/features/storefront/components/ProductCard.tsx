@@ -9,7 +9,7 @@ import type {
   CustomerActiveSubscription,
   CustomerGalleryItem,
 } from "@/lib/api/customerCharacters";
-import { formatPrice } from "@/lib/currency";
+import { formatProductPrice } from "@/lib/currency";
 import { isSingleUnit } from "@/features/cart/quantity";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 
@@ -226,7 +226,7 @@ export function ProductCard({
                 )}
               </div>
               <strong className="block text-sm font-black text-primary-ink sm:text-base">
-                {formatPrice(product.price)}
+                {formatProductPrice(product.price)}
               </strong>
             </div>
           </div>

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Cpu, Monitor, ShoppingCart, Sparkles } from "lucide-react";
 import type { RecommendedCatalogProduct } from "@/lib/api/products";
-import { formatPrice } from "@/lib/currency";
+import { formatProductPrice } from "@/lib/currency";
 
 interface NewLedArrivalsBannerProps {
   items: RecommendedCatalogProduct[];
@@ -203,7 +203,7 @@ export function NewLedArrivalsBanner({
                         {activeLed.name}
                       </p>
                       <p className="text-xs font-black tabular-nums text-primary-ink">
-                        {formatPrice(activeLed.price)}
+                        {formatProductPrice(activeLed.price)}
                       </p>
                     </div>
                     <Link

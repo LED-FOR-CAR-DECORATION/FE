@@ -7,7 +7,7 @@ import { ArrowRight, Check, Cpu, Monitor, Package, Sparkles } from "lucide-react
 import type { BundleDetail, BundleItemDetail } from "@/api_client";
 import type { CustomerGalleryItem } from "@/lib/api/customerCharacters";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
-import { formatPrice } from "@/lib/currency";
+import { formatPrice, formatProductPrice } from "@/lib/currency";
 
 interface BundleContentsSectionProps {
   bundleDetails: BundleDetail;
@@ -222,7 +222,7 @@ export function BundleContentsSection({
                       <div className="flex items-center gap-1.5">
                         {unitPrice != null && unitPrice > 0 && (
                           <span className="text-[11px] font-bold text-text-muted line-through tabular-nums">
-                            {formatPrice(lineTotal ?? unitPrice)}
+                            {formatProductPrice(lineTotal ?? unitPrice)}
                           </span>
                         )}
                         <strong className="text-xs font-black text-emerald-800 tabular-nums">
@@ -236,7 +236,7 @@ export function BundleContentsSection({
                         {item.quantity > 1 ? `Giá lẻ (${item.quantity} món)` : "Giá bán lẻ"}
                       </span>
                       <strong className="text-xs font-black text-black tabular-nums">
-                        {formatPrice(lineTotal ?? unitPrice)}
+                        {formatProductPrice(lineTotal ?? unitPrice)}
                       </strong>
                     </>
                   ) : (
@@ -274,7 +274,7 @@ export function BundleContentsSection({
                   ownedDeduction > 0 || savedAmount > 0 ? "text-text-muted line-through" : "text-black"
                 }`}
               >
-                {formatPrice(ownedDeduction > 0 ? bundlePrice : originalPrice)}
+                {formatProductPrice(ownedDeduction > 0 ? bundlePrice : originalPrice)}
               </span>
             </div>
 
@@ -298,7 +298,7 @@ export function BundleContentsSection({
                     : "Giá gói Combo"}
               </span>
               <strong className="text-base font-black text-primary-ink tabular-nums">
-                {isFullyOwned ? "Đã sở hữu toàn bộ" : formatPrice(effectivePrice)}
+                {isFullyOwned ? "Đã sở hữu toàn bộ" : formatProductPrice(effectivePrice)}
               </strong>
             </div>
           </div>

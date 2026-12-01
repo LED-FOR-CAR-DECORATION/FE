@@ -22,7 +22,7 @@ import { BundleContentsSection } from "@/features/storefront/components/BundleCo
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { ProductCompatibilityCard } from "@/features/storefront/components/ProductCompatibilityCard";
 import { getApiErrorMessage } from "@/lib/api/auth";
-import { formatPrice } from "@/lib/currency";
+import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isSingleUnit } from "@/features/cart/quantity";
 
 export default function ProductDetailPage() {
@@ -383,7 +383,7 @@ export default function ProductDetailPage() {
                       </div>
                     )}
                   <strong className="text-3xl font-black text-primary-ink">
-                    {formatPrice(effectiveItemPrice)}
+                    {formatProductPrice(effectiveItemPrice)}
                   </strong>
                 </div>
 
@@ -564,7 +564,7 @@ export default function ProductDetailPage() {
                         {p.name}
                       </p>
                       <p className="mt-1 text-xs font-black text-primary-ink">
-                        {formatPrice(p.price)}
+                        {formatProductPrice(p.price)}
                       </p>
                     </div>
                   </Link>

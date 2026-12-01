@@ -29,7 +29,7 @@ import { useAddresses } from "@/features/address/context/AddressContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useOrderActions } from "@/features/order/context/OrderContext";
 import { getApiErrorMessage } from "@/lib/api/auth";
-import { formatPrice } from "@/lib/currency";
+import { formatPrice, formatProductPrice } from "@/lib/currency";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -392,7 +392,7 @@ export default function CheckoutPage() {
                         >
                           <div className="min-w-0 flex-1">
                             <p className="font-bold uppercase text-black truncate">{item.name}</p>
-                            <p className="text-[11px] text-text-muted">{formatPrice(item.price)}</p>
+                            <p className="text-[11px] text-text-muted">{formatProductPrice(item.price)}</p>
                           </div>
 
                           <div className="flex items-center gap-2.5 shrink-0">
@@ -431,7 +431,7 @@ export default function CheckoutPage() {
                             )}
 
                             <strong className="min-w-16 text-right font-black text-black">
-                              {formatPrice(item.price * item.quantity)}
+                              {formatProductPrice(item.price * item.quantity)}
                             </strong>
                           </div>
                         </div>
@@ -442,7 +442,7 @@ export default function CheckoutPage() {
                   <div className="mt-4 flex flex-col gap-1.5 border-t-2 border-black pt-3 text-xs font-bold">
                     <div className="flex justify-between">
                       <span className="text-text-muted uppercase">Tạm tính</span>
-                      <span>{formatPrice(subtotal)}</span>
+                      <span>{formatProductPrice(subtotal)}</span>
                     </div>
                     {hasLedItems && (
                       <div className="flex justify-between">
@@ -455,7 +455,7 @@ export default function CheckoutPage() {
                   <div className="mt-3 border-t-2 border-dashed border-black pt-3 text-lg font-black">
                     <div className="flex justify-between items-center">
                       <span className="uppercase">Tổng thanh toán</span>
-                      <span className="text-primary-ink text-xl">{formatPrice(subtotal + shipping)}</span>
+                      <span className="text-primary-ink text-xl">{formatProductPrice(subtotal + shipping)}</span>
                     </div>
                   </div>
                 </div>

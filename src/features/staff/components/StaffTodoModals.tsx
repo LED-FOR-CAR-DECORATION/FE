@@ -52,6 +52,7 @@ import {
   type ManagementWarrantyClaimItem,
 } from "@/lib/api/warranty";
 import { formatPrice } from "@/lib/currency";
+import { ROUTES, staffMessagesPath, staffOrderPath } from "@/config/routes";
 
 type HoverTone = "neutral" | "primary" | "approve" | "danger";
 
@@ -364,7 +365,7 @@ export function StaffPendingOrdersModal({
                       <td className="whitespace-nowrap py-2 pl-2 pr-4 text-right">
                         <div className="inline-flex flex-nowrap items-center justify-end gap-1.5">
                           <HoverIconAction
-                            href={`/staff/orders/${order.id}`}
+                            href={staffOrderPath(order.id)}
                             label="Xử lý"
                             ariaLabel={`Xử lý đơn hàng #${order.id}`}
                             tone="primary"
@@ -388,7 +389,7 @@ export function StaffPendingOrdersModal({
           pageSize={modalPageSize}
           itemLabel="đơn hàng"
           onPageChange={setPage}
-          manageHref="/staff/orders"
+          manageHref={ROUTES.staff.orders}
           manageLabel="Mở trang Quản lý đơn"
           onClose={onClose}
         />
@@ -720,7 +721,7 @@ export function StaffCommissionTodoModal({
                             />
                             {canOpenChat && (
                               <HoverIconAction
-                                href={`/staff/chat?commissionId=${row.commissionId}`}
+                                href={staffMessagesPath(row.commissionId)}
                                 label="Chat"
                                 ariaLabel={`Mở phòng chat cho yêu cầu #${row.commissionId}`}
                                 tone="neutral"
@@ -755,7 +756,7 @@ export function StaffCommissionTodoModal({
             pageSize={modalPageSize}
             itemLabel="yêu cầu"
             onPageChange={setPage}
-            manageHref="/staff/commission"
+            manageHref={ROUTES.staff.commissions}
             manageLabel="Mở trang Yêu cầu thiết kế"
             onClose={onClose}
             disabled={loading}
@@ -1114,7 +1115,7 @@ export function StaffWarrantyTodoModal({
             pageSize={modalPageSize}
             itemLabel="phiếu"
             onPageChange={(nextOneBased) => setPage(nextOneBased - 1)}
-            manageHref="/staff/warranty"
+            manageHref={ROUTES.staff.warranty}
             manageLabel="Mở trang Bảo hành"
             onClose={onClose}
             disabled={loading}

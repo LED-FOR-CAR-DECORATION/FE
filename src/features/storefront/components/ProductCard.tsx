@@ -12,6 +12,7 @@ import type {
 import { formatProductPrice } from "@/lib/currency";
 import { isSingleUnit } from "@/features/cart/quantity";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
+import { ROUTES, productPath } from "@/config/routes";
 
 /**
  * Checks whether a catalog product is already owned by the customer.
@@ -136,7 +137,7 @@ export function ProductCard({
 
   return (
     <article className="neo-box group relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white transition-all">
-      <Link href={`/products/${product.id}`} prefetch={false} className="flex min-h-0 flex-1 cursor-pointer flex-col">
+      <Link href={productPath(product.id)} prefetch={false} className="flex min-h-0 flex-1 cursor-pointer flex-col">
         {/* Image Area */}
         <div
           className={`relative overflow-hidden border-b-2 border-black bg-gray-50 ${
@@ -280,7 +281,7 @@ export function StoreCartToast({ notice }: { notice: { title: string; desc: stri
         <p className="text-xs font-bold text-text-muted">{notice.desc}</p>
       </div>
       <Link
-        href="/cart"
+        href={ROUTES.cart}
         className="btn-primary ml-2 px-3 py-1.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
       >
         Xem giỏ

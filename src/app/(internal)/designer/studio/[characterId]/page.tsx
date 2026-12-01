@@ -16,6 +16,7 @@ import {
   formatDesignerApiError,
   type DesignerCharacterItem,
 } from "@/lib/api/designerCharacters";
+import { ROUTES, designerCommissionPath } from "@/config/routes";
 
 export default function DesignerCharacterStudioPage() {
   const params = useParams<{ characterId: string }>();
@@ -128,7 +129,7 @@ export default function DesignerCharacterStudioPage() {
       <div className="mx-auto mt-10 max-w-xl rounded-[4px] border border-red-200 bg-red-50 p-8 text-center">
         <p className="text-base font-bold text-red-700">{error || "Không tìm thấy nhân vật."}</p>
         <Link
-          href="/designer/characters"
+          href={ROUTES.designer.characters}
           className="mt-4 inline-flex items-center gap-2 rounded-lg bg-studio-accent px-4 py-2 text-sm font-bold text-white"
         >
           <ArrowLeft size={15} /> Quay lại Danh sách nhân vật
@@ -139,7 +140,7 @@ export default function DesignerCharacterStudioPage() {
 
   const commissionId = character.commissionId ?? linkedCommissionId(character.description) ?? undefined;
   const isCommissionCharacter = (character.characterType ?? "STORE") === "COMMISSION" || Boolean(commissionId);
-  const backHref = commissionId ? `/designer/commissions/${commissionId}` : "/designer/characters";
+  const backHref = commissionId ? designerCommissionPath(commissionId) : ROUTES.designer.characters;
   const isCreateNewVersionMode = Boolean(
     currentVersionId && (requestedNewVersion || !isSelectedLatestVersion),
   );
@@ -226,11 +227,11 @@ export default function DesignerCharacterStudioPage() {
         hideStoreActions={isCommissionCharacter}
         onSaveVersion={() => {
           router.push(
-            `/designer/characters?saved=1&name=${encodeURIComponent(character.characterName)}`,
+            `${ROUTES.designer.characters}?saved=1&name=${encodeURIComponent(character.characterName)}`,
           );
         }}
         onCancel={() => {
-          router.push("/designer/characters");
+          router.push(ROUTES.designer.characters);
         }}
       />
     </div>

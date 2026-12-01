@@ -27,7 +27,6 @@ import type { RecommendedCatalogProduct } from "@/lib/api/products";
 import { useCart } from "@/features/cart/context/CartContext";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { getRoleHomePath } from "@/features/auth/services/auth.service";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatProductPrice } from "@/lib/currency";
 import {
@@ -36,6 +35,7 @@ import {
   isProductOwned,
 } from "@/features/storefront/components/ProductCard";
 import { NewLedArrivalsBanner } from "@/features/storefront/components/NewLedArrivalsBanner";
+import { ROUTES, productPath, getRoleHomePath } from "@/config/routes";
 
 const HERO_SLIDE_DURATION_MS = 3000;
 
@@ -46,7 +46,7 @@ const HERO_SLIDES = [
     title: "Biểu cảm Pixel sống động trên xe của bạn",
     desc: "Bảng LED ma trận gắn kính xe, thư viện nhân vật động và thiết kế độc bản theo yêu cầu.",
     fallbackImage: "/images/products/characters/mirage-cat.png",
-    href: "/products",
+    href: ROUTES.products,
   },
   {
     id: "led",
@@ -54,7 +54,7 @@ const HERO_SLIDES = [
     title: "Sắc nét cả ngày lẫn đêm",
     desc: "Khung LED mỏng nhẹ gắn kính xe gọn gàng, hiển thị chuẩn màu và đồng bộ 1 chạm.",
     fallbackImage: "/images/products/led/matrix-64.png",
-    href: "/products?type=LED_MODEL",
+    href: `${ROUTES.products}?type=LED_MODEL`,
   },
   {
     id: "commission",
@@ -62,7 +62,7 @@ const HERO_SLIDES = [
     title: "Nhân vật độc quyền theo ý tưởng của bạn",
     desc: "Làm việc trực tiếp cùng họa sĩ Lumintra để tạo hoạt ảnh chuẩn khớp khổ LED bạn chọn.",
     fallbackImage: "/images/products/characters/cyber-fox.png",
-    href: "/commission/new",
+    href: ROUTES.newCommission,
   },
 ] as const;
 
@@ -71,21 +71,21 @@ const MVP_PILLARS = [
     title: "Bảng LED Ma Trận",
     desc: "Gắn kính xe gọn nhẹ, hiển thị sắc nét ngày và đêm.",
     cta: "Xem thiết bị",
-    href: "/products?type=LED_MODEL",
+    href: `${ROUTES.products}?type=LED_MODEL`,
     Icon: Monitor,
   },
   {
     title: "Thư Viện Nhân Vật",
     desc: "Hoạt ảnh Pixel Art bản quyền, đồng bộ 1 chạm lên LED.",
     cta: "Xem nhân vật",
-    href: "/products?type=CHARACTER",
+    href: `${ROUTES.products}?type=CHARACTER`,
     Icon: PawPrint,
   },
   {
     title: "Thiết Kế Riêng",
     desc: "Đặt vẽ nhân vật độc bản 1-1 theo đúng ý tưởng của bạn.",
     cta: "Tạo yêu cầu",
-    href: "/commission/new",
+    href: ROUTES.newCommission,
     Icon: Sparkles,
   },
 ] as const;
@@ -281,14 +281,14 @@ function HeroShowcase({
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <Link
-                href="/products"
+                href={ROUTES.products}
                 className="btn-primary inline-flex min-h-12 items-center gap-2 border-2 border-black px-6 py-3 text-xs font-black uppercase shadow-[4px_4px_0_0_#000]"
               >
                 <span>Khám phá cửa hàng</span>
                 <ArrowRight size={16} />
               </Link>
               <Link
-                href="/commission/new"
+                href={ROUTES.newCommission}
                 className="btn-secondary inline-flex min-h-12 items-center gap-2 border-2 border-black px-6 py-3 text-xs font-black uppercase shadow-[4px_4px_0_0_#000]"
               >
                 <Sparkles size={15} className="text-primary-ink" />
@@ -333,7 +333,7 @@ function HeroShowcase({
                     </p>
                   </div>
                   <Link
-                    href={visual.product ? `/products/${visual.product.id}` : slide.href}
+                    href={visual.product ? productPath(visual.product.id) : slide.href}
                     prefetch={false}
                     className="btn-primary shrink-0 px-3 py-1.5 text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
                   >
@@ -584,7 +584,7 @@ export default function LandingPage() {
                 )}
 
                 <Link
-                  href="/products"
+                  href={ROUTES.products}
                   className="btn-secondary inline-flex min-h-10 items-center gap-2 text-xs font-black uppercase"
                 >
                   <span>Xem tất cả sản phẩm</span>
@@ -646,7 +646,7 @@ export default function LandingPage() {
               </>
             ) : (
               <div className="neo-box-no-hover bg-white p-10 text-center">
-                <Link href="/products" className="btn-primary inline-flex items-center gap-2 text-xs font-black uppercase">
+                <Link href={ROUTES.products} className="btn-primary inline-flex items-center gap-2 text-xs font-black uppercase">
                   <span>Đi tới cửa hàng</span>
                   <ArrowRight size={15} />
                 </Link>
@@ -678,7 +678,7 @@ export default function LandingPage() {
               </div>
               <div className="mt-6">
                 <Link
-                  href="/commission/new"
+                  href={ROUTES.newCommission}
                   className="btn-primary inline-flex min-h-11 items-center gap-2 text-xs font-black uppercase"
                 >
                   <span>Bắt đầu thiết kế riêng</span>
@@ -699,7 +699,7 @@ export default function LandingPage() {
               </div>
               <div className="mt-6">
                 <Link
-                  href="/subscriptions"
+                  href={ROUTES.subscriptions}
                   className="btn-secondary inline-flex min-h-11 items-center gap-2 text-xs font-black uppercase"
                 >
                   <span>Xem gói hội viên</span>

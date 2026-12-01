@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { useManagedUsers } from "../hooks/useManagedUsers";
 import type { ManagedUserQuery } from "../types";
+import { ROUTES, adminUserPath } from "@/config/routes";
 
 const initialQuery: ManagedUserQuery = { page: 0, size: 10 };
 
@@ -60,7 +61,7 @@ export default function ManagedUsersPanel() {
           {user?.role === "ADMIN" && (
             <button
               type="button"
-              onClick={() => router.push("/admin/users/create")}
+              onClick={() => router.push(ROUTES.admin.newUser)}
               className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -77,7 +78,7 @@ export default function ManagedUsersPanel() {
       ) : !user || result?.unauthorized ? (
         <div className="neo-box-no-hover bg-white p-6 text-sm font-bold text-black">
           {result?.error ?? "Vui lòng đăng nhập bằng tài khoản Admin hoặc Manager."}{" "}
-          <Link className="underline" href="/login">
+          <Link className="underline" href={ROUTES.login}>
             Đăng nhập
           </Link>
         </div>
@@ -238,7 +239,7 @@ export default function ManagedUsersPanel() {
                         <td className="px-3.5 py-2 text-right">
                           <div className="inline-flex flex-nowrap items-center justify-end gap-1">
                             <Link
-                              href={`/admin/users/${row.accountId}`}
+                              href={adminUserPath(row.accountId)}
                               aria-label={`Xem chi tiết ${row.email}`}
                               title="Chi tiết"
                               className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-black uppercase text-black transition-colors hover:bg-primary/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"

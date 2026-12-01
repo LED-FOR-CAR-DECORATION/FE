@@ -23,6 +23,7 @@ import {
   type DesignerCharacterItem,
 } from "@/lib/api/designerCharacters";
 import { useDesignerCharacters } from "../context/DesignerCharactersContext";
+import { studioPath } from "@/config/routes";
 
 interface CharacterDetailsModalProps {
   character: DesignerCharacterItem;
@@ -69,7 +70,7 @@ export default function CharacterDetailsModal({
 
   const handleDrawNewVersion = () => {
     onClose();
-    router.push(`/designer/studio/${character.characterId}`);
+    router.push(studioPath(character.characterId));
   };
 
   const handleDeleteVersion = async (ver: CharacterVersionItem) => {

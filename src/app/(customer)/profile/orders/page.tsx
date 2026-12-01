@@ -24,6 +24,7 @@ import Pagination from "@/components/ui/Pagination";
 import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
 import { CancelOrderDialog, ConfirmReceivedDialog } from "@/features/order/components/OrderActionDialogs";
+import { ROUTES, orderPath } from "@/config/routes";
 
 type ShopeeTabKey =
   | "ALL"
@@ -523,7 +524,7 @@ export default function OrderHistoryPage() {
                     : "Chưa có đơn hàng nào trong mục này."}
                 </p>
                 <Link
-                  href="/products"
+                  href={ROUTES.products}
                   className="btn-primary mt-4 inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black uppercase"
                 >
                   <Store size={14} /> Khám phá cửa hàng
@@ -573,7 +574,7 @@ export default function OrderHistoryPage() {
 
                         {/* Card Body: Product Items */}
                         <Link
-                          href={`/profile/orders/${order.id}`}
+                          href={orderPath(order.id)}
                           className="block divide-y divide-black/15 px-3.5 transition-colors hover:bg-[#f3faf5]"
                         >
                           {order.items.slice(0, 2).map((item, idx) => (
@@ -652,7 +653,7 @@ export default function OrderHistoryPage() {
 
                             {isPendingPayment && (
                               <Link
-                                href={`/profile/orders/${order.id}#sepay-payment`}
+                                href={`${orderPath(order.id)}#sepay-payment`}
                                 className="btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                               >
                                 Thanh toán
@@ -674,7 +675,7 @@ export default function OrderHistoryPage() {
                             )}
 
                             <Link
-                              href={`/profile/orders/${order.id}`}
+                              href={orderPath(order.id)}
                               className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                             >
                               <Eye size={12} /> Chi tiết

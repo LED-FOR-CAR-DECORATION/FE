@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckCircle, Loader2, X } from "lucide-react";
 import NeoDialog from "@/components/ui/NeoDialog";
 import ConsentCheckbox, { PolicyLink } from "@/components/ui/ConsentCheckbox";
+import { ROUTES } from "@/config/routes";
 
 const CANCEL_PRESETS = ["Đổi ý trước khi giao hàng", "Muốn đổi sản phẩm / số lượng", "Thay đổi địa chỉ nhận hàng"];
 
@@ -93,7 +94,7 @@ export function CancelOrderDialog({
       <ConsentCheckbox checked={agreed} onChange={setAgreed} disabled={busy} className="mt-4">
         Tôi hiểu đơn #{orderId} sẽ bị hủy
         {isPaid ? " và việc hoàn tiền áp dụng theo " : " theo "}
-        <PolicyLink href="/shipping-returns">Chính sách vận chuyển &amp; đổi trả</PolicyLink>.
+        <PolicyLink href={ROUTES.shippingReturns}>Chính sách vận chuyển &amp; đổi trả</PolicyLink>.
       </ConsentCheckbox>
 
       {error && (

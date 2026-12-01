@@ -13,6 +13,7 @@ import CommissionSidePanel from "./CommissionSidePanel";
 import { commissionStatusLabel, formatCommissionSystemMessage } from "../commission-status";
 import { useCommissionRoom, type ChatViewer, type CommissionRoomInfo, type PendingMessage } from "../hooks/useCommissionRoom";
 import { MAX_MESSAGE_LENGTH, parseMetadata, type CommissionMessage } from "../services/commission-messages.api";
+import { ROUTES, commissionPaymentPath } from "@/config/routes";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -59,7 +60,7 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
     void refreshInfo();
     void refreshHistory();
   }, [addMessages, refreshInfo, refreshHistory]);
-  const backHref = viewer === "CUSTOMER" ? "/commission" : "/staff/commission";
+  const backHref = viewer === "CUSTOMER" ? ROUTES.profile.commissions : ROUTES.staff.commissions;
   // `nonce` để bấm lại cùng một mốc vẫn cuộn tới.
   const [focus, setFocus] = useState<{ messageId: number; nonce: number }>();
   const showInChat = useCallback((messageId: number) => {
@@ -327,7 +328,7 @@ function ChatNotReady({ info, viewer }: { info: CommissionRoomInfo; viewer: Chat
         <p className="text-xs font-medium text-text-muted">Phòng trao đổi sẽ tự mở ngay khi hệ thống ghi nhận giao dịch.</p>
       )}
       {viewer === "CUSTOMER" && info.status === "PENDING_PAYMENT" && (
-        <Link href={`/commission/${info.commissionId}/payment`} className="btn-primary inline-flex min-h-11 items-center text-xs font-black uppercase">
+        <Link href={commissionPaymentPath(info.commissionId)} className="btn-primary inline-flex min-h-11 items-center text-xs font-black uppercase">
           Quay lại trang thanh toán
         </Link>
       )}

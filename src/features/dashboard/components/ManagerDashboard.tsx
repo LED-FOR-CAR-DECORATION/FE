@@ -35,6 +35,7 @@ import {
 import { apiUpdateProductStatus, apiUpdateStoreProduct } from "@/lib/api/products";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { ManagerKpiSummary, RevenueCategoryItem, TopProductItem } from "../types";
+import { ROUTES } from "@/config/routes";
 
 const EMPTY_KPI: ManagerKpiSummary = {
   totalRevenue: 0,
@@ -870,7 +871,7 @@ export default function ManagerDashboard() {
 
             <div className="flex flex-wrap items-center gap-2.5">
               <Link
-                href="/staff/pricing"
+                href={ROUTES.manager.store}
                 className={`${isAdmin ? "btn-secondary" : "btn-primary"} inline-flex items-center px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]`}
               >
                 Danh sách sản phẩm
@@ -878,7 +879,7 @@ export default function ManagerDashboard() {
 
               {isAdmin && (
                 <Link
-                  href="/admin"
+                  href={ROUTES.admin.root}
                   className="btn-primary inline-flex items-center px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
                 >
                   Trang quản trị
@@ -1068,7 +1069,7 @@ export default function ManagerDashboard() {
             }
             footerAction={
               <Link
-                href="/staff/pricing"
+                href={ROUTES.manager.store}
                 className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               >
                 Duyệt ngay
@@ -1100,7 +1101,7 @@ export default function ManagerDashboard() {
             }
             footerAction={
               <Link
-                href="/manager/inventory"
+                href={ROUTES.manager.inventory}
                 className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               >
                 Xem chi tiết
@@ -1132,7 +1133,7 @@ export default function ManagerDashboard() {
             }
             footerAction={
               <Link
-                href="/manager/warranty"
+                href={ROUTES.manager.warranty}
                 className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
               >
                 Xử lý ngay
@@ -1488,7 +1489,7 @@ export default function ManagerDashboard() {
               Hiển thị <strong className="font-black text-black">{drafts.length}</strong> bản thiết kế nhân vật đang chờ duyệt trên hệ thống.
             </span>
             <Link
-              href="/staff/pricing"
+              href={ROUTES.manager.store}
               className="font-black uppercase tracking-wide text-primary-ink hover:underline"
             >
               Mở trang Quản lý cửa hàng sản phẩm →
@@ -1532,7 +1533,7 @@ export default function ManagerDashboard() {
             </div>
 
             <Link
-              href="/manager/warranty"
+              href={ROUTES.manager.warranty}
               className="btn-secondary inline-flex items-center px-3 py-1.5 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
             >
               Xử lý bảo hành
@@ -1607,7 +1608,7 @@ export default function ManagerDashboard() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5 text-right">
                         <Link
-                          href={`/manager/warranty?ticketId=${encodeURIComponent(ticket.ticketId)}`}
+                          href={`${ROUTES.manager.warranty}?ticketId=${encodeURIComponent(ticket.ticketId)}`}
                           className="btn-secondary inline-flex items-center px-3 py-1.5 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
                         >
                           Xử lý
@@ -1638,7 +1639,7 @@ export default function ManagerDashboard() {
               Hiển thị <strong className="font-black text-black">{warrantyAlerts.length}</strong> phiếu bảo hành đang mở ({kpi.pendingWarrantyClaimsCount} phiếu chờ tiếp nhận).
             </span>
             <Link
-              href="/manager/warranty"
+              href={ROUTES.manager.warranty}
               className="font-black uppercase tracking-wide text-primary-ink hover:underline"
             >
               Mở trang quản lý Bảo hành →

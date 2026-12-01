@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { isAxiosError } from "axios";
 import { createInternalUser } from "@/lib/api/users";
 import { INTERNAL_ROLES, type InternalRole } from "../types";
+import { ROUTES } from "@/config/routes";
 
 const field = "rounded border border-gray-300 bg-white px-3 py-2";
 
@@ -28,7 +29,7 @@ export default function CreateUserPage() {
         role,
         phone: phone.trim(),
       });
-      router.push("/admin/users");
+      router.push(ROUTES.admin.users);
     } catch (err) {
       const status = isAxiosError(err) ? err.response?.status : undefined;
       setError(
@@ -112,7 +113,7 @@ export default function CreateUserPage() {
             type="button"
             className={field}
             disabled={loading}
-            onClick={() => router.push("/admin/users")}
+            onClick={() => router.push(ROUTES.admin.users)}
           >
             Hủy
           </button>

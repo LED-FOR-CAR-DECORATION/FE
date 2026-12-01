@@ -20,6 +20,7 @@ import Header from "@/components/layout/Header";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import type { CustomerGalleryItem } from "@/lib/api/customerCharacters";
 import { formatPrice } from "@/lib/currency";
+import { ROUTES, productPath, orderPath, myCommissionPath } from "@/config/routes";
 
 function formatPurchasedDate(value: string): string {
   if (!value) return "—";
@@ -215,7 +216,7 @@ export default function GalleryPage() {
                 <p className="mt-2 text-sm text-text-muted">
                   Nhân vật đã thanh toán và bản thiết kế riêng đã chấp nhận sẽ xuất hiện ở đây.
                 </p>
-                <Link href="/products" className="btn-primary mt-5 inline-block">
+                <Link href={ROUTES.products} className="btn-primary mt-5 inline-block">
                   Khám phá nhân vật
                 </Link>
               </section>
@@ -277,15 +278,15 @@ export default function GalleryPage() {
                             <div className="flex items-center justify-between gap-2">
                               <span className="font-semibold text-text-muted">Nguồn</span>
                               {item.sourceType === "COMMISSION" ? (
-                                <Link href={`/profile/commissions?commissionId=${item.commissionId}`} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
+                                <Link href={myCommissionPath(item.commissionId)} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
                                   Yêu cầu thiết kế #{item.commissionId}<ExternalLink size={10} />
                                 </Link>
                               ) : item.orderId !== null && item.orderId > 0 ? (
-                                <Link href={`/profile/orders/${item.orderId}`} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
+                                <Link href={orderPath(item.orderId)} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
                                   Đơn #{item.orderId}<ExternalLink size={10} />
                                 </Link>
                               ) : item.unlockedBySubscription ? (
-                                <Link href="/profile/subscription" className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
+                                <Link href={ROUTES.profile.subscriptions} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
                                   {allAccessSub?.subscriptionId ? `Gói #${allAccessSub.subscriptionId}` : "Gói hội viên"}
                                   <ExternalLink size={10} />
                                 </Link>
@@ -318,7 +319,7 @@ export default function GalleryPage() {
                             Xem ảnh
                           </button>
                           {item.storeProductId !== null && <Link
-                            href={`/products/${item.storeProductId}`}
+                            href={productPath(item.storeProductId)}
                             prefetch={false}
                             className="btn-secondary inline-flex items-center justify-center gap-1 px-2.5! py-1! text-xs font-bold uppercase"
                             title="Xem sản phẩm trên cửa hàng"
@@ -427,7 +428,7 @@ export default function GalleryPage() {
             <div className="mt-4 flex justify-end gap-2 border-t border-gray-100 pt-3">
               {previewItem.orderId !== null && previewItem.orderId > 0 && (
                 <Link
-                  href={`/profile/orders/${previewItem.orderId}`}
+                  href={orderPath(previewItem.orderId)}
                   className="rounded-lg border border-gray-300 px-3.5 py-2 text-xs font-bold text-gray-700 hover:bg-gray-50"
                 >
                   Xem đơn hàng #{previewItem.orderId}

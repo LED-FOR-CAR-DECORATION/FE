@@ -68,6 +68,7 @@ import {
 } from "@/lib/qr/factoryQr";
 import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import CommissionPagination from "@/features/commission/components/CommissionPagination";
+import { ROUTES, productPath } from "@/config/routes";
 
 type InstanceStatusValue =
   | LedInstanceItem.status
@@ -2078,14 +2079,14 @@ function LinkedProductDetailModal({
 
         <div className="flex flex-wrap items-center justify-end gap-2.5 border-t-2 border-dashed border-gray-200 bg-white px-6 py-4">
           <Link
-            href="/staff/pricing"
+            href={ROUTES.manager.store}
             className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
           >
             Quản lý tại Cửa hàng
           </Link>
           {canOpenStorefront && (
             <Link
-              href={`/products/${productId}`}
+              href={productPath(productId)}
               target="_blank"
               className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
             >

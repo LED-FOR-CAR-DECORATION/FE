@@ -29,6 +29,7 @@ import {
   type CommissionManagementDetail, type CommissionQueueItem, type CommissionSubmissionItem,
 } from "../services/management-commission.api";
 import { scheduleVisiblePoll } from "@/lib/polling";
+import { ROUTES, designerCommissionPath, studioPath } from "@/config/routes";
 
 // ---------------------------------------------------------------------------
 // Trạng thái
@@ -367,7 +368,7 @@ export function DesignerCommissionBoard() {
             const todo = DESIGNER_DRAFTABLE.has(item.status);
             return (
               <li key={item.commissionId} className="h-full min-h-0">
-                <Link href={`/designer/commissions/${item.commissionId}`}
+                <Link href={designerCommissionPath(item.commissionId)}
                   className={`neo-box group flex h-full min-h-0 flex-col overflow-hidden bg-white transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${todo ? "border-l-8 border-l-amber-400" : ""}`}>
                   <div className="relative min-h-[96px] w-full flex-1 overflow-hidden border-b-2 border-black bg-[#090d14]">
                     {isHttpUrl(preview) ? (
@@ -530,7 +531,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
   if (!detail) {
     return detailError ? (
       <div className="space-y-4">
-        <Link href="/designer/commissions" className={secondaryBtn}><ArrowLeft size={15} /> Commission được phân công</Link>
+        <Link href={ROUTES.designer.commissions} className={secondaryBtn}><ArrowLeft size={15} /> Commission được phân công</Link>
         <ErrorBox message={detailError} onRetry={reload} />
       </div>
     ) : (
@@ -546,7 +547,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
   const rejected = detail.status === "INTERNAL_REVISION_REQUIRED" ? latestBy(submissions, (item) => item.status === "STAFF_REJECTED") : undefined;
   const submittedUrls = new Map(submissions.map((item) => [item.imageUrl, item.versionNumber]));
   const selected = versions?.find((item) => item.versionId === selectedId);
-  const studioHref = character ? `/designer/studio/${character.characterId}` : undefined;
+  const studioHref = character ? studioPath(character.characterId) : undefined;
   const matrix = studioMatrixSize(detail.targetMatrixDimensions);
 
   const createCharacter = async () => {
@@ -555,7 +556,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
     setCharacterError("");
     try {
       const created = await createCommissionCharacter(detail);
-      router.push(`/designer/studio/${created.characterId}`);
+      router.push(studioPath(created.characterId));
     } catch (failure) {
       setCharacterError(formatDesignerApiError(failure, "Không tạo được character cho commission."));
       setCreating(false);
@@ -626,7 +627,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
 
   return (
     <div className="space-y-6 pb-8">
-      <Link href="/designer/commissions" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-black uppercase text-black hover:underline">
+      <Link href={ROUTES.designer.commissions} className="inline-flex min-h-11 items-center gap-1.5 text-xs font-black uppercase text-black hover:underline">
         <ArrowLeft size={15} /> Commission được phân công
       </Link>
 

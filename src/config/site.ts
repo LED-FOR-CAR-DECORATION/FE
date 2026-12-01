@@ -1,3 +1,5 @@
+import { ROUTES } from "@/config/routes";
+
 /**
  * Thông tin công khai của cửa hàng — dùng ở Footer, trang Liên hệ, Giới thiệu và các trang chính sách.
  * Sửa ở đây là đủ, không cần sửa từng trang.
@@ -37,17 +39,17 @@ export const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&to=${enc
 
 /** Các trang thông tin công khai (Footer + điều hướng giữa các trang chính sách). */
 export const INFO_LINKS = [
-  { href: "/about", label: "Về chúng tôi" },
-  { href: "/support", label: "Hỗ trợ kỹ thuật" },
-  { href: "/shipping-returns", label: "Vận chuyển & đổi trả" },
-  { href: "/terms", label: "Điều khoản dịch vụ" },
-  { href: "/privacy", label: "Chính sách bảo mật" },
-  { href: "/contact", label: "Liên hệ" },
+  { href: ROUTES.about, label: "Về chúng tôi" },
+  { href: ROUTES.support, label: "Hỗ trợ kỹ thuật" },
+  { href: ROUTES.shippingReturns, label: "Vận chuyển & đổi trả" },
+  { href: ROUTES.terms, label: "Điều khoản dịch vụ" },
+  { href: ROUTES.privacy, label: "Chính sách bảo mật" },
+  { href: ROUTES.contact, label: "Liên hệ" },
 ] as const;
 
 export const SHOP_LINKS = [
-  { href: "/products", label: "Cửa hàng" },
-  { href: "/subscriptions", label: "Gói hội viên" },
-  { href: "/commission/new", label: "Thiết kế nhân vật theo yêu cầu" },
-  { href: "/messages", label: "Tin nhắn" },
+  { href: ROUTES.products, label: "Cửa hàng" },
+  { href: ROUTES.subscriptions, label: "Gói hội viên" },
+  { href: ROUTES.newCommission, label: "Thiết kế nhân vật theo yêu cầu" },
+  { href: ROUTES.messages, label: "Tin nhắn" },
 ] as const;

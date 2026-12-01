@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Eye, EyeOff, Lock, X } from "lucide-react";
 import { clearSession, clearTokens } from "@/lib/auth/session";
 import { authService } from "../services/auth.service";
+import { ROUTES } from "@/config/routes";
 
 const passwordPattern =
   /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,72}$/;
@@ -127,7 +128,7 @@ export default function ChangePasswordModal({
     // Password reset revokes all backend sessions; reload to reset the auth provider too.
     clearTokens();
     clearSession();
-    window.location.replace("/login?passwordChanged=1");
+    window.location.replace(`${ROUTES.login}?passwordChanged=1`);
   };
 
   if (typeof document === "undefined") return null;

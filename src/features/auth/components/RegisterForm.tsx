@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Eye, EyeOff, KeyRound, Lock, Mail, User } from "lucide-react";
 import { authService } from "../services/auth.service";
 import AuthField from "./AuthField";
+import { ROUTES } from "@/config/routes";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // Khớp quy tắc backend (swagger RegisterRequest.password):
@@ -120,7 +121,7 @@ export default function RegisterForm() {
       <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
         {messageBox}
         {verified ? (
-          <Link href="/login" className="btn-primary mt-1 w-full py-2.5 text-center uppercase tracking-widest">Đến trang đăng nhập</Link>
+          <Link href={ROUTES.login} className="btn-primary mt-1 w-full py-2.5 text-center uppercase tracking-widest">Đến trang đăng nhập</Link>
         ) : (
           <>
             <AuthField id="reg-otp" label={`Mã OTP gửi tới ${pendingEmail}`} value={otp} onChange={setOtp} placeholder="Nhập 6 số (vd: 123456)" icon={<KeyRound size={15} />} />
@@ -140,7 +141,7 @@ export default function RegisterForm() {
         action={<button type="button" onClick={() => setShowPassword((value) => !value)} aria-label="Hiện hoặc ẩn mật khẩu" className="text-text-muted">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button>} />
       <AuthField id="reg-confirm" label="Xác nhận mật khẩu" value={form.confirmPassword} onChange={update("confirmPassword")} type={showPassword ? "text" : "password"} placeholder="••••••••" icon={<Lock size={15} />} />
       <button type="submit" disabled={isSubmitting} className="btn-primary mt-1 w-full py-2.5 uppercase tracking-widest disabled:cursor-wait disabled:opacity-60">{isSubmitting ? "Đang xử lý..." : "Đăng ký"}</button>
-      <p className="text-center text-xs font-medium text-text-muted">Đã có tài khoản? <Link href="/login" className="font-bold text-black hover:underline">Đăng nhập</Link></p>
+      <p className="text-center text-xs font-medium text-text-muted">Đã có tài khoản? <Link href={ROUTES.login} className="font-bold text-black hover:underline">Đăng nhập</Link></p>
     </form>
   );
 }

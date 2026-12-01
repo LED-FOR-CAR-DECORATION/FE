@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Cpu, MessageCircle, Palette, Sparkles } from "lucide-react";
 import InfoPage, { InfoSection } from "@/components/layout/InfoPage";
 import { SITE } from "@/config/site";
+import { ROUTES } from "@/config/routes";
 
 export const metadata: Metadata = { title: `Về chúng tôi | ${SITE.name}`, description: SITE.description };
 
@@ -22,7 +23,7 @@ const STEPS = [
 
 export default function AboutPage() {
   return (
-    <InfoPage title="Về chúng tôi" currentHref="/about" intro={SITE.description}>
+    <InfoPage title="Về chúng tôi" currentHref={ROUTES.about} intro={SITE.description}>
       <InfoSection title="Lumintra làm gì?">
         <ul className="!ml-0 grid !list-none gap-4 sm:grid-cols-3">
           {OFFERINGS.map(({ Icon, title, text }) => (
@@ -45,9 +46,9 @@ export default function AboutPage() {
       </InfoSection>
 
       <div className="flex flex-wrap gap-3">
-        <Link href="/products" className="btn-primary neo-box inline-flex min-h-11 items-center px-5 font-bold">Xem cửa hàng</Link>
-        <Link href="/commission/new" className="btn-secondary neo-box inline-flex min-h-11 items-center gap-2 px-5 font-bold"><Sparkles size={16} aria-hidden="true" /> Đặt thiết kế riêng</Link>
-        <Link href="/contact" className="btn-secondary neo-box inline-flex min-h-11 items-center gap-2 px-5 font-bold"><MessageCircle size={16} aria-hidden="true" /> Liên hệ</Link>
+        <Link href={ROUTES.products} className="btn-primary neo-box inline-flex min-h-11 items-center px-5 font-bold">Xem cửa hàng</Link>
+        <Link href={ROUTES.newCommission} className="btn-secondary neo-box inline-flex min-h-11 items-center gap-2 px-5 font-bold"><Sparkles size={16} aria-hidden="true" /> Đặt thiết kế riêng</Link>
+        <Link href={ROUTES.contact} className="btn-secondary neo-box inline-flex min-h-11 items-center gap-2 px-5 font-bold"><MessageCircle size={16} aria-hidden="true" /> Liên hệ</Link>
       </div>
     </InfoPage>
   );

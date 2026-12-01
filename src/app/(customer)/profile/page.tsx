@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import CustomerSidebar from "@/components/layout/CustomerSidebar";
+import MemberHero from "@/features/membership/components/MemberHero";
+import { useMemberTier } from "@/features/membership/useMemberTier";
 import Header from "@/components/layout/Header";
 import AddAddressModal from "@/components/ui/AddAddressModal";
 import UndoToast from "@/components/ui/UndoToast";
@@ -186,6 +188,9 @@ function AccountInfoTab() {
 export default function ProfilePage() {
   const { user } = useAuth();
   const displayName = user?.fullName ?? "Người dùng";
+  const memberTier = useMemberTier();
+  const title = `Hồ sơ của tôi — ${displayName}`;
+  const description = `Quản lý thông tin hồ sơ, bảo mật mật khẩu và địa chỉ nhận hàng (${user?.email ?? ""})`;
 
   return (
     <>
@@ -196,16 +201,18 @@ export default function ProfilePage() {
             <CustomerSidebar />
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
-            <div className="flex shrink-0 flex-wrap items-end justify-between gap-2 border-b-2 border-black pb-2">
-              <div className="min-w-0">
-                <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
-                  Hồ sơ của tôi — {displayName}
-                </h1>
-                <p className="text-xs font-medium text-text-muted">
-                  Quản lý thông tin hồ sơ, bảo mật mật khẩu và địa chỉ nhận hàng ({user?.email ?? ""})
-                </p>
+            {memberTier ? (
+              <MemberHero tier={memberTier} name={displayName} title={title} description={description} />
+            ) : (
+              <div className="flex shrink-0 flex-wrap items-end justify-between gap-2 border-b-2 border-black pb-2">
+                <div className="min-w-0">
+                  <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+                    {title}
+                  </h1>
+                  <p className="text-xs font-medium text-text-muted">{description}</p>
+                </div>
               </div>
-            </div>
+            )}
             <AccountInfoTab />
           </div>
         </div>

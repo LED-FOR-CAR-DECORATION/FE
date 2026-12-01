@@ -15,6 +15,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import Header from "@/components/layout/Header";
+import TierBadge from "@/features/membership/components/TierBadge";
+import TierPreviewDialog from "@/features/membership/components/TierPreviewDialog";
+import { TIER_LABEL, planTier, type MemberTier } from "@/features/membership/tier";
 import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
@@ -110,7 +113,8 @@ export default function SubscriptionsStorePage() {
     maxMobileProfiles,
     ownedAllAccessOnlyPrice,
   } = useGallery({ includeOwned: false });
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const [preview, setPreview] = useState<{ tier: MemberTier; planName: string } | null>(null);
 
   const [plans, setPlans] = useState<CatalogProduct[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -219,6 +223,15 @@ export default function SubscriptionsStorePage() {
             </h1>
           </div>
 
+          {preview && (
+            <TierPreviewDialog
+              tier={preview.tier}
+              planName={preview.planName}
+              userName={user?.fullName}
+              onClose={() => setPreview(null)}
+            />
+          )}
+
           {actionError && (
             <div className="flex shrink-0 items-start gap-2 border-2 border-red-600 bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
               <AlertCircle size={15} className="mt-0.5 shrink-0" />
@@ -283,6 +296,8 @@ export default function SubscriptionsStorePage() {
               >
                 {pagedPlans.map((plan) => {
                   const sub = plan.subscriptionDetails;
+                  // Chưa tải được quyền lợi thì không đoán bậc.
+                  const tier = sub ? planTier(sub) : null;
                   const isLifetime = Boolean(sub?.isLifetime);
                   const durationDays = sub?.durationDays;
                   const allAccess = Boolean(sub?.allAccessCharacters);
@@ -325,7 +340,7 @@ export default function SubscriptionsStorePage() {
                       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                         <div className="flex shrink-0 items-center justify-between gap-2">
                           <span
-                            className={`inline-flex items-center gap-1 border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase leading-normal ${
+                            className={`inline-flex items-center gap-1 whitespace-nowrap border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase leading-normal ${
                               isLifetime
                                 ? "bg-primary text-black"
                                 : "bg-[#e3f5e9] text-black"
@@ -341,10 +356,17 @@ export default function SubscriptionsStorePage() {
                               </>
                             )}
                           </span>
-                          {sub?.planCode && (
-                            <span className="font-mono text-[11px] font-bold text-[#66736b]">
-                              {sub.planCode}
-                            </span>
+                          {tier && (
+                            <button
+                              type="button"
+                              onClick={() => setPreview({ tier, planName: sub?.planName || plan.name })}
+                              aria-label={`Xem trang trí bậc ${TIER_LABEL[tier]}`}
+                              title="Xem trang trí"
+                              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[11px] font-black uppercase text-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                            >
+                              <TierBadge tier={tier} />
+                              Xem thử
+                            </button>
                           )}
                         </div>
 

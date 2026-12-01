@@ -4,6 +4,7 @@ import "./globals.css";
 import { AuthProvider } from "@/features/auth/context/AuthContext";
 import { CartProvider } from "@/features/cart/context/CartContext";
 import { GalleryProvider } from "@/features/character/context/GalleryContext";
+import MembershipCelebration from "@/features/membership/components/MembershipCelebration";
 import QueryProvider from "@/lib/query/QueryProvider";
 
 const inter = Inter({
@@ -27,7 +28,12 @@ export default function RootLayout({
       <body suppressHydrationWarning className="min-h-screen bg-gray-50 flex flex-col text-gray-900">
         <QueryProvider>
           <AuthProvider>
-            <CartProvider><GalleryProvider>{children}</GalleryProvider></CartProvider>
+            <CartProvider>
+              <GalleryProvider>
+                {children}
+                <MembershipCelebration />
+              </GalleryProvider>
+            </CartProvider>
           </AuthProvider>
         </QueryProvider>
       </body>

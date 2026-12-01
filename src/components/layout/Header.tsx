@@ -21,6 +21,10 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCart } from "@/features/cart/context/CartContext";
 import { SITE } from "@/config/site";
 import { ROUTES, getRoleHomePath } from "@/config/routes";
+import MemberAvatar from "@/features/membership/components/MemberAvatar";
+import { initialOf } from "@/features/membership/components/MemberHero";
+import TierBadge from "@/features/membership/components/TierBadge";
+import { useMemberTier } from "@/features/membership/useMemberTier";
 
 /* ── User dropdown (shown when logged in) ── */
 function UserDropdown() {
@@ -28,6 +32,7 @@ function UserDropdown() {
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const memberTier = useMemberTier();
   const isInternalRole = Boolean(user?.role) && user?.role !== "CUSTOMER";
 
   const customerMenuItems = [
@@ -92,8 +97,13 @@ function UserDropdown() {
         className="cursor-pointer flex items-center gap-2 border-2 border-black bg-white px-3 py-1.5 text-xs font-bold uppercase text-black shadow-[2px_2px_0_0_#000] transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_#000] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
         aria-label="Trình đơn người dùng"
       >
-        <User size={18} />
+        {memberTier ? (
+          <MemberAvatar initial={initialOf(user?.fullName ?? "")} tier={memberTier} size={24} crown={false} />
+        ) : (
+          <User size={18} />
+        )}
         <span className="hidden max-w-[120px] truncate md:inline">{user?.fullName}</span>
+        {memberTier && <TierBadge tier={memberTier} className="hidden lg:inline-block" />}
         <ChevronDown size={14} className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>
 

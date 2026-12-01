@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "../styles/ps-theme.css";
+@import "../styles/membership.css";
 
 @theme {
   --font-sans: var(--font-inter);

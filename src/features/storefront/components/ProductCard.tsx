@@ -198,14 +198,27 @@ export function ProductCard({
                     : "mt-2 flex h-6 min-w-0 flex-nowrap items-center gap-1 overflow-hidden"
                 }
               >
-                {product.tags.slice(0, compact ? 2 : 3).map((tag, idx) => (
+                {product.tags.slice(0, 2).map((tag, idx) => (
                   <span
                     key={tag.tagId ?? tag.name ?? idx}
-                    className="shrink-0 whitespace-nowrap border border-black bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-black"
+                    title={`#${tag.name}`}
+                    className="min-w-0 truncate border border-black bg-primary/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-black"
                   >
                     #{tag.name}
                   </span>
                 ))}
+                {product.tags.length > 2 && (
+                  <span
+                    title={product.tags
+                      .slice(2)
+                      .map((t) => `#${t.name}`)
+                      .join(", ")}
+                    aria-label={`Còn ${product.tags.length - 2} thẻ khác`}
+                    className="shrink-0 border border-black bg-gray-100 px-1.5 py-0.5 text-[10px] font-black text-black"
+                  >
+                    ...
+                  </span>
+                )}
               </div>
             ) : !compact ? (
               <div className="mt-2 h-6" aria-hidden="true" />

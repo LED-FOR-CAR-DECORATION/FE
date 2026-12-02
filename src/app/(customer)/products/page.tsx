@@ -556,7 +556,7 @@ function StorefrontContent() {
 
             <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[250px_minmax(0,1fr)]">
               {/* ── Sidebar (Zero-Scroll Compact Filter & Categories) ── */}
-              <aside className="neo-box-no-hover h-fit bg-white p-3.5 lg:sticky lg:top-[118px]">
+              <aside className="neo-box-no-hover relative z-30 h-fit bg-white p-3.5 lg:sticky lg:top-[118px]">
               {/* Category section */}
               <div className="mb-3.5">
                 <h2 className="mb-2 flex items-center gap-2 border-b-2 border-black pb-1.5 text-xs font-black uppercase tracking-wider text-black">
@@ -718,7 +718,7 @@ function StorefrontContent() {
                     </button>
 
                     {tagPopoverOpen && (
-                      <div className="absolute left-0 top-full z-40 mt-1.5 flex w-full flex-col border-2 border-black bg-white shadow-[4px_4px_0_0_#000] lg:bottom-0 lg:left-full lg:top-auto lg:ml-3 lg:mt-0 lg:w-72">
+                      <div className="absolute left-0 top-full z-40 mt-1.5 flex w-full flex-col border-2 border-black bg-white shadow-[4px_4px_0_0_#000] lg:bottom-0 lg:left-full lg:top-auto lg:ml-5 lg:mt-0 lg:w-72">
                         <div className="border-b-2 border-black bg-gray-50 p-2">
                           <div className="relative flex items-center">
                             <Search

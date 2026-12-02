@@ -23,6 +23,7 @@ import { uploadMediaFile } from "@/lib/api/media";
 import type { CreatedStoreProductResponse, TagItem } from "@/api_client";
 import { CreateStoreProductRequest } from "@/api_client/models/CreateStoreProductRequest";
 import { saveCreatedStoreProduct } from "../services/store-listing.service";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 interface CreateStoreProductModalProps {
   onClose: () => void;
@@ -268,7 +269,7 @@ export default function CreateStoreProductModal({
 
     const priceNum = Number(basePrice);
     if (basePrice.trim() === "" || !Number.isFinite(priceNum) || priceNum < 0) {
-      setError("Giá bán phải là số lớn hơn hoặc bằng 0 VNĐ.");
+      setError("Giá bán phải là số lớn hơn hoặc bằng 0 VND.");
       return;
     }
 
@@ -471,16 +472,14 @@ export default function CreateStoreProductModal({
             </div>
             <div>
               <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-                Giá bán (VNĐ) <span className="text-red-600">*</span>
+                Giá bán (VND) <span className="text-red-600">*</span>
               </label>
-              <input
-                type="number"
-                min={0}
-                step="1000"
+              <MoneyInput
                 required
+                max={9999999999.99}
                 value={basePrice}
-                onChange={(e) => setBasePrice(e.target.value)}
-                placeholder="1490000"
+                onValueChange={setBasePrice}
+                placeholder="1.490.000"
                 className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-black text-primary-ink tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
               />
             </div>

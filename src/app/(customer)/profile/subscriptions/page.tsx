@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 import CustomerSidebar from "@/components/layout/CustomerSidebar";
 import Header from "@/components/layout/Header";
+import MemberHero from "@/features/membership/components/MemberHero";
+import { useCosmeticsPreference, useMemberTier } from "@/features/membership/useMemberTier";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 import { ORDERS_CHANGED_EVENT } from "@/features/order/services/order.service";
@@ -107,6 +109,42 @@ export default function CustomerSubscriptionBenefitsPage() {
   );
   const hasAllAccess = Boolean(benefits?.allAccessCharacters);
   const upgradeCredit = benefits?.upgradeCreditAvailable ?? 0;
+  const memberTier = useMemberTier();
+  const cosmetics = useCosmeticsPreference();
+  const hasActivePlan = Boolean(benefits?.activeSubscriptions.length);
+  const pageTitle = "Quyền lợi gói hội viên";
+  const pageDescription = "Xem toàn bộ đặc quyền đang hiệu lực, hạn mức tài khoản và lịch sử gói đã mua.";
+  const headerActions = (
+    <>
+      {hasActivePlan && (
+        <label className="inline-flex cursor-pointer items-center gap-2 border-2 border-black bg-white px-3 py-1.5 text-[11px] font-black uppercase text-black">
+          <input
+            type="checkbox"
+            checked={cosmetics.enabled}
+            onChange={(event) => cosmetics.setEnabled(event.target.checked)}
+            className="h-4 w-4 cursor-pointer accent-primary-ink"
+          />
+          Hiển thị trang trí hội viên
+        </label>
+      )}
+      <button
+        type="button"
+        onClick={() => void loadBenefits()}
+        disabled={isLoading}
+        className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase disabled:opacity-50"
+      >
+        <RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />
+        Làm mới
+      </button>
+      <Link
+        href={ROUTES.subscriptions}
+        className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase"
+      >
+        <Crown size={13} />
+        Xem các gói
+      </Link>
+    </>
+  );
 
   return (
     <>
@@ -118,36 +156,26 @@ export default function CustomerSubscriptionBenefitsPage() {
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
-            {/* Compact Page Header */}
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2">
-              <div className="min-w-0">
-                <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
-                  Quyền lợi gói hội viên
-                </h1>
-                <p className="text-xs font-medium text-text-muted">
-                  Xem toàn bộ đặc quyền đang hiệu lực, hạn mức tài khoản và lịch sử gói đã mua.
-                </p>
-              </div>
+            {memberTier ? (
+              <MemberHero
+                tier={memberTier}
+                name={user?.fullName ?? "Khách hàng"}
+                title={pageTitle}
+                description={pageDescription}
+                actions={headerActions}
+              />
+            ) : (
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2">
+                <div className="min-w-0">
+                  <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
+                    {pageTitle}
+                  </h1>
+                  <p className="text-xs font-medium text-text-muted">{pageDescription}</p>
+                </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void loadBenefits()}
-                  disabled={isLoading}
-                  className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase disabled:opacity-50"
-                >
-                  <RefreshCw size={13} className={isLoading ? "animate-spin" : ""} />
-                  Làm mới
-                </button>
-                <Link
-                  href={ROUTES.subscriptions}
-                  className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase"
-                >
-                  <Crown size={13} />
-                  Xem các gói
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">{headerActions}</div>
               </div>
-            </div>
+            )}
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
 

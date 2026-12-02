@@ -58,6 +58,3 @@ export function commissionTotal(design: CommissionDesign): number | null {
     ? frames * COMMISSION_FRAME_PRICE
     : null;
 }
-
-export const formatCommissionMoney = (amount: number) =>
-  `${amount.toLocaleString("vi-VN")} VNĐ`;

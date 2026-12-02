@@ -27,7 +27,8 @@ import {
   type ManagedBundleItem,
 } from "@/lib/api/bundles";
 import { uploadMediaFile } from "@/lib/api/media";
-import { formatVnd } from "../format";
+import { formatPrice } from "@/lib/currency";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 interface EditBundleModalProps {
   bundle: ManagedBundleItem;
@@ -259,7 +260,7 @@ export default function EditBundleModal({
     }
     if (bundlePrice > originalPrice) {
       setErrorMessage(
-        `Giá gói combo (${formatVnd(bundlePrice)}) không được vượt quá tổng giá gốc (${formatVnd(originalPrice)}).`,
+        `Giá gói combo (${formatPrice(bundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
       );
       return;
     }
@@ -516,7 +517,7 @@ export default function EditBundleModal({
                               <div className="text-left">
                                 <p className="text-xs font-black uppercase text-black">{opt.name}</p>
                                 <p className="text-[10px] font-bold text-text-muted tabular-nums">
-                                  {opt.subtitle ? `${opt.subtitle} • ` : ""}Đơn giá: {formatVnd(opt.price)}
+                                  {opt.subtitle ? `${opt.subtitle} • ` : ""}Đơn giá: {formatPrice(opt.price)}
                                 </p>
                               </div>
                               <Plus size={14} className="shrink-0 text-primary-ink" aria-hidden="true" />
@@ -531,7 +532,7 @@ export default function EditBundleModal({
                               <div className="text-left">
                                 <p className="text-xs font-black uppercase text-black">{opt.name}</p>
                                 <p className="text-[10px] font-bold text-text-muted tabular-nums">
-                                  {opt.subtitle ? `${opt.subtitle} • ` : ""}Đơn giá: {formatVnd(opt.price)}
+                                  {opt.subtitle ? `${opt.subtitle} • ` : ""}Đơn giá: {formatPrice(opt.price)}
                                 </p>
                               </div>
                               <Plus size={14} className="shrink-0 text-primary-ink" aria-hidden="true" />
@@ -563,7 +564,7 @@ export default function EditBundleModal({
                       <div>
                         <p className="text-xs font-black uppercase text-black">{it.name}</p>
                         <p className="text-[11px] font-medium text-text-muted tabular-nums">
-                          Đơn giá: {formatVnd(it.unitPrice)}
+                          Đơn giá: {formatPrice(it.unitPrice)}
                         </p>
                       </div>
                     </div>
@@ -594,7 +595,7 @@ export default function EditBundleModal({
 
                       {/* Line subtotal */}
                       <span className="w-24 text-right text-xs font-black text-primary-ink tabular-nums">
-                        {formatVnd(it.unitPrice * it.quantity)}
+                        {formatPrice(it.unitPrice * it.quantity)}
                       </span>
 
                       {/* Remove Button */}
@@ -620,22 +621,20 @@ export default function EditBundleModal({
                 Tổng giá trị gốc của các thành phần:
               </span>
               <span className="text-sm font-black text-black tabular-nums">
-                {formatVnd(originalPrice)}
+                {formatPrice(originalPrice)}
               </span>
             </div>
 
             <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-2">
               <div>
                 <label className="block text-xs font-black uppercase tracking-wide text-black">
-                  Giá bán ưu đãi của Combo (VNĐ) <span className="text-red-600">*</span>
+                  Giá bán ưu đãi của Combo (VND) <span className="text-red-600">*</span>
                 </label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
+                <MoneyInput
                   required
+                  max={9999999999.99}
                   value={bundlePrice}
-                  onChange={(e) => setBundlePrice(Number(e.target.value))}
+                  onValueChange={(next) => setBundlePrice(Number(next))}
                   className={`mt-1 w-full border-2 border-black px-3 py-2 text-sm font-black tabular-nums focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black ${
                     isPriceInvalid
                       ? "bg-[#fee2e2] text-red-700"
@@ -648,7 +647,7 @@ export default function EditBundleModal({
                 {isPriceInvalid ? (
                   <p className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fee2e2] px-2.5 py-1.5 text-xs font-black text-black">
                     <AlertTriangle size={14} className="shrink-0 text-red-700" aria-hidden="true" />
-                    Giá gói combo không được vượt quá giá gốc ({formatVnd(originalPrice)})
+                    Giá gói combo không được vượt quá giá gốc ({formatPrice(originalPrice)})
                   </p>
                 ) : (
                   <div>
@@ -656,7 +655,7 @@ export default function EditBundleModal({
                       Mức giảm giá cho khách hàng:
                     </span>
                     <div className="text-base font-black text-primary-ink tabular-nums">
-                      Tiết kiệm {discountPercent}% ({formatVnd(Math.max(0, originalPrice - bundlePrice))})
+                      Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - bundlePrice))})
                     </div>
                   </div>
                 )}

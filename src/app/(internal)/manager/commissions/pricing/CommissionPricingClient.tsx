@@ -23,8 +23,9 @@ import type { ManagementPricingRuleResponse } from "@/api_client/models/Manageme
 import { request } from "@/api_client/core/request";
 import { OpenAPI } from "@/lib/api/client";
 import { getApiErrorMessage } from "@/lib/api/auth";
-import { formatCommissionMoney } from "@/features/commission/config/fixedPricing";
 import CommissionPresetEditor from "@/features/commission/components/CommissionPresetEditor";
+import { formatPrice } from "@/lib/currency";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 const endpoint = "/api/management/commissions/pricing";
 const panel = "border-2 border-black bg-white p-5 shadow-[4px_4px_0_0_#000] sm:p-6";
@@ -45,7 +46,7 @@ function optionPrice(option: PricingOption, rule: PricingRule) {
   if (option.basePrice == null) return "—";
   if (option.modifierType === "BASE_PERCENT") return `${option.basePrice.toLocaleString("vi-VN")}% giá cơ bản`;
   if (option.modifierType === "SUBTOTAL_PERCENT") return `${option.basePrice.toLocaleString("vi-VN")}% tạm tính`;
-  const price = formatCommissionMoney(option.basePrice);
+  const price = formatPrice(option.basePrice);
   return rule.selectionType === "QUANTITY" ? price + " / đơn vị" : price;
 }
 
@@ -164,14 +165,12 @@ function AddCriterion({ onCreated }: { onCreated: (rule: ManagementPricingRuleRe
                   <input name={"option-" + id} required maxLength={255} className={input} />
                 </label>
                 <label className={fieldLabel}>
-                  Phụ phí (VNĐ)
-                  <input
+                  Phụ phí (VND)
+                  <MoneyInput
                     name={"price-" + id}
-                    type="number"
                     required
-                    min={0}
                     max={999999999}
-                    step={1}
+                    decimals={0}
                     defaultValue={0}
                     className={`${input} tabular-nums`}
                   />
@@ -379,18 +378,29 @@ function EditCriterion({ rule, onSaved, onCancel, onDeleted }: {
                 />
               </label>
               <label className={fieldLabel}>
-                {isPercent ? "Phụ phí (%)" : rule.selectionType === "QUANTITY" ? "Đơn giá (VNĐ)" : "Phụ phí (VNĐ)"}
-                <input
-                  name={"price-" + id}
-                  type="number"
-                  required
-                  disabled={removed}
-                  min={0}
-                  max={isPercent ? 1000 : 9999999999.99}
-                  step={0.01}
-                  className={`${input} tabular-nums`}
-                  defaultValue={option.basePrice}
-                />
+                {isPercent ? "Phụ phí (%)" : rule.selectionType === "QUANTITY" ? "Đơn giá (VND)" : "Phụ phí (VND)"}
+                {isPercent ? (
+                  <input
+                    name={"price-" + id}
+                    type="number"
+                    required
+                    disabled={removed}
+                    min={0}
+                    max={1000}
+                    step={0.01}
+                    className={`${input} tabular-nums`}
+                    defaultValue={option.basePrice}
+                  />
+                ) : (
+                  <MoneyInput
+                    name={"price-" + id}
+                    required
+                    disabled={removed}
+                    max={9999999999.99}
+                    className={`${input} tabular-nums`}
+                    defaultValue={option.basePrice}
+                  />
+                )}
               </label>
               {canRemoveOptions && (
                 <button
@@ -431,14 +441,11 @@ function EditCriterion({ rule, onSaved, onCancel, onDeleted }: {
               />
             </label>
             <label className={fieldLabel}>
-              Phụ phí (VNĐ)
-              <input
+              Phụ phí (VND)
+              <MoneyInput
                 name={"new-price-" + id}
-                type="number"
                 required
-                min={0}
                 max={9999999999.99}
-                step={0.01}
                 className={`${input} tabular-nums`}
                 defaultValue={0}
               />
@@ -696,7 +703,7 @@ export default function CommissionPricingConfigPage() {
                               {tier.isCustom
                                 ? "Tính theo lựa chọn"
                                 : tier.basePrice != null
-                                  ? formatCommissionMoney(tier.basePrice)
+                                  ? formatPrice(tier.basePrice)
                                   : "—"}
                             </td>
                           </tr>

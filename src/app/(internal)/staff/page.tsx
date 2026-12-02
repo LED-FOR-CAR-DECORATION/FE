@@ -29,6 +29,7 @@ import {
   type ModalSortMode,
 } from "@/features/staff/components/StaffTodoModals";
 import { ROUTES, staffOrderPath } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Chờ thanh toán",
@@ -85,10 +86,6 @@ const PENDING_ORDER_PRIORITY: Record<string, number> = {
 };
 
 type ActiveStaffTodoModal = "orders" | "commissions" | "warranty" | null;
-
-function formatMoney(value: number) {
-  return `${value.toLocaleString("vi-VN")} VNĐ`;
-}
 
 function formatDateTime(value: string) {
   const parsed = new Date(value);
@@ -413,7 +410,7 @@ export default function StaffDashboard() {
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-3.5 py-2 text-right align-middle font-mono text-sm font-black text-primary-ink tabular-nums">
-                      {formatMoney(order.total)}
+                      {formatPrice(order.total)}
                     </td>
                     <td className="whitespace-nowrap px-3.5 py-2 align-middle">
                       <span
@@ -465,7 +462,6 @@ export default function StaffDashboard() {
           onClose={() => setActiveTodoModal(null)}
           statusLabel={STATUS_LABEL}
           statusClass={STATUS_CLASS}
-          formatMoney={formatMoney}
           formatDateTime={formatDateTime}
         />
       )}

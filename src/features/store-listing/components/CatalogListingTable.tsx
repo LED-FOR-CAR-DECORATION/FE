@@ -5,7 +5,7 @@ import { Archive, CheckCircle2, Cpu, Edit, Trash2, Undo2 } from "lucide-react";
 import { fetchManagedStoreProducts, type BackendProductStatus } from "@/lib/api/products";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import type { ProductType } from "@/features/cart/types";
-import { formatDateTime, formatVnd } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreListingToolbar, {
   computeStatusCounts,
@@ -25,6 +25,7 @@ import {
   storeRowClass,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
 
 type CatalogKind = Extract<ProductType, "LED_MODEL" | "BUNDLE">;
 
@@ -280,7 +281,7 @@ export default function CatalogListingTable({
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-sm font-black text-primary-ink tabular-nums">
-                      {formatVnd(item.price)}
+                      {formatPrice(item.price)}
                     </td>
                     <td className="px-4 py-2.5">
                       <StatusBadge status={status} />

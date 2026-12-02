@@ -34,7 +34,7 @@ async function loadStaffItems(): Promise<InboxItem[]> {
 export default function StaffInbox() {
   return (
     <CommissionInbox viewer="STAFF" loadItems={loadStaffItems} filters={STAFF_FILTERS}
-      className="h-[calc(100dvh-121px)]"
+      className="h-[calc(100dvh-81px)]"
       emptyText="Chưa có hội thoại nào. Phòng chat mở khi khách thanh toán commission." />
   );
 }

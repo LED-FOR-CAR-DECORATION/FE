@@ -145,7 +145,7 @@ export default function CheckoutPage() {
 
   // Shipping fee is decided by the backend (currently 0); shown as "Miễn phí" in both cart and checkout.
   const shipping = 0;
-  // Đơn 0đ không qua cổng thanh toán: backend hoàn tất đơn ngay khi xác nhận.
+  // Đơn 0 VND không qua cổng thanh toán: backend hoàn tất đơn ngay khi xác nhận.
   const isFreeOrder = items.length > 0 && subtotal + shipping === 0;
   const includesCharacter = items.some(
     (item) =>
@@ -468,7 +468,7 @@ export default function CheckoutPage() {
                   </h3>
                   {isFreeOrder ? (
                     <p className="border-2 border-primary-ink bg-primary/10 p-3 text-xs font-bold text-black">
-                      Đơn hàng 0đ nên không cần thanh toán. Bấm xác nhận để nhận ngay.
+                      Đơn hàng 0 VND nên không cần thanh toán. Bấm xác nhận để nhận ngay.
                     </p>
                   ) : (
                   <div className="flex items-start gap-2.5 border-2 border-primary-ink bg-primary/10 p-3 text-xs">

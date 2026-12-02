@@ -24,6 +24,7 @@ import {
   type RevenueSourceItem,
 } from "@/lib/api/dashboard";
 import { ROUTES } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
 
 export interface RevenueDrilldownQuery {
   month: string;
@@ -87,10 +88,6 @@ const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   REFUNDED: { label: "Đã hoàn tiền", className: "bg-gray-200 text-black" },
   DELIVERY_FAILED: { label: "Giao hàng thất bại", className: "bg-[#fecaca] text-black" },
 };
-
-function formatVnd(value: number): string {
-  return `${Math.round(value).toLocaleString("vi-VN")} VNĐ`;
-}
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return "—";
@@ -287,7 +284,7 @@ export default function RevenueDrilldownDrawer({
               Tổng doanh thu đối soát
             </p>
             <p className="mt-0.5 text-base font-black text-primary-ink tabular-nums">
-              {loading && !data ? "…" : formatVnd(data?.totalRevenue ?? 0)}
+              {loading && !data ? "…" : formatPrice(data?.totalRevenue ?? 0)}
             </p>
           </div>
           <div className="border-2 border-black bg-white px-3.5 py-2.5 shadow-[2px_2px_0_0_#000]">
@@ -420,7 +417,7 @@ export default function RevenueDrilldownDrawer({
                     Hiển thị <strong className="font-black">{filteredItems.length}</strong> / {data?.items.length ?? 0} dòng khớp
                   </span>
                   <span className="font-black text-primary-ink tabular-nums">
-                    Tổng lọc: {formatVnd(filteredRevenueSum)}
+                    Tổng lọc: {formatPrice(filteredRevenueSum)}
                   </span>
                 </div>
               )}
@@ -513,16 +510,16 @@ export default function RevenueDrilldownDrawer({
                       <div className="flex shrink-0 items-center justify-between gap-4 border-t-2 border-dashed border-gray-200 pt-2.5 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
                         <div className="text-left sm:text-right">
                           <p className="text-sm font-black text-primary-ink tabular-nums">
-                            {formatVnd(item.contributionAmount)}
+                            {formatPrice(item.contributionAmount)}
                           </p>
                           <p className="text-[11px] font-bold text-text-muted tabular-nums">
                             {item.quantity > 1 && data?.scopeType !== "ALL"
-                              ? `${item.quantity} × ${formatVnd(item.unitPrice)}`
+                              ? `${item.quantity} × ${formatPrice(item.unitPrice)}`
                               : `${item.quantity} đơn vị`}
                           </p>
                           {showOrderTotalDiff && (
                             <p className="text-[11px] font-bold text-black tabular-nums">
-                              Tổng đơn: {formatVnd(item.orderTotalAmount)}
+                              Tổng đơn: {formatPrice(item.orderTotalAmount)}
                             </p>
                           )}
                         </div>
@@ -639,10 +636,10 @@ export default function RevenueDrilldownDrawer({
                                           {line.quantity}
                                         </td>
                                         <td className="px-3 py-2 text-right tabular-nums text-text-muted">
-                                          {formatVnd(line.unitPrice)}
+                                          {formatPrice(line.unitPrice)}
                                         </td>
                                         <td className="px-3 py-2 text-right font-black tabular-nums text-primary-ink">
-                                          {formatVnd(line.subtotal)}
+                                          {formatPrice(line.subtotal)}
                                         </td>
                                       </tr>
                                     );
@@ -654,14 +651,14 @@ export default function RevenueDrilldownDrawer({
                             {/* Totals footer */}
                             <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-1 px-1 text-text-muted tabular-nums">
                               <span>
-                                Tạm tính: <strong className="font-bold text-black">{formatVnd(detail.subtotal)}</strong>
+                                Tạm tính: <strong className="font-bold text-black">{formatPrice(detail.subtotal)}</strong>
                               </span>
                               <span>
                                 Phí giao hàng:{" "}
-                                <strong className="font-bold text-black">{formatVnd(detail.shippingFee)}</strong>
+                                <strong className="font-bold text-black">{formatPrice(detail.shippingFee)}</strong>
                               </span>
                               <span className="text-sm font-black text-primary-ink">
-                                Tổng đơn: {formatVnd(detail.totalAmount)}
+                                Tổng đơn: {formatPrice(detail.totalAmount)}
                               </span>
                             </div>
                           </div>

@@ -7,9 +7,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
-  Minus,
+  AlertCircle,
   Monitor,
-  Plus,
+  PackageCheck,
   ShoppingCart,
   Sparkles,
 } from "lucide-react";
@@ -18,12 +18,14 @@ import { useCart } from "@/features/cart/context/CartContext";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { CatalogProduct } from "@/features/cart/catalog";
+import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
+import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { ProductCompatibilityCard } from "@/features/storefront/components/ProductCompatibilityCard";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
-import { isSingleUnit } from "@/features/cart/quantity";
+import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
 
 export default function ProductDetailPage() {
@@ -43,18 +45,19 @@ export default function ProductDetailPage() {
   const [item, setItem] = useState<CatalogProduct | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<CatalogProduct[]>([]);
   const [loading, setLoading] = useState(true);
-  const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [actionError, setActionError] = useState("");
   const [activeMedia, setActiveMedia] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [toastNotice, setToastNotice] = useState<{ title: string; desc: string } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    // "Sản phẩm liên quan" lọc từ catalogue đã cache thay vì tải thêm 50 sản phẩm mỗi lần mở chi tiết.
+    // Tải chi tiết tươi từ BE để luôn có số lượng tồn kho chính xác.
     Promise.all([
-      fetchStoreProductDetailCached(queryClient, params.productId),
+      fetchStoreProductDetailCached(queryClient, params.productId, { force: true }),
       fetchStoreCatalogCached(queryClient).catch(() => []),
     ])
       .then(([detail, catalog]) => {
@@ -161,6 +164,9 @@ export default function ProductDetailPage() {
       ? bundlePricing.effectivePrice
       : Math.max(0, item.price - upgradeDeduction);
   const isAlreadyInCart = cartItems.some((i) => i.id === String(item.id));
+  const stockQty = stockQuantityOf(item);
+  const outOfStock = isOutOfStock(item);
+  const usesQuantityModal = item.productType === "LED_MODEL" || item.productType === "BUNDLE";
 
   const productTypeLabel = isSubscription
     ? "Gói thành viên"
@@ -191,6 +197,9 @@ export default function ProductDetailPage() {
     specifications.push(["Độ trễ khung hình", `${item.characterDetails.frameDelayMs ?? 0} ms`]);
     specifications.push(["Định dạng tệp", "Ảnh động GIF (.gif)"]);
   } else if (item.bundleDetails) {
+    if (stockQty !== null) {
+      specifications.push(["Tồn kho khả dụng", `${stockQty} gói`]);
+    }
     specifications.push([
       "Thành phần gói",
       item.bundleDetails.items
@@ -215,17 +224,28 @@ export default function ProductDetailPage() {
     }
   }
 
+  const showCartToast = (title: string, desc: string) => {
+    setToastNotice({ title, desc });
+    window.setTimeout(() => setToastNotice(null), 3500);
+  };
+
   const add = async (): Promise<boolean> => {
     if (!isAuthenticated) {
       router.push(loginPath(productPath(params.productId)));
       return false;
     }
-    if (isOwned) return false;
+    if (isOwned || outOfStock) return false;
+    if (usesQuantityModal) {
+      setActionError("");
+      setIsAddModalOpen(true);
+      return true;
+    }
     setActionError("");
     setIsSubmitting(true);
     try {
-      await addItem({ ...item, price: effectiveItemPrice }, isDigital ? 1 : quantity);
+      await addItem({ ...item, price: effectiveItemPrice }, 1);
       setAdded(true);
+      showCartToast("Đã thêm vào giỏ hàng", item.name);
       return true;
     } catch (err) {
       setActionError(getApiErrorMessage(err, "Không thể thêm sản phẩm vào giỏ hàng."));
@@ -290,7 +310,11 @@ export default function ProductDetailPage() {
                 </div>
               )}
 
-              <div className="neo-box-no-hover relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden bg-white p-6">
+              <div
+                className={`neo-box-no-hover relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden bg-white p-6 ${
+                  outOfStock ? "opacity-60 grayscale-[35%]" : ""
+                }`}
+              >
                 {currentPreview ? (
                   <Image
                     src={currentPreview}
@@ -305,6 +329,11 @@ export default function ProductDetailPage() {
                     <Monitor size={48} className="mb-2 text-primary-ink/60" />
                     Hình ảnh sản phẩm
                   </div>
+                )}
+                {outOfStock && (
+                  <span className="absolute right-3 top-3 border-2 border-black bg-red-600 px-3 py-1 text-xs font-black uppercase tracking-wider text-white shadow-[2px_2px_0_0_#000]">
+                    Hết hàng
+                  </span>
                 )}
               </div>
             </div>
@@ -404,34 +433,20 @@ export default function ProductDetailPage() {
                     : item.description || "Chưa có mô tả chi tiết cho sản phẩm này."}
                 </p>
 
-                {/* Quantity selector (physical products only) */}
-                {!isDigital && (
+                {/* Live Stock Status (physical / bundle products) */}
+                {stockQty !== null && (
                   <div className="mt-5">
-                    <label className="mb-2 block text-xs font-black uppercase text-black">
-                      Số lượng
-                    </label>
-                    <div className="flex h-10 w-fit items-center border-2 border-black bg-white shadow-[2px_2px_0_0_#000]">
-                      <button
-                        type="button"
-                        onClick={() => setQuantity(Math.max(1, quantity - 1))}
-                        disabled={quantity <= 1}
-                        className="cursor-pointer disabled:cursor-not-allowed flex h-full w-10 items-center justify-center border-r-2 border-black font-black hover:bg-gray-100 active:bg-gray-200 disabled:opacity-40"
-                        aria-label="Giảm số lượng"
-                      >
-                        <Minus size={14} />
-                      </button>
-                      <span className="grid w-14 place-items-center text-sm font-black text-black">
-                        {quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setQuantity(quantity + 1)}
-                        className="cursor-pointer flex h-full w-10 items-center justify-center border-l-2 border-black font-black hover:bg-gray-100 active:bg-gray-200"
-                        aria-label="Tăng số lượng"
-                      >
-                        <Plus size={14} />
-                      </button>
-                    </div>
+                    {outOfStock ? (
+                      <div className="inline-flex items-center gap-2 border-2 border-red-600 bg-red-50 px-3 py-1.5 text-xs font-black uppercase text-red-700">
+                        <AlertCircle size={15} aria-hidden />
+                        <span>Hết hàng · Chờ nhập thêm hàng</span>
+                      </div>
+                    ) : (
+                      <div className="inline-flex items-center gap-2 border-2 border-black bg-primary/20 px-3 py-1.5 text-xs font-black uppercase text-black shadow-[2px_2px_0_0_#000]">
+                        <PackageCheck size={15} className="text-primary-ink" aria-hidden />
+                        <span>Còn tồn kho: {stockQty.toLocaleString("vi-VN")} sản phẩm</span>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -454,16 +469,18 @@ export default function ProductDetailPage() {
                   <button
                     type="button"
                     onClick={add}
-                    disabled={isSubmitting || (isDigital && isAlreadyInCart)}
+                    disabled={isSubmitting || outOfStock || (isDigital && isAlreadyInCart)}
                     className="btn-primary flex w-full items-center justify-center gap-2 py-3.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-60"
                   >
                     <ShoppingCart size={18} className="shrink-0" aria-hidden />
                     <span>
-                      {isDigital && isAlreadyInCart
-                        ? "Đã có trong giỏ hàng"
-                        : added || isAlreadyInCart
-                          ? "Đã thêm · Thêm tiếp"
-                          : "Thêm vào giỏ hàng"}
+                      {outOfStock
+                        ? "Hết hàng"
+                        : isDigital && isAlreadyInCart
+                          ? "Đã có trong giỏ hàng"
+                          : added || isAlreadyInCart
+                            ? "Đã thêm · Thêm tiếp"
+                            : "Thêm vào giỏ hàng"}
                     </span>
                   </button>
                 )}
@@ -540,41 +557,61 @@ export default function ProductDetailPage() {
                 </Link>
               </div>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                {relatedProducts.map((p) => (
-                  <Link
-                    key={p.id}
-                    href={productPath(p.id)}
-                    prefetch={false}
-                    className="cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5"
-                  >
-                    <div className="relative aspect-square border-2 border-black bg-gray-50 flex items-center justify-center overflow-hidden">
-                      {p.previewUrl ? (
-                        <Image
-                          src={p.previewUrl}
-                          alt={p.name}
-                          fill
-                          sizes="(max-width: 640px) 50vw, 25vw"
-                          className="object-contain p-2 [image-rendering:pixelated]"
-                        />
-                      ) : (
-                        <Monitor size={32} className="text-primary-ink/60" />
-                      )}
-                    </div>
-                    <div className="mt-2.5">
-                      <p className="truncate text-xs font-black uppercase text-black group-hover:text-primary-ink">
-                        {p.name}
-                      </p>
-                      <p className="mt-1 text-xs font-black text-primary-ink">
-                        {formatProductPrice(p.price)}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
+                {relatedProducts.map((p) => {
+                  const relatedOutOfStock = isOutOfStock(p);
+                  return (
+                    <Link
+                      key={p.id}
+                      href={productPath(p.id)}
+                      prefetch={false}
+                      className={`cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${
+                        relatedOutOfStock ? "opacity-60 grayscale-[35%]" : ""
+                      }`}
+                    >
+                      <div className="relative aspect-square border-2 border-black bg-gray-50 flex items-center justify-center overflow-hidden">
+                        {p.previewUrl ? (
+                          <Image
+                            src={p.previewUrl}
+                            alt={p.name}
+                            fill
+                            sizes="(max-width: 640px) 50vw, 25vw"
+                            className="object-contain p-2 [image-rendering:pixelated]"
+                          />
+                        ) : (
+                          <Monitor size={32} className="text-primary-ink/60" />
+                        )}
+                        {relatedOutOfStock && (
+                          <span className="absolute right-1.5 top-1.5 border border-black bg-red-600 px-1.5 py-0.5 text-[9px] font-black uppercase text-white">
+                            Hết hàng
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-2.5">
+                        <p className="truncate text-xs font-black uppercase text-black group-hover:text-primary-ink">
+                          {p.name}
+                        </p>
+                        <p className="mt-1 text-xs font-black text-primary-ink">
+                          {formatProductPrice(p.price)}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
             </section>
           )}
 
         </div>
+        <AddToCartModal
+          product={isAddModalOpen ? item : null}
+          effectivePrice={effectiveItemPrice}
+          onClose={() => setIsAddModalOpen(false)}
+          onAdded={(addedProduct, qty) => {
+            setAdded(true);
+            showCartToast("Đã thêm vào giỏ hàng", `${addedProduct.name} (×${qty})`);
+          }}
+        />
+        <StoreCartToast notice={toastNotice} />
       </main>
     </>
   );

@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronLeft, ChevronRight, Cpu, Monitor, ShoppingCart, Sparkles } from "lucide-react";
 import type { RecommendedCatalogProduct } from "@/lib/api/products";
+import { isOutOfStock, stockQuantityOf } from "@/features/cart/quantity";
 import { formatProductPrice } from "@/lib/currency";
 import { ROUTES, productPath } from "@/config/routes";
 
@@ -72,7 +73,8 @@ export function NewLedArrivalsBanner({
 
   const activeLed = items[safeIndex];
   const specChips = activeLed ? extractLedSpecChips(activeLed) : [];
-  const stockQty = activeLed?.ledDetails?.stockQuantity;
+  const stockQty = activeLed ? stockQuantityOf(activeLed) : null;
+  const outOfStock = activeLed ? isOutOfStock(activeLed) : false;
   const imageSrc = activeLed?.previewUrl && !failedUrls[activeLed.previewUrl]
     ? activeLed.previewUrl
     : null;
@@ -112,11 +114,15 @@ export function NewLedArrivalsBanner({
                     <Sparkles size={13} aria-hidden="true" />
                     Mẫu LED mới nhập
                   </span>
-                  {typeof stockQty === "number" && stockQty > 0 && (
+                  {outOfStock ? (
+                    <span className="inline-flex items-center gap-1 border-2 border-black bg-red-600 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-white shadow-[2px_2px_0_0_#000]">
+                      Hết hàng
+                    </span>
+                  ) : typeof stockQty === "number" && stockQty > 0 ? (
                     <span className="inline-flex items-center gap-1 border-2 border-black bg-[#fef08a] px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-black shadow-[2px_2px_0_0_#000]">
                       Sẵn kho: {stockQty} bộ
                     </span>
-                  )}
+                  ) : null}
                 </div>
 
                 <h2 className="text-3xl font-black uppercase leading-[1.08] tracking-tight text-black sm:text-4xl lg:text-5xl">
@@ -155,11 +161,12 @@ export function NewLedArrivalsBanner({
                   {onAdd && canBuy ? (
                     <button
                       type="button"
+                      disabled={outOfStock}
                       onClick={() => onAdd(activeLed)}
-                      className="btn-secondary inline-flex min-h-12 items-center gap-2 border-2 border-black px-6 py-3 text-xs font-black uppercase shadow-[4px_4px_0_0_#000]"
+                      className="btn-secondary inline-flex min-h-12 items-center gap-2 border-2 border-black px-6 py-3 text-xs font-black uppercase shadow-[4px_4px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <ShoppingCart size={15} className="text-primary-ink" />
-                      <span>Thêm vào giỏ hàng</span>
+                      <span>{outOfStock ? "Hết hàng" : "Thêm vào giỏ hàng"}</span>
                     </button>
                   ) : (
                     <Link
@@ -175,7 +182,11 @@ export function NewLedArrivalsBanner({
 
               {/* Right: Flagship Spotlight Card matching HeroShowcase */}
               <div className="flex justify-center lg:col-span-5 lg:justify-end">
-                <div className="w-full max-w-[360px] border-2 border-black bg-white p-4 shadow-[8px_8px_0_0_#000]">
+                <div
+                  className={`w-full max-w-[360px] border-2 border-black bg-white p-4 shadow-[8px_8px_0_0_#000] ${
+                    outOfStock ? "opacity-60 grayscale-[35%]" : ""
+                  }`}
+                >
                   <div className="relative aspect-square w-full overflow-hidden border-2 border-black bg-gray-50">
                     {imageSrc ? (
                       <Image

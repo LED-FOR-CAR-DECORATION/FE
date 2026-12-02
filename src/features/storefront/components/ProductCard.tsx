@@ -10,7 +10,7 @@ import type {
   CustomerGalleryItem,
 } from "@/lib/api/customerCharacters";
 import { formatProductPrice } from "@/lib/currency";
-import { isSingleUnit } from "@/features/cart/quantity";
+import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { ROUTES, productPath } from "@/config/routes";
 
@@ -113,19 +113,23 @@ export function ProductCard({
   const isCharacter = product.productType === "CHARACTER";
   const isBundle = product.productType === "BUNDLE";
   const isSubscription = product.productType === "SUBSCRIPTION";
+  const stockQty = stockQuantityOf(product);
+  const outOfStock = isOutOfStock(product);
   // Characters, plans and bundles that include a character are bought once.
   const isDigitalSingle = isAlreadyInCart && (cartMaxQuantity === 1 || isSingleUnit(product));
-  const isBlockedFromAdd = !canBuy || isOwned || isDigitalSingle;
+  const isBlockedFromAdd = !canBuy || isOwned || isDigitalSingle || outOfStock;
 
   const buttonTitle = !canBuy
     ? "Vui lòng đăng nhập để thêm vào giỏ hàng"
-    : isOwned
-      ? "Bạn đã sở hữu nhân vật này"
-      : isDigitalSingle
-        ? isBundle
-          ? "Gói có nhân vật đã có trong giỏ hàng (chỉ mua 1)"
-          : "Sản phẩm kỹ thuật số đã có trong giỏ hàng"
-        : undefined;
+    : outOfStock
+      ? "Sản phẩm hiện đã hết hàng"
+      : isOwned
+        ? "Bạn đã sở hữu nhân vật này"
+        : isDigitalSingle
+          ? isBundle
+            ? "Gói có nhân vật đã có trong giỏ hàng (chỉ mua 1)"
+            : "Sản phẩm kỹ thuật số đã có trong giỏ hàng"
+          : undefined;
 
   const typeLabel = isSubscription
     ? "Gói thành viên"
@@ -136,7 +140,11 @@ export function ProductCard({
         : "Thiết bị LED";
 
   return (
-    <article className="neo-box group relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white transition-all">
+    <article
+      className={`neo-box group relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white transition-all ${
+        outOfStock ? "opacity-60 grayscale-[35%]" : ""
+      }`}
+    >
       <Link href={productPath(product.id)} prefetch={false} className="flex min-h-0 flex-1 cursor-pointer flex-col">
         {/* Image Area */}
         <div
@@ -148,8 +156,13 @@ export function ProductCard({
           <span className="absolute left-2 top-2 border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
             {typeLabel}
           </span>
-          {(highlightBadge || isOwned) && (
+          {(highlightBadge || isOwned || outOfStock) && (
             <div className="absolute right-2 top-2 flex flex-col items-end gap-1">
+              {outOfStock && (
+                <span className="border border-black bg-red-600 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white shadow-[1px_1px_0_0_#000]">
+                  Hết hàng
+                </span>
+              )}
               {highlightBadge && (
                 <span className="border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
                   {highlightBadge}
@@ -225,6 +238,15 @@ export function ProductCard({
                     · Đã bán {displaySoldCount.toLocaleString("vi-VN")}
                   </span>
                 )}
+                {stockQty !== null && (
+                  <span
+                    className={`text-[10px] font-black tabular-nums ${
+                      outOfStock ? "text-red-600" : "text-primary-ink"
+                    }`}
+                  >
+                    · {outOfStock ? "Hết hàng" : `Còn ${stockQty.toLocaleString("vi-VN")}`}
+                  </span>
+                )}
               </div>
               <strong className="block text-sm font-black text-primary-ink sm:text-base">
                 {formatProductPrice(product.price)}
@@ -242,16 +264,20 @@ export function ProductCard({
         className={`absolute grid place-items-center p-0! shadow-[2px_2px_0_0_#000] ${
           compact ? "bottom-2.5 right-2.5 size-8" : "bottom-3.5 right-3.5 size-9"
         } ${
-          isOwned || isDigitalSingle
-            ? "cursor-not-allowed border-2 border-black bg-emerald-200 text-black"
-            : "btn-primary"
+          outOfStock
+            ? "cursor-not-allowed border-2 border-black bg-gray-200 text-gray-500"
+            : isOwned || isDigitalSingle
+              ? "cursor-not-allowed border-2 border-black bg-emerald-200 text-black"
+              : "btn-primary"
         }`}
         aria-label={
-          isOwned
-            ? `${product.name} đã sở hữu`
-            : isDigitalSingle
-              ? `${product.name} đã có trong giỏ hàng`
-              : `Thêm ${product.name} vào giỏ hàng`
+          outOfStock
+            ? `${product.name} đã hết hàng`
+            : isOwned
+              ? `${product.name} đã sở hữu`
+              : isDigitalSingle
+                ? `${product.name} đã có trong giỏ hàng`
+                : `Thêm ${product.name} vào giỏ hàng`
         }
       >
         {isOwned || isDigitalSingle ? (

@@ -20,7 +20,8 @@ import {
 } from "@/lib/api/products";
 import { queryKeys } from "./keys";
 
-export const STORE_STALE_MS = 5 * 60_000;
+export const STORE_STALE_MS = 30_000;
+export const STORE_TAGS_STALE_MS = 5 * 60_000;
 
 type ForceOption = { force?: boolean };
 
@@ -36,7 +37,7 @@ export function fetchStoreTagsCached(queryClient: QueryClient, { force = false }
   return queryClient.fetchQuery({
     queryKey: queryKeys.store.tags(),
     queryFn: () => fetchStoreTags(),
-    staleTime: force ? 0 : STORE_STALE_MS,
+    staleTime: force ? 0 : STORE_TAGS_STALE_MS,
   });
 }
 

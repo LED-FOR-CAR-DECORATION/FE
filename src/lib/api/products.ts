@@ -43,8 +43,13 @@ export function mapFrontendToBackendProductType(
 /** Plan items of the list carry their benefits on a newer BE (absent on an older one). */
 type ProductItemWithPlan = ProductItem & {
   soldCount?: number;
+  stockQuantity?: number | null;
   subscriptionDetails?: ProductDetailResponse["subscriptionDetails"];
   ledDetails?: ProductDetailResponse["ledDetails"];
+};
+
+type ProductDetailWithStock = ProductDetailResponse & {
+  stockQuantity?: number | null;
 };
 
 export interface RecommendedProductApiItem extends ProductItemWithPlan {
@@ -74,6 +79,11 @@ export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProdu
     galleryUrls: item.galleryUrls ?? [],
     tags: item.tags ?? [],
     ...(typeof item.soldCount === "number" ? { soldCount: item.soldCount } : {}),
+    ...(item.stockQuantity !== undefined
+      ? { stockQuantity: item.stockQuantity }
+      : typeof item.ledDetails?.stockQuantity === "number"
+        ? { stockQuantity: item.ledDetails.stockQuantity }
+        : {}),
     ...(item.ledDetails ? { ledDetails: item.ledDetails } : {}),
     ...(item.subscriptionDetails ? { subscriptionDetails: item.subscriptionDetails } : {}),
   };
@@ -89,7 +99,7 @@ export function mapRecommendedItemToCatalog(item: RecommendedProductApiItem): Re
   };
 }
 
-export function mapProductDetailToCatalog(detail: ProductDetailResponse): CatalogProduct {
+export function mapProductDetailToCatalog(detail: ProductDetailWithStock): CatalogProduct {
   const components: CatalogProduct[] | undefined = detail.bundleDetails?.items?.map((bItem, idx) => ({
     id: String(bItem.productId ?? bItem.modelId ?? bItem.versionId ?? idx),
     productId: bItem.productId ?? undefined,
@@ -98,7 +108,15 @@ export function mapProductDetailToCatalog(detail: ProductDetailResponse): Catalo
     price: Number(bItem.unitPrice ?? 0),
     quantity: bItem.quantity,
     previewUrl: bItem.previewGifUrl || bItem.thumbnailUrl || undefined,
+    ...(typeof bItem.stockQuantity === "number" ? { stockQuantity: bItem.stockQuantity } : {}),
   }));
+
+  const resolvedStock =
+    detail.stockQuantity !== undefined
+      ? detail.stockQuantity
+      : typeof detail.ledDetails?.stockQuantity === "number"
+        ? detail.ledDetails.stockQuantity
+        : undefined;
 
   return {
     id: String(detail.productId),
@@ -114,6 +132,7 @@ export function mapProductDetailToCatalog(detail: ProductDetailResponse): Catalo
       undefined,
     galleryUrls: detail.galleryUrls ?? [],
     tags: detail.tags ?? [],
+    ...(resolvedStock !== undefined ? { stockQuantity: resolvedStock } : {}),
     format: detail.characterDetails ? "GIF" : undefined,
     animationType:
       detail.characterDetails && (detail.characterDetails.frameCount ?? 0) > 1

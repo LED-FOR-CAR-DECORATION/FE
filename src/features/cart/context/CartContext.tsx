@@ -10,8 +10,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import type { CartItem } from "@/features/cart/types";
-import { isSingleUnit, maxQuantityOf } from "@/features/cart/quantity";
+import type { CartItem, CartStockAdjustment } from "@/features/cart/types";
+import {
+  effectiveCartMaxQuantity,
+  isCartItemOutOfStock,
+  isSingleUnit,
+  maxQuantityOf,
+} from "@/features/cart/quantity";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import {
@@ -19,7 +24,7 @@ import {
   apiClearCart,
   apiRemoveCartItem,
   apiUpdateCartItemQuantity,
-  apiViewCart,
+  apiViewCartWithAdjustments,
 } from "@/lib/api/cart";
 
 const SELECTED_KEY = "led_controller_cart_selected";
@@ -42,6 +47,9 @@ interface CartContextValue {
   /** Message of the last failed cart write (the cart has been reloaded from the server). */
   mutationError: string | null;
   clearMutationError: () => void;
+  /** Automatic stock adjustments returned by GET /api/cart when stock changed while items sat in cart. */
+  stockAdjustments: CartStockAdjustment[];
+  clearStockAdjustments: () => void;
   subtotal: number;
   itemCount: number;
   /** Danh sách id sản phẩm đang được tick chọn để thanh toán */
@@ -88,6 +96,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [selectedIds, setSelectedIdsState] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [mutationError, setMutationError] = useState<string | null>(null);
+  const [stockAdjustments, setStockAdjustments] = useState<CartStockAdjustment[]>([]);
 
   const isCustomer = isAuthenticated && user?.role === "CUSTOMER";
 
@@ -112,7 +121,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const resyncFromServer = useCallback(async () => {
     try {
-      setItems(await apiViewCart());
+      const { items: remoteItems, stockAdjustments: adjustments } = await apiViewCartWithAdjustments();
+      setItems(remoteItems);
+      setSelectedIdsState((current) =>
+        current.filter((id) => remoteItems.some((item) => item.id === id && !isCartItemOutOfStock(item))),
+      );
+      if (adjustments.length > 0) {
+        setStockAdjustments(adjustments);
+      }
     } catch {
       // Keep the optimistic state; the next successful write or page load reconciles it.
     }
@@ -124,7 +140,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const result = writeChainRef.current.then(write).then(
         (serverItems) => {
           runningWritesRef.current -= 1;
-          if (runningWritesRef.current === 0 && !hasQueuedClicks()) setItems(serverItems);
+          if (runningWritesRef.current === 0 && !hasQueuedClicks()) {
+            setItems(serverItems);
+            setSelectedIdsState((current) =>
+              current.filter((id) => serverItems.some((item) => item.id === id && !isCartItemOutOfStock(item))),
+            );
+          }
         },
         async (err: unknown) => {
           runningWritesRef.current -= 1;
@@ -143,16 +164,24 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (!isCustomer) {
       setItems([]);
       setSelectedIdsState([]);
+      setStockAdjustments([]);
       setIsLoading(false);
       return;
     }
     setIsLoading(true);
     try {
-      const remoteItems = await apiViewCart();
+      const { items: remoteItems, stockAdjustments: adjustments } = await apiViewCartWithAdjustments();
       setItems(remoteItems);
+      if (adjustments.length > 0) {
+        setStockAdjustments(adjustments);
+      }
       const savedSelected = typeof window !== "undefined" ? localStorage.getItem(SELECTED_KEY) : null;
       const parsedSelected = savedSelected ? (JSON.parse(savedSelected) as string[]) : [];
-      setSelectedIdsState(parsedSelected.filter((id) => remoteItems.some((item) => item.id === id)));
+      setSelectedIdsState(
+        parsedSelected.filter((id) =>
+          remoteItems.some((item) => item.id === id && !isCartItemOutOfStock(item)),
+        ),
+      );
     } catch {
       setItems([]);
     } finally {
@@ -257,11 +286,37 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [isCustomer, runWrite, setItems],
   );
 
+  const dropPendingQuantity = useCallback((cartItemId?: number) => {
+    if (!cartItemId) return;
+    const pending = pendingQuantitiesRef.current.get(cartItemId);
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    pendingQuantitiesRef.current.delete(cartItemId);
+    settle(pending.waiters);
+  }, []);
+
+  const removeItem = useCallback(
+    (id: string): Promise<void> => {
+      const target = itemsRef.current.find((item) => item.id === id);
+      setItems((current) => current.filter((item) => item.id !== id));
+      setSelectedIdsState((current) => current.filter((selectedId) => selectedId !== id));
+      if (!isCustomer || !target?.cartItemId) return Promise.resolve();
+      dropPendingQuantity(target.cartItemId);
+      setMutationError(null);
+      const cartItemId = target.cartItemId;
+      return runWrite(() => apiRemoveCartItem(cartItemId));
+    },
+    [dropPendingQuantity, isCustomer, runWrite, setItems],
+  );
+
   const updateQuantity = useCallback(
     (id: string, quantity: number): Promise<void> => {
       const target = itemsRef.current.find((item) => item.id === id);
       if (!target) return Promise.resolve();
-      const max = maxQuantityOf(target);
+      if (Math.floor(quantity) <= 0) {
+        return removeItem(id);
+      }
+      const max = effectiveCartMaxQuantity(target);
       // Above the limit (an old cart line) the quantity may only go down, towards the limit.
       const ceiling = max === null ? Infinity : Math.max(max, Math.min(target.quantity, quantity));
       const next = Math.min(Math.max(1, Math.floor(quantity)), ceiling);
@@ -294,7 +349,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         pendingQuantitiesRef.current.set(cartItemId, entry);
       });
     },
-    [isCustomer, runWrite, setItems],
+    [isCustomer, removeItem, runWrite, setItems],
   );
 
   const adjustQuantity = useCallback(
@@ -303,29 +358,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return target ? updateQuantity(id, target.quantity + delta) : Promise.resolve();
     },
     [updateQuantity],
-  );
-
-  const dropPendingQuantity = useCallback((cartItemId?: number) => {
-    if (!cartItemId) return;
-    const pending = pendingQuantitiesRef.current.get(cartItemId);
-    if (!pending) return;
-    clearTimeout(pending.timer);
-    pendingQuantitiesRef.current.delete(cartItemId);
-    settle(pending.waiters);
-  }, []);
-
-  const removeItem = useCallback(
-    (id: string): Promise<void> => {
-      const target = itemsRef.current.find((item) => item.id === id);
-      setItems((current) => current.filter((item) => item.id !== id));
-      setSelectedIdsState((current) => current.filter((selectedId) => selectedId !== id));
-      if (!isCustomer || !target?.cartItemId) return Promise.resolve();
-      dropPendingQuantity(target.cartItemId);
-      setMutationError(null);
-      const cartItemId = target.cartItemId;
-      return runWrite(() => apiRemoveCartItem(cartItemId));
-    },
-    [dropPendingQuantity, isCustomer, runWrite, setItems],
   );
 
   const clearItems = useCallback(
@@ -356,29 +388,38 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const clearMutationError = useCallback(() => setMutationError(null), []);
+  const clearStockAdjustments = useCallback(() => setStockAdjustments([]), []);
 
   const isSelected = useCallback((id: string) => selectedIds.includes(id), [selectedIds]);
   const toggleSelect = useCallback((id: string) => {
+    const target = itemsRef.current.find((item) => item.id === id);
+    if (target && isCartItemOutOfStock(target)) return;
     setSelectedIdsState((current) =>
       current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id],
     );
   }, []);
   const toggleSelectAll = useCallback(() => {
     setSelectedIdsState((current) => {
-      const allSelected = items.length > 0 && items.every((item) => current.includes(item.id));
-      return allSelected ? [] : items.map((item) => item.id);
+      const activeItems = items.filter((item) => !isCartItemOutOfStock(item));
+      const allSelected = activeItems.length > 0 && activeItems.every((item) => current.includes(item.id));
+      return allSelected ? [] : activeItems.map((item) => item.id);
     });
   }, [items]);
   const setSelectedIds = useCallback(
     (ids: string[]) => {
-      setSelectedIdsState(ids.filter((id) => items.some((item) => item.id === id)));
+      setSelectedIdsState(
+        ids.filter((id) => items.some((item) => item.id === id && !isCartItemOutOfStock(item))),
+      );
     },
     [items],
   );
 
   const subtotal = useMemo(() => items.reduce((sum, item) => sum + item.price * item.quantity, 0), [items]);
   const itemCount = useMemo(() => items.reduce((sum, item) => sum + item.quantity, 0), [items]);
-  const selectedItems = useMemo(() => items.filter((item) => selectedIds.includes(item.id)), [items, selectedIds]);
+  const selectedItems = useMemo(
+    () => items.filter((item) => selectedIds.includes(item.id) && !isCartItemOutOfStock(item)),
+    [items, selectedIds],
+  );
   const selectedSubtotal = useMemo(
     () => selectedItems.reduce((sum, item) => sum + item.price * item.quantity, 0),
     [selectedItems],
@@ -397,6 +438,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         refreshCart,
         mutationError,
         clearMutationError,
+        stockAdjustments,
+        clearStockAdjustments,
         subtotal,
         itemCount,
         selectedIds,

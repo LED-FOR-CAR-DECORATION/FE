@@ -20,6 +20,8 @@ export interface ProductDefinition {
   galleryUrls?: string[];
   tags?: TagItem[];
   soldCount?: number;
+  /** Current purchasable hardware stock for LED and LED-containing bundles; null/undefined for digital products. */
+  stockQuantity?: number | null;
   format?: string;
   animationType?: string;
   components?: ProductDefinition[];
@@ -27,6 +29,16 @@ export interface ProductDefinition {
   characterDetails?: CharacterDetail;
   bundleDetails?: BundleDetail;
   subscriptionDetails?: SubscriptionDetail;
+}
+
+export interface CartStockAdjustment {
+  cartItemId: number;
+  productId: number;
+  productName: string;
+  previousQuantity: number;
+  newQuantity: number;
+  availableStock: number;
+  reason: "REDUCED" | "OUT_OF_STOCK";
 }
 
 export interface CartItem extends ProductDefinition {
@@ -39,4 +51,6 @@ export interface CartItem extends ProductDefinition {
   maxQuantity?: number | null;
   /** From the BE cart: the line ships hardware (LED or a bundle with LED); undefined on an old BE. */
   requiresShipping?: boolean;
+  /** From the BE cart: real-time available hardware stock (number >= 0) for LED / LED-bundles; null for digital. */
+  availableStock?: number | null;
 }

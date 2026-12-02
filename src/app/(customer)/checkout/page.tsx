@@ -2,7 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchStoreProductDetailCached } from "@/lib/query/store";
-import { bundleIncludesCharacter, maxQuantityOf } from "@/features/cart/quantity";
+import { queryKeys } from "@/lib/query/keys";
+import { bundleIncludesCharacter, effectiveCartMaxQuantity, maxQuantityOf } from "@/features/cart/quantity";
 import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -188,6 +189,7 @@ export default function CheckoutPage() {
         shipping,
         paymentMethod: "SEPAY",
       });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.store.all });
       if (order.total === 0) {
         window.dispatchEvent(new CustomEvent(ENTITLEMENTS_CHANGED_EVENT));
         void refreshCart();
@@ -383,8 +385,9 @@ export default function CheckoutPage() {
 
                   <div className="space-y-3">
                     {items.map((item) => {
-                      const max = maxQuantityOf(item);
-                      const isDigital = max === 1;
+                      const typeMax = maxQuantityOf(item);
+                      const effectiveMax = effectiveCartMaxQuantity(item);
+                      const isDigital = typeMax === 1;
 
                       return (
                         <div
@@ -418,7 +421,7 @@ export default function CheckoutPage() {
                                 <button
                                   type="button"
                                   onClick={() => void adjustQuantity(item.id, 1).catch(() => undefined)}
-                                  disabled={processing || (max !== null && item.quantity >= max)}
+                                  disabled={processing || (effectiveMax !== null && item.quantity >= effectiveMax)}
                                   className="cursor-pointer disabled:cursor-not-allowed flex h-full w-6 items-center justify-center border-l border-black hover:bg-gray-100 disabled:opacity-40"
                                   aria-label={`Tăng số lượng ${item.name}`}
                                 >

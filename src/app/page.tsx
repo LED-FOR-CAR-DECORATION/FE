@@ -34,6 +34,7 @@ import {
   StoreCartToast,
   isProductOwned,
 } from "@/features/storefront/components/ProductCard";
+import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { NewLedArrivalsBanner } from "@/features/storefront/components/NewLedArrivalsBanner";
 import { ROUTES, productPath, getRoleHomePath } from "@/config/routes";
 
@@ -419,6 +420,12 @@ export default function LandingPage() {
   const [bestSellerPage, setBestSellerPage] = useState(0);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [toastNotice, setToastNotice] = useState<{ title: string; desc: string } | null>(null);
+  const [modalProduct, setModalProduct] = useState<CatalogProduct | null>(null);
+
+  const showCartToast = (title: string, desc: string) => {
+    setToastNotice({ title, desc });
+    window.setTimeout(() => setToastNotice(null), 3500);
+  };
 
   useEffect(() => {
     if (!isLoading && isInternalUser) {
@@ -476,19 +483,16 @@ export default function LandingPage() {
   }, [newLedArrivals, products]);
 
   const addProduct = async (product: CatalogProduct) => {
+    if (product.productType === "LED_MODEL" || product.productType === "BUNDLE") {
+      setModalProduct(product);
+      return;
+    }
     try {
       await addItem(product);
-      setToastNotice({
-        title: "Đã thêm vào giỏ hàng",
-        desc: product.name,
-      });
+      showCartToast("Đã thêm vào giỏ hàng", product.name);
     } catch (err) {
-      setToastNotice({
-        title: "Không thể thêm",
-        desc: getApiErrorMessage(err, "Vui lòng thử lại."),
-      });
+      showCartToast("Không thể thêm", getApiErrorMessage(err, "Vui lòng thử lại."));
     }
-    window.setTimeout(() => setToastNotice(null), 3500);
   };
 
   if (isInternalUser) {
@@ -710,6 +714,11 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <AddToCartModal
+          product={modalProduct}
+          onClose={() => setModalProduct(null)}
+          onAdded={(added, qty) => showCartToast("Đã thêm vào giỏ hàng", `${added.name} (×${qty})`)}
+        />
         <StoreCartToast notice={toastNotice} />
       </main>
       <Footer />

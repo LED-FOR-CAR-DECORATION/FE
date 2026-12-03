@@ -6,10 +6,11 @@ import { Check, Circle, Loader2, Lock, Mail } from "lucide-react";
 import { ROUTES } from "@/config/routes";
 import { useAuthRedirect } from "../hooks/useAuthRedirect";
 import { isPasswordField, ledMessage } from "../ledMessage";
-import { EMAIL_PATTERN, PASSWORD_RULES, isStrongPassword } from "../passwordRules";
+import { PASSWORD_RULES } from "../passwordRules";
 import { withReturnUrl } from "../redirect";
 import { authService } from "../services/auth.service";
 import type { AuthUser } from "../types";
+import { isValidRegistration, registerErrors } from "../validation";
 import AuthField from "./AuthField";
 import AuthMessage, { type Message } from "./AuthMessage";
 import AuthShell from "./AuthShell";
@@ -49,12 +50,7 @@ export default function RegisterForm() {
   const update = (key: keyof typeof initialForm) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
 
   const email = form.email.trim();
-  const mismatch = form.confirmPassword !== "" && form.confirmPassword !== form.password;
-  const errors = {
-    email: submitted && !EMAIL_PATTERN.test(email) ? "Vui lòng nhập đúng định dạng email." : undefined,
-    password: submitted && !isStrongPassword(form.password) ? "Mật khẩu chưa đạt đủ các điều kiện bên dưới." : undefined,
-    confirmPassword: mismatch || (submitted && !form.confirmPassword) ? "Hai mật khẩu chưa trùng khớp." : undefined,
-  };
+  const errors = registerErrors(form, submitted);
 
   const finish = (user: AuthUser) => {
     setIsDone(true);
@@ -78,7 +74,7 @@ export default function RegisterForm() {
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
     setSubmitted(true);
-    if (!EMAIL_PATTERN.test(email) || !isStrongPassword(form.password) || form.password !== form.confirmPassword) return;
+    if (!isValidRegistration(form)) return;
     void run(async () => {
       await authService.register({ ...form, fullName: "", email });
       setPendingEmail(email);

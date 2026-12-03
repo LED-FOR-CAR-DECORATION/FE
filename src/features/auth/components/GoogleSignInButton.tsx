@@ -6,6 +6,8 @@ import Script from "next/script";
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 /** Giới hạn bề rộng nút do Google quy định. */
 const MAX_WIDTH = 400;
+/** Quá thời gian này mà script của Google chưa sẵn sàng thì báo lỗi, không để ô trống mãi. */
+const LOAD_TIMEOUT_MS = 10_000;
 
 interface GoogleIdentity {
   accounts: {
@@ -36,6 +38,13 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (id
     callbackRef.current = onCredential;
   });
 
+  // Script về muộn sau timeout thì `ready` vẫn bật và nút hiện lại.
+  useEffect(() => {
+    if (!CLIENT_ID || ready) return;
+    const timer = window.setTimeout(() => setFailed(true), LOAD_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
+
   useEffect(() => {
     const container = containerRef.current;
     const google = window.google;
@@ -55,7 +64,7 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (id
       locale: "vi",
       width: Math.min(MAX_WIDTH, container.clientWidth),
     });
-  }, [ready]);
+  }, [ready, failed]);
 
   if (!CLIENT_ID) return null;
 
@@ -64,7 +73,10 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (id
       <Script
         src="https://accounts.google.com/gsi/client"
         strategy="afterInteractive"
-        onReady={() => setReady(true)}
+        onReady={() => {
+          setFailed(false);
+          setReady(true);
+        }}
         onError={() => setFailed(true)}
       />
       {failed ? (

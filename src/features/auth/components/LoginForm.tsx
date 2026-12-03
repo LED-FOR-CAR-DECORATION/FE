@@ -6,10 +6,11 @@ import { ArrowRight, Loader2, Lock, Mail } from "lucide-react";
 import { ROUTES } from "@/config/routes";
 import { useAuthRedirect } from "../hooks/useAuthRedirect";
 import { isPasswordField, ledMessage } from "../ledMessage";
-import { EMAIL_PATTERN } from "../passwordRules";
+import { AuthError } from "../authErrors";
 import { withReturnUrl } from "../redirect";
-import { AuthError, authService } from "../services/auth.service";
+import { authService } from "../services/auth.service";
 import type { AuthUser } from "../types";
+import { loginErrors, type LoginErrors } from "../validation";
 import AuthField from "./AuthField";
 import AuthMessage, { type Message } from "./AuthMessage";
 import AuthShell from "./AuthShell";
@@ -25,7 +26,7 @@ export default function LoginForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [typingSecret, setTypingSecret] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<LoginErrors>({});
   const [message, setMessage] = useState<Message>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDone, setIsDone] = useState(false);
@@ -78,14 +79,10 @@ export default function LoginForm() {
 
   const submit = (event: React.FormEvent) => {
     event.preventDefault();
-    const trimmedEmail = email.trim();
-    const nextErrors: typeof errors = {};
-    if (!trimmedEmail) nextErrors.email = "Vui lòng nhập địa chỉ email.";
-    else if (!EMAIL_PATTERN.test(trimmedEmail)) nextErrors.email = "Email không đúng định dạng.";
-    if (!password) nextErrors.password = "Vui lòng nhập mật khẩu.";
+    const nextErrors = loginErrors(email, password);
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
-    void attempt(() => authService.login(trimmedEmail, password, rememberMe));
+    void attempt(() => authService.login(email.trim(), password, rememberMe));
   };
 
   const sign = ledMessage({

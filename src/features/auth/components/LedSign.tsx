@@ -1,45 +1,46 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { ellipsize } from "../ledMessage";
 
-const COLUMNS = 124;
-const ROWS = 20;
-const CELL = 10.32;
+/** Đủ rộng để mọi câu cố định (dài nhất "THÀNH VIÊN MỚI") đứng vừa bảng ở đúng cỡ chữ. */
+const COLUMNS = 160;
+const ROWS = 22;
+const CELL = 8;
 const FONT_SIZE = 15;
-const BASELINE = 17;
+const BASELINE = 18;
 /** Khoảng trống giữa hai lần lặp khi chữ chạy. */
 const GAP = 24;
 const COLUMNS_PER_SECOND = 22;
 const FRAME_MS = 33;
 
 /** Tahoma giữ được khe giữa các nét ở cỡ chấm này; chữ giãn 1 cột để M, N không dính thành mảng. */
-const font = (size: number) => `700 ${size}px Tahoma, Verdana, Arial, sans-serif`;
+const FONT = `700 ${FONT_SIZE}px Tahoma, Verdana, Arial, sans-serif`;
 const LIT_ALPHA = 128;
 
-function applyFont(context: CanvasRenderingContext2D, size: number) {
-  context.font = font(size);
+function applyFont(context: CanvasRenderingContext2D) {
+  context.font = FONT;
   context.letterSpacing = "1px";
 }
 
-/** Vẽ chữ ra canvas phụ rồi đọc từng điểm để biết đèn nào sáng. */
-function rasterize(message: string, fit: boolean) {
+/** Chữ rộng hơn mức này thì không đứng vừa bảng: chạy ngang, hoặc cắt bớt nếu máy yêu cầu giảm chuyển động. */
+const MAX_STILL_WIDTH = COLUMNS - 4;
+
+/** Vẽ chữ ra canvas phụ rồi đọc từng điểm để biết đèn nào sáng. Chữ luôn giữ nguyên cỡ để còn đọc được. */
+function rasterize(message: string, still: boolean) {
   const canvas = document.createElement("canvas");
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return null;
-  applyFont(context, FONT_SIZE);
-  let size = FONT_SIZE;
-  let width = Math.ceil(context.measureText(message).width) + 2;
-  // Không được chạy chữ thì thu nhỏ cho vừa bảng.
-  if (fit && width > COLUMNS - 2) {
-    size = Math.floor((FONT_SIZE * (COLUMNS - 4)) / width);
-    applyFont(context, size);
-    width = Math.ceil(context.measureText(message).width) + 2;
-  }
+  applyFont(context);
+  const measure = (text: string) => Math.ceil(context.measureText(text).width) + 2;
+  const shown = still ? ellipsize(message, (text) => measure(text) <= MAX_STILL_WIDTH) : message;
+  const width = measure(shown);
   canvas.width = width;
   canvas.height = ROWS;
-  applyFont(context, size);
+  // Đổi kích thước canvas làm mất thiết lập chữ.
+  applyFont(context);
   context.fillStyle = "#fff";
-  context.fillText(message, 1, BASELINE - Math.floor((FONT_SIZE - size) / 2));
+  context.fillText(shown, 1, BASELINE);
   return { width, pixels: context.getImageData(0, 0, width, ROWS).data };
 }
 
@@ -59,7 +60,7 @@ export default function LedSign({ message }: { message: string }) {
     const draw = (elapsed: number) => {
       if (!text) return;
       const { width, pixels } = text;
-      const scrolling = !motion.matches && width > COLUMNS - 4;
+      const scrolling = !motion.matches && width > MAX_STILL_WIDTH;
       const offset = Math.floor((elapsed / 1000) * COLUMNS_PER_SECOND);
       context.clearRect(0, 0, COLUMNS * CELL, ROWS * CELL);
       for (let x = 0; x < COLUMNS; x += 1) {

@@ -1,8 +1,9 @@
 /**
- * OAuth Web Client ID của dự án, cũng là `default_web_client_id` của app Android. Đây là thông tin công khai (trình
- * duyệt nào mở trang đăng nhập cũng thấy), không phải client secret. Phải trùng `GOOGLE_CLIENT_ID` của backend.
+ * OAuth Web Client "Lumintra Web", riêng cho website (app Android dùng client khác). Đây là thông tin công khai (trình
+ * duyệt nào mở trang đăng nhập cũng thấy), không phải client secret. Backend phải nhận ID này
+ * (`google.client.web-id`).
  */
-const DEFAULT_CLIENT_ID = "1066549593413-374t8v8jnugmlhje672pscpm3s9crduq.apps.googleusercontent.com";
+const DEFAULT_CLIENT_ID = "493460992533-gdmikaivkcmcia68j134sov1l8fnldvv.apps.googleusercontent.com";
 
 /** Biến môi trường rỗng (CI truyền biến chưa khai) cũng tính là không ghi đè. */
 export const resolveGoogleClientId = (override: string | undefined) => override?.trim() || DEFAULT_CLIENT_ID;

@@ -4,7 +4,9 @@ Trang đăng nhập và đăng ký luôn hiện nút "Tiếp tục với Google"
 `src/features/auth/googleClient.ts`; đặt biến `NEXT_PUBLIC_GOOGLE_CLIENT_ID` lúc build để dùng ID khác.
 Client ID là thông tin công khai, **không** cần client secret ở FE.
 
-Giá trị phải **trùng** với `GOOGLE_CLIENT_ID` của backend, nếu khác backend sẽ từ chối token.
+Client mặc định là "Lumintra Web" trong project Google Cloud "My First Project". Backend phải chấp nhận ID này
+(`google.client.web-id` / `GOOGLE_WEB_CLIENT_ID`), nếu không sẽ từ chối token. App Android dùng client khác
+(`GOOGLE_CLIENT_ID` của backend).
 
 ## Cấu hình
 

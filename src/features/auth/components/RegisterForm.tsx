@@ -2,146 +2,194 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Eye, EyeOff, KeyRound, Lock, Mail, User } from "lucide-react";
-import { authService } from "../services/auth.service";
-import AuthField from "./AuthField";
+import { Check, Circle, Loader2, Lock, Mail } from "lucide-react";
 import { ROUTES } from "@/config/routes";
+import { useAuthRedirect } from "../hooks/useAuthRedirect";
+import { isPasswordField, ledMessage } from "../ledMessage";
+import { PASSWORD_RULES } from "../passwordRules";
+import { withReturnUrl } from "../redirect";
+import { authService } from "../services/auth.service";
+import type { AuthUser } from "../types";
+import { isValidRegistration, registerErrors } from "../validation";
+import AuthField from "./AuthField";
+import AuthMessage, { type Message } from "./AuthMessage";
+import AuthShell from "./AuthShell";
+import GoogleSignInButton from "./GoogleSignInButton";
+import OtpStep from "./OtpStep";
+import PasswordToggle from "./PasswordToggle";
 
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-// Khớp quy tắc backend (swagger RegisterRequest.password):
-// 8-72 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt (@$!%*?&).
-const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&]).{8,72}$/;
-
-type Message = { text: string; error: boolean } | null;
-
-const initialForm = { fullName: "", email: "", password: "", confirmPassword: "" };
+const initialForm = { email: "", password: "", confirmPassword: "" };
 
 export default function RegisterForm() {
+  const { redirectTo, completeSignIn } = useAuthRedirect();
   const [form, setForm] = useState(initialForm);
   const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  const [typingSecret, setTypingSecret] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [message, setMessage] = useState<Message>(null);
-  // Bước 2: xác thực email bằng OTP (khi backend yêu cầu)
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDone, setIsDone] = useState(false);
+  /** Có giá trị khi đã tạo tài khoản và đang chờ OTP. Mật khẩu còn giữ trong `form` để tự đăng nhập. */
   const [pendingEmail, setPendingEmail] = useState<string | null>(null);
-  const [otp, setOtp] = useState("");
-  const [verified, setVerified] = useState(false);
 
-  // Reset lại toàn bộ state (đặc biệt isSuccess = false) mỗi khi mount / unmount trang đăng ký
-  // để tránh bị lưu cache trạng thái thành công của phiên trước.
-  useEffect(() => {
-    const resetState = () => {
-      setIsSuccess(false);
-      setVerified(false);
-      setPendingEmail(null);
-      setOtp("");
+  // Next giữ trang cũ khi chuyển trang; xoá sạch để lần sau không thấy lại trạng thái của phiên trước.
+  useEffect(
+    () => () => {
+      setForm(initialForm);
+      setShowPassword(false);
+      setTypingSecret(false);
+      setSubmitted(false);
       setMessage(null);
-      setForm(initialForm);
       setIsSubmitting(false);
-    };
+      setIsDone(false);
+      setPendingEmail(null);
+    },
+    [],
+  );
 
-    resetState();
+  const update = (key: keyof typeof initialForm) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
 
-    return () => {
-      resetState();
-    };
-  }, []);
+  const email = form.email.trim();
+  const errors = registerErrors(form, submitted);
 
-  const update = (key: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
+  const finish = (user: AuthUser) => {
+    setIsDone(true);
+    setMessage({ text: "Đăng nhập thành công! Đang chuyển hướng...", error: false });
+    completeSignIn(user);
+  };
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (isSubmitting) return;
-    const email = form.email.trim();
-    if (!emailPattern.test(email)) {
-      setMessage({ text: "Vui lòng nhập đúng định dạng email.", error: true });
-      return;
-    }
-    if (!passwordPattern.test(form.password)) {
-      setMessage({ text: "Mật khẩu cần 8-72 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt (@$!%*?&).", error: true });
-      return;
-    }
-    if (form.password !== form.confirmPassword) {
-      setMessage({ text: "Hai mật khẩu không trùng khớp.", error: true });
-      return;
-    }
+  const run = async (action: () => Promise<void>) => {
+    if (isSubmitting || isDone) return;
     setIsSubmitting(true);
     setMessage(null);
     try {
-      const result = await authService.register({ ...form, email });
-      setForm(initialForm);
-      setIsSuccess(true);
-      if (result.requiresVerification) {
-        setPendingEmail(email);
-        setMessage({ text: `Đăng ký thành công! Mã OTP 6 số đã được gửi tới ${email}.`, error: false });
-      } else {
-        setMessage({ text: "Đăng ký thành công! Bạn có thể đăng nhập ngay.", error: false });
-      }
+      await action();
     } catch (error) {
-      setIsSuccess(false);
       setMessage({ text: error instanceof Error ? error.message : "Không thể hoàn tất đăng ký.", error: true });
-    } finally { setIsSubmitting(false); }
-  };
-
-  const verify = async (event: React.FormEvent) => {
-    event.preventDefault();
-    if (isSubmitting || !pendingEmail) return;
-    if (!/^\d{6}$/.test(otp.trim())) {
-      setMessage({ text: "Mã OTP gồm 6 chữ số.", error: true });
-      return;
+    } finally {
+      setIsSubmitting(false);
     }
-    setIsSubmitting(true);
-    setMessage(null);
-    try {
-      await authService.verifyEmail(pendingEmail, otp);
-      setVerified(true);
-      setIsSuccess(true);
-      setMessage({ text: "Xác thực email thành công! Bạn có thể đăng nhập ngay.", error: false });
-    } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : "Xác thực không thành công.", error: true });
-    } finally { setIsSubmitting(false); }
   };
 
-  const resend = async () => {
-    if (isSubmitting || !pendingEmail) return;
-    setIsSubmitting(true);
-    setMessage(null);
-    try {
-      await authService.resendVerification(pendingEmail);
-      setMessage({ text: `Đã gửi lại mã OTP tới ${pendingEmail}.`, error: false });
-    } catch (error) {
-      setMessage({ text: error instanceof Error ? error.message : "Không gửi lại được mã OTP.", error: true });
-    } finally { setIsSubmitting(false); }
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault();
+    setSubmitted(true);
+    if (!isValidRegistration(form)) return;
+    void run(async () => {
+      await authService.register({ ...form, fullName: "", email });
+      setPendingEmail(email);
+    });
   };
 
-  const messageBox = message && <p role={message.error ? "alert" : "status"} className={`border-2 px-3 py-2 text-xs font-semibold ${message.error ? "border-red-500 bg-red-50 text-red-700" : "border-green-600 bg-green-50 text-green-700"}`}>{message.text}</p>;
-
-  if (pendingEmail && isSuccess) {
-    return (
-      <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
-        {messageBox}
-        {verified ? (
-          <Link href={ROUTES.login} className="btn-primary mt-1 w-full py-2.5 text-center uppercase tracking-widest">Đến trang đăng nhập</Link>
-        ) : (
-          <>
-            <AuthField id="reg-otp" label={`Mã OTP gửi tới ${pendingEmail}`} value={otp} onChange={setOtp} placeholder="Nhập 6 số (vd: 123456)" icon={<KeyRound size={15} />} />
-            <button type="submit" disabled={isSubmitting} className="btn-primary mt-1 w-full py-2.5 uppercase tracking-widest disabled:cursor-wait disabled:opacity-60">{isSubmitting ? "Đang xử lý..." : "Xác thực email"}</button>
-            <button type="button" onClick={resend} disabled={isSubmitting} className="text-center text-xs font-bold text-text-muted hover:underline disabled:opacity-60">Không nhận được mã? Gửi lại</button>
-          </>
-        )}
-      </form>
-    );
-  }
+  const sign = ledMessage({
+    mode: "register",
+    email,
+    typingSecret,
+    step: isDone ? "done" : pendingEmail ? "otp" : "form",
+  });
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-      {messageBox}
-      <AuthField id="reg-email" label="Địa chỉ Email" value={form.email} onChange={update("email")} placeholder="vd: tenban@gmail.com" icon={<Mail size={15} />} />
-      <AuthField id="reg-password" label="Mật khẩu" value={form.password} onChange={update("password")} type={showPassword ? "text" : "password"} placeholder="••••••••" icon={<Lock size={15} />}
-        action={<button type="button" onClick={() => setShowPassword((value) => !value)} aria-label="Hiện hoặc ẩn mật khẩu" className="text-text-muted">{showPassword ? <EyeOff size={16} /> : <Eye size={16} />}</button>} />
-      <AuthField id="reg-confirm" label="Xác nhận mật khẩu" value={form.confirmPassword} onChange={update("confirmPassword")} type={showPassword ? "text" : "password"} placeholder="••••••••" icon={<Lock size={15} />} />
-      <button type="submit" disabled={isSubmitting} className="btn-primary mt-1 w-full py-2.5 uppercase tracking-widest disabled:cursor-wait disabled:opacity-60">{isSubmitting ? "Đang xử lý..." : "Đăng ký"}</button>
-      <p className="text-center text-xs font-medium text-text-muted">Đã có tài khoản? <Link href={ROUTES.login} className="font-bold text-black hover:underline">Đăng nhập</Link></p>
-    </form>
+    <AuthShell
+      sign={sign}
+      title={pendingEmail ? "Xác thực email" : "Tạo tài khoản"}
+      lead={pendingEmail ? "Còn một bước nữa là xong" : "Sở hữu bảng LED và nhân vật của riêng bạn"}
+    >
+      {pendingEmail ? (
+        <div className="flex flex-col gap-3">
+          {isDone && <AuthMessage message={message} />}
+          <OtpStep
+            email={pendingEmail}
+            intro={`Đăng ký thành công! Mã OTP 6 số đã được gửi tới ${pendingEmail}.`}
+            onVerified={async () => finish(await authService.login(pendingEmail, form.password))}
+            fallback={
+              <Link href={withReturnUrl(ROUTES.login, redirectTo)} className="btn-primary w-full py-2.5 text-center text-sm font-black uppercase">
+                Đến trang đăng nhập
+              </Link>
+            }
+          />
+        </div>
+      ) : (
+        <div className="flex flex-col gap-3">
+          <GoogleSignInButton onCredential={(idToken) => void run(async () => finish(await authService.loginWithGoogle(idToken)))} />
+          <form
+            onSubmit={submit}
+            onFocus={(event) => setTypingSecret(isPasswordField(event.target))}
+            onBlur={() => setTypingSecret(false)}
+            className="flex flex-col gap-3"
+            noValidate
+          >
+            <AuthMessage message={message} />
+            <AuthField
+              id="reg-email"
+              name="email"
+              type="email"
+              autoComplete="username"
+              label="Email"
+              value={form.email}
+              onChange={update("email")}
+              placeholder="tenban@gmail.com"
+              error={errors.email}
+              icon={<Mail size={15} />}
+            />
+            <AuthField
+              id="reg-password"
+              name="password"
+              autoComplete="new-password"
+              label="Mật khẩu"
+              value={form.password}
+              onChange={update("password")}
+              type={showPassword ? "text" : "password"}
+              placeholder="Tạo mật khẩu"
+              error={errors.password}
+              icon={<Lock size={15} />}
+              action={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((value) => !value)} />}
+            />
+            <ul aria-label="Điều kiện mật khẩu" className="-mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] sm:grid-cols-3">
+              {PASSWORD_RULES.map((rule) => {
+                const passed = rule.test(form.password);
+                return (
+                  <li key={rule.id} className={`flex items-center gap-1.5 ${passed ? "font-bold text-green-700" : "text-text-muted"}`}>
+                    {passed ? <Check size={11} /> : <Circle size={9} />}
+                    {rule.label}
+                    <span className="sr-only">{passed ? "(đạt)" : "(chưa đạt)"}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            <AuthField
+              id="reg-confirm"
+              name="confirmPassword"
+              autoComplete="new-password"
+              label="Xác nhận mật khẩu"
+              value={form.confirmPassword}
+              onChange={update("confirmPassword")}
+              type={showPassword ? "text" : "password"}
+              placeholder="Nhập lại mật khẩu"
+              error={errors.confirmPassword}
+              icon={<Lock size={15} />}
+            />
+            <button
+              type="submit"
+              disabled={isSubmitting || isDone}
+              className="btn-primary flex w-full items-center justify-center gap-2 py-2.5 text-sm font-black uppercase tracking-wider shadow-[3px_3px_0_0_#000] disabled:cursor-wait disabled:opacity-60"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={16} className="animate-spin" /> Đang xử lý...
+                </>
+              ) : (
+                "Đăng ký"
+              )}
+            </button>
+          </form>
+          <p className="text-center text-xs font-medium text-text-muted">
+            Đã có tài khoản?{" "}
+            <Link href={withReturnUrl(ROUTES.login, redirectTo)} className="font-black text-black underline">
+              Đăng nhập
+            </Link>
+          </p>
+        </div>
+      )}
+    </AuthShell>
   );
 }

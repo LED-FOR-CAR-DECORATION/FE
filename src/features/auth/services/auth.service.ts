@@ -1,6 +1,7 @@
 import type { AuthUser, RegisterInput, UserRole } from "../types";
 import {
   apiForgotPassword,
+  apiGoogleLogin,
   apiLogin,
   apiLogout,
   apiRegister,
@@ -8,8 +9,10 @@ import {
   apiResendVerification,
   apiVerifyEmail,
   decodeJwtPayload,
-  getApiErrorMessage,
 } from "@/lib/api/auth";
+import type { LoginResponse } from "@/api_client";
+import { toAuthError } from "../authErrors";
+import { setRememberSession } from "@/lib/auth/session";
 
 
 
@@ -25,7 +28,7 @@ async function withFriendlyError<T>(call: () => Promise<T>, fallback?: string): 
   try {
     return await call();
   } catch (error) {
-    throw new Error(getApiErrorMessage(error, fallback));
+    throw toAuthError(error, fallback);
   }
 }
 
@@ -54,22 +57,31 @@ function extractRoleFromPayload(payload: Record<string, unknown> | null): UserRo
   return normalizeUserRole(payload.roles ?? payload.role ?? payload.authorities, "CUSTOMER");
 }
 
+function userFromTokens(tokens: LoginResponse, fallbackEmail: string): AuthUser {
+  const payload = tokens.accessToken ? decodeJwtPayload(tokens.accessToken) : null;
+  const subject = typeof payload?.sub === "string" ? payload.sub : undefined;
+  const email = typeof payload?.email === "string" ? payload.email : fallbackEmail;
+  return {
+    userId: subject || email,
+    email,
+    fullName: typeof payload?.name === "string" ? payload.name : email.split("@")[0],
+    role: extractRoleFromPayload(payload),
+  };
+}
+
 /** Gọi backend thật qua api_client (swagger.json). */
 const realAuthService = {
-  async login(email: string, password: string): Promise<AuthUser> {
+  async login(email: string, password: string, remember = true): Promise<AuthUser> {
     const normalizedEmail = email.trim().toLowerCase();
     const tokens = await withFriendlyError(() => apiLogin(normalizedEmail, password), "Đăng nhập không thành công.");
-    const payload = tokens.accessToken ? decodeJwtPayload(tokens.accessToken) : null;
-    const subject = typeof payload?.sub === "string" ? payload.sub : undefined;
-    const tokenEmail = typeof payload?.email === "string" ? payload.email : normalizedEmail;
-    const role = extractRoleFromPayload(payload);
-
-    return {
-      userId: subject || normalizedEmail,
-      email: tokenEmail,
-      fullName: typeof payload?.name === "string" ? payload.name : tokenEmail.split("@")[0],
-      role,
-    };
+    setRememberSession(remember);
+    return userFromTokens(tokens, normalizedEmail);
+  },
+  /** `idToken` do nút Google Identity Services trả về. Backend tự tạo tài khoản khách nếu email chưa có. */
+  async loginWithGoogle(idToken: string, remember = true): Promise<AuthUser> {
+    const tokens = await withFriendlyError(() => apiGoogleLogin(idToken), "Đăng nhập Google không thành công.");
+    setRememberSession(remember);
+    return userFromTokens(tokens, "");
   },
   async logout(): Promise<void> {
     await apiLogout();

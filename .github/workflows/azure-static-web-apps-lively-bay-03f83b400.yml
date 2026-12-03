@@ -32,6 +32,9 @@ jobs:
           api_location: "" # Api source code path - optional
           output_location: "" # Built app content directory - blank for Hybrid Next.js SSR
           ###### End of Repository/Build Configurations ######
+        env:
+          # Public value, inlined at build time (see docs/google-login.md). The Google button is hidden while it is empty.
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ vars.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
 
   close_pull_request_job:
     if: github.event_name == 'pull_request' && github.event.action == 'closed'

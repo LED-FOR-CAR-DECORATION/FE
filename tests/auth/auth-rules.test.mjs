@@ -6,8 +6,9 @@ import { closeBrowser, resetBrowser } from "../support/browser.mjs";
 const { loginErrors, registerErrors, isValidRegistration } = await import("@/features/auth/validation");
 const { isStrongPassword } = await import("@/features/auth/passwordRules");
 const { safeRedirect, destinationAfterSignIn, withReturnUrl } = await import("@/features/auth/redirect");
-const { ledMessage } = await import("@/features/auth/ledMessage");
+const { ledMessage, ellipsize } = await import("@/features/auth/ledMessage");
 const session = await import("@/lib/auth/session");
+const { resolveGoogleClientId } = await import("@/features/auth/googleClient");
 
 describe("lỗi nhập liệu", () => {
   it("đăng nhập", () => {
@@ -87,15 +88,31 @@ describe("điều hướng sau đăng nhập", () => {
   });
 });
 
+describe("Google Client ID", () => {
+  it("biến trống thì dùng ID mặc định, có giá trị thì ghi đè", () => {
+    for (const empty of [undefined, "", "  "]) assert.match(resolveGoogleClientId(empty), /\.apps\.googleusercontent\.com$/);
+    assert.equal(resolveGoogleClientId(" other-id "), "other-id");
+  });
+});
+
 describe("chữ trên bảng LED", () => {
   const base = { mode: "login", email: "", typingSecret: false, step: "form" };
 
   it("theo việc khách đang làm", () => {
     assert.equal(ledMessage(base), "XIN CHÀO");
     assert.equal(ledMessage({ ...base, mode: "register" }), "THÀNH VIÊN MỚI");
-    assert.equal(ledMessage({ ...base, email: "minh.anh.tran.2411@gmail.com" }), "CHÀO MINH.ANH.TRA");
+    assert.equal(ledMessage({ ...base, email: "minh.anh.tran.2411@gmail.com" }), "CHÀO MINH.ANH.TRAN.2411");
     assert.equal(ledMessage({ ...base, email: "a@b.vn", typingSecret: true }), "● BẢO MẬT ●");
     assert.equal(ledMessage({ ...base, step: "otp" }), "KIỂM TRA EMAIL");
     assert.equal(ledMessage({ ...base, step: "done" }), "VÀO THÔI!");
+  });
+
+  it("cắt chữ dài bằng dấu … khi không được chạy chữ", () => {
+    const fits = (text) => Array.from(text).length <= 8;
+    assert.equal(ellipsize("XIN CHÀO", fits), "XIN CHÀO");
+    assert.equal(ellipsize("CHÀO NGUYỄN", fits), "CHÀO NG…");
+    // Không để khoảng trắng trước dấu ….
+    assert.equal(ellipsize("CHÀO AB CDEF", (text) => Array.from(text).length <= 6), "CHÀO…");
+    assert.equal(ellipsize("ABC", () => false), "…");
   });
 });

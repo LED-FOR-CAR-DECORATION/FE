@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import Script from "next/script";
+import { GOOGLE_CLIENT_ID } from "../googleClient";
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
 /** Giới hạn bề rộng nút do Google quy định. */
 const MAX_WIDTH = 400;
 /** Quá thời gian này mà script của Google chưa sẵn sàng thì báo lỗi, không để ô trống mãi. */
@@ -26,7 +26,7 @@ declare global {
 
 /**
  * Nút "Tiếp tục với Google" (Google Identity Services). Google bắt buộc dùng nút do họ vẽ thì mới trả về ID token.
- * Chưa cấu hình `NEXT_PUBLIC_GOOGLE_CLIENT_ID` thì không hiện gì.
+ * Client ID lấy ở `googleClient.ts`.
  */
 export default function GoogleSignInButton({ onCredential }: { onCredential: (idToken: string) => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -40,7 +40,7 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (id
 
   // Script về muộn sau timeout thì `ready` vẫn bật và nút hiện lại.
   useEffect(() => {
-    if (!CLIENT_ID || ready) return;
+    if (ready) return;
     const timer = window.setTimeout(() => setFailed(true), LOAD_TIMEOUT_MS);
     return () => window.clearTimeout(timer);
   }, [ready]);
@@ -48,9 +48,9 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (id
   useEffect(() => {
     const container = containerRef.current;
     const google = window.google;
-    if (!CLIENT_ID || !ready || !container || !google) return;
+    if (!ready || !container || !google) return;
     google.accounts.id.initialize({
-      client_id: CLIENT_ID,
+      client_id: GOOGLE_CLIENT_ID,
       callback: (response) => response.credential && callbackRef.current(response.credential),
     });
     container.replaceChildren();
@@ -65,8 +65,6 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (id
       width: Math.min(MAX_WIDTH, container.clientWidth),
     });
   }, [ready, failed]);
-
-  if (!CLIENT_ID) return null;
 
   return (
     <div className="flex flex-col gap-3">

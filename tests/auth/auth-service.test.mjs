@@ -8,6 +8,7 @@ process.env.NEXT_PUBLIC_API_URL = "https://api.test";
 const { authService } = await import("@/features/auth/services/auth.service");
 const { AuthError } = await import("@/features/auth/authErrors");
 const session = await import("@/lib/auth/session");
+const account = await import("@/lib/api/account");
 
 const jwt = (payload) => `x.${Buffer.from(JSON.stringify(payload)).toString("base64url")}.y`;
 const accessToken = jwt({ sub: "7", email: "mai@example.test", roles: ["ROLE_CUSTOMER"], exp: 4102444800 });
@@ -62,7 +63,7 @@ describe("thành công", () => {
 
 describe("lỗi nghiệp vụ", () => {
   const cases = [
-    [401, "INVALID_CREDENTIALS", "Invalid email or password", "Email hoặc mật khẩu không đúng."],
+    [401, "INVALID_CREDENTIALS", "Invalid email or password", /không đúng\. Nếu bạn đăng ký bằng Google/],
     [401, "INVALID_CREDENTIALS", "Google login is not supported for staff accounts.", /nhân viên/],
     [401, "INVALID_CREDENTIALS", "Account is suspended or deleted.", /bị khoá/],
     [401, "INVALID_CREDENTIALS", "Failed to verify Google token.", /Google/],
@@ -83,7 +84,7 @@ describe("lỗi nghiệp vụ", () => {
   it("đăng ký trùng email", async () => {
     failure(409, "EMAIL_ALREADY_REGISTERED", "Email is already registered");
     const error = await rejected(authService.register({ fullName: "", email: "mai@example.test", password: "x", confirmPassword: "x" }));
-    assert.equal(error.message, "Email này đã được đăng ký.");
+    assert.match(error.message, /đã được đăng ký.*Quên mật khẩu/);
   });
 
   it("OTP sai", async () => {
@@ -91,6 +92,36 @@ describe("lỗi nghiệp vụ", () => {
     const error = await rejected(authService.verifyEmail("mai@example.test", "000000"));
     assert.equal(error.message, "Mã OTP không đúng hoặc đã hết hạn.");
   });
+});
+
+describe("liên kết Google", () => {
+  it("đọc, liên kết và huỷ liên kết", async () => {
+    backend(200, { data: { hasPassword: true, googleLinked: true } });
+    assert.deepEqual(await account.fetchSignInMethods(), { hasPassword: true, googleLinked: true });
+    await account.linkGoogleAccount("id-token");
+    await account.unlinkGoogleAccount();
+    assert.deepEqual(requests.map((r) => r.url.replace("https://api.test", "")), [
+      "/api/users/me/sign-in-methods",
+      "/api/users/me/google-link",
+      "/api/users/me/google-link",
+    ]);
+    assert.deepEqual(JSON.parse(requests[1].data), { idToken: "id-token" });
+  });
+
+  const cases = [
+    [400, "GOOGLE_EMAIL_MISMATCH", /không trùng email/],
+    [409, "GOOGLE_ALREADY_LINKED", /tài khoản khác/],
+    [409, "PASSWORD_REQUIRED", /đặt mật khẩu/],
+    [403, "GOOGLE_LOGIN_DISABLED", /tắt đăng nhập Google/],
+  ];
+  for (const [status, code, expected] of cases) {
+    it(code, async () => {
+      failure(status, code, "server message");
+      const error = await rejected(account.linkGoogleAccount("id-token"));
+      assert.equal(error.code, code);
+      assert.match(error.message, expected);
+    });
+  }
 });
 
 describe("lỗi hạ tầng", () => {

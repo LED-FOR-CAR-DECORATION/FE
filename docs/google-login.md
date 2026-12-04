@@ -24,5 +24,13 @@ Bản xem trước của pull request có tên miền ngẫu nhiên, không khai
 
 ## Hành vi
 
-- Email chưa có tài khoản: backend tự tạo tài khoản khách.
-- Tài khoản nhân viên không đăng nhập bằng Google.
+| Tình huống | Kết quả |
+|---|---|
+| Email chưa có tài khoản | Tự tạo tài khoản khách và liên kết Google |
+| Đã có tài khoản mật khẩu, cùng email | Tự liên kết rồi cho vào; mật khẩu giữ nguyên |
+| Đã đăng ký nhưng chưa nhập OTP | Kích hoạt, **xoá mật khẩu chưa xác thực**, liên kết |
+| Đã huỷ liên kết trong Hồ sơ | Từ chối tới khi liên kết lại |
+| Tài khoản tạo bằng Google, chưa có mật khẩu | Đặt mật khẩu trong Hồ sơ (qua OTP email) hoặc "Quên mật khẩu" |
+| Tài khoản nhân viên | Không đăng nhập bằng Google |
+
+Liên kết trong Hồ sơ chỉ nhận Gmail trùng email tài khoản; huỷ liên kết cần đã có mật khẩu.

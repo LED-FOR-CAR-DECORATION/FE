@@ -28,7 +28,14 @@ declare global {
  * Nút "Tiếp tục với Google" (Google Identity Services). Google bắt buộc dùng nút do họ vẽ thì mới trả về ID token.
  * Client ID lấy ở `googleClient.ts`.
  */
-export default function GoogleSignInButton({ onCredential }: { onCredential: (idToken: string) => void }) {
+export default function GoogleSignInButton({
+  onCredential,
+  divider = true,
+}: {
+  onCredential: (idToken: string) => void;
+  /** Dòng "hoặc dùng email" dưới nút, chỉ cần ở trang đăng nhập / đăng ký. */
+  divider?: boolean;
+}) {
   const containerRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onCredential);
   const [ready, setReady] = useState(false);
@@ -86,11 +93,13 @@ export default function GoogleSignInButton({ onCredential }: { onCredential: (id
           <div ref={containerRef} className="flex min-h-10 w-full justify-center overflow-hidden" />
         </div>
       )}
-      <div className="flex items-center gap-2.5 text-[10.5px] font-extrabold uppercase text-text-muted">
-        <span className="h-0.5 flex-1 bg-gray-200" />
-        hoặc dùng email
-        <span className="h-0.5 flex-1 bg-gray-200" />
-      </div>
+      {divider && (
+        <div className="flex items-center gap-2.5 text-[10.5px] font-extrabold uppercase text-text-muted">
+          <span className="h-0.5 flex-1 bg-gray-200" />
+          hoặc dùng email
+          <span className="h-0.5 flex-1 bg-gray-200" />
+        </div>
+      )}
     </div>
   );
 }

@@ -30,7 +30,7 @@ describe("lỗi nhập liệu", () => {
   it("điều kiện mật khẩu", () => {
     assert.ok(isStrongPassword("Abc1234!"));
     assert.ok(isStrongPassword("Aa1!" + "x".repeat(68)));
-    for (const weak of ["abc1234!", "ABC1234!", "Abcdefg!", "Abc12345", "Ab1!", "Aa1!" + "x".repeat(69)]) assert.ok(!isStrongPassword(weak), weak);
+    for (const weak of ["abc1234!", "ABC1234!", "Abcdefg!", "Abc12345", "Ab1!", "Aa1!" + "x".repeat(69), "Abc 1234!", "Abc1234!#", "Mật1234!A"]) assert.ok(!isStrongPassword(weak), weak);
   });
 });
 

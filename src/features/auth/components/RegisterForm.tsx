@@ -2,11 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Circle, Loader2, Lock, Mail } from "lucide-react";
+import { Loader2, Lock, Mail } from "lucide-react";
 import { ROUTES } from "@/config/routes";
 import { useAuthRedirect } from "../hooks/useAuthRedirect";
 import { isPasswordField, ledMessage } from "../ledMessage";
-import { PASSWORD_RULES } from "../passwordRules";
 import { withReturnUrl } from "../redirect";
 import { authService } from "../services/auth.service";
 import type { AuthUser } from "../types";
@@ -16,6 +15,7 @@ import AuthMessage, { type Message } from "./AuthMessage";
 import AuthShell from "./AuthShell";
 import GoogleSignInButton from "./GoogleSignInButton";
 import OtpStep from "./OtpStep";
+import PasswordChecklist from "./PasswordChecklist";
 import PasswordToggle from "./PasswordToggle";
 
 const initialForm = { email: "", password: "", confirmPassword: "" };
@@ -144,18 +144,7 @@ export default function RegisterForm() {
               icon={<Lock size={15} />}
               action={<PasswordToggle shown={showPassword} onToggle={() => setShowPassword((value) => !value)} />}
             />
-            <ul aria-label="Điều kiện mật khẩu" className="-mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] sm:grid-cols-3">
-              {PASSWORD_RULES.map((rule) => {
-                const passed = rule.test(form.password);
-                return (
-                  <li key={rule.id} className={`flex items-center gap-1.5 ${passed ? "font-bold text-green-700" : "text-text-muted"}`}>
-                    {passed ? <Check size={11} /> : <Circle size={9} />}
-                    {rule.label}
-                    <span className="sr-only">{passed ? "(đạt)" : "(chưa đạt)"}</span>
-                  </li>
-                );
-              })}
-            </ul>
+            <PasswordChecklist password={form.password} className="-mt-1" />
             <AuthField
               id="reg-confirm"
               name="confirmPassword"

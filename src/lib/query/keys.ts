@@ -4,6 +4,9 @@
  */
 export const queryKeys = {
   me: ["me"] as const,
+  account: {
+    signInMethods: (userId: string) => ["account", "sign-in-methods", userId] as const,
+  },
   orders: {
     all: ["orders"] as const,
     customer: () => ["orders", "customer"] as const,

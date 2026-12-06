@@ -6,7 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-transform-types --no-warnings --import ./tests/register.mjs --test \"tests/**/*.test.mjs\""
+    "test": "node --experimental-transform-types --no-warnings --import ./tests/register.mjs --test \"tests/**/*.test.mjs\"",
+    "e2e:install": "playwright install chromium",
+    "e2e": "node e2e/scripts/build.mjs && playwright test",
+    "e2e:run": "playwright test",
+    "e2e:report": "node e2e/scripts/open-report.mjs",
+    "e2e:typecheck": "tsc --noEmit -p e2e/tsconfig.json",
+    "guide": "playwright test -c playwright.guide.config.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
@@ -24,6 +30,7 @@
     "swiper": "^14.4.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^20",
     "@types/qrcode": "^1.5.6",

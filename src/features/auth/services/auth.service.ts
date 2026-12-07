@@ -57,7 +57,7 @@ function extractRoleFromPayload(payload: Record<string, unknown> | null): UserRo
   return normalizeUserRole(payload.roles ?? payload.role ?? payload.authorities, "CUSTOMER");
 }
 
-function userFromTokens(tokens: LoginResponse, fallbackEmail: string): AuthUser {
+function userFromTokens(tokens: LoginResponse, fallbackEmail: string, loginMethod: AuthUser["loginMethod"]): AuthUser {
   const payload = tokens.accessToken ? decodeJwtPayload(tokens.accessToken) : null;
   const subject = typeof payload?.sub === "string" ? payload.sub : undefined;
   const email = typeof payload?.email === "string" ? payload.email : fallbackEmail;
@@ -66,6 +66,7 @@ function userFromTokens(tokens: LoginResponse, fallbackEmail: string): AuthUser 
     email,
     fullName: typeof payload?.name === "string" ? payload.name : email.split("@")[0],
     role: extractRoleFromPayload(payload),
+    loginMethod,
   };
 }
 
@@ -75,13 +76,13 @@ const realAuthService = {
     const normalizedEmail = email.trim().toLowerCase();
     const tokens = await withFriendlyError(() => apiLogin(normalizedEmail, password), "Đăng nhập không thành công.");
     setRememberSession(remember);
-    return userFromTokens(tokens, normalizedEmail);
+    return userFromTokens(tokens, normalizedEmail, "password");
   },
   /** `idToken` do nút Google Identity Services trả về. Backend tự tạo tài khoản khách nếu email chưa có. */
   async loginWithGoogle(idToken: string, remember = true): Promise<AuthUser> {
     const tokens = await withFriendlyError(() => apiGoogleLogin(idToken), "Đăng nhập Google không thành công.");
     setRememberSession(remember);
-    return userFromTokens(tokens, "");
+    return userFromTokens(tokens, "", "google");
   },
   async logout(): Promise<void> {
     await apiLogout();

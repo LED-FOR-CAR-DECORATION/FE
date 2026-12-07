@@ -8,6 +8,8 @@ export interface AuthUser {
   dateOfBirth?: string;
   avatarUrl?: string;
   role: UserRole;
+  /** Cách đăng nhập của phiên hiện tại. Phiên đăng nhập bằng Google không được đổi hoặc đặt mật khẩu. */
+  loginMethod?: "password" | "google";
 }
 
 export interface RegisterInput {

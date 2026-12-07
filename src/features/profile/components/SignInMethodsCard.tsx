@@ -26,6 +26,8 @@ export default function SignInMethodsCard({ user }: { user: AuthUser }) {
 
   // Máy chủ chưa trả được trạng thái thì coi như có mật khẩu, để nút đổi mật khẩu vẫn dùng được.
   const hasPassword = methods?.hasPassword ?? true;
+  // Phiên đăng nhập bằng Google không được đổi hay đặt mật khẩu; phải đăng nhập bằng email và mật khẩu mới đổi được.
+  const isGoogleSession = user.loginMethod === "google";
 
   const change = async (action: () => Promise<SignInMethods>, done: string) => {
     if (busy) return;
@@ -44,7 +46,7 @@ export default function SignInMethodsCard({ user }: { user: AuthUser }) {
 
   return (
     <section className="neo-box-no-hover flex shrink-0 flex-col gap-3 bg-white p-4">
-      {isPasswordModalOpen && (
+      {isPasswordModalOpen && !isGoogleSession && (
         <ChangePasswordModal email={user.email} hasPassword={hasPassword} onClose={() => setIsPasswordModalOpen(false)} />
       )}
       {isConfirmingUnlink && (
@@ -80,13 +82,19 @@ export default function SignInMethodsCard({ user }: { user: AuthUser }) {
           <div>
             <h2 className="pt-0.5 text-sm font-black uppercase leading-normal text-black">Bảo mật mật khẩu</h2>
             <p className="text-xs font-medium text-text-muted">
-              {hasPassword ? "Đổi mật khẩu định kỳ để bảo vệ tài khoản của bạn." : "Chưa có mật khẩu. Đặt mật khẩu để đăng nhập bằng email."}
+              {isGoogleSession
+                ? "Bạn đang đăng nhập bằng Google nên không đổi được mật khẩu tại đây."
+                : hasPassword
+                  ? "Đổi mật khẩu định kỳ để bảo vệ tài khoản của bạn."
+                  : "Chưa có mật khẩu. Đặt mật khẩu để đăng nhập bằng email."}
             </p>
           </div>
         </div>
-        <button type="button" onClick={() => setIsPasswordModalOpen(true)} className={buttonClass}>
-          {hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu"}
-        </button>
+        {!isGoogleSession && (
+          <button type="button" onClick={() => setIsPasswordModalOpen(true)} className={buttonClass}>
+            {hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu"}
+          </button>
+        )}
       </div>
 
       {isCustomer && (
@@ -105,7 +113,9 @@ export default function SignInMethodsCard({ user }: { user: AuthUser }) {
                     : methods.googleLinked
                       ? methods.hasPassword
                         ? "Đã liên kết. Bạn đăng nhập được bằng Google hoặc mật khẩu."
-                        : "Đã liên kết. Đặt mật khẩu trước nếu muốn huỷ."
+                        : isGoogleSession
+                          ? "Đã liên kết. Tài khoản chưa có mật khẩu nên chưa huỷ liên kết được."
+                          : "Đã liên kết. Đặt mật khẩu trước nếu muốn huỷ."
                       : `Chọn đúng Gmail ${user.email} để liên kết.`}
               </p>
             </div>

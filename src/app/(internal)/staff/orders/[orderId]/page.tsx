@@ -1548,7 +1548,7 @@ export default function OrderDetailPage({
         >
           <form
             onSubmit={handleDispatchPackage}
-            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]"
+            className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]"
           >
             {/* Header Pop-up */}
             <div className="flex items-center justify-between border-b-2 border-black bg-[#f7fbf8] px-6 py-4">
@@ -1706,7 +1706,7 @@ export default function OrderDetailPage({
 
                     <div>
                       <label htmlFor="dispatch-service-id" className="text-xs font-black uppercase text-black">
-                        Gói dịch vụ vận chuyển (serviceId) <span className="text-red-600">*</span>
+                        Gói dịch vụ vận chuyển <span className="text-red-600">*</span>
                       </label>
                       <select
                         id="dispatch-service-id"
@@ -1722,9 +1722,9 @@ export default function OrderDetailPage({
                       </select>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                       <div>
-                        <label htmlFor="dispatch-weight" className="text-xs font-black uppercase text-black">
+                        <label htmlFor="dispatch-weight" className="whitespace-nowrap text-xs font-black uppercase text-black">
                           Khối lượng kiện hàng (kg)
                         </label>
                         <input
@@ -1751,7 +1751,7 @@ export default function OrderDetailPage({
 
                     <div>
                       <label htmlFor="dispatch-remarks" className="text-xs font-black uppercase text-black">
-                        Ghi chú dặn dò tài xế (remarks)
+                        Ghi chú dặn dò tài xế
                       </label>
                       <textarea
                         id="dispatch-remarks"
@@ -2145,7 +2145,7 @@ function FulfillmentDevicesPanel({
                             MAC: {inst.macAddress}
                           </span>
                           <span className="border border-black bg-[#e0f2fe] px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                            {inst.status}
+                            {inst.status === "IN_TRANSIT" ? "Đang vận chuyển" : inst.status}
                           </span>
                         </div>
                         {canLink && (

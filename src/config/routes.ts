@@ -90,7 +90,8 @@ export const loginPath = (returnUrl: string) => `${ROUTES.login}?returnUrl=${enc
 export function getRoleHomePath(role?: UserRole): string {
   switch (role) {
     case "ADMIN":
-      return ROUTES.admin.root;
+      // Admins land on system monitoring; there is no separate admin overview page.
+      return ROUTES.admin.monitoring;
     case "MANAGER":
       return ROUTES.manager.root;
     case "STAFF":

@@ -34,8 +34,10 @@ import CommissionRequestRejection from "./CommissionRequestRejection";
 import CommissionRevisionTimeline from "./CommissionRevisionTimeline";
 import StaffDraftReview from "./StaffDraftReview";
 import { staffMessagesPath } from "@/config/routes";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { canReassignCommission } from "../reassignment";
 
-export type StaffDetailModalTab = "OVERVIEW" | "MEDIA";
+export type StaffDetailModalTab = "OVERVIEW" | "MEDIA" | "REASSIGN";
 
 export interface StaffCommissionDetailModalProps {
   commissionId: number;
@@ -54,6 +56,7 @@ export default function StaffCommissionDetailModal({
   onQueueMutated,
   onOpenAssignDesigner,
 }: StaffCommissionDetailModalProps) {
+  const { user } = useAuth();
   const [tab, setTab] = useState<StaffDetailModalTab>(initialTab);
   const [detail, setDetail] = useState<CommissionManagementDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -216,12 +219,18 @@ export default function StaffCommissionDetailModal({
               {detail.isSlaOverdue && (
                 <span className="inline-flex items-center gap-1 border-2 border-red-600 bg-red-600 px-2 py-1 text-xs font-black uppercase text-white">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Quá hạn SLA
+                  Quá hạn
                 </span>
               )}
             </div>
 
             <div className="flex gap-2" role="tablist" aria-label="Tab chi tiết commission">
+              {canReassignCommission(detail.status, user?.role) && (
+                <button type="button" role="tab" aria-selected={tab === "REASSIGN"} onClick={() => setTab("REASSIGN")}
+                  className={`btn-secondary inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold ${tab === "REASSIGN" ? "bg-primary!" : ""}`}>
+                  <UserCheck className="h-3.5 w-3.5" /> Đổi phụ trách
+                </button>
+              )}
               <button
                 type="button"
                 role="tab"
@@ -259,6 +268,8 @@ export default function StaffCommissionDetailModal({
               onChanged={handleActionSuccess}
               onLightboxChange={setLightboxOpen}
             />
+          ) : tab === "REASSIGN" ? (
+            <CommissionReassignment detail={detail} onChanged={handleActionSuccess} defaultOpen />
           ) : (
             <div className="space-y-5">
               {/* Info Grid */}
@@ -302,7 +313,7 @@ export default function StaffCommissionDetailModal({
                 <div className="flex flex-wrap gap-3 border-2 border-black bg-white px-3 py-2 text-xs">
                   {detail.slaDueAt && (
                     <span>
-                      <strong>Hạn SLA:</strong>{" "}
+                      <strong>Hạn xử lý:</strong>{" "}
                       <span className={detail.isSlaOverdue ? "font-bold text-red-700" : ""}>
                         {formatCommissionDate(detail.slaDueAt, true)}
                       </span>

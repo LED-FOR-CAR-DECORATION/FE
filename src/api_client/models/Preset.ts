@@ -27,7 +27,7 @@ export type Preset = {
      */
     discountPercent?: number | null;
     /**
-     * Free revisions: BASIC = 1, ADVANCED = 3, others 1..5
+     * Free revisions (1..5)
      */
     maxRevisions: number;
     /**

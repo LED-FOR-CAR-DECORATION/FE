@@ -232,11 +232,6 @@ export default function ApiCommissionForm() {
     () => new Set(tier?.isCustom ? [] : tier?.bundledOptionIds ?? []),
     [tier],
   );
-  const tierRuleMap = useMemo(() => {
-    if (!tier || tier.isCustom) return new Map<number, NonNullable<NonNullable<typeof tier>["ruleConfigs"]>[number]>();
-    return new Map((tier.ruleConfigs ?? []).map((rc) => [rc.configId, rc]));
-  }, [tier]);
-  const hasExplicitTierRules = Boolean(tier && !tier.isCustom && tierRuleMap.size > 0);
   const rules: Rule[] = useMemo(
     () =>
       (pricing?.rules ?? []).flatMap((rule) =>
@@ -258,8 +253,10 @@ export default function ApiCommissionForm() {
   );
 
   function isRuleEnabledForTier(rule: Rule): boolean {
-    if (!hasExplicitTierRules) return true;
-    return Boolean(tierRuleMap.get(rule.configId)?.enabled);
+    if (!tier || tier.isCustom || bundledIds.size === 0) return true;
+    return (rule.options ?? []).some(
+      (option) => option.optionId !== undefined && bundledIds.has(option.optionId),
+    );
   }
 
   function isVisible(rule: Rule, visited = new Set<number>()): boolean {
@@ -305,39 +302,20 @@ export default function ApiCommissionForm() {
     setError("");
     const optionIds = new Set([...(next.bundledOptionIds ?? []), ...(next.triggerOptionIds ?? [])]);
     const nextChoices: Record<number, number[]> = {};
-    const nextValues: Record<number, string> = {};
-    const nextRuleConfigs = new Map((next.ruleConfigs ?? []).map((rc) => [rc.configId, rc]));
 
     for (const rule of rules) {
-      const rc = nextRuleConfigs.get(rule.configId);
       const selected = (rule.options ?? []).flatMap((option) =>
         option.optionId !== undefined && optionIds.has(option.optionId) ? [option.optionId] : [],
       );
       if (selected.length) nextChoices[rule.configId] = selected;
-
-      if (!next.isCustom && rc?.enabled && !rc.allowCustomerInput) {
-        if (rule.selectionType === "QUANTITY" && rc.fixedQuantity != null) {
-          nextValues[rule.configId] = String(rc.fixedQuantity);
-        } else if (rule.selectionType === "TEXT_INPUT" && rc.fixedTextValue != null) {
-          nextValues[rule.configId] = rc.fixedTextValue;
-        }
-      }
     }
     setChoices(nextChoices);
-    setValues(nextValues);
+    setValues({});
   }
 
   const basePrice = tier?.basePrice ?? 0;
   const baseCents = Math.round(basePrice * 100);
   const selectedLines = enabledVisible.flatMap((rule) => {
-    const tierRule = tierRuleMap.get(rule.configId);
-    const isFixedQuantity =
-      hasExplicitTierRules &&
-      rule.selectionType === "QUANTITY" &&
-      tierRule?.enabled &&
-      !tierRule.allowCustomerInput;
-    if (isFixedQuantity) return [];
-
     const selected = optionsByRule.get(rule.configId) ?? [];
     const quantity = rule.selectionType === "QUANTITY" ? Number(values[rule.configId] || 0) : 1;
     const options =
@@ -391,15 +369,13 @@ export default function ApiCommissionForm() {
 
   const selectedOptions = enabledVisible.flatMap((rule): Parameters<typeof submitCommission>[0]["selectedOptions"] => {
     const configId = rule.configId;
-    const tierRule = tierRuleMap.get(configId);
-    const fixedByPreset = hasExplicitTierRules && tierRule?.enabled && !tierRule.allowCustomerInput;
 
     if (rule.selectionType === "TEXT_INPUT") {
-      const text = fixedByPreset ? (tierRule?.fixedTextValue ?? "").trim() : values[configId]?.trim();
+      const text = values[configId]?.trim();
       return text ? [{ configId, textValue: text }] : [];
     }
     if (rule.selectionType === "QUANTITY") {
-      const qty = fixedByPreset ? tierRule?.fixedQuantity : values[configId]?.trim() ? Number(values[configId]) : undefined;
+      const qty = values[configId]?.trim() ? Number(values[configId]) : undefined;
       return qty !== undefined && qty !== null ? [{ configId, quantity: qty }] : [];
     }
     const optionIds = optionsByRule.get(configId) ?? [];
@@ -408,15 +384,6 @@ export default function ApiCommissionForm() {
 
   const missingRequiredRule = enabledVisible.find((rule) => {
     if (!rule.isRequired) return false;
-    const tierRule = tierRuleMap.get(rule.configId);
-    if (
-      hasExplicitTierRules &&
-      rule.selectionType === "TEXT_INPUT" &&
-      tierRule?.enabled &&
-      !tierRule.allowCustomerInput
-    ) {
-      return false;
-    }
     return !selectedOptions.some(({ configId }) => configId === rule.configId);
   });
   const step1Complete = Boolean(tier?.tierCode);
@@ -752,12 +719,11 @@ export default function ApiCommissionForm() {
                     const selected = optionsByRule.get(id) ?? [];
                     const selectedPrice = priceLines.find((line) => line.id === id)?.cents ?? 0;
                     const validOptions = (rule.options ?? []).filter((opt) => opt.optionId !== undefined);
-                    const tierRule = tierRuleMap.get(id);
                     const ruleEnabled = isRuleEnabledForTier(rule);
                     const ruleDimmed = !tier?.isCustom && !ruleEnabled;
 
                     if (rule.selectionType === "MULTI_SELECT") {
-                      const allowExtraMulti = tier?.isCustom || !hasExplicitTierRules || Boolean(tierRule?.allowCustomerInput);
+                      const allowExtraMulti = Boolean(tier?.isCustom) || bundledIds.size === 0;
                       return (
                         <fieldset key={id} className={`space-y-1.5 sm:col-span-2 ${ruleDimmed ? "opacity-45 grayscale" : ""}`}>
                           <legend className="flex flex-wrap items-center gap-1.5 text-[11px] font-black uppercase text-text-main">
@@ -884,11 +850,6 @@ export default function ApiCommissionForm() {
                     const isQuantity = rule.selectionType === "QUANTITY";
                     const isText = rule.selectionType === "TEXT_INPUT";
                     const isLockedChoiceByPreset = !isQuantity && !isText && ruleEnabled && selected.some((optionId) => bundledIds.has(optionId));
-                    const isFixedNonChoice =
-                      (isQuantity || isText) &&
-                      hasExplicitTierRules &&
-                      ruleEnabled &&
-                      !tierRule?.allowCustomerInput;
                     const bundledSingleOption = isLockedChoiceByPreset
                       ? validOptions.find((opt) => bundledIds.has(opt.optionId!))
                       : undefined;
@@ -906,11 +867,6 @@ export default function ApiCommissionForm() {
                                 Không áp dụng cho gói
                               </span>
                             )}
-                            {isFixedNonChoice && (
-                              <span className="border border-black bg-primary px-1.5 py-0.5 text-[9px] font-black text-black">
-                                Có trong gói
-                              </span>
-                            )}
                             {rule.description && (
                               <span title={rule.description} className="cursor-help text-text-muted" aria-label={rule.description}>
                                 <Info size={12} />
@@ -921,14 +877,9 @@ export default function ApiCommissionForm() {
                           {isText || isQuantity ? (
                             <input
                               aria-label={rule.configName}
-                              className={
-                                isFixedNonChoice
-                                  ? "mt-1 h-9 w-full border-2 border-primary-ink bg-primary/15 px-2.5 text-xs font-black text-black shadow-[2px_2px_0_0_#000] focus:outline-none"
-                                  : CONTROL_CLASS
-                              }
-                              required={ruleEnabled && !isFixedNonChoice && rule.isRequired}
+                              className={CONTROL_CLASS}
+                              required={ruleEnabled && rule.isRequired}
                               disabled={ruleDimmed}
-                              readOnly={isFixedNonChoice}
                               type={isQuantity ? "number" : "text"}
                               min={rule.minQuantity ?? undefined}
                               max={rule.maxQuantity ?? undefined}
@@ -940,15 +891,9 @@ export default function ApiCommissionForm() {
                                     ? `Tối thiểu ${rule.minQuantity}`
                                     : rule.description || undefined
                               }
-                              value={
-                                isFixedNonChoice
-                                  ? isQuantity
-                                    ? String(tierRule?.fixedQuantity ?? 0)
-                                    : tierRule?.fixedTextValue ?? ""
-                                  : values[id] ?? ""
-                              }
+                              value={values[id] ?? ""}
                               onChange={(event) => {
-                                if (!isFixedNonChoice && !ruleDimmed) {
+                                if (!ruleDimmed) {
                                   setValues({ ...values, [id]: event.target.value });
                                 }
                               }}
@@ -1005,9 +950,7 @@ export default function ApiCommissionForm() {
 
                         {isQuantity && ruleEnabled && rule.options?.[0] && (
                           <p className="mt-1 text-[10px] font-semibold tabular-nums text-primary-ink">
-                            {isFixedNonChoice
-                              ? "Đã bao gồm trong giá gói"
-                              : `Đơn giá: ${optionPriceTag(rule.options[0])} / đơn vị · Tạm tính: ${formatPrice(selectedPrice / 100)}`}
+                            {`Đơn giá: ${optionPriceTag(rule.options[0])} / đơn vị · Tạm tính: ${formatPrice(selectedPrice / 100)}`}
                           </p>
                         )}
                       </div>

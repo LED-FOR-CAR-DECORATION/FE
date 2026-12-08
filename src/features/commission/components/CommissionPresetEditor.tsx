@@ -10,14 +10,12 @@ import {
   Save,
   Settings2,
   Sparkles,
-  UserCheck,
 } from "lucide-react";
 import { request } from "@/api_client/core/request";
 import { OpenAPI } from "@/lib/api/client";
 import type { ManagementPricingOptionResponse } from "@/api_client/models/ManagementPricingOptionResponse";
 import type { ManagementPricingRuleResponse } from "@/api_client/models/ManagementPricingRuleResponse";
 import type { ManagementPricingTierResponse } from "@/api_client/models/ManagementPricingTierResponse";
-import type { TierRuleConfigResponse } from "@/api_client/models/TierRuleConfigResponse";
 import MoneyInput from "@/components/ui/MoneyInput";
 import { formatPrice } from "@/lib/currency";
 import { commissionErrorMessage } from "../errors";
@@ -29,9 +27,6 @@ const fieldLabel = "block text-[11px] font-black uppercase tracking-wider text-b
 interface TierRuleDraft {
   enabled: boolean;
   includedOptionIds: number[];
-  allowCustomerInput: boolean;
-  fixedQuantity: number;
-  fixedTextValue: string;
 }
 
 const blankTier: ManagementPricingTierResponse = {
@@ -46,7 +41,6 @@ const blankTier: ManagementPricingTierResponse = {
   discountPercent: 0,
   includedOptionIds: [],
   triggerOptionIds: [],
-  ruleConfigs: [],
 };
 
 function optionPriceLabel(option: ManagementPricingOptionResponse, rule: ManagementPricingRuleResponse) {
@@ -58,21 +52,26 @@ function optionPriceLabel(option: ManagementPricingOptionResponse, rule: Managem
   return rule.selectionType === "QUANTITY" ? `${money} / đơn vị` : `+${money}`;
 }
 
+function isChoiceRule(rule: ManagementPricingRuleResponse): boolean {
+  return rule.selectionType === "SINGLE_SELECT" || rule.selectionType === "MULTI_SELECT";
+}
+
 function buildInitialRuleDrafts(
   tier: ManagementPricingTierResponse,
   activeRules: ManagementPricingRuleResponse[],
   isNew: boolean,
 ): Record<number, TierRuleDraft> {
-  const byConfig = new Map<number, TierRuleConfigResponse>(
-    (tier.ruleConfigs ?? []).map((rc) => [rc.configId, rc]),
-  );
-  const legacyIncluded = new Set(tier.includedOptionIds ?? []);
-  const hasExplicit = byConfig.size > 0;
+  const includedSet = new Set(tier.includedOptionIds ?? []);
   const result: Record<number, TierRuleDraft> = {};
 
   for (const rule of activeRules) {
     const id = rule.configId;
     if (id === undefined) continue;
+    if (!isChoiceRule(rule)) {
+      result[id] = { enabled: false, includedOptionIds: [] };
+      continue;
+    }
+
     const opts = (rule.options ?? []).filter((o) => o.isActive !== false && o.optionId != null);
     const defaultOptId = opts.find((o) => o.isDefault)?.optionId ?? opts[0]?.optionId;
 
@@ -82,40 +81,12 @@ function buildInitialRuleDrafts(
       result[id] = {
         enabled: autoEnable,
         includedOptionIds: autoEnable && defaultOptId != null ? [defaultOptId] : [],
-        allowCustomerInput: rule.selectionType === "QUANTITY" || rule.selectionType === "TEXT_INPUT",
-        fixedQuantity: rule.minQuantity ?? 1,
-        fixedTextValue: "",
       };
-      continue;
-    }
-
-    if (hasExplicit) {
-      const saved = byConfig.get(id);
-      if (saved) {
-        result[id] = {
-          enabled: saved.enabled,
-          includedOptionIds: saved.includedOptionIds ?? [],
-          allowCustomerInput: Boolean(saved.allowCustomerInput),
-          fixedQuantity: saved.fixedQuantity ?? rule.minQuantity ?? 0,
-          fixedTextValue: saved.fixedTextValue ?? "",
-        };
-      } else {
-        result[id] = {
-          enabled: false,
-          includedOptionIds: [],
-          allowCustomerInput: false,
-          fixedQuantity: rule.minQuantity ?? 0,
-          fixedTextValue: "",
-        };
-      }
     } else {
-      const matched = opts.map((o) => o.optionId!).filter((optId) => legacyIncluded.has(optId));
+      const matched = opts.map((o) => o.optionId!).filter((optId) => includedSet.has(optId));
       result[id] = {
         enabled: matched.length > 0,
         includedOptionIds: matched,
-        allowCustomerInput: rule.selectionType === "QUANTITY" || rule.selectionType === "TEXT_INPUT",
-        fixedQuantity: rule.minQuantity ?? 0,
-        fixedTextValue: "",
       };
     }
   }
@@ -128,29 +99,22 @@ function estimateCustomComparablePrice(
   drafts: Record<number, TierRuleDraft>,
 ): number {
   let baseBucket = Math.round((customBasePrice || 0) * 100);
-  const selectedLines: { rule: ManagementPricingRuleResponse; option: ManagementPricingOptionResponse; qty: number }[] = [];
+  const selectedLines: { rule: ManagementPricingRuleResponse; option: ManagementPricingOptionResponse }[] = [];
 
   for (const rule of activeRules) {
     const id = rule.configId;
-    if (id === undefined) continue;
+    if (id === undefined || !isChoiceRule(rule)) continue;
     const d = drafts[id];
     if (!d?.enabled) continue;
-    if (rule.selectionType === "SINGLE_SELECT" || rule.selectionType === "MULTI_SELECT") {
-      const opts = (rule.options ?? []).filter((o) => o.optionId != null && d.includedOptionIds.includes(o.optionId));
-      for (const option of opts) {
-        selectedLines.push({ rule, option, qty: 1 });
-      }
-    } else if (rule.selectionType === "QUANTITY" && !d.allowCustomerInput && d.fixedQuantity > 0) {
-      const unitOpt = (rule.options ?? []).find((o) => o.isActive !== false);
-      if (unitOpt) {
-        selectedLines.push({ rule, option: unitOpt, qty: d.fixedQuantity });
-      }
+    const opts = (rule.options ?? []).filter((o) => o.optionId != null && d.includedOptionIds.includes(o.optionId));
+    for (const option of opts) {
+      selectedLines.push({ rule, option });
     }
   }
 
   for (const line of selectedLines) {
     if (line.rule.isBasePrice && (line.option.modifierType ?? "FLAT_ADD") === "FLAT_ADD") {
-      baseBucket += Math.round((line.option.basePrice ?? 0) * line.qty * 100);
+      baseBucket += Math.round((line.option.basePrice ?? 0) * 100);
     }
   }
 
@@ -159,7 +123,7 @@ function estimateCustomComparablePrice(
     if (line.option.modifierType === "BASE_PERCENT") {
       running += Math.round((baseBucket * (line.option.basePrice ?? 0)) / 100);
     } else if (!line.rule.isBasePrice && (line.option.modifierType ?? "FLAT_ADD") === "FLAT_ADD") {
-      running += Math.round((line.option.basePrice ?? 0) * line.qty * 100);
+      running += Math.round((line.option.basePrice ?? 0) * 100);
     }
   }
 
@@ -257,35 +221,21 @@ export default function CommissionPresetEditor({
   }
 
   function toggleRuleEnabled(rule: ManagementPricingRuleResponse) {
+    if (!isChoiceRule(rule)) return;
     const id = rule.configId!;
     const activeOpts = (rule.options ?? []).filter((o) => o.isActive !== false && o.optionId != null);
     const defaultOptId = activeOpts.find((o) => o.isDefault)?.optionId ?? activeOpts[0]?.optionId;
 
     setRuleDrafts((prev) => {
-      const current = prev[id] ?? {
-        enabled: false,
-        includedOptionIds: [],
-        allowCustomerInput: rule.selectionType === "QUANTITY" || rule.selectionType === "TEXT_INPUT",
-        fixedQuantity: rule.minQuantity ?? 1,
-        fixedTextValue: "",
-      };
+      const current = prev[id] ?? { enabled: false, includedOptionIds: [] };
       const nextEnabled = !current.enabled;
       let nextOpts = current.includedOptionIds;
-      if (nextEnabled && rule.selectionType === "SINGLE_SELECT" && nextOpts.length === 0 && defaultOptId != null) {
-        nextOpts = [defaultOptId];
-      }
-      if (
-        nextEnabled &&
-        rule.selectionType === "MULTI_SELECT" &&
-        !current.allowCustomerInput &&
-        nextOpts.length === 0 &&
-        defaultOptId != null
-      ) {
+      if (nextEnabled && nextOpts.length === 0 && defaultOptId != null) {
         nextOpts = [defaultOptId];
       }
       return {
         ...prev,
-        [id]: { ...current, enabled: nextEnabled, includedOptionIds: nextOpts },
+        [id]: { enabled: nextEnabled, includedOptionIds: nextOpts },
       };
     });
   }
@@ -294,13 +244,6 @@ export default function CommissionPresetEditor({
     setRuleDrafts((prev) => ({
       ...prev,
       [configId]: {
-        ...(prev[configId] ?? {
-          enabled: true,
-          includedOptionIds: [],
-          allowCustomerInput: false,
-          fixedQuantity: 0,
-          fixedTextValue: "",
-        }),
         enabled: true,
         includedOptionIds: [optionId],
       },
@@ -309,38 +252,16 @@ export default function CommissionPresetEditor({
 
   function toggleMultiOption(configId: number, optionId: number) {
     setRuleDrafts((prev) => {
-      const current = prev[configId] ?? {
-        enabled: true,
-        includedOptionIds: [],
-        allowCustomerInput: false,
-        fixedQuantity: 0,
-        fixedTextValue: "",
-      };
+      const current = prev[configId] ?? { enabled: true, includedOptionIds: [] };
       const exists = current.includedOptionIds.includes(optionId);
       const nextIds = exists
         ? current.includedOptionIds.filter((x) => x !== optionId)
         : [...current.includedOptionIds, optionId];
       return {
         ...prev,
-        [configId]: { ...current, includedOptionIds: nextIds },
+        [configId]: { enabled: current.enabled, includedOptionIds: nextIds },
       };
     });
-  }
-
-  function updateRuleDraft(configId: number, patch: Partial<TierRuleDraft>) {
-    setRuleDrafts((prev) => ({
-      ...prev,
-      [configId]: {
-        ...(prev[configId] ?? {
-          enabled: true,
-          includedOptionIds: [],
-          allowCustomerInput: false,
-          fixedQuantity: 0,
-          fixedTextValue: "",
-        }),
-        ...patch,
-      },
-    }));
   }
 
   const comparableCustomPrice = useMemo(() => {
@@ -372,31 +293,21 @@ export default function CommissionPresetEditor({
       return;
     }
 
-    const ruleConfigsPayload = custom
-      ? undefined
-      : activeRules.map((rule) => {
-          const id = rule.configId!;
-          const d = ruleDrafts[id];
-          const eligible = isRuleEligibleInTier(rule);
-          const enabled = Boolean(d?.enabled && eligible);
-          return {
-            configId: id,
-            enabled,
-            includedOptionIds:
-              enabled && (rule.selectionType === "SINGLE_SELECT" || rule.selectionType === "MULTI_SELECT")
-                ? d.includedOptionIds
-                : [],
-            allowCustomerInput: enabled ? Boolean(d?.allowCustomerInput) : false,
-            fixedQuantity:
-              enabled && rule.selectionType === "QUANTITY" && !d?.allowCustomerInput
-                ? d?.fixedQuantity ?? 0
-                : null,
-            fixedTextValue:
-              enabled && rule.selectionType === "TEXT_INPUT" && !d?.allowCustomerInput
-                ? (d?.fixedTextValue ?? "").trim() || null
-                : null,
-          };
-        });
+    let includedOptionIds: number[] = [];
+    if (!custom) {
+      for (const rule of activeRules) {
+        if (!isChoiceRule(rule)) continue;
+        const id = rule.configId!;
+        const d = ruleDrafts[id];
+        if (!d?.enabled || !isRuleEligibleInTier(rule)) continue;
+        if (d.includedOptionIds.length === 0) {
+          setError(`Vui lòng chọn ít nhất 1 thông số cho tiêu chí "${rule.configName}" hoặc tắt tiêu chí này.`);
+          return;
+        }
+        includedOptionIds.push(...d.includedOptionIds);
+      }
+      includedOptionIds = Array.from(new Set(includedOptionIds));
+    }
 
     pending.current = true;
     setBusy(true);
@@ -420,10 +331,7 @@ export default function CommissionPresetEditor({
               isActive: custom ? true : draft.isActive,
               displayOrder: draft.displayOrder ?? 0,
               triggerOptionIds: [],
-              includedOptionIds: custom
-                ? []
-                : (ruleConfigsPayload ?? []).flatMap((rc) => (rc.enabled ? rc.includedOptionIds ?? [] : [])),
-              ...(ruleConfigsPayload ? { ruleConfigs: ruleConfigsPayload } : {}),
+              includedOptionIds,
             },
           ],
         },
@@ -655,12 +563,10 @@ export default function CommissionPresetEditor({
                     const rd = ruleDrafts[id] ?? {
                       enabled: false,
                       includedOptionIds: [],
-                      allowCustomerInput: false,
-                      fixedQuantity: rule.minQuantity ?? 0,
-                      fixedTextValue: "",
                     };
+                    const choiceRule = isChoiceRule(rule);
                     const eligible = isRuleEligibleInTier(rule);
-                    const effectiveEnabled = rd.enabled && eligible;
+                    const effectiveEnabled = choiceRule && rd.enabled && eligible;
                     const activeOptions = (rule.options ?? []).filter(
                       (o) => o.isActive !== false && o.optionId != null,
                     );
@@ -674,7 +580,7 @@ export default function CommissionPresetEditor({
                       <div
                         key={id}
                         className={`border-2 transition-colors ${
-                          !eligible
+                          !choiceRule || !eligible
                             ? "border-black/30 bg-gray-100 opacity-65"
                             : effectiveEnabled
                               ? "border-black bg-white shadow-[3px_3px_0_0_#000]"
@@ -699,7 +605,12 @@ export default function CommissionPresetEditor({
                                       ? "Nhập số"
                                       : "Nhập chữ"}
                               </span>
-                              {!eligible && parentOption && (
+                              {!choiceRule && (
+                                <span className="border border-black/40 bg-white px-1.5 py-0.5 text-[10px] font-bold text-text-muted">
+                                  Chỉ dùng cho gói Tùy chỉnh
+                                </span>
+                              )}
+                              {choiceRule && !eligible && parentOption && (
                                 <span className="inline-flex items-center gap-1 border border-black bg-[#fef08a] px-1.5 py-0.5 text-[10px] font-bold text-black">
                                   <Lock className="h-3 w-3" aria-hidden="true" />
                                   Chỉ mở khi chọn “{parentOption.optionLabel}”
@@ -711,24 +622,30 @@ export default function CommissionPresetEditor({
                             )}
                           </div>
 
-                          <label
-                            className={`inline-flex items-center gap-2 border-2 border-black px-2.5 py-1 text-[11px] font-black uppercase ${
-                              !eligible
-                                ? "cursor-not-allowed bg-gray-200 text-black/50"
-                                : effectiveEnabled
-                                  ? "cursor-pointer bg-primary text-black"
-                                  : "cursor-pointer bg-white text-black hover:bg-neutral-100"
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              disabled={busy || !eligible}
-                              checked={effectiveEnabled}
-                              onChange={() => toggleRuleEnabled(rule)}
-                              className="h-3.5 w-3.5 cursor-pointer accent-primary-ink disabled:cursor-not-allowed"
-                            />
-                            {effectiveEnabled ? "Đang bật cho gói" : "Không dùng"}
-                          </label>
+                          {choiceRule ? (
+                            <label
+                              className={`inline-flex items-center gap-2 border-2 border-black px-2.5 py-1 text-[11px] font-black uppercase ${
+                                !eligible
+                                  ? "cursor-not-allowed bg-gray-200 text-black/50"
+                                  : effectiveEnabled
+                                    ? "cursor-pointer bg-primary text-black"
+                                    : "cursor-pointer bg-white text-black hover:bg-neutral-100"
+                              }`}
+                            >
+                              <input
+                                type="checkbox"
+                                disabled={busy || !eligible}
+                                checked={effectiveEnabled}
+                                onChange={() => toggleRuleEnabled(rule)}
+                                className="h-3.5 w-3.5 cursor-pointer accent-primary-ink disabled:cursor-not-allowed"
+                              />
+                              {effectiveEnabled ? "Đang bật cho gói" : "Không dùng"}
+                            </label>
+                          ) : (
+                            <span className="border border-black/30 bg-gray-200 px-2.5 py-1 text-[10px] font-black uppercase text-black/60">
+                              Không gán gói
+                            </span>
+                          )}
                         </div>
 
                         {/* Rule Body when Enabled */}
@@ -768,121 +685,34 @@ export default function CommissionPresetEditor({
                             )}
 
                             {rule.selectionType === "MULTI_SELECT" && (
-                              <div className="space-y-2.5">
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                  {activeOptions.map((option) => {
-                                    const optId = option.optionId!;
-                                    const checked = rd.includedOptionIds.includes(optId);
-                                    return (
-                                      <label
-                                        key={optId}
-                                        className={`flex cursor-pointer items-center justify-between gap-2 border-2 px-3 py-2 transition-colors ${
-                                          checked
-                                            ? "border-primary-ink bg-primary/20 shadow-[2px_2px_0_0_#000]"
-                                            : "border-black/35 bg-white hover:border-black hover:bg-gray-50"
-                                        }`}
-                                      >
-                                        <span className="flex min-w-0 items-center gap-2">
-                                          <input
-                                            type="checkbox"
-                                            checked={checked}
-                                            onChange={() => toggleMultiOption(id, optId)}
-                                            className="size-3.5 shrink-0 accent-primary-ink"
-                                          />
-                                          <span className="truncate font-bold text-black">{option.optionLabel}</span>
-                                        </span>
-                                        <span className="shrink-0 font-mono text-[11px] font-black text-primary-ink">
-                                          {optionPriceLabel(option, rule)}
-                                        </span>
-                                      </label>
-                                    );
-                                  })}
-                                </div>
-                                <label className="inline-flex cursor-pointer items-center gap-2 border border-black bg-[#f7fbf8] px-2.5 py-1.5 text-[11px] font-bold text-black">
-                                  <input
-                                    type="checkbox"
-                                    checked={rd.allowCustomerInput}
-                                    onChange={(e) =>
-                                      updateRuleDraft(id, { allowCustomerInput: e.target.checked })
-                                    }
-                                    className="h-3.5 w-3.5 accent-primary-ink"
-                                  />
-                                  <UserCheck className="h-3.5 w-3.5 text-primary-ink" aria-hidden="true" />
-                                  Cho khách chọn thêm các tùy chọn khác ngoài gói (tính thêm phụ phí)
-                                </label>
-                              </div>
-                            )}
-
-                            {(rule.selectionType === "QUANTITY" || rule.selectionType === "TEXT_INPUT") && (
-                              <div className="space-y-2.5">
-                                <div className="flex flex-wrap gap-2">
-                                  <label
-                                    className={`inline-flex cursor-pointer items-center gap-1.5 border-2 px-3 py-1.5 text-[11px] font-black ${
-                                      !rd.allowCustomerInput
-                                        ? "border-primary-ink bg-primary/20"
-                                        : "border-black/40 bg-white"
-                                    }`}
-                                  >
-                                    <input
-                                      type="radio"
-                                      name={`tier-mode-${id}`}
-                                      checked={!rd.allowCustomerInput}
-                                      onChange={() => updateRuleDraft(id, { allowCustomerInput: false })}
-                                      className="size-3.5 accent-primary-ink"
-                                    />
-                                    Cố định sẵn trong gói
-                                  </label>
-                                  <label
-                                    className={`inline-flex cursor-pointer items-center gap-1.5 border-2 px-3 py-1.5 text-[11px] font-black ${
-                                      rd.allowCustomerInput
-                                        ? "border-primary-ink bg-primary/20"
-                                        : "border-black/40 bg-white"
-                                    }`}
-                                  >
-                                    <input
-                                      type="radio"
-                                      name={`tier-mode-${id}`}
-                                      checked={rd.allowCustomerInput}
-                                      onChange={() => updateRuleDraft(id, { allowCustomerInput: true })}
-                                      className="size-3.5 accent-primary-ink"
-                                    />
-                                    Mở cho khách tự nhập ở Bước 2
-                                  </label>
-                                </div>
-
-                                {!rd.allowCustomerInput && rule.selectionType === "QUANTITY" && (
-                                  <label className="block max-w-xs text-[11px] font-bold text-black">
-                                    Số lượng cố định trong gói ({rule.minQuantity ?? 0}–{rule.maxQuantity ?? 100})
-                                    <input
-                                      type="number"
-                                      required
-                                      min={rule.minQuantity ?? 0}
-                                      max={rule.maxQuantity ?? 100000}
-                                      value={rd.fixedQuantity}
-                                      onChange={(e) =>
-                                        updateRuleDraft(id, { fixedQuantity: Number(e.target.value) })
-                                      }
-                                      className={`${control} tabular-nums`}
-                                    />
-                                  </label>
-                                )}
-
-                                {!rd.allowCustomerInput && rule.selectionType === "TEXT_INPUT" && (
-                                  <label className="block text-[11px] font-bold text-black">
-                                    Giá trị cấu hình sẵn
-                                    <input
-                                      type="text"
-                                      required={Boolean(rule.isRequired)}
-                                      maxLength={1000}
-                                      placeholder="Nhập giá trị mặc định đi kèm gói…"
-                                      value={rd.fixedTextValue}
-                                      onChange={(e) =>
-                                        updateRuleDraft(id, { fixedTextValue: e.target.value })
-                                      }
-                                      className={control}
-                                    />
-                                  </label>
-                                )}
+                              <div className="grid gap-2 sm:grid-cols-2">
+                                {activeOptions.map((option) => {
+                                  const optId = option.optionId!;
+                                  const checked = rd.includedOptionIds.includes(optId);
+                                  return (
+                                    <label
+                                      key={optId}
+                                      className={`flex cursor-pointer items-center justify-between gap-2 border-2 px-3 py-2 transition-colors ${
+                                        checked
+                                          ? "border-primary-ink bg-primary/20 shadow-[2px_2px_0_0_#000]"
+                                          : "border-black/35 bg-white hover:border-black hover:bg-gray-50"
+                                      }`}
+                                    >
+                                      <span className="flex min-w-0 items-center gap-2">
+                                        <input
+                                          type="checkbox"
+                                          checked={checked}
+                                          onChange={() => toggleMultiOption(id, optId)}
+                                          className="size-3.5 shrink-0 accent-primary-ink"
+                                        />
+                                        <span className="truncate font-bold text-black">{option.optionLabel}</span>
+                                      </span>
+                                      <span className="shrink-0 font-mono text-[11px] font-black text-primary-ink">
+                                        {optionPriceLabel(option, rule)}
+                                      </span>
+                                    </label>
+                                  );
+                                })}
                               </div>
                             )}
                           </div>

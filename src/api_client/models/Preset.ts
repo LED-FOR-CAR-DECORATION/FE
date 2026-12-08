@@ -27,7 +27,7 @@ export type Preset = {
      */
     discountPercent?: number | null;
     /**
-     * Free revisions: BASIC = 1, ADVANCED = 3, others 1..5
+     * Free revisions (1..5)
      */
     maxRevisions: number;
     /**
@@ -50,16 +50,5 @@ export type Preset = {
      * Bundled options from active choice rules (presets only)
      */
     includedOptionIds?: any[] | null;
-    /**
-     * Per-tier rule configuration overrides (presets only)
-     */
-    ruleConfigs?: Array<{
-        configId: number;
-        enabled: boolean;
-        includedOptionIds?: Array<number> | null;
-        allowCustomerInput?: boolean | null;
-        fixedQuantity?: number | null;
-        fixedTextValue?: string | null;
-    }> | null;
 };
 

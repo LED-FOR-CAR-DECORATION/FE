@@ -2,7 +2,6 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-import type { TierRuleConfigResponse } from './TierRuleConfigResponse';
 /**
  * Summary of a commission pricing preset or CUSTOM mode with bundle comparison and revision quota
  */
@@ -55,9 +54,5 @@ export type PricingTierSummaryResponse = {
      * List of option IDs bundled in this tier for client lookup against the rules list
      */
     bundledOptionIds?: Array<number>;
-    /**
-     * Per-tier rule overrides (empty when legacy preset uses bundledOptionIds only)
-     */
-    ruleConfigs?: Array<TierRuleConfigResponse>;
 };
 

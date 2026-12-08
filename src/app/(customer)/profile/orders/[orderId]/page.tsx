@@ -394,6 +394,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
   const canCancel =
     (effectiveStatus === "PENDING_PAYMENT" ||
       effectiveStatus === "PROCESSING" ||
+      effectiveStatus === "PARTIALLY_FULFILLED" ||
       effectiveStatus === "PendingPayment" ||
       effectiveStatus === "Pending" ||
       effectiveStatus === "Preparing" ||
@@ -422,7 +423,9 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
       const nextStatus = String(res.status ?? "");
       setCancelSuccessMessage(
         nextStatus === "REFUND"
-          ? "Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Chờ hoàn tiền — nhân viên sẽ liên hệ bạn để chuyển khoản hoàn tiền."
+          ? `Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Chờ hoàn tiền — nhân viên sẽ liên hệ bạn để chuyển khoản hoàn tiền.${
+              effectiveStatus === "PARTIALLY_FULFILLED" ? " Nhân vật của đơn này đã được thu hồi khỏi Thư viện." : ""
+            }`
           : nextStatus === "REFUNDED"
             ? "Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Đã hoàn tiền."
             : "Đã hủy đơn hàng thành công! Tồn kho sản phẩm đã được hoàn lại.",
@@ -879,7 +882,13 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
       {isCancelModalOpen && (
         <CancelOrderDialog
           orderId={order.id}
-          isPaid={effectiveStatus === "PROCESSING" || effectiveStatus === "Preparing" || effectiveStatus === "Confirmed"}
+          isPaid={
+            effectiveStatus === "PROCESSING" ||
+            effectiveStatus === "PARTIALLY_FULFILLED" ||
+            effectiveStatus === "Preparing" ||
+            effectiveStatus === "Confirmed"
+          }
+          revokesCharacters={effectiveStatus === "PARTIALLY_FULFILLED"}
           reason={cancelReason}
           onReasonChange={setCancelReason}
           error={cancelError}

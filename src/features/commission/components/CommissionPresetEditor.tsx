@@ -60,7 +60,7 @@ export default function CommissionPresetEditor({ tiers, rules, onSaved }: {
         method: "PUT", url: "/api/management/commissions/presets", mediaType: "application/json",
         body: { presets: [{
           tierCode: draft.tierCode?.trim(), tierName: draft.tierName?.trim(), description: draft.description,
-          basePrice: draft.basePrice, discountPercent: custom ? 0 : draft.discountPercent ?? 0,
+          basePrice: draft.basePrice, discountPercent: 0,
           maxRevisions: draft.maxRevisions, extraRevisionFeePercent: draft.extraRevisionFeePercent ?? 10,
           isActive: custom ? true : draft.isActive, displayOrder: draft.displayOrder ?? 0,
           triggerOptionIds: custom ? [] : draft.triggerOptionIds ?? [],
@@ -200,22 +200,6 @@ export default function CommissionPresetEditor({ tiers, rules, onSaved }: {
                   }
                 />
               </label>
-              {!custom && (
-                <label className={fieldLabel}>
-                  Giảm giá gói (%)
-                  <input
-                    className={`${control} tabular-nums`}
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={0.01}
-                    value={draft.discountPercent ?? 0}
-                    onChange={(event) =>
-                      setDraft({ ...draft, discountPercent: Number(event.target.value) })
-                    }
-                  />
-                </label>
-              )}
               <label className={`${fieldLabel} sm:col-span-2`}>
                 Mô tả
                 <textarea

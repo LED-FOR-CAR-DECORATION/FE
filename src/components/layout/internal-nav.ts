@@ -28,6 +28,14 @@ export type MenuItem = {
 };
 
 export const menuItems: MenuItem[] = [
+  // First entry: the admin sidebar starts with it, and it is the admin's home page (getRoleHomePath).
+  {
+    label: "Giám sát hệ thống",
+    description: "Lưu lượng API, độ trễ, lỗi và tình trạng máy chủ",
+    href: ROUTES.admin.monitoring,
+    icon: Activity,
+    roles: ["ADMIN"],
+  },
   {
     label: "Nhân vật cửa hàng",
     description: "Quản lý nhân vật cửa hàng tự tạo và đăng bán lên Store",
@@ -47,7 +55,7 @@ export const menuItems: MenuItem[] = [
     description: "Thống kê và tình trạng hoạt động hệ thống",
     href: "/",
     icon: LayoutDashboard,
-    roles: ["DESIGNER", "STAFF", "MANAGER", "ADMIN"],
+    roles: ["DESIGNER", "STAFF", "MANAGER"],
   },
   {
     label: "Quản lý đơn hàng",
@@ -132,13 +140,6 @@ export const menuItems: MenuItem[] = [
     description: "Phát hành, theo dõi và thu hồi firmware OTA cho mẫu LED",
     href: ROUTES.admin.firmware,
     icon: Cpu,
-    roles: ["ADMIN"],
-  },
-  {
-    label: "Giám sát Endpoint",
-    description: "Danh sách endpoint API, bộ lọc số liệu trực tiếp và lịch sử",
-    href: ROUTES.admin.monitoring,
-    icon: Activity,
     roles: ["ADMIN"],
   },
 ];

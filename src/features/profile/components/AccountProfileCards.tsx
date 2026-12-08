@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useEffect, useState, type FormEvent } from "react";
-import { Calendar, Edit2, Lock, Mail, Phone, User } from "lucide-react";
+import { Calendar, Edit2, Mail, Phone, User } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import ChangePasswordModal from "@/features/auth/components/ChangePasswordModal";
+import SignInMethodsCard from "./SignInMethodsCard";
 import { getApiErrorMessage } from "@/lib/api/auth";
 
 const inputCls =
@@ -20,7 +20,6 @@ export default function AccountProfileCards({ showDateOfBirth = false }: { showD
   const { user, updateProfile, refreshProfile } = useAuth();
   const [editMode, setEditMode] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
   const [form, setForm] = useState({ fullName: "", phoneNumber: "", dateOfBirth: "" });
 
@@ -80,10 +79,6 @@ export default function AccountProfileCards({ showDateOfBirth = false }: { showD
 
   return (
     <>
-      {user && isPasswordModalOpen && (
-        <ChangePasswordModal email={user.email} onClose={() => setIsPasswordModalOpen(false)} />
-      )}
-
       <form onSubmit={saveProfile} className="neo-box-no-hover flex flex-1 flex-col justify-between bg-white p-4">
         <div>
           <div className="mb-3 flex items-center justify-between border-b-2 border-black pb-2.5">
@@ -167,24 +162,7 @@ export default function AccountProfileCards({ showDateOfBirth = false }: { showD
         )}
       </form>
 
-      <section className="neo-box-no-hover flex shrink-0 items-center justify-between gap-4 bg-white p-4">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black bg-[#fef08a] text-black shadow-[2px_2px_0_0_#000]">
-            <Lock size={16} />
-          </span>
-          <div>
-            <h2 className="pt-0.5 text-sm font-black uppercase leading-normal text-black">Bảo mật mật khẩu</h2>
-            <p className="text-xs font-medium text-text-muted">Đổi mật khẩu định kỳ để bảo vệ tài khoản của bạn.</p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsPasswordModalOpen(true)}
-          className="btn-secondary shrink-0 px-3.5 py-2 text-xs font-black uppercase"
-        >
-          Đổi mật khẩu
-        </button>
-      </section>
+      {user && <SignInMethodsCard user={user} />}
     </>
   );
 }

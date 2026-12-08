@@ -23,6 +23,7 @@ import { fetchPaymentSession, mockPaymentSuccess } from "@/lib/api/payments";
 import { formatPrice } from "@/lib/currency";
 import { isPageVisible } from "@/lib/polling";
 import { ROUTES } from "@/config/routes";
+import { formatCommissionDate } from "@/features/commission/config/statusMeta";
 
 type SePayOrderPaymentCardProps = {
   onPaymentSuccess?: (session: PaymentSessionResponse) => void;
@@ -354,6 +355,11 @@ export default function SePayOrderPaymentCard({
               </div>
             )}
 
+            {session.expiresAt && (
+              <p className="mt-3 text-xs font-semibold text-text-muted">
+                Hạn thanh toán: <time dateTime={session.expiresAt}>{formatCommissionDate(session.expiresAt, true)}</time> (giờ Việt Nam)
+              </p>
+            )}
             {countdown && session.status === "PENDING" && (
               <div
                 className={`mt-3 inline-flex items-center gap-1.5 border-2 border-black px-2.5 py-1 text-xs font-black tabular-nums ${isExpired

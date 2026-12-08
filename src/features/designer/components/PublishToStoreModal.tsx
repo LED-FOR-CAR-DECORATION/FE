@@ -150,7 +150,7 @@ export default function PublishToStoreModal({
 
   const isSelectedVersionListed = Boolean(
     selectedVersion &&
-      (selectedVersion.isListedOnStore || locallyPublishedIds.has(selectedVersion.versionId)),
+    (selectedVersion.isListedOnStore || locallyPublishedIds.has(selectedVersion.versionId)),
   );
   const nextVersionNumber =
     versions.length > 0 ? Math.max(...versions.map((v) => v.versionNumber)) + 1 : 1;
@@ -208,15 +208,15 @@ export default function PublishToStoreModal({
     setPublishSuccess(null);
 
     if (!isStoreCharacterType(character.characterType)) {
-      setError("Nhân vật thuộc loại Commission không được phép đăng bán lên Store.");
+      setError("Nhân vật thuộc loại thiết kế riêng không được phép đăng bán lên cửa hàng.");
       return;
     }
     if (!selectedVersion) {
-      setError("Nhân vật chưa có phiên bản nào để đăng bán lên Store.");
+      setError("Nhân vật chưa có phiên bản nào để đăng bán lên cửa hàng.");
       return;
     }
     if (isSelectedVersionListed) {
-      setError("Phiên bản này đã được đăng bán lên Store trước đó.");
+      setError("Phiên bản này đã được đăng bán lên cửa hàng trước đó.");
       return;
     }
 
@@ -260,7 +260,7 @@ export default function PublishToStoreModal({
       title={
         isVersionsOnly
           ? `Phiên bản: ${character.characterName}`
-          : `Đăng bán Store: ${character.characterName}`
+          : `Đăng bán cửa hàng: ${character.characterName}`
       }
       badge={isVersionsOnly ? "Versions" : "Store"}
       icon={
@@ -325,9 +325,9 @@ export default function PublishToStoreModal({
               }
               title={
                 !isStoreCharacterType(character.characterType)
-                  ? "Nhân vật loại Commission không được đăng bán lên Store"
+                  ? "Nhân vật loại Commission không được đăng bán lên cửa hàng"
                   : !selectedVersion
-                    ? "Cần có ít nhất 1 phiên bản để đăng bán lên Store"
+                    ? "Cần có ít nhất 1 phiên bản để đăng bán lên cửa hàng"
                     : isSelectedVersionListed
                       ? "Phiên bản đang chọn đã được đăng lên Store"
                       : "Đăng bán phiên bản này lên Store"
@@ -424,7 +424,7 @@ export default function PublishToStoreModal({
 
                 {selectedVersion && isSelectedVersionListed && (
                   <span className="absolute right-3 top-3 inline-flex items-center gap-1 border border-black bg-amber-300 px-2 py-0.5 text-[11px] font-black uppercase text-black">
-                    <Lock size={11} /> Đã đăng Store
+                    <Lock size={11} /> Đã đăng lên cửa hàng
                   </span>
                 )}
 
@@ -522,11 +522,10 @@ export default function PublishToStoreModal({
                               type="button"
                               disabled={isSelectedVersionListed || isSubmitting}
                               onClick={() => toggleTag(id)}
-                              className={`inline-flex cursor-pointer items-center gap-1 border-2 border-black px-2.5 py-0.5 text-[11px] font-bold transition ${
-                                active
-                                  ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
-                                  : "bg-white text-black hover:bg-gray-50"
-                              } disabled:opacity-50`}
+                              className={`inline-flex cursor-pointer items-center gap-1 border-2 border-black px-2.5 py-0.5 text-[11px] font-bold transition ${active
+                                ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
+                                : "bg-white text-black hover:bg-gray-50"
+                                } disabled:opacity-50`}
                             >
                               {active && <Check size={10} />}
                               {tag.name}
@@ -579,13 +578,12 @@ export default function PublishToStoreModal({
                             handleSelectVersion(ver);
                           }
                         }}
-                        className={`flex cursor-pointer items-center gap-2.5 border-2 p-2.5 transition ${
-                          isSelected
-                            ? "border-black bg-[#eef8f0] shadow-[3px_3px_0_0_#000]"
-                            : locked
-                              ? "border-black bg-amber-50 hover:bg-amber-100/70"
-                              : "border-black/30 bg-white hover:border-black"
-                        }`}
+                        className={`flex cursor-pointer items-center gap-2.5 border-2 p-2.5 transition ${isSelected
+                          ? "border-black bg-[#eef8f0] shadow-[3px_3px_0_0_#000]"
+                          : locked
+                            ? "border-black bg-amber-50 hover:bg-amber-100/70"
+                            : "border-black/30 bg-white hover:border-black"
+                          }`}
                       >
                         <div className="h-12 w-12 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]">
                           {thumb ? (
@@ -631,7 +629,7 @@ export default function PublishToStoreModal({
                           onClick={(e) => void handleDeleteVersion(e, ver)}
                           title={
                             locked
-                              ? "Phiên bản đã đăng Store — không thể xóa"
+                              ? "Phiên bản đã đăng cửa hàng — không thể xóa"
                               : `Xóa phiên bản v${ver.versionNumber}`
                           }
                           aria-label={`Xóa phiên bản v${ver.versionNumber}`}

@@ -29,22 +29,15 @@ export type MenuItem = {
 
 export const menuItems: MenuItem[] = [
   {
-    label: "Danh sách nhân vật",
-    description: "Quản lý danh sách nhân vật & phiên bản",
+    label: "Nhân vật cửa hàng",
+    description: "Quản lý nhân vật cửa hàng tự tạo và đăng bán lên Store",
     href: ROUTES.designer.characters,
-    icon: Sparkles,
-    roles: ["DESIGNER"],
-  },
-  {
-    label: "Đăng bán",
-    description: "Chỉnh sửa thông tin và gửi phiên bản nhân vật lên Store",
-    href: ROUTES.designer.publish,
     icon: Store,
     roles: ["DESIGNER"],
   },
   {
-    label: "Đăng tải yêu cầu thiết kế",
-    description: "Tải bản thiết kế cho yêu cầu được giao",
+    label: "Yêu cầu thiết kế riêng",
+    description: "Thực hiện và nộp bản thiết kế cho yêu cầu riêng được giao",
     href: ROUTES.designer.commissions,
     icon: ClipboardList,
     roles: ["DESIGNER"],

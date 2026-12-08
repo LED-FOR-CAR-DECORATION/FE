@@ -9,12 +9,10 @@ import { formatPrice } from "@/lib/currency";
 import {
   CheckCircle,
   ClipboardList,
-  Clock,
   Loader2,
   Package,
   Search,
   Store,
-  Truck,
   X,
 } from "lucide-react";
 import Link from "next/link";
@@ -85,177 +83,101 @@ function normalizeStatusToTab(order: MockOrder): ShopeeTabKey {
 }
 
 function getHeaderStatusInfo(order: MockOrder): {
-  deliveryText: string;
   statusText: string;
   badgeClass: string;
-  isSuccessDelivery: boolean;
 } {
   if (isCharacterOnlyOrder(order) && order.paymentStatus === "Paid") {
-    const fulfillment = getOrderFulfillment(order);
-    const deliveryText =
-      fulfillment.hasSubscription && fulfillment.hasCharacter
-        ? "Đã kích hoạt gói hội viên & cấp nhân vật"
-        : fulfillment.hasSubscription
-          ? "Đã kích hoạt gói hội viên"
-          : "Đã cấp nhân vật vào thư viện";
     return {
-      deliveryText,
       statusText: "HOÀN THÀNH",
       badgeClass: "bg-primary text-black border-black",
-      isSuccessDelivery: true,
     };
   }
 
-  const map: Record<
-    OrderStatus,
-    { deliveryText: string; statusText: string; badgeClass: string; isSuccessDelivery?: boolean }
-  > = {
+  const map: Record<OrderStatus, { statusText: string; badgeClass: string }> = {
     PENDING_PAYMENT: {
-      deliveryText: "Chờ khách hàng thanh toán",
       statusText: "CHỜ THANH TOÁN",
       badgeClass: "bg-[#fef08a] text-black border-black",
     },
     PROCESSING: {
-      deliveryText: "Người bán đang chuẩn bị hàng",
       statusText: "CHỜ ĐÓNG HÀNG",
       badgeClass: "bg-[#e0f2fe] text-black border-black",
     },
     PARTIALLY_FULFILLED: {
-      deliveryText: "Đã cấp nhân vật · Chờ đóng gói hàng",
       statusText: "CHỜ ĐÓNG HÀNG",
       badgeClass: "bg-[#e0f2fe] text-black border-black",
     },
     SHIPPING: {
-      deliveryText: "Đơn hàng đang trên đường giao đến bạn",
       statusText: "ĐANG VẬN CHUYỂN",
       badgeClass: "bg-[#e9d5ff] text-black border-black",
     },
     DELIVERED: {
-      deliveryText: "Giao hàng thành công",
       statusText: "ĐÃ GIAO HÀNG",
       badgeClass: "bg-emerald-200 text-black border-black",
-      isSuccessDelivery: true,
     },
     COMPLETED: {
-      deliveryText: "Giao hàng thành công",
       statusText: "HOÀN THÀNH",
       badgeClass: "bg-primary text-black border-black",
-      isSuccessDelivery: true,
     },
     DELIVERY_FAILED: {
-      deliveryText: "Giao hàng không thành công",
       statusText: "GIAO THẤT BẠI",
       badgeClass: "bg-[#fed7aa] text-black border-black",
     },
     REFUND: {
-      deliveryText: "Đơn hàng đang chờ cửa hàng chuyển khoản hoàn tiền",
       statusText: "CHỜ HOÀN TIỀN",
       badgeClass: "bg-[#fef08a] text-black border-black",
     },
     REFUNDED: {
-      deliveryText: "Đơn hàng đã được hoàn tiền",
       statusText: "ĐÃ HOÀN TIỀN",
       badgeClass: "bg-gray-200 text-black border-black",
     },
     CANCELED: {
-      deliveryText: "Đơn hàng đã bị hủy",
       statusText: "ĐÃ HỦY",
       badgeClass: "bg-[#fecaca] text-black border-black",
     },
     PendingPayment: {
-      deliveryText: "Chờ khách hàng thanh toán",
       statusText: "CHỜ THANH TOÁN",
       badgeClass: "bg-[#fef08a] text-black border-black",
     },
     Pending: {
-      deliveryText: "Chờ khách hàng thanh toán",
       statusText: "CHỜ THANH TOÁN",
       badgeClass: "bg-[#fef08a] text-black border-black",
     },
     Preparing: {
-      deliveryText: "Người bán đang chuẩn bị hàng",
       statusText: "CHỜ ĐÓNG HÀNG",
       badgeClass: "bg-[#e0f2fe] text-black border-black",
     },
     Confirmed: {
-      deliveryText: "Người bán đang chuẩn bị hàng",
       statusText: "CHỜ ĐÓNG HÀNG",
       badgeClass: "bg-[#e0f2fe] text-black border-black",
     },
     HandedOver: {
-      deliveryText: "Đã cấp nhân vật · Chờ đóng gói hàng",
       statusText: "CHỜ ĐÓNG HÀNG",
       badgeClass: "bg-[#e0f2fe] text-black border-black",
     },
     Shipping: {
-      deliveryText: "Đơn hàng đang trên đường giao đến bạn",
       statusText: "ĐANG VẬN CHUYỂN",
       badgeClass: "bg-[#e9d5ff] text-black border-black",
     },
     Delivered: {
-      deliveryText: "Giao hàng thành công",
       statusText: "ĐÃ GIAO HÀNG",
       badgeClass: "bg-emerald-200 text-black border-black",
-      isSuccessDelivery: true,
     },
     Completed: {
-      deliveryText: "Giao hàng thành công",
       statusText: "HOÀN THÀNH",
       badgeClass: "bg-primary text-black border-black",
-      isSuccessDelivery: true,
     },
     Cancelled: {
-      deliveryText: "Đơn hàng đã bị hủy",
       statusText: "ĐÃ HỦY",
       badgeClass: "bg-[#fecaca] text-black border-black",
     },
   };
 
-  const info = map[order.status] ?? {
-    deliveryText: "Đang cập nhật",
-    statusText: String(order.status),
-    badgeClass: "bg-gray-100 text-black border-black",
-  };
-
-  return {
-    deliveryText: info.deliveryText,
-    statusText: info.statusText,
-    badgeClass: info.badgeClass,
-    isSuccessDelivery: Boolean(info.isSuccessDelivery),
-  };
-}
-
-function renderDeliveryStatusIcon(order: MockOrder) {
-  if (isCharacterOnlyOrder(order) && order.paymentStatus === "Paid") {
-    return <CheckCircle size={13} />;
-  }
-
-  switch (order.status) {
-    case "SHIPPING":
-    case "Shipping":
-    case "DELIVERED":
-    case "Delivered":
-    case "DELIVERY_FAILED":
-    case "COMPLETED":
-    case "Completed":
-      return <Truck size={13} />;
-    case "PENDING_PAYMENT":
-    case "PendingPayment":
-    case "Pending":
-    case "REFUND":
-      return <Clock size={13} />;
-    case "PROCESSING":
-    case "PARTIALLY_FULFILLED":
-    case "Preparing":
-    case "Confirmed":
-    case "HandedOver":
-      return <Package size={13} />;
-    case "CANCELED":
-    case "Cancelled":
-      return <X size={13} />;
-    default:
-      return null;
-  }
+  return (
+    map[order.status] ?? {
+      statusText: String(order.status),
+      badgeClass: "bg-gray-100 text-black border-black",
+    }
+  );
 }
 
 function getFooterHint(order: MockOrder): string {
@@ -287,7 +209,7 @@ function getFooterHint(order: MockOrder): string {
       return "Vui lòng bấm \"Đã nhận hàng\" nếu bạn đã kiểm tra và hài lòng với sản phẩm.";
     case "COMPLETED":
     case "Completed":
-      return "Cảm ơn bạn đã mua sắm tại LUMINTRA!";
+      return "";
     case "CANCELED":
     case "Cancelled":
       return "Đơn hàng đã được hủy và tồn kho đã được hoàn lại.";
@@ -582,12 +504,8 @@ export default function OrderHistoryPage() {
                         className="neo-box-no-hover overflow-hidden bg-white"
                       >
                         {/* Card Header */}
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/15 bg-[#f7fbf8] px-4 py-2.5 sm:px-5">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 border border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
-                              <Store size={11} className="shrink-0" />
-                              LUMINTRA
-                            </span>
                             <span className="text-xs font-black text-black">
                               Đơn #{order.id}
                             </span>
@@ -596,57 +514,42 @@ export default function OrderHistoryPage() {
                             </span>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-2 text-xs">
-                            <span
-                              className={`hidden items-center gap-1.5 font-semibold sm:inline-flex ${
-                                statusInfo.isSuccessDelivery ? "text-primary-ink" : "text-text-muted"
-                              }`}
-                            >
-                              {renderDeliveryStatusIcon(order)}
-                              <span>{statusInfo.deliveryText}</span>
-                            </span>
-                            <span
-                              className={`border-2 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-[1px_1px_0_0_#000] ${statusInfo.badgeClass}`}
-                            >
-                              {statusInfo.statusText}
-                            </span>
-                          </div>
+                          <span
+                            className={`border-2 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-[1px_1px_0_0_#000] ${statusInfo.badgeClass}`}
+                          >
+                            {statusInfo.statusText}
+                          </span>
                         </div>
 
                         {/* Card Body: Product Items */}
                         <Link
                           href={orderPath(order.id)}
-                          className="block divide-y-2 divide-dashed divide-gray-200 px-4 transition-colors hover:bg-primary/5 sm:px-5"
+                          className="block divide-y divide-gray-200 px-4 transition-colors hover:bg-primary/5 sm:px-5"
                         >
                           {order.items.map((item, idx) => (
                             <div
                               key={`${order.id}-${item.id}-${idx}`}
-                              className="flex items-center justify-between gap-4 py-3.5"
+                              className="flex items-center justify-between gap-4 py-3"
                             >
                               <div className="flex min-w-0 items-center gap-3.5">
                                 {item.previewUrl ? (
                                   <img
                                     src={item.previewUrl}
                                     alt={item.name}
-                                    className="h-20 w-20 shrink-0 border-2 border-black bg-gray-50 object-contain p-1"
+                                    className="h-16 w-16 shrink-0 border border-black/25 bg-gray-50 object-contain p-1"
                                   />
                                 ) : (
-                                  <div className="flex h-20 w-20 shrink-0 items-center justify-center border-2 border-black bg-gray-50 text-primary-ink/60">
-                                    <Package size={24} />
+                                  <div className="flex h-16 w-16 shrink-0 items-center justify-center border border-black/25 bg-gray-50 text-primary-ink/60">
+                                    <Package size={22} />
                                   </div>
                                 )}
                                 <div className="min-w-0">
                                   <p className="line-clamp-2 text-sm font-black text-black">
                                     {item.name}
                                   </p>
-                                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                    <span className="border border-black/40 bg-gray-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                      {getProductTypeLabel(item.productType)}
-                                    </span>
-                                    <span className="border border-black bg-white px-1.5 py-0.5 text-[10px] font-black text-black tabular-nums">
-                                      ×{item.quantity}
-                                    </span>
-                                  </div>
+                                  <p className="mt-1 text-xs font-semibold text-text-muted tabular-nums">
+                                    {getProductTypeLabel(item.productType)} · ×{item.quantity}
+                                  </p>
                                 </div>
                               </div>
 
@@ -659,97 +562,75 @@ export default function OrderHistoryPage() {
                           ))}
                         </Link>
 
-                        {/* Card Footer: Total + Hint & Actions */}
-                        <div className="space-y-3 border-t-2 border-black bg-[#f7fbf8] px-4 py-3.5 sm:px-5">
-                          <div className="flex items-baseline justify-end gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
-                              Thành tiền:
-                            </span>
-                            <span className="text-lg font-black text-primary-ink tabular-nums sm:text-xl">
-                              {formatPrice(order.total)}
-                            </span>
+                        {/* Card Footer: Hint + Total + Actions (single clean bar) */}
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/15 bg-[#f7fbf8] px-4 py-3 sm:px-5">
+                          <div className="min-w-0 flex-1">
+                            {footerHint && (
+                              <p className="max-w-md text-xs font-semibold text-text-muted">
+                                {footerHint}
+                              </p>
+                            )}
                           </div>
 
-                          <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-black/15 pt-3">
-                            <p className="max-w-md text-xs font-semibold text-text-muted">{footerHint}</p>
+                          <div className="flex flex-wrap items-center justify-end gap-3">
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="text-xs font-bold uppercase tracking-wider text-text-muted">
+                                Thành tiền:
+                              </span>
+                              <span className="text-base font-black text-primary-ink tabular-nums sm:text-lg">
+                                {formatPrice(order.total)}
+                              </span>
+                            </div>
 
                             <div className="flex flex-wrap items-center gap-2">
-                              {isDelivered ? (
-                                <>
-                                  <button
-                                    type="button"
-                                    disabled={confirmingId === order.id}
-                                    onClick={() => {
-                                      setConfirmError("");
-                                      setConfirmTargetId(order.id);
-                                    }}
-                                    className="btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase"
-                                  >
-                                    {confirmingId === order.id ? (
-                                      <Loader2 size={13} className="animate-spin" />
-                                    ) : (
-                                      <CheckCircle size={13} />
-                                    )}
-                                    Đã nhận hàng
-                                  </button>
-                                  <Link
-                                    href={orderPath(order.id)}
-                                    className="btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase"
-                                  >
-                                    Xem chi tiết
-                                  </Link>
-                                </>
-                              ) : isPendingPayment ? (
-                                <>
-                                  <Link
-                                    href={`${orderPath(order.id)}#sepay-payment`}
-                                    className="btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase"
-                                  >
-                                    Thanh toán ngay
-                                  </Link>
-                                  {canCancel && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setCancelError("");
-                                        setCancelReason("");
-                                        setCancelTargetOrder(order);
-                                      }}
-                                      className="btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase hover:border-red-600 hover:bg-red-50 hover:text-red-700"
-                                    >
-                                      Hủy đơn
-                                    </button>
+                              {isDelivered && (
+                                <button
+                                  type="button"
+                                  disabled={confirmingId === order.id}
+                                  onClick={() => {
+                                    setConfirmError("");
+                                    setConfirmTargetId(order.id);
+                                  }}
+                                  className="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase"
+                                >
+                                  {confirmingId === order.id ? (
+                                    <Loader2 size={13} className="animate-spin" />
+                                  ) : (
+                                    <CheckCircle size={13} />
                                   )}
-                                  <Link
-                                    href={orderPath(order.id)}
-                                    className="btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase"
-                                  >
-                                    Xem chi tiết
-                                  </Link>
-                                </>
-                              ) : (
-                                <>
-                                  <Link
-                                    href={orderPath(order.id)}
-                                    className="btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase"
-                                  >
-                                    Xem chi tiết
-                                  </Link>
-                                  {canCancel && (
-                                    <button
-                                      type="button"
-                                      onClick={() => {
-                                        setCancelError("");
-                                        setCancelReason("");
-                                        setCancelTargetOrder(order);
-                                      }}
-                                      className="btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase hover:border-red-600 hover:bg-red-50 hover:text-red-700"
-                                    >
-                                      Hủy đơn
-                                    </button>
-                                  )}
-                                </>
+                                  Đã nhận hàng
+                                </button>
                               )}
+
+                              {isPendingPayment && (
+                                <Link
+                                  href={`${orderPath(order.id)}#sepay-payment`}
+                                  className="btn-primary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase"
+                                >
+                                  Thanh toán ngay
+                                </Link>
+                              )}
+
+                              {canCancel && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setCancelError("");
+                                    setCancelReason("");
+                                    setCancelTargetOrder(order);
+                                  }}
+                                  className="btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase hover:border-red-600 hover:bg-red-50 hover:text-red-700"
+                                >
+                                  Hủy đơn
+                                </button>
+                              )}
+
+                              <Link
+                                href={orderPath(order.id)}
+                                className="btn-secondary inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 text-xs font-black uppercase"
+                              >
+                                Xem chi tiết
+                              </Link>
                             </div>
                           </div>
                         </div>

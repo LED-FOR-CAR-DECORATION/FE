@@ -11,7 +11,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  FilePlus2,
   Flame,
   Grid,
   Palette,
@@ -48,40 +47,6 @@ const TODO_STATUSES = [
 
 type FileFilterTab = "RECENT" | "DRAFT" | "STORE" | "COMMISSION";
 type CommissionFilterTab = "ALL" | "URGENT" | "IN_PROGRESS";
-
-const NEW_TEMPLATES: Array<{
-  key: string;
-  title: string;
-  subtitle: string;
-  size: MatrixSize;
-  isCustom?: boolean;
-}> = [
-  {
-    key: "custom",
-    title: "Tạo tùy chỉnh",
-    subtitle: "Tên, mô tả & cỡ",
-    size: "32x32",
-    isCustom: true,
-  },
-  {
-    key: "32x32",
-    title: "32 × 32",
-    subtitle: "Vuông chuẩn",
-    size: "32x32",
-  },
-  {
-    key: "64x64",
-    title: "64 × 64",
-    subtitle: "Chi tiết cao",
-    size: "64x64",
-  },
-  {
-    key: "64x32",
-    title: "64 × 32",
-    subtitle: "LED rộng",
-    size: "64x32",
-  },
-];
 
 function formatModifiedLabel(iso?: string | null): string {
   if (!iso) return "—";
@@ -401,7 +366,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
             Tổng quan thiết kế
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
-            Theo dõi nhanh commission cần ưu tiên, bản vẽ đang dở và nhân vật đăng bán Store.
+            Theo dõi nhanh yêu cầu thiết kế cần ưu tiên, bản vẽ đang dở và nhân vật đăng bán cửa hàng.
           </p>
         </div>
 
@@ -418,19 +383,14 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
               </span>
             </Link>
           )}
-          <Link
-            href={ROUTES.designer.publish}
-            className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold"
+          <button
+            type="button"
+            onClick={() => setCreatePresetSize("32x32")}
+            className="btn-primary inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
           >
-            <Store size={13} aria-hidden="true" />
-            Đăng bán Store
-          </Link>
-          <Link
-            href={ROUTES.designer.characters}
-            className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
-          >
-            Tất cả nhân vật <ArrowRight size={13} />
-          </Link>
+            <Plus size={14} strokeWidth={2.75} aria-hidden="true" />
+            Tạo nhân vật mới
+          </button>
         </div>
       </header>
 
@@ -443,9 +403,8 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
               setCommissionFilter("URGENT");
               setTodoPage(0);
             }}
-            className={`neo-box flex cursor-pointer items-center justify-between gap-2 p-3 text-left transition hover:-translate-y-0.5 ${
-              urgentCommissions.length > 0 ? "bg-[#fee2e2]" : "bg-white"
-            }`}
+            className={`neo-box flex cursor-pointer items-center justify-between gap-2 p-3 text-left transition hover:-translate-y-0.5 ${urgentCommissions.length > 0 ? "bg-[#fee2e2]" : "bg-white"
+              }`}
           >
             <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-wider text-black/75">
@@ -457,13 +416,12 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
               <p className="mt-1 truncate text-[11px] font-semibold text-black/70">
                 {urgentCommissions.length > 0
                   ? "Quá hạn · Cần sửa · Chờ ước lượng"
-                  : "Không có đơn gấp"}
+                  : "Không có yêu cầu gấp"}
               </p>
             </div>
             <span
-              className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
-                urgentCommissions.length > 0 ? "bg-red-400 text-black" : "bg-gray-100 text-black"
-              }`}
+              className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${urgentCommissions.length > 0 ? "bg-red-400 text-black" : "bg-gray-100 text-black"
+                }`}
             >
               <Flame size={17} aria-hidden="true" />
             </span>
@@ -479,7 +437,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
           >
             <div className="min-w-0">
               <p className="text-[10px] font-black uppercase tracking-wider text-black/75">
-                Commission đang vẽ
+                Yêu cầu đang vẽ
               </p>
               <p className="mt-0.5 font-mono text-2xl font-black leading-none text-black tabular-nums">
                 {todoLoading ? "…" : inProgressCommissions.length}
@@ -487,7 +445,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
               <p className="mt-1 truncate text-[11px] font-semibold text-text-muted">
                 {nearestInProgressSla
                   ? `Hạn gần nhất: ${nearestInProgressSla.label}`
-                  : `Tổng cần làm: ${todoTotal} đơn`}
+                  : `Tổng cần làm: ${todoTotal} yêu cầu`}
               </p>
             </div>
             <span className="grid h-9 w-9 shrink-0 place-items-center border-2 border-black bg-[#fef08a] text-black shadow-[2px_2px_0_0_#000]">
@@ -541,50 +499,14 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
         </div>
       </section>
 
-      {/* 2. Slim Quick-Create Strip */}
-      <section aria-label="Khởi tạo file pixel art nhanh" className="shrink-0">
-        <div className="flex flex-wrap items-center gap-2 border-2 border-black bg-white px-3 py-2 shadow-[3px_3px_0_0_#000]">
-          <span className="inline-flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-black">
-            <FilePlus2 size={14} aria-hidden="true" />
-            Tạo nhanh bản vẽ:
-          </span>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {NEW_TEMPLATES.map((tpl) => (
-              <button
-                key={tpl.key}
-                type="button"
-                onClick={() => setCreatePresetSize(tpl.size)}
-                className={`inline-flex cursor-pointer items-center gap-1.5 border-2 border-black px-2.5 py-1 text-xs font-black transition hover:-translate-y-0.5 ${
-                  tpl.isCustom
-                    ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                    : "bg-gray-50 text-black hover:bg-[#eef8f0]"
-                }`}
-              >
-                {tpl.isCustom ? (
-                  <Plus size={13} strokeWidth={2.75} aria-hidden="true" />
-                ) : (
-                  <span className="border border-black bg-[#090d14] px-1 py-0.2 font-mono text-[10px] font-black text-primary">
-                    {tpl.size}
-                  </span>
-                )}
-                <span>{tpl.title}</span>
-                <span className="hidden text-[10px] font-semibold text-text-muted sm:inline">
-                  · {tpl.subtitle}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 3. Main 2-Column Workspace: Left = Priority Commission Queue, Right = Recent & Store Files */}
+      {/* 2. Main 2-Column Workspace: Left = Priority Design Request Queue, Right = Recent & Store Files */}
       <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:grid-rows-[minmax(0,1fr)]">
-        {/* Left Column: Commission To-do Queue sorted by Urgency + SLA */}
+        {/* Left Column: Design Request To-do Queue sorted by Urgency + SLA */}
         <section className="neo-box-no-hover flex min-h-0 flex-col bg-white">
           <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-black px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               <h2 className="mr-1 text-xs font-black uppercase tracking-wider text-black">
-                Commission cần làm
+                Yêu cầu thiết kế cần làm
               </h2>
               {(
                 [
@@ -602,11 +524,10 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                       setCommissionFilter(tab.key);
                       setTodoPage(0);
                     }}
-                    className={`cursor-pointer border border-black px-2 py-0.5 text-[10px] uppercase transition ${
-                      active
+                    className={`cursor-pointer border border-black px-2 py-0.5 text-[10px] uppercase transition ${active
                         ? "bg-primary font-black text-black shadow-[1px_1px_0_0_#000]"
                         : "bg-white font-bold text-black hover:bg-gray-100"
-                    }`}
+                      }`}
                   >
                     {tab.label}
                   </button>
@@ -645,11 +566,11 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                 <CheckCircle2 size={24} className="text-primary-ink" />
                 <p className="text-xs font-black uppercase text-black">
                   {commissionFilter === "URGENT"
-                    ? "Không có commission gấp"
+                    ? "Không có yêu cầu gấp"
                     : "Không có việc tồn đọng"}
                 </p>
                 <p className="text-[11px] font-medium text-text-muted">
-                  Commission mới được staff phân công sẽ hiện tại đây theo độ ưu tiên SLA.
+                  Yêu cầu thiết kế mới được phân công sẽ hiện tại đây theo độ ưu tiên hạn hoàn thành.
                 </p>
               </div>
             ) : (
@@ -666,14 +587,12 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                     <li key={item.commissionId}>
                       <Link
                         href={designerCommissionPath(item.commissionId)}
-                        className={`group flex items-center gap-2.5 px-3.5 py-2.5 transition hover:bg-[#eef8f0] ${
-                          item.isSlaOverdue ? "bg-red-50/50" : ""
-                        }`}
+                        className={`group flex items-center gap-2.5 px-3.5 py-2.5 transition hover:bg-[#eef8f0] ${item.isSlaOverdue ? "bg-red-50/50" : ""
+                          }`}
                       >
                         <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black font-mono text-[10px] font-black text-black ${
-                            urgent ? "bg-[#fee2e2]" : "bg-primary"
-                          }`}
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black font-mono text-[10px] font-black text-black ${urgent ? "bg-[#fee2e2]" : "bg-primary"
+                            }`}
                         >
                           #{item.commissionId}
                         </span>
@@ -685,13 +604,12 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                             </span>
                             {sla && (
                               <span
-                                className={`inline-flex shrink-0 items-center gap-0.5 border border-black px-1.5 py-0.2 text-[9px] font-black uppercase tabular-nums ${
-                                  sla.tone === "danger"
+                                className={`inline-flex shrink-0 items-center gap-0.5 border border-black px-1.5 py-0.2 text-[9px] font-black uppercase tabular-nums ${sla.tone === "danger"
                                     ? "bg-red-300 text-black"
                                     : sla.tone === "warning"
                                       ? "bg-amber-200 text-black"
                                       : "bg-gray-100 text-black"
-                                }`}
+                                  }`}
                               >
                                 {sla.tone === "danger" && (
                                   <AlertTriangle size={9} aria-hidden="true" />
@@ -710,13 +628,12 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
 
                         <span className="flex shrink-0 flex-col items-end gap-1">
                           <span
-                            className={`border border-black px-1.5 py-0.5 text-[9px] font-black uppercase text-black ${
-                              item.status === "INTERNAL_REVISION_REQUIRED"
+                            className={`border border-black px-1.5 py-0.5 text-[9px] font-black uppercase text-black ${item.status === "INTERNAL_REVISION_REQUIRED"
                                 ? "bg-red-200"
                                 : item.status === "AWAITING_ESTIMATE"
                                   ? "bg-amber-200"
                                   : "bg-sky-100"
-                            }`}
+                              }`}
                           >
                             {COMMISSION_STATUS_LABELS[item.status] ?? item.status}
                           </span>
@@ -774,7 +691,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                     label: draftCount > 0 ? `Nháp (${draftCount})` : "Nháp",
                   },
                   { key: "STORE" as const, label: "Bán Store" },
-                  { key: "COMMISSION" as const, label: "Commission" },
+                  { key: "COMMISSION" as const, label: "Yêu cầu thiết kế" },
                 ] as const
               ).map((tab) => {
                 const active = fileTab === tab.key;
@@ -785,11 +702,10 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                     role="tab"
                     aria-selected={active}
                     onClick={() => handleTabChange(tab.key)}
-                    className={`cursor-pointer border-2 border-black px-2 py-1 text-[10px] uppercase transition-transform hover:-translate-y-0.5 ${
-                      active
+                    className={`cursor-pointer border-2 border-black px-2 py-1 text-[10px] uppercase transition-transform hover:-translate-y-0.5 ${active
                         ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
                         : "bg-white font-bold text-black hover:bg-gray-50"
-                    }`}
+                      }`}
                   >
                     {tab.label}
                   </button>
@@ -846,7 +762,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                   Chưa có bản vẽ phù hợp trong mục này
                 </p>
                 <p className="text-[11px] font-medium text-text-muted">
-                  Chọn một cỡ bản vẽ ở thanh tạo nhanh phía trên để bắt đầu vẽ trên Studio.
+                  Bấm nút “Tạo nhân vật mới” ở góc trên bên phải để bắt đầu vẽ trên Studio.
                 </p>
               </div>
             ) : (
@@ -915,8 +831,8 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                           ) : isCommissionChar ? (
                             <span className="border border-black bg-amber-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
                               {commissionId !== undefined
-                                ? `Comm #${commissionId}`
-                                : "Commission"}
+                                ? `Yêu cầu #${commissionId}`
+                                : "Thiết kế riêng"}
                             </span>
                           ) : char.currentVersion ? (
                             <span className="border border-black bg-primary/30 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">

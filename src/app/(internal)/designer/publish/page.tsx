@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -412,9 +413,9 @@ function DesignerPublishWorkspace() {
         <div className="flex flex-wrap items-center gap-2">
           <Link
             href={ROUTES.designer.characters}
-            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold"
+            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold uppercase"
           >
-            <Layers className="h-3.5 w-3.5" aria-hidden="true" /> Danh sách nhân vật
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Quay lại
           </Link>
           <button
             type="button"
@@ -480,7 +481,7 @@ function DesignerPublishWorkspace() {
                 href={ROUTES.designer.characters}
                 className="mt-2.5 font-black text-primary-ink underline"
               >
-                Về Danh sách nhân vật
+                Về Nhân vật cửa hàng
               </Link>
             </div>
           ) : (

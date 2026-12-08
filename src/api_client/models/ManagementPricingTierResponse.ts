@@ -3,6 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 import type { BundledOptionResponse } from './BundledOptionResponse';
+import type { TierRuleConfigResponse } from './TierRuleConfigResponse';
 /**
  * Management pricing preset/tier detail including configuration, active status, trigger options, and bundled options
  */
@@ -71,5 +72,9 @@ export type ManagementPricingTierResponse = {
      * List of option IDs bundled in this tier for fast management lookup
      */
     includedOptionIds?: Array<number>;
+    /**
+     * Per-tier rule configurations controlling enabled rules, bundled options, and fixed/customer inputs
+     */
+    ruleConfigs?: Array<TierRuleConfigResponse>;
 };
 

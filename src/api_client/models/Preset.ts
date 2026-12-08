@@ -50,5 +50,16 @@ export type Preset = {
      * Bundled options from active choice rules (presets only)
      */
     includedOptionIds?: any[] | null;
+    /**
+     * Per-tier rule configuration overrides (presets only)
+     */
+    ruleConfigs?: Array<{
+        configId: number;
+        enabled: boolean;
+        includedOptionIds?: Array<number> | null;
+        allowCustomerInput?: boolean | null;
+        fixedQuantity?: number | null;
+        fixedTextValue?: string | null;
+    }> | null;
 };
 

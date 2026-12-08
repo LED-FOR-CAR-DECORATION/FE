@@ -132,7 +132,7 @@ export default function DesignerCharacterStudioPage() {
           href={ROUTES.designer.characters}
           className="mt-4 inline-flex items-center gap-2 rounded-lg bg-studio-accent px-4 py-2 text-sm font-bold text-white"
         >
-          <ArrowLeft size={15} /> Quay lại Danh sách nhân vật
+          <ArrowLeft size={15} /> Quay lại Nhân vật cửa hàng
         </Link>
       </div>
     );
@@ -154,7 +154,7 @@ export default function DesignerCharacterStudioPage() {
             href={backHref}
             className="ase-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-[#1f2a24]"
           >
-            <ArrowLeft size={14} /> {commissionId ? `Về Commission #${commissionId}` : "Quay lại danh sách"}
+            <ArrowLeft size={14} /> {commissionId ? `Về yêu cầu #${commissionId}` : "Về nhân vật cửa hàng"}
           </Link>
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -173,8 +173,8 @@ export default function DesignerCharacterStudioPage() {
               >
                 {isCommissionCharacter
                   ? commissionId
-                    ? `Commission #${commissionId}`
-                    : "Loại: Commission"
+                    ? `Yêu cầu thiết kế #${commissionId}`
+                    : "Loại: Yêu cầu thiết kế"
                   : "Loại: Bán Store"}
               </span>
               <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#2d6a4f] bg-[#dcebe2] px-2 py-0.5 text-[11px] font-bold text-[#163d2c]">
@@ -201,9 +201,9 @@ export default function DesignerCharacterStudioPage() {
         </div>
         {commissionId && (
           <p className="max-w-sm text-[11px] text-[#4b554f]">
-            Character của <strong className="text-[#1f2a24]">Commission #{commissionId}</strong>. Lưu bao nhiêu version tùy ý,
+            Nhân vật của <strong className="text-[#1f2a24]">Yêu cầu thiết kế #{commissionId}</strong>. Lưu bao nhiêu phiên bản tùy ý,
             rồi{" "}
-            <Link href={backHref} className="font-bold text-[#2d6a4f] underline">quay lại commission</Link> để chọn version nộp staff duyệt.
+            <Link href={backHref} className="font-bold text-[#2d6a4f] underline">quay lại yêu cầu thiết kế</Link> để chọn phiên bản nộp duyệt.
           </p>
         )}
       </div>
@@ -226,12 +226,16 @@ export default function DesignerCharacterStudioPage() {
         commissionId={commissionId}
         hideStoreActions={isCommissionCharacter}
         onSaveVersion={() => {
-          router.push(
-            `${ROUTES.designer.characters}?saved=1&name=${encodeURIComponent(character.characterName)}`,
-          );
+          if (commissionId) {
+            router.push(backHref);
+          } else {
+            router.push(
+              `${ROUTES.designer.characters}?saved=1&name=${encodeURIComponent(character.characterName)}`,
+            );
+          }
         }}
         onCancel={() => {
-          router.push(ROUTES.designer.characters);
+          router.push(backHref);
         }}
       />
     </div>

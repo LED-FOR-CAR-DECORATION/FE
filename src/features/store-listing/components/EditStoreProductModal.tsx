@@ -1,9 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Check, Image as ImageIcon, Loader2, Upload, X } from "lucide-react";
+import {
+  AlertCircle,
+  Check,
+  Clock,
+  Film,
+  Image as ImageIcon,
+  Loader2,
+  Monitor,
+  Sparkles,
+  Sun,
+  Upload,
+  User,
+  X,
+} from "lucide-react";
 import StoreModal from "./StoreModal";
 import CategoryTagSelector from "./CategoryTagSelector";
+import StatusBadge from "./StatusBadge";
+import { formatDateTime } from "../format";
+import type { StoreProductStatus } from "../types";
 import { apiUpdateProductStatus, apiUpdateStoreProduct, fetchStoreTags } from "@/lib/api/products";
 import { uploadMediaFile, type MediaPurposeType } from "@/lib/api/media";
 import type { TagItem, UpdateStoreProductRequest } from "@/api_client";
@@ -20,6 +36,19 @@ export interface EditableProductData {
   galleryUrls?: string[];
   tags?: Array<string | TagItem>;
 }
+
+export interface CharacterReviewContext {
+  creatorName?: string;
+  creatorEmail?: string | null;
+  previewGifUrl?: string | null;
+  frameCount?: number | null;
+  frameDelayMs?: number | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  status?: StoreProductStatus;
+}
+
+const SUGGESTED_CHARACTER_PRICES = [15000, 25000, 30000, 49000, 99000];
 
 function resolveProductMediaPurpose(
   productType?: EditableProductData["productType"],
@@ -40,8 +69,9 @@ function resolveProductMediaPurpose(
 
 interface EditStoreProductModalProps {
   product: EditableProductData;
-  mode?: "edit" | "approve";
+  mode?: "edit" | "approve" | "republish";
   creatorName?: string;
+  reviewInfo?: CharacterReviewContext;
   previewFallbackUrl?: string;
   onClose: () => void;
   onSuccess: (productName: string, savedPrice?: number) => void;
@@ -51,11 +81,16 @@ export default function EditStoreProductModal({
   product,
   mode = "edit",
   creatorName,
+  reviewInfo,
   previewFallbackUrl,
   onClose,
   onSuccess,
 }: EditStoreProductModalProps) {
   const isApproveMode = mode === "approve";
+  const isRepublishMode = mode === "republish";
+  const isPublishFlow = isApproveMode || isRepublishMode;
+  const resolvedCreatorName = reviewInfo?.creatorName || creatorName || "Designer Studio";
+  const resolvedCreatorEmail = reviewInfo?.creatorEmail || null;
   const initialHttpThumb =
     product.thumbnailUrl && /^https?:\/\/\S+$/i.test(product.thumbnailUrl.trim())
       ? product.thumbnailUrl.trim()
@@ -79,8 +114,10 @@ export default function EditStoreProductModal({
   const [isUploadingThumbnail, setIsUploadingThumbnail] = useState(false);
   const [isUploadingGallery, setIsUploadingGallery] = useState(false);
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState<string>(
-    initialHttpThumb || previewFallbackUrl || product.thumbnailUrl || "",
+    initialHttpThumb || reviewInfo?.previewGifUrl || previewFallbackUrl || product.thumbnailUrl || "",
   );
+  const [darkLedPreview, setDarkLedPreview] = useState(true);
+  const [measuredDims, setMeasuredDims] = useState<{ width: number; height: number } | null>(null);
 
   const [availableTags, setAvailableTags] = useState<TagItem[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
@@ -238,7 +275,7 @@ export default function EditStoreProductModal({
     setIsSubmitting(true);
     try {
       await apiUpdateStoreProduct(numericId, payload);
-      if (isApproveMode) {
+      if (isPublishFlow) {
         await apiUpdateProductStatus(numericId, "PUBLISHED");
       }
       onSuccess(trimmedName, priceNum);
@@ -247,29 +284,53 @@ export default function EditStoreProductModal({
       const message =
         err?.response?.data?.message ||
         err?.message ||
-        (isApproveMode
-          ? "Xét duyệt mở bán sản phẩm thất bại. Vui lòng thử lại."
-          : "Cập nhật sản phẩm thất bại. Vui lòng thử lại.");
+        (isRepublishMode
+          ? "Mở bán lại sản phẩm thất bại. Vui lòng thử lại."
+          : isApproveMode
+            ? "Xét duyệt mở bán sản phẩm thất bại. Vui lòng thử lại."
+            : "Cập nhật sản phẩm thất bại. Vui lòng thử lại.");
       setError(message);
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const reviewPreviewSrc =
+    reviewInfo?.previewGifUrl || thumbnailPreviewUrl || thumbnailUrl || previewFallbackUrl || "";
+  const frameCount = reviewInfo?.frameCount ?? null;
+  const frameDelayMs = reviewInfo?.frameDelayMs ?? null;
+  const isAnimated = frameCount != null && frameCount > 1;
+  const fps =
+    isAnimated && frameDelayMs != null && frameDelayMs > 0
+      ? Math.round((1000 / frameDelayMs) * 10) / 10
+      : null;
+  const loopDurationSec =
+    isAnimated && frameCount != null && frameDelayMs != null && frameDelayMs > 0
+      ? Math.round((frameCount * frameDelayMs) / 100) / 10
+      : null;
+
   return (
     <StoreModal
       title={
-        isApproveMode
-          ? `Xét duyệt mở bán sản phẩm #${product.id}`
-          : `Chỉnh sửa sản phẩm #${product.id}`
+        isRepublishMode
+          ? `Mở bán lại sản phẩm #${product.id}`
+          : isApproveMode
+            ? `Duyệt và mở bán nhân vật #${product.id}`
+            : `Chỉnh sửa sản phẩm #${product.id}`
       }
-      badge={isApproveMode ? "XÉT DUYỆT MỞ BÁN" : "CHỈNH SỬA SẢN PHẨM"}
+      badge={
+        isRepublishMode
+          ? "MỞ BÁN LẠI"
+          : isApproveMode
+            ? "DUYỆT MỞ BÁN"
+            : "CHỈNH SỬA SẢN PHẨM"
+      }
       description={
-        isApproveMode
-          ? creatorName
-            ? `Nhà thiết kế: ${creatorName} · Kiểm tra thông tin, gắn thẻ và đặt giá bán trước khi mở bán.`
-            : "Chỉ dành cho Manager: Kiểm tra thông tin, gắn thẻ và đặt giá bán trước khi mở bán."
-          : "Chỉ dành cho Manager: Cập nhật thông tin chi tiết sản phẩm trên Store."
+        isRepublishMode
+          ? "Kiểm tra lại thông tin, tinh chỉnh giá hoặc thẻ phân loại nếu cần trước khi mở bán lại trên cửa hàng."
+          : isApproveMode
+            ? "Kiểm tra bản vẽ từ nhà thiết kế, xét giá niêm yết và tinh chỉnh thông tin trước khi duyệt mở bán."
+            : "Chỉ dành cho Manager: Cập nhật thông tin chi tiết sản phẩm trên Store."
       }
       onClose={onClose}
       busy={isSubmitting}
@@ -292,10 +353,14 @@ export default function EditStoreProductModal({
           >
             {isSubmitting ? (
               <Loader2 size={15} className="animate-spin" aria-hidden="true" />
-            ) : isApproveMode ? (
+            ) : isPublishFlow ? (
               <Check size={15} aria-hidden="true" />
             ) : null}
-            {isApproveMode ? "Xác nhận duyệt mở bán" : "Lưu thay đổi"}
+            {isRepublishMode
+              ? "Xác nhận mở bán lại"
+              : isApproveMode
+                ? "Duyệt & Mở bán"
+                : "Lưu thay đổi"}
           </button>
         </>
       }
@@ -311,9 +376,145 @@ export default function EditStoreProductModal({
           </div>
         )}
 
-        {isApproveMode ? (
+        {/* Khối thẩm định nhanh bản vẽ nhân vật cho Manager */}
+        {product.productType === "CHARACTER" && (
+          <div className="border-2 border-black bg-[#f7fbf8] p-3.5 shadow-[3px_3px_0_0_#000]">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-black/15 pb-2.5">
+              <div className="flex items-center gap-2">
+                <Sparkles size={15} className="shrink-0 text-primary-ink" aria-hidden="true" />
+                <span className="text-xs font-black uppercase tracking-wider text-black">
+                  Thông tin thẩm định nhân vật
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {reviewInfo?.status && <StatusBadge status={reviewInfo.status} />}
+                <button
+                  type="button"
+                  onClick={() => setDarkLedPreview((prev) => !prev)}
+                  className="inline-flex cursor-pointer items-center gap-1 border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] hover:bg-gray-100"
+                  title="Chuyển nền xem trước (màn LED tối / nền sáng)"
+                >
+                  {darkLedPreview ? (
+                    <>
+                      <Sun size={11} aria-hidden="true" /> Nền sáng
+                    </>
+                  ) : (
+                    <>
+                      <Monitor size={11} aria-hidden="true" /> Nền LED tối
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+              {/* Khung xem trước bản vẽ GIF */}
+              <div
+                className={`relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[3px_3px_0_0_#000] ${
+                  darkLedPreview ? "bg-[#111111]" : "bg-white"
+                }`}
+              >
+                {reviewPreviewSrc ? (
+                  /* eslint-disable-next-line @next/next/no-img-element */
+                  <img
+                    src={reviewPreviewSrc}
+                    alt={`Xem trước ${productName}`}
+                    onLoad={(e) => {
+                      const img = e.currentTarget;
+                      if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                        setMeasuredDims({
+                          width: img.naturalWidth,
+                          height: img.naturalHeight,
+                        });
+                      }
+                    }}
+                    className="h-full w-full object-contain p-1.5 [image-rendering:pixelated]"
+                  />
+                ) : (
+                  <ImageIcon size={28} className="text-text-muted" aria-hidden="true" />
+                )}
+                <span className="absolute bottom-1 right-1 border border-black bg-white/95 px-1.5 py-0.2 text-[9px] font-black uppercase text-black">
+                  GIF
+                </span>
+              </div>
+
+              {/* Thông tin tác giả, thời gian & thông số bản vẽ */}
+              <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-2">
+                <div className="border border-black/25 bg-white px-2.5 py-2">
+                  <span className="flex items-center gap-1 text-[10px] font-black uppercase text-text-muted">
+                    <User size={11} aria-hidden="true" /> Nhà thiết kế
+                  </span>
+                  <p className="mt-0.5 truncate text-xs font-black text-black">
+                    {resolvedCreatorName}
+                  </p>
+                  {resolvedCreatorEmail && (
+                    <p className="truncate text-[11px] font-medium text-text-muted">
+                      {resolvedCreatorEmail}
+                    </p>
+                  )}
+                </div>
+
+                <div className="border border-black/25 bg-white px-2.5 py-2">
+                  <span className="flex items-center gap-1 text-[10px] font-black uppercase text-text-muted">
+                    <Clock size={11} aria-hidden="true" /> Thời gian cập nhật
+                  </span>
+                  <p className="mt-0.5 text-xs font-black text-black tabular-nums">
+                    {reviewInfo?.updatedAt
+                      ? formatDateTime(reviewInfo.updatedAt)
+                      : reviewInfo?.createdAt
+                        ? formatDateTime(reviewInfo.createdAt)
+                        : "—"}
+                  </p>
+                  {reviewInfo?.createdAt && reviewInfo?.updatedAt && reviewInfo.createdAt !== reviewInfo.updatedAt && (
+                    <p className="text-[11px] font-medium text-text-muted tabular-nums">
+                      Gửi lúc: {formatDateTime(reviewInfo.createdAt)}
+                    </p>
+                  )}
+                </div>
+
+                <div className="border border-black/25 bg-white px-2.5 py-2 sm:col-span-2">
+                  <span className="flex items-center gap-1 text-[10px] font-black uppercase text-text-muted">
+                    <Film size={11} aria-hidden="true" /> Thông số bản vẽ LED
+                  </span>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px] font-black uppercase text-black tabular-nums">
+                    <span className="border border-black bg-primary/25 px-2 py-0.5">
+                      {isAnimated
+                        ? `Ảnh động · ${frameCount} khung hình`
+                        : frameCount === 1
+                          ? "Ảnh tĩnh · 1 khung hình"
+                          : "Định dạng GIF"}
+                    </span>
+                    {measuredDims && (
+                      <span className="border border-black bg-gray-100 px-2 py-0.5">
+                        {measuredDims.width}×{measuredDims.height}px
+                      </span>
+                    )}
+                    {fps != null && (
+                      <span className="border border-black bg-gray-100 px-2 py-0.5">
+                        {frameDelayMs} ms/khung (~{fps} FPS)
+                      </span>
+                    )}
+                    {loopDurationSec != null && (
+                      <span className="border border-black bg-gray-100 px-2 py-0.5">
+                        Chu kỳ ~{loopDurationSec}s
+                      </span>
+                    )}
+                    <span className="border border-black bg-[#fef08a] px-2 py-0.5">
+                      {selectedTagIds.length} thẻ phân loại
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {isPublishFlow ? (
           <div className="border-2 border-black bg-[#eef8f0] p-3 text-xs font-medium text-black">
-            <span className="font-black uppercase">Xét duyệt mở bán:</span> Kiểm tra lại tên, mô tả, hình ảnh, thẻ phân loại và nhập giá niêm yết. Khi xác nhận, hệ thống sẽ lưu thông tin mới nhất và chuyển sản phẩm sang trạng thái <strong className="font-black">Đang bán</strong>.
+            <span className="font-black uppercase">
+              {isRepublishMode ? "Mở bán lại:" : "Duyệt mở bán:"}
+            </span>{" "}
+            Kiểm tra bản vẽ, xét giá niêm yết và tinh chỉnh tên, mô tả hoặc thẻ phân loại nếu cần. Khi xác nhận, sản phẩm sẽ chuyển ngay sang trạng thái <strong className="font-black">Đang bán</strong>.
           </div>
         ) : (
           <div className="border-2 border-black bg-[#fef08a]/60 p-3 text-xs font-medium text-black">
@@ -337,7 +538,7 @@ export default function EditStoreProductModal({
           </div>
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              {isApproveMode ? "Giá bán đề xuất / niêm yết (VND)" : "Giá bán cơ bản (VND)"}{" "}
+              {isPublishFlow ? "Giá bán niêm yết (VND)" : "Giá bán cơ bản (VND)"}{" "}
               <span className="text-red-600">*</span>
             </label>
             <MoneyInput
@@ -349,15 +550,39 @@ export default function EditStoreProductModal({
               onValueChange={setBasePrice}
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-black text-primary-ink tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
-            {isApproveMode && (
-              <div className="mt-1 flex items-center justify-between text-[11px] font-medium text-text-muted">
-                <span>Nhập 0 nếu muốn phát hành miễn phí.</span>
-                {basePrice.trim() !== "" &&
-                  /^\d{1,10}(?:\.\d{1,2})?$/.test(basePrice.trim()) && (
-                    <span className="font-black text-primary-ink tabular-nums">
-                      {formatPrice(Number(basePrice.trim()))}
-                    </span>
-                  )}
+            {isPublishFlow && (
+              <div className="mt-1.5 space-y-1.5">
+                {product.productType === "CHARACTER" && (
+                  <div className="flex flex-wrap items-center gap-1">
+                    <span className="text-[10px] font-bold uppercase text-text-muted">Chọn nhanh:</span>
+                    {SUGGESTED_CHARACTER_PRICES.map((preset) => {
+                      const active = Number(basePrice.trim()) === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setBasePrice(String(preset))}
+                          className={`cursor-pointer border border-black px-1.5 py-0.5 text-[10px] font-black tabular-nums transition-colors ${
+                            active
+                              ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
+                              : "bg-white text-black hover:bg-primary/20"
+                          }`}
+                        >
+                          {preset / 1000}k
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+                <div className="flex items-center justify-between text-[11px] font-medium text-text-muted">
+                  <span>Nhập 0 nếu muốn phát hành miễn phí.</span>
+                  {basePrice.trim() !== "" &&
+                    /^\d{1,10}(?:\.\d{1,2})?$/.test(basePrice.trim()) && (
+                      <span className="font-black text-primary-ink tabular-nums">
+                        {formatPrice(Number(basePrice.trim()))}
+                      </span>
+                    )}
+                </div>
               </div>
             )}
           </div>

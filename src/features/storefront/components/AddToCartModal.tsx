@@ -7,11 +7,13 @@ import { AlertCircle, Minus, Monitor, PackageCheck, Plus, ShoppingCart } from "l
 import NeoDialog from "@/components/ui/NeoDialog";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { useCart } from "@/features/cart/context/CartContext";
+import { useGallery } from "@/features/character/context/GalleryContext";
 import { isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
+import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { fetchStoreProductDetail } from "@/lib/api/products";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { queryKeys } from "@/lib/query/keys";
-import { formatProductPrice } from "@/lib/currency";
+import { formatPrice, formatProductPrice } from "@/lib/currency";
 
 interface AddToCartModalProps {
   product: CatalogProduct | null;
@@ -33,6 +35,7 @@ export function AddToCartModal({
 }: AddToCartModalProps) {
   const queryClient = useQueryClient();
   const { items: cartItems, addItem } = useCart();
+  const { ownedCharacters } = useGallery();
 
   const [detail, setDetail] = useState<CatalogProduct | null>(null);
   const [loadingStock, setLoadingStock] = useState(false);
@@ -77,7 +80,19 @@ export function AddToCartModal({
   if (!product) return null;
 
   const activeProduct = detail ?? product;
-  const unitPrice = effectivePrice !== undefined ? effectivePrice : activeProduct.price;
+  const bundlePricing =
+    activeProduct.productType === "BUNDLE" && activeProduct.bundleDetails
+      ? computeBundlePricing(activeProduct.bundleDetails, activeProduct.price, ownedCharacters)
+      : null;
+  const isFullyOwnedBundle = Boolean(bundlePricing?.isFullyOwned);
+  const bundleOwnedDeduction =
+    bundlePricing && !isFullyOwnedBundle ? bundlePricing.ownedDeduction : 0;
+  const unitPrice =
+    effectivePrice !== undefined
+      ? effectivePrice
+      : bundlePricing && !isFullyOwnedBundle
+        ? bundlePricing.effectivePrice
+        : activeProduct.price;
   const existingCartLine = cartItems.find((entry) => entry.id === String(activeProduct.id));
   const inCartQty = existingCartLine ? Math.max(0, existingCartLine.quantity) : 0;
   const singleUnit = isSingleUnit({
@@ -89,7 +104,9 @@ export function AddToCartModal({
   const outOfStock = liveStock !== null && liveStock <= 0;
 
   let maxAddable: number | null = null;
-  if (singleUnit) {
+  if (isFullyOwnedBundle) {
+    maxAddable = 0;
+  } else if (singleUnit) {
     if (inCartQty >= 1) {
       maxAddable = 0;
     } else if (liveStock !== null) {
@@ -105,6 +122,9 @@ export function AddToCartModal({
   const validQty = Number.isFinite(parsedInput) && parsedInput >= 1 ? parsedInput : 0;
 
   const overStockMessage = (): string => {
+    if (isFullyOwnedBundle) {
+      return "Bạn đã sở hữu toàn bộ nhân vật trong gói Combo này.";
+    }
     if (singleUnit && inCartQty >= 1) {
       return "Gói có nhân vật này đã có trong giỏ hàng (tối đa 1 sản phẩm).";
     }
@@ -254,7 +274,15 @@ export function AddToCartModal({
             aria-busy={submitting}
           >
             <ShoppingCart size={15} aria-hidden />
-            <span>{submitting ? "Đang thêm..." : outOfStock ? "Hết hàng" : "Thêm vào giỏ hàng"}</span>
+            <span>
+              {submitting
+                ? "Đang thêm..."
+                : isFullyOwnedBundle
+                  ? "Đã sở hữu"
+                  : outOfStock
+                    ? "Hết hàng"
+                    : "Thêm vào giỏ hàng"}
+            </span>
           </button>
         </>
       }
@@ -291,8 +319,18 @@ export function AddToCartModal({
         <h3 className="mt-4 text-base font-black uppercase leading-snug text-black">
           {activeProduct.name}
         </h3>
+        {bundleOwnedDeduction > 0 && bundlePricing && (
+          <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
+            <span className="text-xs font-bold text-text-muted line-through tabular-nums">
+              {formatPrice(activeProduct.price)}
+            </span>
+            <span className="border border-black bg-emerald-200 px-2 py-0.5 text-[10px] font-black text-black tabular-nums">
+              Đã trừ {bundlePricing.ownedCharacterCount}/{bundlePricing.totalCharacterCount} nhân vật sở hữu (-{formatPrice(bundleOwnedDeduction)})
+            </span>
+          </div>
+        )}
         <p className="mt-1 text-lg font-black text-primary-ink">
-          {formatProductPrice(unitPrice)}
+          {isFullyOwnedBundle ? "Đã sở hữu toàn bộ" : formatProductPrice(unitPrice)}
         </p>
 
         {/* Live Stock Info */}
@@ -362,7 +400,7 @@ export function AddToCartModal({
             <button
               type="button"
               onClick={handleIncrement}
-              disabled={submitting || outOfStock}
+              disabled={submitting || outOfStock || isFullyOwnedBundle}
               className={`flex h-full w-11 cursor-pointer items-center justify-center border-l-2 border-black font-black transition-colors hover:bg-gray-100 active:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40 ${
                 maxAddable !== null && validQty >= maxAddable ? "bg-gray-50 text-text-muted" : ""
               }`}

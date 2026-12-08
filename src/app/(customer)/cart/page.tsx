@@ -49,8 +49,12 @@ export default function CartPage() {
     toggleSelectAll,
   } = useCart();
   const [error, setError] = useState("");
-  const [bulkDelete, setBulkDelete] = useState<"selected" | "all" | null>(null);
-  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [deleteModal, setDeleteModal] = useState<
+    | { mode: "selected" | "all" }
+    | { mode: "single"; itemId: string; itemName: string }
+    | null
+  >(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [stockErrors, setStockErrors] = useState<Record<string, string>>({});
   const [editingQty, setEditingQty] = useState<Record<string, string>>({});
   const pendingWasSelected = useRef(false);
@@ -124,6 +128,18 @@ export default function CartPage() {
     if (pendingId && pendingWasSelected.current && !isSelected(pendingId)) toggleSelect(pendingId);
   };
 
+  const requestSingleRemove = (item: (typeof items)[number]) => {
+    setError("");
+    clearItemStockError(item.id);
+    setEditingQty((prev) => {
+      if (!(item.id in prev)) return prev;
+      const next = { ...prev };
+      delete next[item.id];
+      return next;
+    });
+    setDeleteModal({ mode: "single", itemId: item.id, itemName: item.name });
+  };
+
   const handleDecrementItem = (item: (typeof items)[number]) => {
     clearItemStockError(item.id);
     setEditingQty((prev) => {
@@ -132,9 +148,9 @@ export default function CartPage() {
       delete next[item.id];
       return next;
     });
-    // Customer decrements down to 0 -> treat as removing the item from cart.
+    // Customer decrements down to 0 -> show confirmation modal instead of deleting silently.
     if (item.quantity <= 1) {
-      scheduleRemove(item.id, item.name);
+      requestSingleRemove(item);
       return;
     }
     void adjustQuantity(item.id, -1).catch((err) => {
@@ -179,8 +195,7 @@ export default function CartPage() {
     if (!Number.isFinite(parsed)) return;
 
     if (parsed === 0) {
-      clearItemStockError(item.id);
-      scheduleRemove(item.id, item.name);
+      requestSingleRemove(item);
       return;
     }
 
@@ -220,16 +235,27 @@ export default function CartPage() {
     });
   };
 
-  const confirmBulkDelete = async () => {
-    setBulkDeleting(true);
+  const confirmDelete = async () => {
+    if (!deleteModal) return;
+    setIsDeleting(true);
     try {
-      await clearItems(bulkDelete === "selected" ? selectedIds : undefined);
-      setBulkDelete(null);
+      if (deleteModal.mode === "single") {
+        clearItemStockError(deleteModal.itemId);
+        await removeItem(deleteModal.itemId);
+      } else {
+        await clearItems(deleteModal.mode === "selected" ? selectedIds : undefined);
+      }
+      setDeleteModal(null);
     } finally {
-      setBulkDeleting(false);
+      setIsDeleting(false);
     }
   };
-  const bulkCount = bulkDelete === "selected" ? selectedIds.length : visibleItems.length;
+  const deleteCount =
+    deleteModal?.mode === "single"
+      ? 1
+      : deleteModal?.mode === "selected"
+        ? selectedIds.length
+        : visibleItems.length;
 
   const goToCheckout = () => {
     if (!selectedItems.length) {
@@ -323,49 +349,48 @@ export default function CartPage() {
                         )}
                       </div>
                       {!fixedQuantity && (
-                        <div className="flex flex-col items-center">
-                          <div className="flex h-9 border-2 border-black bg-white">
-                            <button
-                              type="button"
-                              onClick={() => handleDecrementItem(item)}
-                              className="cursor-pointer w-9 border-r-2 border-black hover:bg-gray-100"
-                              aria-label={item.quantity <= 1 ? `Bỏ ${item.name} khỏi giỏ hàng` : "Giảm số lượng"}
-                            >
-                              <Minus size={14} className="mx-auto" />
-                            </button>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              pattern="[0-9]*"
-                              value={displayedInputValue}
-                              onChange={(e) => handleManualQuantityChange(item, e.target.value)}
-                              onBlur={() => handleManualQuantityBlur(item)}
-                              aria-label={`Số lượng của ${item.name}`}
-                              className="w-11 bg-white text-center font-bold outline-none tabular-nums"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => handleIncrementItem(item)}
-                              className={`cursor-pointer w-9 border-l-2 border-black hover:bg-gray-100 ${
-                                atMaxStock ? "bg-gray-50 text-text-muted" : ""
-                              }`}
-                              aria-label="Tăng số lượng"
-                            >
-                              <Plus size={14} className="mx-auto" />
-                            </button>
-                          </div>
-                          {itemStockError && (
-                            <p role="alert" className="mt-1 max-w-44 text-center text-[11px] font-bold leading-tight text-red-600">
-                              {itemStockError}
-                            </p>
-                          )}
+                        <div className="flex h-9 shrink-0 border-2 border-black bg-white">
+                          <button
+                            type="button"
+                            onClick={() => handleDecrementItem(item)}
+                            className="cursor-pointer w-9 border-r-2 border-black hover:bg-gray-100"
+                            aria-label={item.quantity <= 1 ? `Bỏ ${item.name} khỏi giỏ hàng` : "Giảm số lượng"}
+                          >
+                            <Minus size={14} className="mx-auto" />
+                          </button>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            value={displayedInputValue}
+                            onChange={(e) => handleManualQuantityChange(item, e.target.value)}
+                            onBlur={() => handleManualQuantityBlur(item)}
+                            aria-label={`Số lượng của ${item.name}`}
+                            className="w-11 bg-white text-center font-bold outline-none tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleIncrementItem(item)}
+                            className={`cursor-pointer w-9 border-l-2 border-black hover:bg-gray-100 ${
+                              atMaxStock ? "bg-gray-50 text-text-muted" : ""
+                            }`}
+                            aria-label="Tăng số lượng"
+                          >
+                            <Plus size={14} className="mx-auto" />
+                          </button>
                         </div>
                       )}
                       {fixedQuantity && !overDigitalLimit && (
                         <span className="text-xs font-bold text-text-muted" title="Sản phẩm có nhân vật chỉ mua được 1 lần">SL: 1</span>
                       )}
-                      <strong className="w-24 text-right text-primary-ink">{formatProductPrice(item.price * item.quantity)}</strong>
-                      <button type="button" onClick={() => scheduleRemove(item.id, item.name)} className="cursor-pointer grid h-11 w-11 place-items-center text-text-muted hover:text-red-600" aria-label={`Xóa ${item.name}`}><Trash2 size={17} /></button>
+                      <strong className="min-w-28 shrink-0 text-right whitespace-nowrap text-primary-ink">
+                        {formatProductPrice(item.price * item.quantity)}
+                      </strong>
+                      {itemStockError && (
+                        <p role="alert" className="w-full text-xs font-bold text-red-600">
+                          {itemStockError}
+                        </p>
+                      )}
                       {overDigitalLimit && (
                         <div role="alert" className="flex w-full flex-wrap items-center justify-between gap-2 border-2 border-amber-600 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800">
                           <span>Gói có nhân vật chỉ mua được {typeMax} lần, giỏ đang có {item.quantity}.</span>
@@ -416,32 +441,33 @@ export default function CartPage() {
                           <p className="text-sm text-text-muted">
                             {item.price === 0 ? "Miễn phí" : `${formatPrice(item.price)} / sản phẩm`}
                           </p>
-                          <span className="mt-1 inline-block border border-red-600 bg-red-50 px-2 py-0.5 text-[11px] font-black uppercase text-red-700">
-                            Chờ nhập thêm hàng
-                          </span>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <span className="inline-block border border-red-600 bg-red-50 px-2 py-0.5 text-[11px] font-black uppercase text-red-700">
+                              Chờ nhập thêm hàng
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => scheduleRemove(item.id, item.name)}
+                              className="cursor-pointer text-[11px] font-bold text-red-600 hover:underline"
+                            >
+                              Bỏ khỏi giỏ
+                            </button>
+                          </div>
                         </div>
                         <span className="border-2 border-black/40 bg-gray-100 px-3 py-1.5 text-xs font-black text-text-muted tabular-nums">
                           SL: 0
                         </span>
-                        <strong className="w-24 text-right text-text-muted">
+                        <strong className="min-w-28 shrink-0 text-right whitespace-nowrap text-text-muted">
                           {formatProductPrice(0)}
                         </strong>
-                        <button
-                          type="button"
-                          onClick={() => scheduleRemove(item.id, item.name)}
-                          className="cursor-pointer grid h-11 w-11 place-items-center text-text-muted hover:text-red-600"
-                          aria-label={`Xóa ${item.name}`}
-                        >
-                          <Trash2 size={17} />
-                        </button>
                       </div>
                     ))}
                   </div>
                 )}
 
                 <div className="flex flex-wrap items-center gap-5 border-t-2 border-gray-100 px-4 py-3">
-                  <button type="button" onClick={() => setBulkDelete("selected")} disabled={!selectedIds.length} className="cursor-pointer flex items-center gap-2 text-sm font-bold text-red-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40"><Trash2 size={15} /> Xóa đã chọn ({selectedIds.length})</button>
-                  <button type="button" onClick={() => setBulkDelete("all")} className="cursor-pointer flex items-center gap-2 text-sm font-bold text-red-600 hover:underline"><Trash2 size={15} /> Xóa toàn bộ</button>
+                  <button type="button" onClick={() => setDeleteModal({ mode: "selected" })} disabled={!selectedIds.length} className="cursor-pointer flex items-center gap-2 text-sm font-bold text-red-600 hover:underline disabled:cursor-not-allowed disabled:opacity-40"><Trash2 size={15} /> Xóa đã chọn ({selectedIds.length})</button>
+                  <button type="button" onClick={() => setDeleteModal({ mode: "all" })} className="cursor-pointer flex items-center gap-2 text-sm font-bold text-red-600 hover:underline"><Trash2 size={15} /> Xóa toàn bộ</button>
                 </div>
               </div>
 
@@ -535,21 +561,25 @@ export default function CartPage() {
           </div>
         </NeoDialog>
       )}
-      {bulkDelete && (
+      {deleteModal && (
         <NeoDialog
           tone="danger"
           size="sm"
-          title={bulkDelete === "all" ? "Xóa toàn bộ giỏ hàng?" : `Xóa ${bulkCount} sản phẩm đã chọn?`}
-          description="Sản phẩm sẽ bị xóa khỏi giỏ hàng. Bạn có thể thêm lại từ trang sản phẩm."
-          onClose={() => setBulkDelete(null)}
-          busy={bulkDeleting}
+          title={deleteModal.mode === "all" ? "Xóa toàn bộ giỏ hàng?" : `Xóa ${deleteCount} sản phẩm đã chọn?`}
+          description={
+            deleteModal.mode === "single"
+              ? `Sản phẩm “${deleteModal.itemName}” sẽ bị xóa khỏi giỏ hàng. Bạn có thể thêm lại từ trang sản phẩm.`
+              : "Sản phẩm sẽ bị xóa khỏi giỏ hàng. Bạn có thể thêm lại từ trang sản phẩm."
+          }
+          onClose={() => setDeleteModal(null)}
+          busy={isDeleting}
           footer={
             <>
-              <button type="button" className="btn-secondary" onClick={() => setBulkDelete(null)} disabled={bulkDeleting}>
+              <button type="button" className="btn-secondary" onClick={() => setDeleteModal(null)} disabled={isDeleting}>
                 Giữ lại
               </button>
-              <button type="button" className="btn-danger" onClick={() => void confirmBulkDelete()} disabled={bulkDeleting} aria-busy={bulkDeleting}>
-                {bulkDeleting ? "Đang xóa..." : `Xóa ${bulkCount} sản phẩm`}
+              <button type="button" className="btn-danger" onClick={() => void confirmDelete()} disabled={isDeleting} aria-busy={isDeleting}>
+                {isDeleting ? "Đang xóa..." : `Xóa ${deleteCount} sản phẩm`}
               </button>
             </>
           }

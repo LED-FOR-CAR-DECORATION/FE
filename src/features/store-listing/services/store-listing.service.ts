@@ -162,14 +162,22 @@ export async function getStoreCharacters(): Promise<StoreCharacterRow[]> {
     const isPublished = status === "PUBLISHED";
     const basePrice = Number(item.basePrice ?? 0);
     const galleryUrls = item.galleryUrls ?? [];
+    const charInfo = item.characterInfo ?? null;
+    const resolvedThumbnail =
+      item.thumbnailUrl ||
+      charInfo?.previewGifUrl ||
+      galleryUrls[0] ||
+      "/images/products/characters/cyber-fox.png";
 
     return {
       characterId: id,
       name: item.productName,
       description: item.description ?? "",
-      thumbnailUrl: item.thumbnailUrl || "/images/products/characters/cyber-fox.png",
+      thumbnailUrl: resolvedThumbnail,
       creatorUserId: "usr-designer",
-      creatorName: "Designer Studio",
+      creatorName: charInfo?.creatorName?.trim() || "Designer Studio",
+      creatorEmail: charInfo?.creatorEmail ?? null,
+      characterInfo: charInfo,
       listingId: `lst-${id}`,
       visibility: isPublished ? "Visible" : "Hidden",
       status,
@@ -183,7 +191,7 @@ export async function getStoreCharacters(): Promise<StoreCharacterRow[]> {
         : null,
       draft: {
         basePrice,
-        thumbnailUrl: item.thumbnailUrl,
+        thumbnailUrl: item.thumbnailUrl || charInfo?.previewGifUrl || null,
         galleryUrls,
       },
       rawProduct: item,

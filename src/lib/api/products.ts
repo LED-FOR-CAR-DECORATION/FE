@@ -294,6 +294,16 @@ export async function apiDeleteStoreTag(id: number): Promise<void> {
 
 export type BackendProductStatus = "UNPUBLISHED" | "PUBLISHED" | "ARCHIVED" | "DELETED";
 
+export interface ManagedCharacterReviewInfo {
+  characterId?: number | null;
+  characterName?: string | null;
+  previewGifUrl?: string | null;
+  frameCount?: number | null;
+  frameDelayMs?: number | null;
+  creatorName?: string | null;
+  creatorEmail?: string | null;
+}
+
 export interface ManagedStoreProductItem {
   productId: number;
   productName: string;
@@ -306,6 +316,7 @@ export interface ManagedStoreProductItem {
   tags: TagItem[];
   createdAt?: string | null;
   updatedAt?: string | null;
+  characterInfo?: ManagedCharacterReviewInfo | null;
 }
 
 async function fetchManagedStoreProductsPage(params?: {

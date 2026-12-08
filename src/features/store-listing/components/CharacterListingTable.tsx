@@ -15,6 +15,7 @@ import { formatDateTime } from "../format";
 import type { PublishMode, StoreCharacterRow, StoreProductStatus } from "../types";
 import StatusBadge, { STATUS_LABEL } from "./StatusBadge";
 import type { StoreStatusFilter } from "./StoreListingToolbar";
+import { formatPrice } from "@/lib/currency";
 import {
   STORE_FORBIDDEN_HINT,
   STORE_TABLE_CLASS,
@@ -60,12 +61,13 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
 ];
 
 const HEADINGS: { label: string; className?: string }[] = [
-  { label: "Mã sản phẩm", className: "w-[108px]" },
-  { label: "Ảnh đại diện", className: "w-[88px]" },
+  { label: "Mã sản phẩm", className: "w-[104px]" },
+  { label: "Ảnh đại diện", className: "w-[84px]" },
   { label: "Tên nhân vật" },
-  { label: "Nhà thiết kế", className: "w-[170px]" },
-  { label: "Trạng thái", className: "w-[136px]" },
-  { label: "Thao tác", className: "w-[276px] text-right" },
+  { label: "Giá bán", className: "w-[132px]" },
+  { label: "Nhà thiết kế", className: "w-[158px]" },
+  { label: "Trạng thái", className: "w-[130px]" },
+  { label: "Thao tác", className: "w-[250px] text-right" },
 ];
 
 export default function CharacterListingTable({
@@ -260,6 +262,15 @@ export default function CharacterListingTable({
                       <p className="truncate text-[11px] font-medium text-text-muted tabular-nums">
                         Cập nhật lúc {formatDateTime(row.updatedAt)}
                       </p>
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-xs font-black tabular-nums">
+                      {row.status === "UNPUBLISHED" && (!row.basePrice || row.basePrice <= 0) ? (
+                        <span className="inline-flex items-center border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                          Chưa đặt giá
+                        </span>
+                      ) : (
+                        <span className="text-primary-ink">{formatPrice(row.basePrice ?? 0)}</span>
+                      )}
                     </td>
                     <td className="truncate whitespace-nowrap px-4 py-2.5 text-xs font-bold text-black">{row.creatorName}</td>
                     <td className="px-4 py-2.5">

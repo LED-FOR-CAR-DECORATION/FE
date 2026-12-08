@@ -58,26 +58,26 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   Confirmed: "CHỜ ĐÓNG HÀNG",
 };
 
-const STATUS_TEXT_COLOR: Record<OrderStatus, string> = {
-  PENDING_PAYMENT: "text-amber-600",
-  PROCESSING: "text-blue-600",
-  PARTIALLY_FULFILLED: "text-purple-600",
-  SHIPPING: "text-indigo-600",
-  DELIVERED: "text-emerald-600",
-  COMPLETED: "text-[#155e59]",
-  DELIVERY_FAILED: "text-orange-600",
-  REFUND: "text-amber-700",
-  REFUNDED: "text-gray-600",
-  CANCELED: "text-red-600",
-  PendingPayment: "text-amber-600",
-  Preparing: "text-blue-600",
-  HandedOver: "text-purple-600",
-  Shipping: "text-indigo-600",
-  Delivered: "text-emerald-600",
-  Completed: "text-[#155e59]",
-  Cancelled: "text-red-600",
-  Pending: "text-amber-600",
-  Confirmed: "text-blue-600",
+const STATUS_BADGE_CLASS: Record<OrderStatus, string> = {
+  PENDING_PAYMENT: "bg-[#fef08a] text-black border-black",
+  PROCESSING: "bg-[#e0f2fe] text-black border-black",
+  PARTIALLY_FULFILLED: "bg-[#e9d5ff] text-black border-black",
+  SHIPPING: "bg-[#e9d5ff] text-black border-black",
+  DELIVERED: "bg-emerald-200 text-black border-black",
+  COMPLETED: "bg-primary text-black border-black",
+  DELIVERY_FAILED: "bg-[#fed7aa] text-black border-black",
+  REFUND: "bg-[#fef08a] text-black border-black",
+  REFUNDED: "bg-gray-200 text-black border-black",
+  CANCELED: "bg-[#fecaca] text-black border-black",
+  PendingPayment: "bg-[#fef08a] text-black border-black",
+  Preparing: "bg-[#e0f2fe] text-black border-black",
+  HandedOver: "bg-[#e9d5ff] text-black border-black",
+  Shipping: "bg-[#e9d5ff] text-black border-black",
+  Delivered: "bg-emerald-200 text-black border-black",
+  Completed: "bg-primary text-black border-black",
+  Cancelled: "bg-[#fecaca] text-black border-black",
+  Pending: "bg-[#fef08a] text-black border-black",
+  Confirmed: "bg-[#e0f2fe] text-black border-black",
 };
 
 const PAYMENT_LABEL: Record<PaymentStatus, string> = {
@@ -192,11 +192,22 @@ function OrderStatusStepperContent({
   const remainingRedeliveries = Math.max(0, resolvedMaxAttempts - resolvedAttempts);
 
   if (isTerminalNegative) {
+    const toneClass =
+      status === "REFUND"
+        ? "bg-[#fef08a]"
+        : status === "DELIVERY_FAILED"
+          ? "bg-[#fed7aa]"
+          : status === "REFUNDED"
+            ? "bg-gray-100"
+            : "bg-[#fecaca]";
+
     return (
-      <div className="flex items-start gap-3 rounded-xs border-l-2 border-red-500 bg-red-50/70 px-4 py-3 text-xs text-red-900">
-        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-red-600" />
+      <div
+        className={`flex items-start gap-3 border-2 border-black px-4 py-3 text-xs text-black shadow-[3px_3px_0_0_#000] ${toneClass}`}
+      >
+        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-black" />
         <div className="space-y-1">
-          <p className="font-semibold">
+          <p className="font-black uppercase">
             {status === "REFUND"
               ? "Đơn hàng đang chờ hoàn tiền — Cửa hàng sẽ liên hệ với bạn để thực hiện chuyển khoản hoàn tiền."
               : status === "REFUNDED"
@@ -206,18 +217,18 @@ function OrderStatusStepperContent({
                   : "Đơn hàng này đã bị hủy."}
           </p>
           {failureReason && (
-            <p className="text-red-800">
+            <p className="font-semibold text-black">
               <strong>Lý do:</strong> {failureReason}
             </p>
           )}
           {status === "DELIVERY_FAILED" && (
-            <p className="text-red-700">
+            <p className="font-semibold text-black/85">
               {remainingRedeliveries > 0
                 ? `Cửa hàng sẽ liên hệ với bạn để xác nhận thông tin và hỗ trợ giao lại (còn ${remainingRedeliveries} lần giao lại) hoặc hoàn tiền.`
                 : "Đơn hàng đã vượt quá số lần giao lại tối đa (2 lần). Cửa hàng sẽ tiến hành hoàn tiền cho đơn hàng này."}
             </p>
           )}
-          <p className="text-red-700">
+          <p className="font-medium text-black/80">
             Nếu bạn cần hỗ trợ thêm hoặc muốn cập nhật SĐT/địa chỉ nhận hàng, hãy nhắn tin trực tiếp qua mục Chat ngay.
           </p>
         </div>
@@ -240,7 +251,7 @@ function OrderStatusStepperContent({
                   {idx > 0 ? (
                     <div
                       className={`h-0.5 flex-1 transition-colors ${
-                        idx <= currentIdx ? "bg-[#155e59]" : "border-t border-dashed border-gray-300"
+                        idx <= currentIdx ? "bg-black" : "border-t-2 border-dashed border-black/25"
                       }`}
                     />
                   ) : (
@@ -248,18 +259,18 @@ function OrderStatusStepperContent({
                   )}
 
                   <div
-                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 transition-all ${
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 transition-all ${
                       isDone
-                        ? "border-[#155e59] bg-[#155e59] text-white"
+                        ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
                         : isCurrent
-                          ? "border-[#155e59] bg-[#155e59]/10 text-[#155e59] ring-4 ring-[#155e59]/10"
-                          : "border-gray-300 bg-white text-gray-400"
+                          ? "border-black bg-[#fef08a] text-black shadow-[2px_2px_0_0_#000]"
+                          : "border-black/30 bg-white text-text-muted"
                     }`}
                   >
                     {isDone ? (
-                      <Check size={15} strokeWidth={3} />
+                      <Check size={16} strokeWidth={3} />
                     ) : isCurrent ? (
-                      <Truck size={14} className="animate-pulse" />
+                      <Truck size={15} className="animate-pulse" />
                     ) : (
                       <Circle size={10} />
                     )}
@@ -268,7 +279,7 @@ function OrderStatusStepperContent({
                   {idx < steps.length - 1 ? (
                     <div
                       className={`h-0.5 flex-1 transition-colors ${
-                        idx < currentIdx ? "bg-[#155e59]" : "border-t border-dashed border-gray-300"
+                        idx < currentIdx ? "bg-black" : "border-t-2 border-dashed border-black/25"
                       }`}
                     />
                   ) : (
@@ -277,12 +288,12 @@ function OrderStatusStepperContent({
                 </div>
 
                 <p
-                  className={`mt-2.5 max-w-[130px] text-xs leading-snug ${
+                  className={`mt-2.5 max-w-[136px] text-[11px] leading-snug ${
                     isDone
-                      ? "font-semibold text-[#155e59]"
+                      ? "font-black uppercase text-primary-ink"
                       : isCurrent
-                        ? "font-semibold text-gray-900"
-                        : "font-normal text-gray-400"
+                        ? "font-black uppercase text-black"
+                        : "font-bold text-text-muted"
                   }`}
                 >
                   {step.label}
@@ -315,7 +326,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
     return (
       <>
         <Header />
-        <main className="flex-1 bg-[#f5f5f5] py-5 text-text-main lg:py-6">
+        <main className="flex-1 bg-background py-5 text-text-main lg:py-4">
           <div className="flex w-full flex-col gap-5 px-4 lg:flex-row lg:items-start lg:px-5">
             <div className="shrink-0">
               <CustomerSidebar />
@@ -323,13 +334,13 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
             <div
               role="status"
               aria-live="polite"
-              className="flex min-h-[320px] flex-1 flex-col items-center justify-center rounded-xs border border-gray-100 bg-white p-12 text-center shadow-xs"
+              className="neo-box-no-hover flex min-h-[320px] flex-1 flex-col items-center justify-center bg-white p-12 text-center"
             >
-              <Loader2 size={26} className="animate-spin text-[#155e59]" />
-              <p className="mt-3 text-sm font-semibold text-gray-900">
+              <Loader2 size={28} className="animate-spin text-primary-ink" />
+              <p className="mt-3 text-sm font-black uppercase text-black">
                 Đang tải chi tiết đơn hàng #{orderId}...
               </p>
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-1 text-xs font-semibold text-text-muted">
                 Vui lòng chờ trong giây lát.
               </p>
             </div>
@@ -343,22 +354,24 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
     return (
       <>
         <Header />
-        <main className="flex-1 bg-[#f5f5f5] py-5 text-text-main lg:py-6">
+        <main className="flex-1 bg-background py-5 text-text-main lg:py-4">
           <div className="flex w-full flex-col gap-5 px-4 lg:flex-row lg:items-start lg:px-5">
             <div className="shrink-0">
               <CustomerSidebar />
             </div>
-            <div className="flex min-h-[320px] flex-1 flex-col items-center justify-center rounded-xs border border-gray-100 bg-white p-10 text-center shadow-xs">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+            <div className="neo-box-no-hover flex min-h-[320px] flex-1 flex-col items-center justify-center bg-white p-10 text-center">
+              <div className="flex h-16 w-16 items-center justify-center border-2 border-black bg-primary/20 text-primary-ink shadow-[3px_3px_0_0_#000]">
                 <Package size={28} />
               </div>
-              <p className="mt-3 text-base font-semibold text-gray-900">Không tìm thấy đơn hàng #{orderId}</p>
-              <p className="mt-1 text-xs text-gray-500">
+              <p className="mt-4 text-base font-black uppercase text-black">
+                Không tìm thấy đơn hàng #{orderId}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-text-muted">
                 Đơn hàng không tồn tại hoặc không thuộc tài khoản của bạn.
               </p>
               <Link
                 href={ROUTES.profile.orders}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-xs bg-[#155e59] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48]"
+                className="btn-primary mt-5 inline-flex items-center gap-1.5 text-xs font-black uppercase"
               >
                 <ArrowLeft size={14} /> Về lịch sử đơn hàng
               </Link>
@@ -439,38 +452,39 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
   return (
     <>
       <Header />
-      <main className="flex-1 bg-[#f5f5f5] py-5 text-text-main lg:py-6">
+      <main className="flex-1 bg-background py-5 text-text-main lg:py-4">
         <div className="flex w-full flex-col gap-5 px-4 lg:flex-row lg:items-start lg:px-5">
           <div className="shrink-0">
             <CustomerSidebar />
           </div>
 
-          <section className="min-w-0 flex-1 space-y-3.5">
-            {/* Unified Shopee-Style Top Card: Nav + Status + Stepper + Contextual Actions */}
-            <div className="overflow-hidden rounded-xs border border-gray-100 bg-white shadow-xs">
+          <section className="min-w-0 flex-1 space-y-4">
+            {/* Unified Neo-Brutalist Top Card: Nav + Status + Stepper + Contextual Actions */}
+            <div className="neo-box-no-hover overflow-hidden bg-white">
               {/* Row 1: Top Nav & Order Status */}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-5 py-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
                 <Link
                   href={ROUTES.profile.orders}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-gray-500 transition-colors hover:text-[#155e59]"
+                  className="btn-secondary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                 >
-                  <ArrowLeft size={15} /> Trở lại
+                  <ArrowLeft size={14} /> Trở lại
                 </Link>
 
-                <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                  <span className="font-medium text-gray-700">Đơn hàng #{order.id}</span>
-                  <span className="hidden text-gray-400 sm:inline">
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  <span className="font-black uppercase text-black">Đơn hàng #{order.id}</span>
+                  <span className="hidden font-semibold text-text-muted sm:inline">
                     · Đặt lúc {new Date(order.createdAt).toLocaleString("vi-VN")}
                   </span>
-                  <span className="hidden h-3.5 w-px bg-gray-200 sm:inline-block" aria-hidden="true" />
-                  <span className={`font-semibold uppercase tracking-wide ${STATUS_TEXT_COLOR[effectiveStatus]}`}>
+                  <span
+                    className={`border-2 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-[1px_1px_0_0_#000] ${STATUS_BADGE_CLASS[effectiveStatus]}`}
+                  >
                     {STATUS_LABEL[effectiveStatus]}
                   </span>
                 </div>
               </div>
 
               {/* Row 2: Order Status Stepper */}
-              <div className="px-5 py-5">
+              <div className="px-4 py-5 sm:px-5">
                 <OrderStatusStepperContent
                   status={effectiveStatus}
                   orderKind={orderKind}
@@ -483,14 +497,14 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
 
               {/* Row 3: Contextual Action Bar */}
               {(isDelivered || canCancel) && (
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 bg-[#fafdfb] px-5 py-3.5">
-                  <p className="text-xs text-gray-500">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-black bg-[#f7fbf8] px-4 py-3.5 sm:px-5">
+                  <p className="text-xs font-semibold text-text-muted">
                     {isDelivered
                       ? "Vui lòng bấm \"Đã nhận hàng\" nếu bạn đã kiểm tra và hài lòng với sản phẩm."
                       : "Bạn có thể hủy đơn hàng trước khi đơn được bàn giao cho đơn vị vận chuyển."}
                   </p>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isDelivered && (
                       <button
                         type="button"
@@ -499,7 +513,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                           setConfirmError("");
                           setIsConfirmModalOpen(true);
                         }}
-                        className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xs bg-[#155e59] px-5 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48] disabled:opacity-60"
+                        className="btn-primary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase"
                       >
                         {isConfirming ? (
                           <Loader2 size={13} className="animate-spin" />
@@ -518,7 +532,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                           setCancelReason("");
                           setIsCancelModalOpen(true);
                         }}
-                        className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xs border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 transition-colors hover:border-red-300 hover:bg-red-50/50 hover:text-red-600"
+                        className="btn-secondary inline-flex items-center justify-center gap-1.5 px-4 py-1.5 text-xs font-black uppercase hover:border-red-600 hover:bg-red-50 hover:text-red-700"
                       >
                         <X size={13} /> Hủy đơn
                       </button>
@@ -530,15 +544,15 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
 
             {/* Notification Banners */}
             {cancelSuccessMessage && (
-              <div className="flex items-center gap-2.5 rounded-xs border border-gray-200 bg-white px-4 py-3 text-xs font-medium text-gray-900 shadow-xs">
-                <CheckCircle2 size={16} className="shrink-0 text-gray-700" />
+              <div className="flex items-center gap-2.5 border-2 border-black bg-[#fef08a] px-4 py-3 text-xs font-bold text-black shadow-[3px_3px_0_0_#000]">
+                <CheckCircle2 size={16} className="shrink-0 text-black" />
                 <p>{cancelSuccessMessage}</p>
               </div>
             )}
 
             {confirmSuccess && (
-              <div className="flex items-center gap-2.5 rounded-xs border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-xs font-medium text-emerald-900 shadow-xs">
-                <CheckCircle2 size={16} className="shrink-0 text-emerald-600" />
+              <div className="flex items-center gap-2.5 border-2 border-black bg-primary px-4 py-3 text-xs font-bold text-black shadow-[3px_3px_0_0_#000]">
+                <CheckCircle2 size={16} className="shrink-0 text-black" />
                 <p>Xác nhận đã nhận hàng thành công! Đơn hàng đã được hoàn tất.</p>
               </div>
             )}
@@ -556,23 +570,23 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
             )}
 
             {/* 2-Column Main Detail Grid */}
-            <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
               {/* Left Column (7/12): Products & Payment Summary */}
-              <div className="space-y-3.5 lg:col-span-7">
-                <section className="overflow-hidden rounded-xs border border-gray-100 bg-white shadow-xs">
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-3">
+              <div className="space-y-4 lg:col-span-7">
+                <section className="neo-box-no-hover overflow-hidden bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
                     <div className="flex items-center gap-2">
-                      <Store size={15} className="shrink-0 text-gray-600" />
-                      <span className="rounded-xs bg-[#155e59] px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-white">
+                      <span className="inline-flex items-center gap-1 border border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
+                        <Store size={11} className="shrink-0" />
                         LUMINTRA
                       </span>
-                      <span className="text-xs text-gray-500">
+                      <h2 className="text-xs font-black uppercase tracking-wider text-black">
                         Sản phẩm đã đặt ({order.items.length})
-                      </span>
+                      </h2>
                     </div>
                   </div>
 
-                  <div className="divide-y divide-gray-100 px-5">
+                  <div className="divide-y-2 divide-dashed divide-gray-200 px-4 sm:px-5">
                     {order.items.map((item, idx) => (
                       <div
                         key={`${item.id}-${idx}`}
@@ -583,30 +597,34 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                             <img
                               src={item.previewUrl}
                               alt={item.name}
-                              className="h-20 w-20 shrink-0 rounded-xs border border-gray-100 bg-gray-50 object-cover"
+                              className="h-20 w-20 shrink-0 border-2 border-black bg-gray-50 object-contain p-1"
                             />
                           ) : (
-                            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xs border border-gray-100 bg-gray-50 text-gray-400">
-                              <Package size={22} />
+                            <div className="flex h-20 w-20 shrink-0 items-center justify-center border-2 border-black bg-gray-50 text-primary-ink/60">
+                              <Package size={24} />
                             </div>
                           )}
                           <div className="min-w-0">
-                            <p className="line-clamp-2 text-sm font-medium text-gray-900">
+                            <p className="line-clamp-2 text-sm font-black text-black">
                               {item.name}
                             </p>
-                            <p className="mt-1 text-xs text-gray-500">
-                              Phân loại hàng: {getProductTypeLabel(item.productType)}
-                            </p>
-                            <p className="mt-0.5 text-xs text-gray-700">x{item.quantity}</p>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                              <span className="border border-black/40 bg-gray-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
+                                {getProductTypeLabel(item.productType)}
+                              </span>
+                              <span className="border border-black bg-white px-1.5 py-0.5 text-[10px] font-black text-black tabular-nums">
+                                ×{item.quantity}
+                              </span>
+                            </div>
                           </div>
                         </div>
 
                         <div className="shrink-0 text-right">
-                          <p className="text-sm font-medium text-[#155e59] tabular-nums">
+                          <p className="text-sm font-black text-primary-ink tabular-nums">
                             {formatPrice(item.price * item.quantity)}
                           </p>
                           {item.quantity > 1 && (
-                            <p className="mt-0.5 text-[11px] text-gray-400 tabular-nums">
+                            <p className="mt-0.5 text-[11px] font-semibold text-text-muted tabular-nums">
                               {formatPrice(item.price)} / sp
                             </p>
                           )}
@@ -615,43 +633,43 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                     ))}
                   </div>
 
-                  {/* Integrated Shopee-Style Pricing & Payment Footer */}
-                  <div className="divide-y divide-gray-100 border-t border-gray-100 bg-[#fafdfb] px-5 text-xs">
-                    <div className="flex items-center justify-between py-2.5 text-gray-600">
-                      <span>Tạm tính</span>
-                      <span className="font-medium text-gray-900 tabular-nums">
+                  {/* Integrated Neo-Brutalist Pricing & Payment Footer */}
+                  <div className="divide-y-2 divide-dashed divide-black/15 border-t-2 border-black bg-[#f7fbf8] px-4 text-xs sm:px-5">
+                    <div className="flex items-center justify-between py-2.5 text-text-muted">
+                      <span className="font-bold uppercase">Tạm tính</span>
+                      <span className="font-black text-black tabular-nums">
                         {formatPrice(order.subtotal)}
                       </span>
                     </div>
 
                     {(fulfillment.requiresDelivery || order.shipping > 0) && (
-                      <div className="flex items-center justify-between py-2.5 text-gray-600">
-                        <span>Phí vận chuyển</span>
-                        <span className="font-medium text-gray-900 tabular-nums">
+                      <div className="flex items-center justify-between py-2.5 text-text-muted">
+                        <span className="font-bold uppercase">Phí vận chuyển</span>
+                        <span className="font-black text-black tabular-nums">
                           {order.shipping === 0 ? "Miễn phí" : formatPrice(order.shipping)}
                         </span>
                       </div>
                     )}
 
                     <div className="flex items-baseline justify-between py-3">
-                      <span className="text-xs font-medium text-gray-700">Thành tiền</span>
-                      <span className="text-lg font-semibold text-[#155e59] tabular-nums sm:text-xl">
+                      <span className="text-xs font-black uppercase text-black">Thành tiền</span>
+                      <span className="text-lg font-black text-primary-ink tabular-nums sm:text-xl">
                         {formatPrice(order.total)}
                       </span>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                      <span className="inline-flex items-center gap-1.5 text-gray-600">
-                        <CreditCard size={13} className="text-[#155e59]" />
+                      <span className="inline-flex items-center gap-1.5 font-bold text-text-muted">
+                        <CreditCard size={13} className="text-primary-ink" />
                         Phương thức thanh toán ({order.paymentMethod})
                       </span>
                       <span
-                        className={`font-semibold ${
+                        className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
                           order.paymentStatus === "Paid"
-                            ? "text-[#155e59]"
+                            ? "bg-primary text-black"
                             : order.paymentStatus === "Cancelled"
-                              ? "text-red-600"
-                              : "text-amber-600"
+                              ? "bg-[#fecaca] text-black"
+                              : "bg-[#fef08a] text-black"
                         }`}
                       >
                         {PAYMENT_LABEL[order.paymentStatus]}
@@ -660,15 +678,17 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
 
                     {order.bankReferenceCode && (
                       <div className="flex items-center justify-between gap-2 py-2.5">
-                        <span className="text-gray-500">Mã giao dịch</span>
-                        <span className="font-mono text-gray-700">{order.bankReferenceCode}</span>
+                        <span className="font-bold text-text-muted">Mã giao dịch</span>
+                        <span className="border border-black/40 bg-white px-2 py-0.5 font-mono font-black text-black">
+                          {order.bankReferenceCode}
+                        </span>
                       </div>
                     )}
 
                     {order.paidAt && (
                       <div className="flex items-center justify-between gap-2 py-2.5">
-                        <span className="text-gray-500">Xác nhận lúc</span>
-                        <span className="font-medium text-emerald-700">
+                        <span className="font-bold text-text-muted">Xác nhận lúc</span>
+                        <span className="font-black text-primary-ink">
                           {new Date(order.paidAt).toLocaleString("vi-VN")}
                         </span>
                       </div>
@@ -678,47 +698,49 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
               </div>
 
               {/* Right Column (5/12): Delivery Address, Carrier Info & Digital Entitlements */}
-              <div className="space-y-3.5 lg:col-span-5">
+              <div className="space-y-4 lg:col-span-5">
                 {fulfillment.requiresDelivery && (
-                  <section className="overflow-hidden rounded-xs border border-gray-100 bg-white shadow-xs">
-                    <div className="flex items-center gap-2 border-b border-gray-100 px-5 py-3">
-                      <MapPin size={15} className="text-[#155e59]" />
-                      <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-800">
-                        Địa chỉ & Vận chuyển
+                  <section className="neo-box-no-hover overflow-hidden bg-white">
+                    <div className="flex items-center gap-2 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
+                      <MapPin size={15} className="text-primary-ink" />
+                      <h2 className="text-xs font-black uppercase tracking-wider text-black">
+                        Địa chỉ &amp; Vận chuyển
                       </h2>
                     </div>
 
-                    <div className="px-5 py-4">
+                    <div className="px-4 py-4 sm:px-5">
                       <div className="space-y-2.5 text-xs">
                         <div className="flex items-start gap-2.5">
-                          <User size={14} className="mt-0.5 shrink-0 text-gray-400" />
-                          <p className="text-sm font-medium text-gray-900">{order.address.fullName}</p>
+                          <User size={14} className="mt-0.5 shrink-0 text-primary-ink" />
+                          <p className="text-sm font-black text-black">{order.address.fullName}</p>
                         </div>
                         <div className="flex items-start gap-2.5">
-                          <Phone size={14} className="mt-0.5 shrink-0 text-gray-400" />
-                          <p className="text-gray-600">{order.address.phoneNumber || "—"}</p>
+                          <Phone size={14} className="mt-0.5 shrink-0 text-primary-ink" />
+                          <p className="font-bold text-text-main">{order.address.phoneNumber || "—"}</p>
                         </div>
                         <div className="flex items-start gap-2.5">
-                          <MapPin size={14} className="mt-0.5 shrink-0 text-gray-400" />
-                          <p className="leading-relaxed text-gray-600">{order.address.fullAddress}</p>
+                          <MapPin size={14} className="mt-0.5 shrink-0 text-primary-ink" />
+                          <p className="font-semibold leading-relaxed text-text-muted">
+                            {order.address.fullAddress}
+                          </p>
                         </div>
                       </div>
 
                       {order.delivery && (
-                        <div className="mt-3.5 space-y-2 border-t border-gray-100 pt-3.5 text-xs">
-                          <div className="flex items-center justify-between">
-                            <span className="text-gray-500">Đơn vị vận chuyển</span>
-                            <span className="font-medium text-gray-900">{order.delivery.provider}</span>
+                        <div className="mt-4 space-y-2.5 border-t-2 border-dashed border-black/15 pt-3.5 text-xs">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-text-muted">Đơn vị vận chuyển</span>
+                            <span className="font-black text-black">{order.delivery.provider}</span>
                           </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-gray-500">Mã vận đơn</span>
-                            <span className="font-mono font-medium text-[#155e59]">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-text-muted">Mã vận đơn</span>
+                            <span className="border border-black bg-primary/15 px-2 py-0.5 font-mono font-black text-primary-ink">
                               {order.delivery.orderId}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between">
-                            <span className="text-gray-500">Trạng thái vận chuyển</span>
-                            <span className="font-medium text-gray-800">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-text-muted">Trạng thái vận chuyển</span>
+                            <span className="font-black uppercase text-black">
                               {order.delivery.rawStatus || order.delivery.status}
                             </span>
                           </div>
@@ -735,7 +757,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                                         .getElementById("ahamove-tracking-map")
                                         ?.scrollIntoView({ behavior: "smooth", block: "start" });
                                     }}
-                                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xs bg-[#155e59] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48]"
+                                    className="btn-primary inline-flex flex-1 items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                                   >
                                     <MapPin size={13} /> Xem bản đồ trực tiếp
                                   </button>
@@ -744,7 +766,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                                   href={tracking.url}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex items-center justify-center gap-1.5 rounded-xs border border-gray-300 bg-white px-4 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                                  className="btn-secondary inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-black uppercase"
                                 >
                                   <ExternalLink size={13} /> Mở AhaMove
                                 </a>
@@ -758,26 +780,24 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                 )}
 
                 {fulfillment.requiresSubscriptionActivation && (
-                  <section className="overflow-hidden rounded-xs border border-gray-100 bg-white shadow-xs">
-                    <div className="flex items-center gap-2 border-b border-gray-100 px-5 py-3">
-                      <Crown size={15} className="text-[#155e59]" />
-                      <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-800">
+                  <section className="neo-box-no-hover overflow-hidden bg-white">
+                    <div className="flex items-center gap-2 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
+                      <Crown size={15} className="text-primary-ink" />
+                      <h2 className="text-xs font-black uppercase tracking-wider text-black">
                         Gói hội viên kỹ thuật số
                       </h2>
                     </div>
 
-                    <div className="px-5 py-4">
+                    <div className="px-4 py-4 sm:px-5">
                       <div
-                        className={`flex items-start gap-2.5 rounded-xs border px-3.5 py-3 text-xs font-medium ${
-                          order.paymentStatus === "Paid"
-                            ? "border-emerald-200/80 bg-emerald-50/70 text-emerald-900"
-                            : "border-amber-200/80 bg-amber-50/70 text-amber-900"
+                        className={`flex items-start gap-2.5 border-2 border-black px-3.5 py-3 text-xs font-bold text-black ${
+                          order.paymentStatus === "Paid" ? "bg-primary/25" : "bg-[#fef08a]/70"
                         }`}
                       >
                         {order.paymentStatus === "Paid" ? (
-                          <CheckCircle size={15} className="mt-0.5 shrink-0 text-emerald-600" />
+                          <CheckCircle size={15} className="mt-0.5 shrink-0 text-primary-ink" />
                         ) : (
-                          <Clock size={15} className="mt-0.5 shrink-0 text-amber-600" />
+                          <Clock size={15} className="mt-0.5 shrink-0 text-black" />
                         )}
                         <p className="leading-relaxed">
                           {order.paymentStatus !== "Paid"
@@ -790,7 +810,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                       {order.paymentStatus === "Paid" && (
                         <Link
                           href={ROUTES.profile.subscriptions}
-                          className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xs bg-[#155e59] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48]"
+                          className="btn-primary mt-3.5 inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-black uppercase"
                         >
                           Xem gói hội viên
                         </Link>
@@ -800,33 +820,31 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                 )}
 
                 {fulfillment.requiresCharacterEntitlement && (
-                  <section className="overflow-hidden rounded-xs border border-gray-100 bg-white shadow-xs">
-                    <div className="flex items-center gap-2 border-b border-gray-100 px-5 py-3">
-                      <Sparkles size={15} className="text-[#155e59]" />
-                      <h2 className="text-xs font-semibold uppercase tracking-wide text-gray-800">
+                  <section className="neo-box-no-hover overflow-hidden bg-white">
+                    <div className="flex items-center gap-2 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
+                      <Sparkles size={15} className="text-primary-ink" />
+                      <h2 className="text-xs font-black uppercase tracking-wider text-black">
                         Character kỹ thuật số
                       </h2>
                     </div>
 
-                    <div className="px-5 py-4">
+                    <div className="px-4 py-4 sm:px-5">
                       <div
-                        className={`flex items-start gap-2.5 rounded-xs border px-3.5 py-3 text-xs font-medium ${
-                          entitlementComplete
-                            ? "border-emerald-200/80 bg-emerald-50/70 text-emerald-900"
-                            : "border-amber-200/80 bg-amber-50/70 text-amber-900"
+                        className={`flex items-start gap-2.5 border-2 border-black px-3.5 py-3 text-xs font-bold text-black ${
+                          entitlementComplete ? "bg-primary/25" : "bg-[#fef08a]/70"
                         }`}
                       >
                         {entitlementComplete ? (
-                          <CheckCircle size={15} className="mt-0.5 shrink-0 text-emerald-600" />
+                          <CheckCircle size={15} className="mt-0.5 shrink-0 text-primary-ink" />
                         ) : (
-                          <Clock size={15} className="mt-0.5 shrink-0 text-amber-600" />
+                          <Clock size={15} className="mt-0.5 shrink-0 text-black" />
                         )}
                         <p className="leading-relaxed">{entitlementMessage}</p>
                       </div>
                       {entitlementComplete && (
                         <Link
                           href={ROUTES.profile.gallery}
-                          className="mt-3.5 inline-flex w-full items-center justify-center gap-1.5 rounded-xs bg-[#155e59] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#114c48]"
+                          className="btn-primary mt-3.5 inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-black uppercase"
                         >
                           Mở Thư viện nhân vật
                         </Link>

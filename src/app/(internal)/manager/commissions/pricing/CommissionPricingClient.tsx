@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
@@ -551,7 +551,8 @@ export default function CommissionPricingConfigPage() {
   const [editingId, setEditingId] = useState<number>();
   const [selectedTierId, setSelectedTierId] = useState<number | null>(null);
   const [tierQuery, setTierQuery] = useState("");
-  const [pendingTierCode, setPendingTierCode] = useState<string | null>(null);
+  const initializedTierRef = useRef(false);
+  const pendingTierCodeRef = useRef<string | null>(null);
 
   const activeRules = useMemo(
     () => (pricing?.rules ?? []).filter((rule) => rule.isActive !== false),
@@ -567,11 +568,14 @@ export default function CommissionPricingConfigPage() {
       .then((data) => {
         if (!active) return;
         setPricingState(data);
-        if (pendingTierCode) {
-          const match = data.tiers.find((t) => t.tierCode === pendingTierCode);
+        if (pendingTierCodeRef.current) {
+          const targetCode = pendingTierCodeRef.current;
+          pendingTierCodeRef.current = null;
+          initializedTierRef.current = true;
+          const match = data.tiers.find((t) => t.tierCode === targetCode);
           if (match?.tierId != null) setSelectedTierId(match.tierId);
-          setPendingTierCode(null);
-        } else if (selectedTierId == null && data.tiers.length > 0) {
+        } else if (!initializedTierRef.current && data.tiers.length > 0) {
+          initializedTierRef.current = true;
           const firstPreset = data.tiers.find((t) => !t.isCustom) ?? data.tiers[0];
           if (firstPreset?.tierId != null) setSelectedTierId(firstPreset.tierId);
         }
@@ -582,7 +586,7 @@ export default function CommissionPricingConfigPage() {
     return () => {
       active = false;
     };
-  }, [loadAttempt, queryClient, pendingTierCode, selectedTierId]);
+  }, [loadAttempt, queryClient]);
 
   const filteredTiers = useMemo(() => {
     const q = tierQuery.trim().toLowerCase();
@@ -692,8 +696,17 @@ export default function CommissionPricingConfigPage() {
                 <h2 className="text-xs font-black uppercase tracking-wider text-black">Các gói thiết kế</h2>
                 <button
                   type="button"
-                  onClick={() => setSelectedTierId(null)}
-                  className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase"
+                  onClick={() => {
+                    initializedTierRef.current = true;
+                    pendingTierCodeRef.current = null;
+                    setSelectedTierId(null);
+                  }}
+                  aria-pressed={selectedTierId == null}
+                  className={`inline-flex cursor-pointer items-center gap-1 border-2 border-black px-2.5 py-1 text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000] transition-colors ${
+                    selectedTierId == null
+                      ? "bg-[#fef08a] text-black"
+                      : "btn-primary"
+                  }`}
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   Tạo gói mới
@@ -773,7 +786,7 @@ export default function CommissionPricingConfigPage() {
             customBasePrice={customBasePrice}
             rules={pricing.rules}
             onSaved={(savedCode) => {
-              if (savedCode) setPendingTierCode(savedCode);
+              if (savedCode) pendingTierCodeRef.current = savedCode;
               setLoadAttempt((v) => v + 1);
             }}
           />

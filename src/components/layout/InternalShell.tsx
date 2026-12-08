@@ -173,6 +173,39 @@ export default function InternalShell({ children }: { children: React.ReactNode 
             {main.map((item) => (
               <NavLink key={item.href} item={item} active={item === active} collapsed={collapsed} />
             ))}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label={collapsed ? "Đăng xuất" : undefined}
+                className={`group relative flex shrink-0 cursor-pointer items-center gap-2.5 border-2 border-transparent text-xs font-black uppercase tracking-wider text-text-main transition-all hover:border-black hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 ${
+                  collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"
+                }`}
+              >
+                <LogOut size={16} className="shrink-0 text-primary-ink" />
+                {collapsed ? (
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-full z-50 ml-2.5 whitespace-nowrap border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-black opacity-0 shadow-[2px_2px_0_0_#000] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                  >
+                    {loggingOut ? "Đang thoát..." : "Đăng xuất"}
+                  </span>
+                ) : (
+                  <span className="min-w-0 leading-snug">
+                    {loggingOut ? "Đang thoát..." : "Đăng xuất"}
+                  </span>
+                )}
+              </button>
+              {logoutError && (
+                <p
+                  role="alert"
+                  className="mt-1.5 border-2 border-red-500 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"
+                >
+                  {logoutError}
+                </p>
+              )}
+            </div>
           </div>
           {account.length > 0 && (
             <div
@@ -186,27 +219,6 @@ export default function InternalShell({ children }: { children: React.ReactNode 
             </div>
           )}
           <div className={`mt-2.5 flex shrink-0 flex-col gap-1.5 border-t-2 border-black pt-2.5 ${collapsed ? "items-center" : ""}`}>
-            <div className="relative">
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={loggingOut}
-                aria-label={collapsed ? "Đăng xuất" : undefined}
-                title={collapsed ? "Đăng xuất" : undefined}
-                className={`${RAIL_BUTTON_CLASS} ${collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"}`}
-              >
-                <LogOut size={16} className="shrink-0 text-primary-ink" />
-                {!collapsed && <span>{loggingOut ? "Đang thoát..." : "Đăng xuất"}</span>}
-              </button>
-              {logoutError && (
-                <p
-                  role="alert"
-                  className="absolute bottom-0 left-full z-50 ml-2.5 w-56 border-2 border-red-500 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"
-                >
-                  {logoutError}
-                </p>
-              )}
-            </div>
             <button
               type="button"
               onClick={toggleCollapsed}

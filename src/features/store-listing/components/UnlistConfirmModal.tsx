@@ -59,8 +59,8 @@ export default function UnlistConfirmModal({ character, onClose, onConfirm }: Un
       }
     >
       <p className="text-xs font-medium leading-relaxed text-black sm:text-sm">
-        Những khách hàng đã sở hữu nhân vật này trước đó vẫn giữ toàn quyền sử dụng. Sau này nếu muốn mở bán lại, bạn sẽ
-        cần chủ động chọn phiên bản khi thực hiện mở bán lại.
+        Những khách hàng đã sở hữu nhân vật này trước đó vẫn giữ toàn quyền sử dụng. Sau này bạn có thể kiểm tra lại thông
+        tin, giá bán và duyệt mở bán lại bất cứ lúc nào.
       </p>
       {error && (
         <p

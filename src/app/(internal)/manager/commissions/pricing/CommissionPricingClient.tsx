@@ -360,11 +360,10 @@ function EditCriterion({ rule, onSaved, onCancel, onDeleted }: {
           return (
             <div
               key={option.optionId}
-              className={`grid gap-3 border-2 p-3.5 sm:grid-cols-2 ${
-                removed
-                  ? "border-dashed border-red-600 bg-[#fee2e2]/40 opacity-80"
-                  : "border-black bg-gray-50"
-              }`}
+              className={`grid gap-3 border-2 p-3.5 sm:grid-cols-2 ${removed
+                ? "border-dashed border-red-600 bg-[#fee2e2]/40 opacity-80"
+                : "border-black bg-gray-50"
+                }`}
             >
               <label className={fieldLabel}>
                 Phương án {index + 1}
@@ -405,11 +404,10 @@ function EditCriterion({ rule, onSaved, onCancel, onDeleted }: {
               {canRemoveOptions && (
                 <button
                   type="button"
-                  className={`inline-flex cursor-pointer items-center gap-1 justify-self-start border border-black px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-[1px_1px_0_0_#000] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:col-span-2 ${
-                    removed
-                      ? "bg-primary text-black hover:bg-primary-dark"
-                      : "bg-white text-red-700 hover:bg-[#fee2e2]"
-                  }`}
+                  className={`inline-flex cursor-pointer items-center gap-1 justify-self-start border border-black px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-[1px_1px_0_0_#000] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:col-span-2 ${removed
+                    ? "bg-primary text-black hover:bg-primary-dark"
+                    : "bg-white text-red-700 hover:bg-[#fee2e2]"
+                    }`}
                   onClick={() =>
                     setRemovedOptionIds((ids) =>
                       removed ? ids.filter((item) => item !== id) : [...ids, id],
@@ -569,8 +567,8 @@ export default function CommissionPricingConfigPage() {
     queryClient
       .fetchQuery({ queryKey: PRICING_KEY, queryFn: loadPricing, staleTime: loadAttempt > 0 ? 0 : 60_000 })
       .then((data) => { if (active) setPricingState(data); }).catch((failure) => {
-      if (active) setError(getApiErrorMessage(failure, "Không tải được cấu hình giá Commission."));
-    });
+        if (active) setError(getApiErrorMessage(failure, "Không tải được cấu hình giá Commission."));
+      });
     return () => { active = false; };
   }, [loadAttempt, queryClient]);
 
@@ -581,11 +579,8 @@ export default function CommissionPricingConfigPage() {
         <header className="flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
-              Tiêu chí và bảng giá Commission
+              Tiêu chí và bảng giá
             </h1>
-            <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
-              Thêm và sửa tiêu chí thiết kế, phụ phí và gói thiết kế trên form khách hàng.
-            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -758,9 +753,8 @@ export default function CommissionPricingConfigPage() {
                             <span className="flex flex-wrap items-center gap-2">
                               <span>{rule.configName}</span>
                               <span
-                                className={`inline-flex items-center gap-1 border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${
-                                  rule.isRequired ? "bg-[#fef08a]" : "bg-white"
-                                }`}
+                                className={`inline-flex items-center gap-1 border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${rule.isRequired ? "bg-[#fef08a]" : "bg-white"
+                                  }`}
                               >
                                 {rule.isRequired ? "Bắt buộc" : "Tùy chọn"}
                               </span>

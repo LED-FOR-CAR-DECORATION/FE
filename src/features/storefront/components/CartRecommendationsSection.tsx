@@ -154,11 +154,6 @@ export function CartRecommendationsSection({ cartProductIds }: CartRecommendatio
               isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
               isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
               cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
-              highlightBadge={
-                product.soldCount && product.soldCount > 0
-                  ? `Đã bán ${product.soldCount}`
-                  : undefined
-              }
               recommendationReason={product.reason}
             />
           ))}

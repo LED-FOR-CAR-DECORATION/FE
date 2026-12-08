@@ -415,7 +415,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const subtotal = useMemo(() => items.reduce((sum, item) => sum + item.price * item.quantity, 0), [items]);
-  const itemCount = useMemo(() => items.reduce((sum, item) => sum + item.quantity, 0), [items]);
+  const itemCount = items.length;
   const selectedItems = useMemo(
     () => items.filter((item) => selectedIds.includes(item.id) && !isCartItemOutOfStock(item)),
     [items, selectedIds],

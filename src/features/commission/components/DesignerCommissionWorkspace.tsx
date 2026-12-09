@@ -3,10 +3,10 @@
 import { fetchCommissionCharactersCached, fetchCharacterVersionsCached } from "@/features/designer/designer-characters-cache";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, ChevronLeft, ChevronRight, ClipboardList, Grid, History, Layers, Loader2,
-  Palette, RefreshCw, Send, Sparkles,
+  AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Grid, History, Layers, Loader2,
+  Palette, Plus, RefreshCw, Send, Sparkles,
 } from "lucide-react";
 import "@/styles/transitions.css";
 import { getApiErrorMessage } from "@/lib/api/auth";
@@ -20,69 +20,37 @@ import { useAdaptiveGridLayout } from "@/features/designer/hooks/useResponsiveGr
 import {
   createCommissionCharacter, findCommissionCharacter, linkedCommissionId, studioMatrixSize,
 } from "@/features/designer/commission-link";
+import { hasStudioDraft } from "@/features/designer/studio-draft";
 import { commissionErrorMessage, isRequestCancelled } from "../errors";
-import { resolveImageMimeAndExtension, uploadMediaFile } from "@/lib/api/media";
 import CommissionPagination from "./CommissionPagination";
 import CommissionRevisionTimeline from "./CommissionRevisionTimeline";
+import DesignerCommissionModal from "./DesignerCommissionModal";
 import {
-  getCommissionQueue, getManagementCommission, uploadCommissionDraft,
+  CustomerBriefSpecs,
+  DESIGNER_DRAFTABLE,
+  DETAIL_POLL_MS,
+  SUBMISSION_LABELS,
+  StatusChip,
+  TERMINAL_STATUSES,
+  formatCommissionDate,
+  isHttpUrl,
+  latestBy,
+  statusMeta,
+  submitCommissionDraftVersion,
+} from "./designer-commission-shared";
+import {
+  getCommissionQueue, getManagementCommission,
   type CommissionManagementDetail, type CommissionQueueItem, type CommissionSubmissionItem,
 } from "../services/management-commission.api";
 import { scheduleVisiblePoll } from "@/lib/polling";
-import { ROUTES, designerCommissionPath, studioPath } from "@/config/routes";
+import { ROUTES, studioPath } from "@/config/routes";
 
-// ---------------------------------------------------------------------------
-// Trạng thái
-// ---------------------------------------------------------------------------
-
-const DETAIL_POLL_MS = 30_000;
-const TERMINAL_STATUSES = new Set(["COMPLETED", "CANCELLED", "EXPIRED", "REJECTED"]);
-
-/** Trạng thái designer được nộp bản nháp (UploadCommissionDraftUseCase, CMS-15). */
-export const DESIGNER_DRAFTABLE = new Set(["IN_PROGRESS", "INTERNAL_REVISION_REQUIRED"]);
-
-const STATUS_META: Record<string, { label: string; hint: string; tone: "todo" | "wait" | "done" | "muted" }> = {
-  IN_PROGRESS: { label: "Cần thiết kế", hint: "Tạo nhân vật, lưu phiên bản trong Studio rồi chọn phiên bản để nộp duyệt.", tone: "todo" },
-  INTERNAL_REVISION_REQUIRED: { label: "Cần chỉnh sửa", hint: "Chỉnh sửa theo ghi chú kiểm duyệt, lưu phiên bản mới trong Studio rồi nộp lại.", tone: "todo" },
-  INTERNAL_REVIEW: { label: "Chờ duyệt nội bộ", hint: "Bạn đã nộp một phiên bản và đang chờ kiểm duyệt nội bộ.", tone: "wait" },
-  PREVIEW_DELIVERED: { label: "Khách đang xem", hint: "Bản xem trước đã được gửi cho khách hàng.", tone: "wait" },
-  AWAITING_ESTIMATE: { label: "Cần dự kiến thời gian", hint: "Khách đã xác nhận yêu cầu sửa. Nhập thời gian thực hiện trước khi nộp bản sửa.", tone: "todo" },
-  AWAITING_EXTRA_PAYMENT: { label: "Chờ khách trả phí", hint: "Khách đang thanh toán phí chỉnh sửa bổ sung.", tone: "wait" },
-  COMPLETED: { label: "Hoàn thành", hint: "Yêu cầu thiết kế đã hoàn thành.", tone: "done" },
-  CANCELLED: { label: "Đã hủy", hint: "Yêu cầu thiết kế đã bị hủy.", tone: "muted" },
-};
-const statusMeta = (status: string) => STATUS_META[status] ?? { label: status, hint: "", tone: "muted" as const };
-
-const TONE_CHIP: Record<string, string> = {
-  todo: "border border-black bg-amber-200 text-black",
-  wait: "border border-black bg-sky-200 text-black",
-  done: "border border-black bg-primary text-black",
-  muted: "border border-black bg-gray-100 text-black",
-};
-
-const SUBMISSION_LABELS: Record<string, string> = {
-  PENDING_STAFF_REVIEW: "Chờ duyệt nội bộ",
-  STAFF_REJECTED: "Yêu cầu chỉnh sửa",
-  STAFF_APPROVED: "Đã gửi khách",
-  CUSTOMER_ACCEPTED: "Khách chấp nhận",
-};
-
-const isHttpUrl = (value?: string | null): value is string => Boolean(value && /^https?:\/\//i.test(value));
-const formatDate = (iso?: string | null) => {
-  if (!iso) return null;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? null : date.toLocaleString("vi-VN", { dateStyle: "short", timeStyle: "short" });
-};
+export { DESIGNER_DRAFTABLE };
 
 // Neo-Brutalist style (synced with Customer / Manager)
 const shell = "neo-box-no-hover bg-white";
 const primaryBtn = "btn-primary inline-flex min-h-11 items-center justify-center gap-2 text-xs font-black uppercase";
 const secondaryBtn = "btn-secondary inline-flex min-h-11 items-center justify-center gap-2 text-xs font-black uppercase";
-
-function StatusChip({ status }: { status: string }) {
-  const meta = statusMeta(status);
-  return <span className={`inline-flex items-center px-2 py-0.5 text-[10px] font-black uppercase ${TONE_CHIP[meta.tone]}`}>{meta.label}</span>;
-}
 
 function SkeletonGrid({
   count = 8,
@@ -139,8 +107,9 @@ const TABS: { key: string; label: string; statuses?: string[] }[] = [
 ];
 
 export function DesignerCommissionBoard() {
+  const router = useRouter();
   const { columns, rows, pageSize, ready, isViewportLocked } = useAdaptiveGridLayout({
-    estimatedRowHeight: 224,
+    estimatedRowHeight: 248,
     chromeHeight: 320,
     maxRows: 3,
   });
@@ -153,6 +122,9 @@ export function DesignerCommissionBoard() {
   const [error, setError] = useState("");
   const [tab, setTab] = useState("todo");
   const [revision, setRevision] = useState(0);
+  const [activeModalCommission, setActiveModalCommission] = useState<CommissionQueueItem | null>(null);
+  const [creatingId, setCreatingId] = useState<number | null>(null);
+  const [quickStartError, setQuickStartError] = useState("");
 
   const currentTab = TABS.find((entry) => entry.key === tab) ?? TABS[0];
 
@@ -287,7 +259,27 @@ export function DesignerCommissionBoard() {
   const refresh = () => {
     setItems(undefined);
     setPage(0);
+    setQuickStartError("");
     setRevision((value) => value + 1);
+  };
+
+  const handleQuickStartDraw = async (item: CommissionQueueItem) => {
+    if (creatingId !== null) return;
+    setCreatingId(item.commissionId);
+    setQuickStartError("");
+    try {
+      const { data: commDetail } = await getManagementCommission(item.commissionId);
+      const created = await createCommissionCharacter(commDetail);
+      router.push(studioPath(created.characterId));
+    } catch (failure) {
+      setQuickStartError(
+        formatDesignerApiError(
+          failure,
+          `Không thể khởi tạo file vẽ cho yêu cầu #${item.commissionId}.`,
+        ),
+      );
+      setCreatingId(null);
+    }
   };
 
   return (
@@ -345,6 +337,7 @@ export function DesignerCommissionBoard() {
       </div>
 
       {error && <ErrorBox message={error} onRetry={refresh} />}
+      {quickStartError && <ErrorBox message={quickStartError} onRetry={() => setQuickStartError("")} />}
 
       {loading ? <SkeletonGrid count={pageSize} rows={rows} columns={columns} isViewportLocked={isViewportLocked} /> : visible.length === 0 ? (
         <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center">
@@ -366,11 +359,21 @@ export function DesignerCommissionBoard() {
             const character = characters.get(item.commissionId);
             const preview = character?.currentVersion?.previewGifUrl;
             const todo = DESIGNER_DRAFTABLE.has(item.status);
+            const hasDraft = character ? hasStudioDraft(character.characterId) : false;
+            const hasSavedVersion = Boolean(character && character.totalVersions > 0);
+            const isCreatingThis = creatingId === item.commissionId;
+
             return (
               <li key={item.commissionId} className="h-full min-h-0">
-                <Link href={designerCommissionPath(item.commissionId)}
-                  className={`neo-box group flex h-full min-h-0 flex-col overflow-hidden bg-white transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${todo ? "border-l-8 border-l-amber-400" : ""}`}>
-                  <div className="relative min-h-[96px] w-full flex-1 overflow-hidden border-b-2 border-black bg-[#090d14]">
+                <div
+                  className={`neo-box-no-hover group flex h-full min-h-0 flex-col overflow-hidden bg-white transition hover:-translate-y-0.5 ${todo ? "border-l-8 border-l-amber-400" : ""}`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => setActiveModalCommission(item)}
+                    className="relative min-h-[92px] w-full flex-1 cursor-pointer overflow-hidden border-b-2 border-black bg-[#090d14] text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    title="Mở cửa sổ xem phiên bản & nộp duyệt nội bộ"
+                  >
                     {isHttpUrl(preview) ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={preview} alt={`Phiên bản hiện hành của ${item.title}`} loading="lazy"
@@ -378,7 +381,13 @@ export function DesignerCommissionBoard() {
                     ) : (
                       <div className="flex h-full flex-col items-center justify-center gap-1 text-slate-400">
                         <Palette size={22} className="opacity-60" />
-                        <span className="text-[11px] font-bold">{character ? "Nhân vật chưa có phiên bản" : "Chưa tạo nhân vật"}</span>
+                        <span className="text-[11px] font-bold">
+                          {character
+                            ? hasDraft
+                              ? "Đang có bản nháp vẽ dở"
+                              : "Nhân vật chưa có phiên bản"
+                            : "Chưa tạo nhân vật"}
+                        </span>
                       </div>
                     )}
                     {item.targetMatrixDimensions && (
@@ -387,23 +396,81 @@ export function DesignerCommissionBoard() {
                       </span>
                     )}
                     <span className="absolute right-2 top-2 shadow-[2px_2px_0_0_#000]"><StatusChip status={item.status} /></span>
-                  </div>
+                    {hasDraft && (
+                      <span className="absolute bottom-2 left-2 border border-black bg-amber-300 px-1.5 py-0.5 text-[9px] font-black uppercase text-black shadow-[2px_2px_0_0_#000]">
+                        Bản nháp vẽ dở
+                      </span>
+                    )}
+                  </button>
+
                   <div className="flex shrink-0 flex-col justify-between p-2.5">
-                    <div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveModalCommission(item)}
+                      className="w-full cursor-pointer text-left focus-visible:outline-none"
+                    >
                       <div className="flex items-start justify-between gap-2">
                         <h2 className="line-clamp-1 pt-0.5 text-xs font-black uppercase leading-normal text-black group-hover:underline">{item.title}</h2>
                         <span className="shrink-0 font-mono text-[10px] font-bold text-text-muted">#{item.commissionId}</span>
                       </div>
-                      {item.customerName && <p className="mt-0.5 truncate text-[11px] font-medium text-text-muted">Khách: {item.customerName}</p>}
-                    </div>
-                    <div className="mt-2 flex items-center justify-between border-t-2 border-dashed border-gray-200 pt-2 text-[11px]">
-                      <span className="inline-flex items-center gap-1 font-black text-black">
-                        <Layers size={12} /> {character ? `${character.totalVersions} phiên bản` : "—"}
-                      </span>
-                      {todo && <span className="border border-black bg-amber-200 px-1.5 py-0.5 text-[9px] font-black uppercase text-black">Mở để làm →</span>}
+                      <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] font-medium text-text-muted">
+                        <span className="truncate">{item.customerName ? `Khách: ${item.customerName}` : "—"}</span>
+                        <span className="inline-flex shrink-0 items-center gap-1 font-black text-black">
+                          <Layers size={11} /> {character ? `${character.totalVersions} bản` : "0 bản"}
+                        </span>
+                      </div>
+                    </button>
+
+                    <div className="mt-2 grid grid-cols-2 gap-1.5 border-t-2 border-dashed border-gray-200 pt-2">
+                      {character ? (
+                        <Link
+                          href={studioPath(character.characterId)}
+                          className="btn-secondary inline-flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-black uppercase"
+                          title={hasDraft || !hasSavedVersion ? "Mở Studio để vẽ tiếp bản đang làm" : "Mở Studio để chỉnh sửa bản vẽ"}
+                        >
+                          <Palette size={11} />
+                          {hasDraft || !hasSavedVersion ? "Tiếp tục vẽ" : "Chỉnh sửa"}
+                        </Link>
+                      ) : todo ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleQuickStartDraw(item)}
+                          disabled={isCreatingThis}
+                          className="btn-secondary inline-flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-black uppercase disabled:opacity-60"
+                          title="Tạo file nhân vật và mở ngay Pixel Art Studio"
+                        >
+                          {isCreatingThis ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
+                          {isCreatingThis ? "Đang tạo…" : "Bắt đầu vẽ"}
+                        </button>
+                      ) : null}
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveModalCommission(item)}
+                        className={`${
+                          todo && hasSavedVersion
+                            ? "btn-primary"
+                            : todo
+                              ? "border-2 border-black bg-amber-200 px-2 py-1 text-black hover:bg-amber-300"
+                              : "btn-secondary"
+                        } ${!character && !todo ? "col-span-2" : ""} inline-flex cursor-pointer items-center justify-center gap-1 px-2 py-1 text-[10px] font-black uppercase`}
+                        title="Mở cửa sổ xem phiên bản & nộp duyệt nội bộ cho Staff"
+                      >
+                        {todo && hasSavedVersion ? (
+                          <>
+                            <Send size={11} /> Nộp Staff
+                          </>
+                        ) : todo ? (
+                          <>
+                            <Layers size={11} /> Phiên bản &amp; Nộp
+                          </>
+                        ) : (
+                          <>Xem chi tiết</>
+                        )}
+                      </button>
                     </div>
                   </div>
-                </Link>
+                </div>
               </li>
             );
           })}
@@ -418,6 +485,17 @@ export function DesignerCommissionBoard() {
         onPageChange={setPage}
         className="mt-auto shrink-0"
       />
+
+      {activeModalCommission && (
+        <DesignerCommissionModal
+          commissionId={activeModalCommission.commissionId}
+          initialTitle={activeModalCommission.title}
+          initialStatus={activeModalCommission.status}
+          initialMatrix={activeModalCommission.targetMatrixDimensions}
+          onClose={() => setActiveModalCommission(null)}
+          onSubmitted={refresh}
+        />
+      )}
     </div>
   );
 }
@@ -425,10 +503,6 @@ export function DesignerCommissionBoard() {
 // ---------------------------------------------------------------------------
 // /designer/commissions/[id] — workspace: character, version, nộp
 // ---------------------------------------------------------------------------
-
-function latestBy<T extends { versionNumber: number }>(items: T[], predicate: (item: T) => boolean) {
-  return items.filter(predicate).sort((a, b) => b.versionNumber - a.versionNumber)[0];
-}
 
 function SuccessCheck() {
   const ref = useRef<HTMLSpanElement>(null);
@@ -506,6 +580,11 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
         const list = found ? sortVersionsNewestFirst(await fetchCharacterVersionsCached(found.characterId)) : [];
         if (!active) return;
         setVersions(list);
+        if (list.length > 0) {
+          setSelectedId((prev) => (prev && list.some((v) => v.versionId === prev) ? prev : list[0].versionId));
+        } else {
+          setSelectedId(undefined);
+        }
         setCharacterError("");
       } catch (failure) {
         if (active) setCharacterError(formatDesignerApiError(failure, "Không tải được nhân vật của yêu cầu thiết kế."));
@@ -522,6 +601,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
     try {
       const list = sortVersionsNewestFirst(await fetchCharacterVersionsCached(picked.characterId));
       setVersions(list);
+      setSelectedId(list[0]?.versionId);
       setCharacterError("");
     } catch (failure) {
       setCharacterError(formatDesignerApiError(failure, "Không tải được phiên bản của nhân vật đã chọn."));
@@ -546,8 +626,12 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
   const submissions = detail.submissions ?? [];
   const rejected = detail.status === "INTERNAL_REVISION_REQUIRED" ? latestBy(submissions, (item) => item.status === "STAFF_REJECTED") : undefined;
   const submittedUrls = new Map(submissions.map((item) => [item.imageUrl, item.versionNumber]));
-  const selected = versions?.find((item) => item.versionId === selectedId);
+  const selected = versions?.find((item) => item.versionId === selectedId) ?? versions?.[0];
+  const latestVersion = versions?.[0];
+  const nextVersionNumber = (latestVersion?.versionNumber ?? 0) + 1;
+  const hasDraft = character ? hasStudioDraft(character.characterId) : false;
   const studioHref = character ? studioPath(character.characterId) : undefined;
+  const newVersionHref = studioHref ? `${studioHref}?newVersion=1` : undefined;
   const matrix = studioMatrixSize(detail.targetMatrixDimensions);
 
   const createCharacter = async () => {
@@ -571,49 +655,16 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
     }
     const designerNote = note.trim();
     if (designerNote.length > 2000) return setSubmitError("Ghi chú tối đa 2000 ký tự.");
-    if (!isHttpUrl(selected.previewGifUrl)) return setSubmitError("Phiên bản này chưa có ảnh trên kho lưu trữ. Hãy mở Studio và lưu lại phiên bản.");
     submitLock.current = true;
     setSubmitting(true);
     setSubmitError("");
     try {
-      const response = await fetch(selected.previewGifUrl, { cache: "no-store" });
-      if (!response.ok) throw new Error("Không tải được ảnh phiên bản. Hãy mở Studio và lưu lại.");
-      const blob = await response.blob();
-      const mimeInfo = resolveImageMimeAndExtension(blob.type, selected.previewGifUrl);
-      if (!mimeInfo) {
-        console.error("[commission.draft] Unsupported version blob MIME type", {
-          commissionId: detail.commissionId,
-          versionId: selected.versionId,
-          versionNumber: selected.versionNumber,
-          previewGifUrl: selected.previewGifUrl,
-          rawBlobType: blob.type,
-          byteSize: blob.size,
-        });
-        throw new Error(
-          `Định dạng ảnh phiên bản không hợp lệ (${blob.type || "không xác định"}). Chỉ hỗ trợ GIF, PNG, WEBP hoặc JPG.`,
-        );
-      }
-
-      const draftFileName = `commission-${detail.commissionId}-v${selected.versionNumber}.${mimeInfo.ext}`;
-      const file = new File([blob], draftFileName, { type: mimeInfo.mimeType });
-      const uploaded = await uploadMediaFile(file, "COMMISSION_DRAFT", detail.commissionId);
-      if (uploaded.localPreviewUrl) URL.revokeObjectURL(uploaded.localPreviewUrl);
-      if (!uploaded.objectKey) throw new Error("Không nhận được mã bản nháp.");
-
-      const { data } = await uploadCommissionDraft(detail.commissionId, {
-        imageUrl: uploaded.objectKey,
-        designerNote: designerNote || undefined,
-        characterVersionId: selected.versionId,
-      });
-      console.info("[commission.draft] Submitted draft successfully", {
+      const result = await submitCommissionDraftVersion({
         commissionId: detail.commissionId,
-        characterVersionId: selected.versionId,
-        draftVersion: data.versionNumber,
-        objectKey: uploaded.objectKey,
-        fileName: draftFileName,
+        version: selected,
+        designerNote,
       });
-      setSubmitted({ versionNumber: selected.versionNumber, draftVersion: data.versionNumber });
-      setSelectedId(undefined);
+      setSubmitted(result);
       setNote("");
       reload();
     } catch (failure) {
@@ -649,7 +700,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
           </h1>
           <p className="mt-1 text-xs font-medium text-text-muted">{meta.hint}</p>
         </div>
-        {(detail.assignedStaffName || formatDate(detail.slaDueAt)) && (
+        {(detail.assignedStaffName || formatCommissionDate(detail.slaDueAt)) && (
           <dl className="grid shrink-0 grid-cols-[auto_auto] gap-x-5 gap-y-1.5 border-2 border-black bg-[#f7fbf8] px-3.5 py-2.5 text-xs">
             {detail.assignedStaffName && (
               <>
@@ -657,10 +708,10 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                 <dd className="text-right font-black text-black">{detail.assignedStaffName}</dd>
               </>
             )}
-            {formatDate(detail.slaDueAt) && (
+            {formatCommissionDate(detail.slaDueAt) && (
               <>
                 <dt className="font-bold text-text-muted">Hạn hoàn thành</dt>
-                <dd className="text-right font-mono font-black text-black">{formatDate(detail.slaDueAt)}</dd>
+                <dd className="text-right font-mono font-black text-black">{formatCommissionDate(detail.slaDueAt)}</dd>
               </>
             )}
           </dl>
@@ -695,9 +746,27 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
               <h2 id="character-heading" className="flex items-center gap-2 text-base font-black uppercase tracking-tight text-black">
                 <Palette size={17} /> Nhân vật &amp; phiên bản
               </h2>
-              <p className="text-xs font-medium text-text-muted">Lưu bao nhiêu phiên bản tùy ý trong Studio. Chọn một phiên bản bên dưới để nộp duyệt.</p>
+              <p className="text-xs font-medium text-text-muted">
+                Vẽ trong Studio, lưu phiên bản hoàn thiện rồi bấm <strong>Nộp duyệt nội bộ cho Staff</strong> bên dưới.
+              </p>
             </div>
-            {studioHref && <Link href={studioHref} className={primaryBtn}><Palette size={15} /> Mở Studio</Link>}
+            {studioHref && (
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href={studioHref} className={secondaryBtn}>
+                  <Palette size={15} />
+                  {hasDraft
+                    ? "Tiếp tục vẽ bản nháp"
+                    : latestVersion
+                      ? `Chỉnh sửa v${latestVersion.versionNumber}`
+                      : "Mở Studio vẽ v1"}
+                </Link>
+                {newVersionHref && versions && versions.length > 0 && (
+                  <Link href={newVersionHref} className={primaryBtn}>
+                    <Plus size={15} /> Tạo phiên bản mới (v{nextVersionNumber})
+                  </Link>
+                )}
+              </div>
+            )}
           </div>
 
           {characterError && <div className="mt-4"><ErrorBox message={characterError} onRetry={reload} /></div>}
@@ -775,7 +844,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                     return (
                       <li key={version.versionId}>
                         <button type="button" aria-pressed={isSelected} disabled={!draftable}
-                          onClick={() => { setSelectedId(isSelected ? undefined : version.versionId); setSubmitError(""); setSubmitted(undefined); }}
+                          onClick={() => { setSelectedId(version.versionId); setSubmitError(""); setSubmitted(undefined); }}
                           className={`group block w-full cursor-pointer overflow-hidden border-2 border-black bg-white text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-default ${isSelected
                             ? "bg-[#eef8f0] shadow-[4px_4px_0_0_#000]" : "hover:shadow-[3px_3px_0_0_#000]"}`}>
                           <div className="relative aspect-square border-b-2 border-black bg-[#090d14]">
@@ -789,6 +858,9 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                           <div className="flex flex-wrap items-center gap-1.5 p-2.5 text-xs">
                             <span className="font-mono font-black text-black">v{version.versionNumber}</span>
                             {version.isCurrent && <span className="border border-black bg-primary px-1.5 text-[10px] font-black uppercase text-black">Hiện hành</span>}
+                            {isSelected && draftable && (
+                              <span className="border border-black bg-emerald-200 px-1.5 text-[10px] font-black uppercase text-black">Đang chọn nộp</span>
+                            )}
                             {submittedAs !== undefined && <span className="border border-black bg-sky-200 px-1.5 text-[10px] font-black uppercase text-black">Đã nộp (#{submittedAs})</span>}
                           </div>
                         </button>
@@ -798,29 +870,63 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                 </ul>
               )}
 
-              {!draftable && versions && versions.length > 0 && (
-                <p className="mt-4 border-2 border-black bg-[#f7fbf8] px-4 py-3 text-xs font-bold text-black">Chỉ nộp được khi yêu cầu thiết kế ở trạng thái “Cần thiết kế” hoặc “Cần chỉnh sửa”. Bạn vẫn có thể vẽ và lưu phiên bản trong Studio.</p>
-              )}
+              {/* Khu vực nộp duyệt nội bộ cho Staff — luôn hiển thị cố định để Designer dễ tìm */}
+              <div className="mt-5 space-y-3 border-2 border-black bg-[#eef8f0] p-4 shadow-[4px_4px_0_0_#000]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 font-black uppercase text-black">
+                    <Send size={15} /> Nộp duyệt nội bộ cho Staff
+                    {selected && draftable ? ` (đang chọn v${selected.versionNumber})` : ""}
+                  </p>
+                  {selected && submittedUrls.has(selected.previewGifUrl) && (
+                    <span className="border border-black bg-amber-200 px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                      Đã từng nộp trước đó
+                    </span>
+                  )}
+                </div>
 
-              {/* Khung nộp */}
-              <div className="t-panel-slide mt-5" data-open={String(Boolean(selected && draftable))} aria-hidden={!selected}>
-                {selected && draftable && (
-                  <div className="space-y-3 border-2 border-black bg-[#eef8f0] p-4 shadow-[4px_4px_0_0_#000]">
-                    <p className="flex items-center gap-2 font-black uppercase text-black"><Send size={15} /> Nộp phiên bản v{selected.versionNumber} để kiểm duyệt</p>
-                    {submittedUrls.has(selected.previewGifUrl) && <p className="text-xs font-bold text-amber-800">Phiên bản này đã được nộp trước đây. Bạn vẫn có thể nộp lại nếu muốn.</p>}
-                    <label htmlFor="designer-note" className="block text-xs font-black uppercase tracking-wider text-black">Ghi chú kiểm duyệt (không bắt buộc)</label>
-                    <textarea id="designer-note" rows={3} maxLength={2000} value={note} disabled={submitting} onChange={(event) => setNote(event.target.value)}
-                      placeholder="Ví dụ: đã tăng độ sáng viền neon và làm mượt vòng lặp theo ghi chú."
-                      className="w-full border-2 border-black bg-white px-3 py-2 text-sm font-medium text-black focus:shadow-[2px_2px_0_0_#000] focus:outline-none" />
-                    {submitError && <p role="alert" className="text-xs font-bold text-red-700">{submitError}</p>}
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" onClick={() => void submit()} disabled={submitting} className={primaryBtn}>
-                        {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />} {submitting ? "Đang nộp…" : `Nộp v${selected.versionNumber}`}
-                      </button>
-                      <button type="button" disabled={submitting} onClick={() => setSelectedId(undefined)} className={secondaryBtn}>Bỏ chọn</button>
+                {!draftable ? (
+                  <p className="border border-black bg-white px-3 py-2 text-xs font-bold text-black">
+                    Chỉ nộp được khi yêu cầu thiết kế ở trạng thái “Cần thiết kế” hoặc “Cần chỉnh sửa”. Bạn vẫn có thể mở Studio để vẽ và lưu phiên bản mới.
+                  </p>
+                ) : !selected ? (
+                  <p className="border border-black bg-white px-3 py-2 text-xs font-medium text-black">
+                    Hãy mở Studio và bấm <strong>Lưu v1</strong> để mở khóa nút nộp duyệt nội bộ cho Staff.
+                  </p>
+                ) : (
+                  <>
+                    <div>
+                      <label htmlFor="designer-note" className="mb-1 block text-xs font-black uppercase tracking-wider text-black">
+                        Ghi chú gửi Staff (không bắt buộc)
+                      </label>
+                      <textarea id="designer-note" rows={3} maxLength={2000} value={note} disabled={submitting} onChange={(event) => setNote(event.target.value)}
+                        placeholder="Ví dụ: đã tăng độ sáng viền neon và làm mượt vòng lặp theo ghi chú."
+                        className="w-full border-2 border-black bg-white px-3 py-2 text-sm font-medium text-black focus:shadow-[2px_2px_0_0_#000] focus:outline-none" />
                     </div>
-                  </div>
+                  </>
                 )}
+
+                {submitError && <p role="alert" className="text-xs font-bold text-red-700">{submitError}</p>}
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => void submit()}
+                    disabled={!draftable || !selected || submitting}
+                    className={`${primaryBtn} disabled:cursor-not-allowed disabled:opacity-50`}
+                  >
+                    {submitting ? <Loader2 size={15} className="animate-spin" /> : <Send size={15} />}
+                    {submitting
+                      ? "Đang nộp…"
+                      : selected
+                        ? `Nộp duyệt nội bộ (v${selected.versionNumber})`
+                        : "Nộp duyệt nội bộ cho Staff"}
+                  </button>
+                  {studioHref && draftable && !selected && (
+                    <Link href={studioHref} className={secondaryBtn}>
+                      <Palette size={15} /> Mở Studio vẽ ngay
+                    </Link>
+                  )}
+                </div>
               </div>
             </>
           )}
@@ -828,20 +934,10 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
 
         <aside className="space-y-5">
           <section className={`${shell} space-y-3 p-5`}>
-            <h2 className="flex items-center gap-2 border-b-2 border-black pb-2.5 text-sm font-black uppercase tracking-wider text-black"><ClipboardList size={16} /> Yêu cầu của khách</h2>
-            {detail.description ? <p className="whitespace-pre-wrap break-words text-sm leading-6 text-black">{detail.description}</p> : <p className="text-sm text-text-muted">Không có mô tả.</p>}
-            {(detail.attachments ?? []).some((item) => isHttpUrl(item.imageUrl)) && (
-              <ul className="grid grid-cols-3 gap-2">
-                {(detail.attachments ?? []).filter((item) => isHttpUrl(item.imageUrl)).map((item) => (
-                  <li key={item.attachmentId}>
-                    <a href={item.imageUrl} target="_blank" rel="noreferrer" title={item.caption ?? "Ảnh tham khảo"} className="block overflow-hidden border-2 border-black">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={item.imageUrl} alt={item.caption || "Ảnh tham khảo"} loading="lazy" className="aspect-square w-full bg-[#f7fbf8] object-contain" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <h2 className="flex items-center gap-2 border-b-2 border-black pb-2.5 text-sm font-black uppercase tracking-wider text-black">
+              <ClipboardList size={16} /> Yêu cầu của khách
+            </h2>
+            <CustomerBriefSpecs detail={detail} />
           </section>
           <SubmissionHistory submissions={submissions} />
         </aside>

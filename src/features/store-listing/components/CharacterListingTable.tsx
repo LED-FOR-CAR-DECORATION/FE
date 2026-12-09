@@ -10,6 +10,7 @@ import {
   Sparkles,
   Trash2,
   Undo2,
+  XCircle,
 } from "lucide-react";
 import { formatDateTime } from "../format";
 import type { PublishMode, StoreCharacterRow, StoreProductStatus } from "../types";
@@ -43,6 +44,7 @@ interface CharacterListingTableProps {
   onPublish: (character: StoreCharacterRow, mode: PublishMode) => void;
   onUnlist: (character: StoreCharacterRow) => void;
   onEdit?: (character: StoreCharacterRow) => void;
+  onReject?: (character: StoreCharacterRow) => void;
   onArchive?: (character: StoreCharacterRow) => void;
   onDelete?: (character: StoreCharacterRow) => void;
   onCreateCharacter?: () => void;
@@ -57,6 +59,7 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "UNPUBLISHED", label: STATUS_LABEL.UNPUBLISHED },
   { value: "PUBLISHED", label: STATUS_LABEL.PUBLISHED },
   { value: "ARCHIVED", label: STATUS_LABEL.ARCHIVED },
+  { value: "REJECTED", label: STATUS_LABEL.REJECTED },
   { value: "DELETED", label: STATUS_LABEL.DELETED },
 ];
 
@@ -79,6 +82,7 @@ export default function CharacterListingTable({
   onPublish,
   onUnlist,
   onEdit,
+  onReject,
   onArchive,
   onDelete,
   onCreateCharacter,
@@ -262,6 +266,14 @@ export default function CharacterListingTable({
                       <p className="truncate text-[11px] font-medium text-text-muted tabular-nums">
                         Cập nhật lúc {formatDateTime(row.updatedAt)}
                       </p>
+                      {row.status === "REJECTED" && row.rawProduct?.rejectionReason && (
+                        <p
+                          title={row.rawProduct.rejectionReason}
+                          className="mt-0.5 line-clamp-1 text-[11px] font-bold text-red-700"
+                        >
+                          Lý do từ chối: {row.rawProduct.rejectionReason}
+                        </p>
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-xs font-black tabular-nums">
                       {row.status === "UNPUBLISHED" && (!row.basePrice || row.basePrice <= 0) ? (
@@ -283,6 +295,7 @@ export default function CharacterListingTable({
                         onPublish={onPublish}
                         onUnlist={onUnlist}
                         onEdit={onEdit}
+                        onReject={onReject}
                         onArchive={onArchive}
                         onDelete={onDelete}
                       />
@@ -317,6 +330,7 @@ interface RowActionsProps {
   onPublish: CharacterListingTableProps["onPublish"];
   onUnlist: CharacterListingTableProps["onUnlist"];
   onEdit?: CharacterListingTableProps["onEdit"];
+  onReject?: CharacterListingTableProps["onReject"];
   onArchive?: CharacterListingTableProps["onArchive"];
   onDelete?: CharacterListingTableProps["onDelete"];
 }
@@ -327,6 +341,7 @@ function RowActions({
   canManage,
   onPublish,
   onEdit,
+  onReject,
   onArchive,
   onDelete,
 }: RowActionsProps) {
@@ -362,6 +377,18 @@ function RowActions({
             onClick={() => onPublish(row, "review")}
             icon={<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
           />
+          {onReject && (
+            <StoreHoverActionButton
+              tone="danger"
+              labelSize="medium"
+              label="Từ chối"
+              aria-label={`Từ chối ${row.name}`}
+              disabled={!canManage}
+              title={title ?? "Từ chối mở bán nhân vật"}
+              onClick={() => onReject(row)}
+              icon={<XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+            />
+          )}
           {onArchive && (
             <StoreHoverActionButton
               tone="neutral"
@@ -375,6 +402,19 @@ function RowActions({
             />
           )}
         </>
+      )}
+
+      {row.status === "REJECTED" && (
+        <StoreHoverActionButton
+          tone="approve"
+          labelSize="medium"
+          label="Duyệt mở bán"
+          aria-label={`Duyệt mở bán lại ${row.name}`}
+          disabled={!canManage}
+          title={title ?? "Duyệt mở bán lại nhân vật"}
+          onClick={() => onPublish(row, "review")}
+          icon={<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+        />
       )}
 
       {row.status === "PUBLISHED" && onArchive && (

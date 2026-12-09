@@ -18,7 +18,9 @@ import StoreModal from "@/features/store-listing/components/StoreModal";
 import { ApiError } from "@/api_client/core/ApiError";
 import {
   formatDesignerApiError,
+  getVersionStoreBadgeMeta,
   isStoreCharacterType,
+  isVersionActivelyListed,
   type CharacterVersionItem,
   type DesignerCharacterItem,
 } from "@/lib/api/designerCharacters";
@@ -196,7 +198,8 @@ export default function CharacterDetailsModal({
           ) : (
             <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
               {versions.map((ver, idx) => {
-                const isLocked = Boolean(ver.isListedOnStore);
+                const isLocked = isVersionActivelyListed(ver);
+                const badgeMeta = getVersionStoreBadgeMeta(ver);
                 const isLatest = idx === 0;
                 const isDeleting = deletingVersionId === ver.versionId;
 
@@ -234,9 +237,12 @@ export default function CharacterDetailsModal({
                             Mới nhất
                           </span>
                         )}
-                        {isLocked ? (
-                          <span className="inline-flex items-center gap-1 border border-black bg-amber-200 px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            <Lock size={10} /> Đã đăng cửa hàng ({ver.productStatus ?? "LISTED"})
+                        {badgeMeta ? (
+                          <span
+                            className={`inline-flex items-center gap-1 border border-black px-2 py-0.5 text-[10px] font-black uppercase ${badgeMeta.className}`}
+                          >
+                            {badgeMeta.locked && <Lock size={10} />}
+                            {badgeMeta.label}
                           </span>
                         ) : (
                           <span className="border border-black bg-gray-100 px-2 py-0.5 text-[10px] font-bold uppercase text-black">
@@ -253,6 +259,11 @@ export default function CharacterDetailsModal({
                           {new Date(ver.createdAt).toLocaleString("vi-VN")}
                         </span>
                       </div>
+                      {ver.productStatus === "REJECTED" && ver.rejectionReason && (
+                        <p className="mt-1 text-[11px] font-bold text-red-700">
+                          Lý do từ chối: {ver.rejectionReason}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5">

@@ -50,6 +50,7 @@ export const ROUTES = {
     tags: "/manager/tags",
     warranty: "/manager/warranty",
     characterOrders: "/manager/character-orders",
+    commissions: "/manager/commissions",
     commissionPricing: "/manager/commissions/pricing",
   },
   designer: {
@@ -122,6 +123,7 @@ const ROLE_SECTIONS: Record<Exclude<UserRole, "CUSTOMER" | "ADMIN">, string[]> =
     ROUTES.manager.store,
     ROUTES.manager.tags,
     ROUTES.manager.warranty,
+    ROUTES.manager.commissions,
     ROUTES.manager.commissionPricing,
     // Ngoại lệ có chủ đích: Manager dùng chung hàng chờ yêu cầu thiết kế và hộp thư của Staff.
     ROUTES.staff.commissions,

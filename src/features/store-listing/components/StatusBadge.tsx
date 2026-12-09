@@ -5,6 +5,7 @@ export const STATUS_LABEL: Record<StoreProductStatus, string> = {
   UNPUBLISHED: "Chờ duyệt",
   PUBLISHED: "Đang bán",
   ARCHIVED: "Ngừng bán",
+  REJECTED: "Từ chối",
   DELETED: "Đã xóa",
 };
 
@@ -12,6 +13,7 @@ const STATUS_STYLE: Record<StoreProductStatus, string> = {
   UNPUBLISHED: "bg-[#fef08a] text-black",
   PUBLISHED: "bg-primary text-black",
   ARCHIVED: "bg-gray-200 text-black",
+  REJECTED: "bg-[#fdba74] text-black",
   DELETED: "bg-[#fecaca] text-black",
 };
 

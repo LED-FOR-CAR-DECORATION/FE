@@ -222,6 +222,7 @@ export default function BundleListingTable({
         onRefresh={loadBundles}
         onReset={resetFilters}
         canReset={hasFilters}
+        hiddenStatuses={["REJECTED"]}
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">

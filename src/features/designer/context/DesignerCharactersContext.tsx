@@ -87,7 +87,7 @@ interface DesignerCharactersContextValue {
     characterType?: CharacterType;
     commissionId?: number;
   }) => Promise<DesignerCharacterItem>;
-  loadVersions: (characterId: number) => Promise<void>;
+  loadVersions: (characterId: number, force?: boolean) => Promise<void>;
   deleteVersion: (characterId: number, versionId: number) => Promise<void>;
   getMatrixSize: (characterId: number) => MatrixSize;
   publishVersionToStore: (input: PublishToStoreInput) => Promise<CreatedStoreProductResponse>;
@@ -288,12 +288,12 @@ export function DesignerCharactersProvider({
   );
 
   const loadVersions = useCallback(
-    async (characterId: number) => {
+    async (characterId: number, force = false) => {
       const requestId = Symbol();
       latestVersionRequests.current.set(characterId, requestId);
       setLoadingVersions((prev) => ({ ...prev, [characterId]: true }));
       try {
-        const list = await fetchCharacterVersionsCached(characterId);
+        const list = await fetchCharacterVersionsCached(characterId, { force });
         if (latestVersionRequests.current.get(characterId) === requestId) {
           setVersionsByCharacter((prev) => ({ ...prev, [characterId]: sortVersionsNewestFirst(list) }));
         }
@@ -358,7 +358,7 @@ export function DesignerCharactersProvider({
       });
 
       const created = envelope.data;
-      await loadVersions(character.characterId).catch(() => {
+      await loadVersions(character.characterId, true).catch(() => {
         // The draft was saved. The details dialog will retry the history request when it opens.
       });
       await refreshCharacters();

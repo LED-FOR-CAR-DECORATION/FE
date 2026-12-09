@@ -18,6 +18,7 @@ import EditStoreProductModal, {
 import UnlistConfirmModal from "./UnlistConfirmModal";
 import ArchiveProductConfirmModal from "./ArchiveProductConfirmModal";
 import DeleteProductConfirmModal from "./DeleteProductConfirmModal";
+import RejectCharacterModal from "./RejectCharacterModal";
 import ManagerProductListingTable from "./ManagerProductListingTable";
 import BundleListingTable from "./BundleListingTable";
 import CreateBundleModal from "./CreateBundleModal";
@@ -59,6 +60,7 @@ type ModalState =
     }
   | { kind: "unlist"; character: StoreCharacterRow }
   | { kind: "archive"; productId: string | number; productName: string }
+  | { kind: "reject"; productId: string | number; productName: string }
   | { kind: "delete"; productId: string | number; productName: string }
   | { kind: "create-bundle" }
   | { kind: "edit-bundle"; bundle: ManagedBundleItem }
@@ -369,6 +371,13 @@ export default function StoreListingDashboard() {
                       product: buildEditableCharacter(character),
                     })
                   }
+                  onReject={(character) =>
+                    setModal({
+                      kind: "reject",
+                      productId: character.characterId,
+                      productName: character.name,
+                    })
+                  }
                   onRefresh={refreshCatalog}
                 />
               ) : (
@@ -402,6 +411,13 @@ export default function StoreListingDashboard() {
                       previewFallbackUrl: character.thumbnailUrl,
                       reviewInfo: buildCharacterReviewInfo(character),
                       product: buildEditableCharacter(character),
+                    })
+                  }
+                  onReject={(character) =>
+                    setModal({
+                      kind: "reject",
+                      productId: character.characterId,
+                      productName: character.name,
                     })
                   }
                   onArchive={(character) =>
@@ -622,6 +638,18 @@ export default function StoreListingDashboard() {
             refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
             setSubscriptionRefreshTrigger((prev) => prev + 1);
+          }}
+        />
+      )}
+
+      {modal?.kind === "reject" && (
+        <RejectCharacterModal
+          productId={modal.productId}
+          productName={modal.productName}
+          onClose={() => setModal(null)}
+          onSuccess={(productName) => {
+            setNotice(`Đã từ chối nhân vật "${productName}" và mở khóa phiên bản cho Designer.`);
+            refreshCatalog();
           }}
         />
       )}

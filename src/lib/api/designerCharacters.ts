@@ -75,7 +75,95 @@ export interface CharacterVersionItem {
   isListedOnStore: boolean;
   productId: number | null;
   productStatus: string | null;
+  rejectionReason?: string | null;
   createdAt: string;
+}
+
+/** Chỉ khóa chỉnh sửa/xóa/nộp lại khi phiên bản đang gắn sản phẩm hoạt động trên Store (chờ duyệt, đang bán hoặc ngừng bán). */
+export function isVersionActivelyListed(
+  ver?: Pick<CharacterVersionItem, "isListedOnStore" | "productStatus"> | null,
+  locallyPublished = false,
+): boolean {
+  if (!ver) return false;
+  if (ver.productStatus === "DELETED" || ver.productStatus === "REJECTED") {
+    return false;
+  }
+  return Boolean(ver.isListedOnStore || locallyPublished);
+}
+
+export function isVersionRejected(
+  ver?: Pick<CharacterVersionItem, "productStatus"> | null,
+): boolean {
+  return ver?.productStatus === "REJECTED";
+}
+
+export function isVersionDeletedFromStore(
+  ver?: Pick<CharacterVersionItem, "productStatus"> | null,
+): boolean {
+  return ver?.productStatus === "DELETED";
+}
+
+export interface VersionStoreBadgeMeta {
+  locked: boolean;
+  label: string;
+  shortLabel: string;
+  className: string;
+}
+
+/** Chuẩn hóa nhãn trạng thái Store của một CharacterVersion trên UI Designer. */
+export function getVersionStoreBadgeMeta(
+  ver?: Pick<CharacterVersionItem, "isListedOnStore" | "productStatus"> | null,
+  locallyPublished = false,
+): VersionStoreBadgeMeta | null {
+  if (!ver) return null;
+  const status = ver.productStatus;
+  if (status === "REJECTED") {
+    return {
+      locked: false,
+      label: "Bị từ chối",
+      shortLabel: "Bị từ chối",
+      className: "bg-[#fdba74] text-black",
+    };
+  }
+  if (status === "DELETED") {
+    return {
+      locked: false,
+      label: "Đã gỡ khỏi Store",
+      shortLabel: "Đã gỡ",
+      className: "bg-gray-200 text-black",
+    };
+  }
+  if (locallyPublished) {
+    return {
+      locked: true,
+      label: "Chờ Manager duyệt",
+      shortLabel: "Chờ duyệt",
+      className: "bg-amber-200 text-black",
+    };
+  }
+  if (!ver.isListedOnStore) return null;
+  if (status === "UNPUBLISHED") {
+    return {
+      locked: true,
+      label: "Chờ Manager duyệt",
+      shortLabel: "Chờ duyệt",
+      className: "bg-amber-200 text-black",
+    };
+  }
+  if (status === "ARCHIVED") {
+    return {
+      locked: true,
+      label: "Ngừng bán trên Store",
+      shortLabel: "Ngừng bán",
+      className: "bg-gray-200 text-black",
+    };
+  }
+  return {
+    locked: true,
+    label: "Đang bán trên Store",
+    shortLabel: "Đang bán",
+    className: "bg-amber-200 text-black",
+  };
 }
 
 export interface CreateCharacterVersionPayload {

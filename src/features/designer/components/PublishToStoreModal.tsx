@@ -24,7 +24,9 @@ import { getQueryClient } from "@/lib/query/client";
 import { fetchStoreTagsCached } from "@/lib/query/store";
 import {
   formatDesignerApiError,
+  getVersionStoreBadgeMeta,
   isStoreCharacterType,
+  isVersionActivelyListed,
   type CharacterVersionItem,
   type DesignerCharacterItem,
 } from "@/lib/api/designerCharacters";
@@ -148,9 +150,13 @@ export default function PublishToStoreModal({
   const isSelectedVersionLatest =
     Boolean(selectedVersion) && versions[0]?.versionId === selectedVersion?.versionId;
 
-  const isSelectedVersionListed = Boolean(
-    selectedVersion &&
-    (selectedVersion.isListedOnStore || locallyPublishedIds.has(selectedVersion.versionId)),
+  const isSelectedVersionListed = isVersionActivelyListed(
+    selectedVersion,
+    Boolean(selectedVersion && locallyPublishedIds.has(selectedVersion.versionId)),
+  );
+  const selectedBadgeMeta = getVersionStoreBadgeMeta(
+    selectedVersion,
+    Boolean(selectedVersion && locallyPublishedIds.has(selectedVersion.versionId)),
   );
   const nextVersionNumber =
     versions.length > 0 ? Math.max(...versions.map((v) => v.versionNumber)) + 1 : 1;
@@ -177,7 +183,7 @@ export default function PublishToStoreModal({
 
   const handleDeleteVersion = async (e: React.MouseEvent, ver: CharacterVersionItem) => {
     e.stopPropagation();
-    const locked = Boolean(ver.isListedOnStore || locallyPublishedIds.has(ver.versionId));
+    const locked = isVersionActivelyListed(ver, locallyPublishedIds.has(ver.versionId));
     if (locked || deletingVersionId !== null) return;
 
     if (
@@ -371,6 +377,36 @@ export default function PublishToStoreModal({
           </div>
         )}
 
+        {selectedVersion?.productStatus === "REJECTED" && (
+          <div className="flex items-start gap-2.5 border-2 border-black bg-[#ffedd5] p-3 text-xs text-black">
+            <AlertCircle size={16} className="mt-0.5 shrink-0 text-red-700" />
+            <div>
+              <p className="font-black uppercase text-red-800">
+                Phiên bản v{selectedVersion.versionNumber} đã bị Manager từ chối
+              </p>
+              <p className="mt-0.5 font-medium text-black">
+                {selectedVersion.rejectionReason
+                  ? `Lý do: ${selectedVersion.rejectionReason}`
+                  : "Manager đã từ chối bản này. Bạn có thể chỉnh sửa trong Studio, xóa hoặc gửi duyệt lại."}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {selectedVersion?.productStatus === "DELETED" && (
+          <div className="flex items-start gap-2.5 border-2 border-black bg-gray-100 p-3 text-xs text-black">
+            <AlertCircle size={16} className="mt-0.5 shrink-0 text-black" />
+            <div>
+              <p className="font-black uppercase text-black">
+                Sản phẩm trên cửa hàng đã bị xóa
+              </p>
+              <p className="mt-0.5 font-medium text-text-muted">
+                Phiên bản v{selectedVersion.versionNumber} đã được mở khóa — bạn có thể chỉnh sửa, xóa hoặc gửi duyệt lại.
+              </p>
+            </div>
+          </div>
+        )}
+
         {!isVersionsOnly && (
           <div className="flex items-start gap-2.5 border-2 border-black bg-sky-50 p-3 text-xs text-black">
             <ShieldCheck size={16} className="mt-0.5 shrink-0" />
@@ -422,9 +458,12 @@ export default function PublishToStoreModal({
                   )}
                 </div>
 
-                {selectedVersion && isSelectedVersionListed && (
-                  <span className="absolute right-3 top-3 inline-flex items-center gap-1 border border-black bg-amber-300 px-2 py-0.5 text-[11px] font-black uppercase text-black">
-                    <Lock size={11} /> Đã đăng lên cửa hàng
+                {selectedVersion && selectedBadgeMeta && (
+                  <span
+                    className={`absolute right-3 top-3 inline-flex items-center gap-1 border border-black px-2 py-0.5 text-[11px] font-black uppercase ${selectedBadgeMeta.className}`}
+                  >
+                    {selectedBadgeMeta.locked && <Lock size={11} />}
+                    {selectedBadgeMeta.label}
                   </span>
                 )}
 
@@ -560,8 +599,13 @@ export default function PublishToStoreModal({
                   {versions.map((ver, idx) => {
                     const isSelected = ver.versionId === selectedVersion?.versionId;
                     const isLatest = idx === 0;
-                    const locked = Boolean(
-                      ver.isListedOnStore || locallyPublishedIds.has(ver.versionId),
+                    const locked = isVersionActivelyListed(
+                      ver,
+                      locallyPublishedIds.has(ver.versionId),
+                    );
+                    const badgeMeta = getVersionStoreBadgeMeta(
+                      ver,
+                      locallyPublishedIds.has(ver.versionId),
                     );
                     const isDeleting = deletingVersionId === ver.versionId;
                     const thumb = getVersionArtwork(ver, character.characterId, isLatest);
@@ -611,9 +655,12 @@ export default function PublishToStoreModal({
                                 Mới nhất
                               </span>
                             )}
-                            {locked && (
-                              <span className="inline-flex items-center gap-0.5 border border-black bg-amber-200 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                <Lock size={9} /> Đã đăng
+                            {badgeMeta && (
+                              <span
+                                className={`inline-flex items-center gap-0.5 border border-black px-1.5 py-0.5 text-[10px] font-black uppercase ${badgeMeta.className}`}
+                              >
+                                {badgeMeta.locked && <Lock size={9} />}
+                                {badgeMeta.shortLabel}
                               </span>
                             )}
                           </div>

@@ -37,7 +37,6 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { ManagerKpiSummary, RevenueCategoryItem, TopProductItem } from "../types";
 import { ROUTES } from "@/config/routes";
 import { formatPrice } from "@/lib/currency";
-import ManagementCommissionQueue from "@/features/commission/components/ManagementCommissionQueue";
 
 const EMPTY_KPI: ManagerKpiSummary = {
   totalRevenue: 0,
@@ -1127,10 +1126,6 @@ export default function ManagerDashboard() {
             }
           />
         </div>
-
-        <section aria-label="Quản lý commission trên bảng điều khiển" className="min-w-0">
-          <ManagementCommissionQueue embedded />
-        </section>
 
         {/* Third Row: Monthly Daily Revenue Chart & Side-by-Side Comparison */}
         {isComparing ? (

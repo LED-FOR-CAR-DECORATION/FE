@@ -753,20 +753,30 @@ export default function InventoryPage() {
           mode="create"
           onClose={() => setCreateModalOpen(false)}
           onSuccess={(created, extra) => {
-            if (extra?.productError) {
+            const stockNote = extra?.importedCount
+              ? ` và nhập kho ${extra.importedCount} thiết bị từ Excel`
+              : "";
+            if (extra?.stockInError) {
               setNotice({
                 type: "error",
-                message: `Đã tạo mẫu LED "${created.modelName}" (#${created.modelId}), nhưng ${extra.productError}`,
+                message: `Đã tạo mẫu LED "${created.modelName}" (#${created.modelId})${extra.importedCount ? ` (đã nhập ${extra.importedCount} thiết bị trước khi gặp lỗi)` : ""}, nhưng nhập kho Excel thất bại: ${extra.stockInError}${extra.linkedProductId ? ` Sản phẩm #${extra.linkedProductId} giữ trạng thái Chưa mở bán.` : ""}`,
+              });
+            } else if (extra?.productError) {
+              setNotice({
+                type: "error",
+                message: `Đã tạo mẫu LED "${created.modelName}" (#${created.modelId})${stockNote}, nhưng ${extra.productError}`,
               });
             } else if (extra?.linkedProductId) {
               setNotice({
                 type: "success",
-                message: `Đã tạo mẫu LED "${created.modelName}" (#${created.modelId}) và liên kết sản phẩm Cửa hàng #${extra.linkedProductId} thành công.`,
+                message: extra.published
+                  ? `Đã tạo mẫu LED "${created.modelName}" (#${created.modelId})${stockNote} và mở bán sản phẩm #${extra.linkedProductId} trên Cửa hàng.`
+                  : `Đã tạo mẫu LED "${created.modelName}" (#${created.modelId})${stockNote} và tạo sản phẩm #${extra.linkedProductId} (đang ở trạng thái Chưa mở bán).`,
               });
             } else {
               setNotice({
                 type: "success",
-                message: `Đã đăng ký mẫu LED mới "${created.modelName}" (#${created.modelId}) với tồn kho ${created.stockQuantity}.`,
+                message: `Đã đăng ký mẫu LED mới "${created.modelName}" (#${created.modelId})${stockNote} với tồn kho ${created.stockQuantity}.`,
               });
             }
             setPage(0);

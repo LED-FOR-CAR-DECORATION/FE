@@ -36,7 +36,9 @@ import { getQueryClient } from "@/lib/query/client";
 import { fetchStoreTagsCached } from "@/lib/query/store";
 import {
   formatDesignerApiError,
+  getVersionStoreBadgeMeta,
   isStoreCharacterType,
+  isVersionActivelyListed,
   type CharacterVersionItem,
   type DesignerCharacterItem,
 } from "@/lib/api/designerCharacters";
@@ -311,9 +313,13 @@ function DesignerPublishWorkspace() {
     versions.find((v) => v.versionId === selectedVersionId) ?? versions[0] ?? null;
   const isSelectedVersionLatest =
     Boolean(selectedVersion) && versions[0]?.versionId === selectedVersion?.versionId;
-  const isSelectedVersionListed = Boolean(
-    selectedVersion &&
-      (selectedVersion.isListedOnStore || locallyPublishedIds.has(selectedVersion.versionId)),
+  const isSelectedVersionListed = isVersionActivelyListed(
+    selectedVersion,
+    Boolean(selectedVersion && locallyPublishedIds.has(selectedVersion.versionId)),
+  );
+  const selectedBadgeMeta = getVersionStoreBadgeMeta(
+    selectedVersion,
+    Boolean(selectedVersion && locallyPublishedIds.has(selectedVersion.versionId)),
   );
   const selectedMatrixSize = selectedCharacter
     ? getMatrixSize(selectedCharacter.characterId)
@@ -420,8 +426,12 @@ function DesignerPublishWorkspace() {
           <button
             type="button"
             onClick={() => {
+              setLocallyPublishedIds(new Set());
               void loadOwnCharacters();
               void refreshCharacters();
+              if (selectedCharacter) {
+                void loadVersions(selectedCharacter.characterId, true);
+              }
             }}
             disabled={loadingCharacters}
             className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
@@ -668,9 +678,12 @@ function DesignerPublishWorkspace() {
                           )}
                         </div>
 
-                        {isSelectedVersionListed && (
-                          <span className="inline-flex items-center gap-1 border border-black bg-amber-300 px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            <Lock size={10} /> Đã đăng Store
+                        {selectedBadgeMeta && (
+                          <span
+                            className={`inline-flex items-center gap-1 border border-black px-2 py-0.5 text-[10px] font-black uppercase ${selectedBadgeMeta.className}`}
+                          >
+                            {selectedBadgeMeta.locked && <Lock size={10} />}
+                            {selectedBadgeMeta.label}
                           </span>
                         )}
                       </div>
@@ -709,6 +722,30 @@ function DesignerPublishWorkspace() {
                     </div>
 
                     <div className="shrink-0 space-y-2.5 border-2 border-black bg-[#f7fbf8] p-3">
+                      {selectedVersion?.productStatus === "REJECTED" && (
+                        <div className="border-2 border-black bg-[#ffedd5] p-2.5 text-xs text-black">
+                          <p className="font-black uppercase text-red-800">
+                            Manager đã từ chối phiên bản v{selectedVersion.versionNumber}
+                          </p>
+                          <p className="mt-0.5 font-medium text-black">
+                            {selectedVersion.rejectionReason
+                              ? `Lý do: ${selectedVersion.rejectionReason}`
+                              : "Bạn có thể chỉnh sửa lại trên Studio hoặc gửi duyệt lại ngay."}
+                          </p>
+                        </div>
+                      )}
+
+                      {selectedVersion?.productStatus === "DELETED" && (
+                        <div className="border-2 border-black bg-gray-100 p-2.5 text-xs text-black">
+                          <p className="font-black uppercase text-black">
+                            Sản phẩm cũ trên Store đã bị xóa
+                          </p>
+                          <p className="mt-0.5 font-medium text-text-muted">
+                            Phiên bản v{selectedVersion.versionNumber} đã được mở khóa để gửi duyệt lại.
+                          </p>
+                        </div>
+                      )}
+
                       <div>
                         <label
                           htmlFor="publish-product-name"
@@ -868,8 +905,13 @@ function DesignerPublishWorkspace() {
                       {pagedVersions.map((ver) => {
                         const isSelected = ver.versionId === selectedVersion?.versionId;
                         const isLatest = versions[0]?.versionId === ver.versionId;
-                        const locked = Boolean(
-                          ver.isListedOnStore || locallyPublishedIds.has(ver.versionId),
+                        const locked = isVersionActivelyListed(
+                          ver,
+                          locallyPublishedIds.has(ver.versionId),
+                        );
+                        const badgeMeta = getVersionStoreBadgeMeta(
+                          ver,
+                          locallyPublishedIds.has(ver.versionId),
                         );
                         const thumb = getVersionArtwork(ver, selectedCharacter.characterId, isLatest);
 
@@ -912,9 +954,12 @@ function DesignerPublishWorkspace() {
                                     Mới nhất
                                   </span>
                                 )}
-                                {locked && (
-                                  <span className="inline-flex items-center gap-0.5 border border-black bg-amber-200 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                    <Lock size={9} /> Đã đăng
+                                {badgeMeta && (
+                                  <span
+                                    className={`inline-flex items-center gap-0.5 border border-black px-1.5 py-0.5 text-[10px] font-black uppercase ${badgeMeta.className}`}
+                                  >
+                                    {badgeMeta.locked && <Lock size={9} />}
+                                    {badgeMeta.shortLabel}
                                   </span>
                                 )}
                               </div>

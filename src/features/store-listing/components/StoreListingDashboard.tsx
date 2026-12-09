@@ -236,7 +236,7 @@ export default function StoreListingDashboard() {
               className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
             >
               <Plus size={14} strokeWidth={2.75} aria-hidden="true" />
-              Tạo sản phẩm
+              Tạo gói
             </button>
           </div>
         )}
@@ -646,12 +646,11 @@ export default function StoreListingDashboard() {
           onBackToTypeSelect={() => setModal({ kind: "select-product-type" })}
           onSuccess={(created) => {
             setModal(null);
+            refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
             setActiveTab("bundles");
             setNotice(
-              `Tạo gói sản phẩm "${created.bundleName}" (#${created.bundleId}) thành công ở trạng thái ${
-                created.status === "PUBLISHED" ? "Đang mở bán" : "Chưa mở bán"
-              }.`,
+              `Đã tạo và mở bán gói Bundle "${created.bundleName}" (#${created.bundleId}) thành công.`,
             );
           }}
         />
@@ -663,8 +662,9 @@ export default function StoreListingDashboard() {
           onClose={() => setModal(null)}
           onSuccess={(updated) => {
             setModal(null);
+            refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setNotice(`Cập nhật gói sản phẩm "${updated.bundleName}" thành công.`);
+            setNotice(`Cập nhật gói Bundle "${updated.bundleName}" thành công.`);
           }}
         />
       )}
@@ -675,8 +675,9 @@ export default function StoreListingDashboard() {
           onClose={() => setModal(null)}
           onSuccess={() => {
             setModal(null);
+            refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setNotice(`Đã xóa hoặc lưu trữ gói sản phẩm thành công.`);
+            setNotice(`Đã xóa hoặc lưu trữ gói Bundle thành công.`);
           }}
         />
       )}
@@ -687,12 +688,11 @@ export default function StoreListingDashboard() {
           onBackToTypeSelect={() => setModal({ kind: "select-product-type" })}
           onSuccess={(created) => {
             setModal(null);
+            refreshCatalog();
             setSubscriptionRefreshTrigger((prev) => prev + 1);
             setActiveTab("subscriptions");
             setNotice(
-              `Tạo gói hội viên "${created.planName}" (${created.planCode}) thành công ở trạng thái ${
-                created.status === "PUBLISHED" ? "Đang mở bán" : "Chưa mở bán"
-              }.`,
+              `Đã tạo và mở bán gói hội viên "${created.planName}" (${created.planCode}) thành công.`,
             );
           }}
         />

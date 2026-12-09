@@ -265,7 +265,7 @@ export default function CharacterOrdersPage() {
             <option value="All">Tất cả loại đơn</option>
             <option value="Character-only">Chỉ nhân vật</option>
             <option value="Mixed order">Đơn hỗn hợp (LED + NV)</option>
-            <option value="Bundle">Gói combo</option>
+            <option value="Bundle">Gói Bundle</option>
           </select>
         </div>
       </div>
@@ -339,7 +339,7 @@ export default function CharacterOrdersPage() {
                       ? "Chỉ nhân vật"
                       : composition === "Mixed order"
                         ? "Đơn hỗn hợp"
-                        : "Gói combo"}
+                        : "Gói Bundle"}
                   </td>
                   <td className="px-3 py-2 text-right font-mono font-black text-primary-ink tabular-nums">
                     {rowRevenue === null ? (

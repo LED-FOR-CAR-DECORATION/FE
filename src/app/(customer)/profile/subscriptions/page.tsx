@@ -16,7 +16,6 @@ import {
   RefreshCw,
   Smartphone,
   Sparkles,
-  Tag,
 } from "lucide-react";
 import CustomerSidebar from "@/components/layout/CustomerSidebar";
 import Header from "@/components/layout/Header";
@@ -98,6 +97,8 @@ export default function CustomerSubscriptionBenefitsPage() {
 
   const effectiveMobileProfiles = benefits?.maxMobileProfiles ?? 3;
   const defaultMobileProfiles = benefits?.defaultMobileProfiles ?? 3;
+  const effectiveDiyDesigns = benefits?.maxDiyDesigns ?? 3;
+  const defaultDiyDesigns = benefits?.defaultDiyDesigns ?? 3;
   const effectiveCommissionRevisions = benefits?.maxCommissionRevisions ?? 1;
   const defaultCommissionRevisions = benefits?.defaultCommissionRevisions ?? 1;
   const bonusCommissionRevisions = Math.max(
@@ -107,8 +108,6 @@ export default function CustomerSubscriptionBenefitsPage() {
       0,
     ) ?? Math.max(0, effectiveCommissionRevisions - defaultCommissionRevisions),
   );
-  const hasAllAccess = Boolean(benefits?.allAccessCharacters);
-  const upgradeCredit = benefits?.upgradeCreditAvailable ?? 0;
   const memberTier = useMemberTier();
   const cosmetics = useCosmeticsPreference();
   const hasActivePlan = Boolean(benefits?.activeSubscriptions.length);
@@ -225,7 +224,7 @@ export default function CustomerSubscriptionBenefitsPage() {
               <>
                 {/* 3 Effective Benefit KPI Cards */}
                 <section aria-label="Tổng hợp quyền lợi hiện tại" className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                  {/* Card 1: Character Library */}
+                  {/* Card 1: Mobile DIY Designs */}
                   <div className="neo-box-no-hover flex flex-col justify-between bg-white p-4">
                     <div>
                       <div className="flex items-center justify-between gap-2">
@@ -234,31 +233,29 @@ export default function CustomerSubscriptionBenefitsPage() {
                         </span>
                         <span
                           className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
-                            hasAllAccess ? "bg-primary text-black" : "bg-gray-100 text-text-muted"
+                            effectiveDiyDesigns > defaultDiyDesigns
+                              ? "bg-primary text-black"
+                              : "bg-gray-100 text-text-muted"
                           }`}
                         >
-                          {hasAllAccess ? "Đã mở khóa" : "Mặc định"}
+                          {effectiveDiyDesigns > defaultDiyDesigns
+                            ? `Nâng từ ${defaultDiyDesigns}`
+                            : "Mặc định"}
                         </span>
                       </div>
                       <p className="mt-3 text-[11px] font-black uppercase tracking-wider text-text-muted">
-                        Thư viện nhân vật
+                        Bản DIY tự vẽ trên ứng dụng điện thoại
                       </p>
-                      <p className="mt-1 text-lg font-black uppercase text-black">
-                        {hasAllAccess ? "Toàn bộ nhân vật" : "Mua lẻ từng mẫu"}
+                      <p className="mt-1 text-lg font-black uppercase tabular-nums text-black">
+                        Tối đa {effectiveDiyDesigns} bản DIY
                       </p>
                       <p className="mt-1 text-xs font-medium text-text-muted">
-                        {hasAllAccess
-                          ? "Sử dụng miễn phí toàn bộ nhân vật đang mở bán trên cửa hàng."
-                          : "Sở hữu vĩnh viễn các nhân vật bạn đã mua hoặc nâng cấp gói mở khóa tất cả."}
+                        Đồng bộ tự động sang ứng dụng trên điện thoại khi bạn tạo và lưu bản vẽ DIY Pixel Art.
                       </p>
                     </div>
-                    <Link
-                      href={hasAllAccess ? ROUTES.profile.gallery : ROUTES.subscriptions}
-                      className="mt-4 inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink hover:underline"
-                    >
-                      {hasAllAccess ? "Mở thư viện nhân vật" : "Mở khóa toàn bộ"}
-                      <ArrowRight size={13} />
-                    </Link>
+                    <span className="mt-4 inline-flex items-center gap-1 text-[11px] font-bold text-text-muted">
+                      Hạn mức tài khoản thường: {defaultDiyDesigns} bản DIY tự vẽ
+                    </span>
                   </div>
 
                   {/* Card 2: Mobile Text Profiles */}
@@ -337,35 +334,6 @@ export default function CustomerSubscriptionBenefitsPage() {
                   </div>
                 </section>
 
-                {/* Upgrade Credit Callout */}
-                {upgradeCredit > 0 && (
-                  <section className="flex flex-wrap items-center justify-between gap-4 border-2 border-black bg-[#fef08a] px-5 py-4 shadow-[3px_3px_0_0_#000]">
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black bg-white text-black shadow-[2px_2px_0_0_#000]">
-                        <Tag size={17} />
-                      </span>
-                      <div>
-                        <p className="text-xs font-black uppercase tracking-wider text-black">
-                          Ưu đãi nâng cấp lên Gói Hội Viên Toàn Diện Trọn Đời
-                        </p>
-                        <p className="mt-0.5 text-xs font-semibold text-black/80">
-                          Bạn đang sở hữu gói Toàn bộ nhân vật — hệ thống sẽ tự động{" "}
-                          <strong className="font-black text-black">
-                            trừ trực tiếp {formatPrice(upgradeCredit)}
-                          </strong>{" "}
-                          khi bạn nâng cấp lên gói Toàn Diện Trọn Đời (20 mẫu chữ trên ứng dụng điện thoại + cộng thêm 10 lượt chỉnh sửa miễn phí / đơn thiết kế riêng).
-                        </p>
-                      </div>
-                    </div>
-                    <Link
-                      href={ROUTES.subscriptions}
-                      className="btn-primary shrink-0 px-4 py-2 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
-                    >
-                      Nâng cấp ngay
-                    </Link>
-                  </section>
-                )}
-
                 {/* Active Subscriptions List */}
                 <section className="neo-box-no-hover bg-white p-5">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-3">
@@ -390,7 +358,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                         Bạn chưa kích hoạt gói hội viên nào
                       </p>
                       <p className="mx-auto mt-1 max-w-md text-xs font-medium text-text-muted">
-                        Tài khoản hiện đang dùng hạn mức mặc định ({defaultMobileProfiles} mẫu chữ trên ứng dụng điện thoại và{" "}
+                        Tài khoản hiện đang dùng hạn mức mặc định ({defaultMobileProfiles} mẫu chữ, {defaultDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại và{" "}
                         {defaultCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng).
                       </p>
                       <Link
@@ -464,16 +432,16 @@ export default function CustomerSubscriptionBenefitsPage() {
 
                             {/* Perks granted by this plan */}
                             <ul className="mt-3 flex flex-wrap gap-2 border-t-2 border-dashed border-black/20 pt-3">
-                              {sub.allAccessCharacters && (
-                                <li className="inline-flex items-center gap-1.5 border border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
-                                  <Sparkles size={13} className="text-primary-ink" />
-                                  Mở khóa toàn bộ thư viện nhân vật
-                                </li>
-                              )}
                               {sub.maxMobileProfiles > 3 && (
                                 <li className="inline-flex items-center gap-1.5 border border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
                                   <Smartphone size={13} className="text-primary-ink" />
                                   Tối đa {sub.maxMobileProfiles} mẫu chữ trên ứng dụng điện thoại
+                                </li>
+                              )}
+                              {sub.maxDiyDesigns > 3 && (
+                                <li className="inline-flex items-center gap-1.5 border border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
+                                  <ImageIcon size={13} className="text-primary-ink" />
+                                  Tối đa {sub.maxDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại
                                 </li>
                               )}
                               {sub.maxCommissionRevisions > 0 && (

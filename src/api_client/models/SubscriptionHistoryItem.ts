@@ -16,6 +16,7 @@ export type SubscriptionHistoryItem = {
     allAccessCharacters?: boolean;
     maxCommissionRevisions?: number;
     maxMobileProfiles?: number;
+    maxDiyDesigns?: number;
     status?: string;
     activatedAt?: string;
     expiresAt?: string;

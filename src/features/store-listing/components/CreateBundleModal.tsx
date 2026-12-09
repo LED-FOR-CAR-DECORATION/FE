@@ -12,7 +12,6 @@ import {
   Minus,
   Package,
   Plus,
-  Rocket,
   Sparkles,
   Trash2,
   Upload,
@@ -20,7 +19,7 @@ import {
 } from "lucide-react";
 import CategoryTagSelector from "./CategoryTagSelector";
 import StoreModal from "./StoreModal";
-import { apiUpdateProductStatus, fetchStoreTags } from "@/lib/api/products";
+import { fetchStoreTags } from "@/lib/api/products";
 import {
   apiCreateBundle,
   fetchBundleSelectableItems,
@@ -45,6 +44,7 @@ interface SelectedBundleItem {
   modelId?: number;
   versionId?: number;
   name: string;
+  subtitle?: string;
   itemType: "LED" | "CHARACTER";
   unitPrice: number;
   quantity: number;
@@ -65,7 +65,6 @@ export default function CreateBundleModal({
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [items, setItems] = useState<SelectedBundleItem[]>([]);
-  const [publishImmediately, setPublishImmediately] = useState(false);
 
   // Async data states
   const [availableTags, setAvailableTags] = useState<TagItem[]>([]);
@@ -201,6 +200,7 @@ export default function CreateBundleModal({
         modelId: option.itemType === "LED" ? option.targetId : undefined,
         versionId: option.itemType === "CHARACTER" ? option.targetId : undefined,
         name: option.name,
+        subtitle: option.subtitle,
         itemType: option.itemType,
         unitPrice: option.price,
         quantity: 1,
@@ -233,20 +233,20 @@ export default function CreateBundleModal({
     setErrorMessage(null);
 
     if (!bundleName.trim()) {
-      setErrorMessage("Vui lòng nhập tên gói combo.");
+      setErrorMessage("Vui lòng nhập tên gói Bundle.");
       return;
     }
     if (items.length === 0) {
-      setErrorMessage("Gói combo phải chứa ít nhất 1 linh kiện hoặc hoạt ảnh.");
+      setErrorMessage("Gói Bundle phải chứa ít nhất 1 linh kiện hoặc hoạt ảnh.");
       return;
     }
     if (bundlePrice < 0) {
-      setErrorMessage("Giá gói combo không được âm.");
+      setErrorMessage("Giá gói Bundle không được âm.");
       return;
     }
     if (bundlePrice > originalPrice) {
       setErrorMessage(
-        `Giá gói combo (${formatPrice(bundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
+        `Giá gói Bundle (${formatPrice(bundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
       );
       return;
     }
@@ -263,7 +263,7 @@ export default function CreateBundleModal({
         .map((url) => normalizeBundleHttpUrl(url))
         .filter((url): url is string => Boolean(url));
 
-      let created = await apiCreateBundle({
+      const created = await apiCreateBundle({
         bundleName: bundleName.trim(),
         description: description.trim() || undefined,
         thumbnailUrl: normalizeBundleHttpUrl(thumbnailUrl),
@@ -273,20 +273,11 @@ export default function CreateBundleModal({
         items: payloadItems,
       });
 
-      if (publishImmediately && created.productId) {
-        try {
-          await apiUpdateProductStatus(created.productId, "PUBLISHED");
-          created = { ...created, status: "PUBLISHED" };
-        } catch {
-          // Bundle + product remain UNPUBLISHED if publish call fails
-        }
-      }
-
       onSuccess(created);
     } catch (err: any) {
       console.error("Create bundle failed:", err);
       const backendMsg =
-        err?.response?.data?.message || err?.message || "Tạo gói combo thất bại.";
+        err?.response?.data?.message || err?.message || "Tạo gói Bundle thất bại.";
       setErrorMessage(backendMsg);
     } finally {
       setIsSubmitting(false);
@@ -295,9 +286,9 @@ export default function CreateBundleModal({
 
   return (
     <StoreModal
-      title="Tạo Gói Combo (Bundle) Mới"
-      badge="TẠO GÓI SẢN PHẨM"
-      description="Kết hợp thiết bị LED và nhân vật animation với mức giá khuyến mãi hấp dẫn."
+      title="Tạo Gói Bundle Mới"
+      badge="TẠO GÓI BUNDLE"
+      description="Kết hợp thiết bị LED và nhân vật animation với mức giá ưu đãi. Gói mới sẽ được mở bán ngay trên Cửa hàng."
       icon={<Boxes size={18} />}
       iconBoxClassName="bg-[#fef08a]"
       onClose={onClose}
@@ -313,7 +304,7 @@ export default function CreateBundleModal({
               className="btn-secondary mr-auto inline-flex items-center gap-1.5 px-3.5! py-2! text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
             >
               <ArrowLeft size={14} aria-hidden="true" />
-              Đổi loại sản phẩm
+              Đổi loại gói
             </button>
           )}
           <button
@@ -336,15 +327,10 @@ export default function CreateBundleModal({
                 <Loader2 size={14} className="animate-spin" aria-hidden="true" />
                 Đang khởi tạo gói...
               </>
-            ) : publishImmediately ? (
-              <>
-                <Rocket size={14} aria-hidden="true" />
-                Tạo gói &amp; Mở bán ngay
-              </>
             ) : (
               <>
                 <Package size={14} aria-hidden="true" />
-                Tạo gói sản phẩm
+                Tạo &amp; Mở bán gói Bundle
               </>
             )}
           </button>
@@ -366,13 +352,13 @@ export default function CreateBundleModal({
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-black uppercase tracking-wide text-black">
-              Tên gói Combo <span className="text-red-600">*</span>
+              Tên gói Bundle <span className="text-red-600">*</span>
             </label>
             <input
               type="text"
               required
               maxLength={255}
-              placeholder="VD: Combo Khởi Đầu: Bảng LED Matrix 64x64 + Animation Rồng Cyber"
+              placeholder="VD: Bundle Khởi Đầu: Bảng LED Matrix 64x64 + Animation Rồng Cyber"
               value={bundleName}
               onChange={(e) => setBundleName(e.target.value)}
               className="mt-1 w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black placeholder:font-medium placeholder:text-text-muted focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
@@ -385,7 +371,7 @@ export default function CreateBundleModal({
             </label>
             <textarea
               rows={3}
-              placeholder="Mô tả các thành phần trong combo, độ tương thích và lợi ích tiết kiệm..."
+              placeholder="Mô tả các thành phần trong gói Bundle, độ tương thích và lợi ích tiết kiệm..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="mt-1 w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-medium text-black placeholder:text-text-muted focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
@@ -520,7 +506,7 @@ export default function CreateBundleModal({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2.5">
             <div>
               <h3 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                <Sparkles size={15} className="text-primary-ink" aria-hidden="true" /> Thành phần trong gói Combo
+                <Sparkles size={15} className="text-primary-ink" aria-hidden="true" /> Thành phần trong gói Bundle
               </h3>
               <p className="text-[11px] font-medium text-text-muted">
                 Phải chọn ít nhất 1 linh kiện LED hoặc animation nhân vật
@@ -540,7 +526,7 @@ export default function CreateBundleModal({
 
               {/* Dropdown Picker */}
               {isItemPickerOpen && (
-                <div className="absolute right-0 top-full z-20 mt-2 w-80 overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]">
+                <div className="absolute right-0 top-full z-20 mt-2 w-[min(27rem,calc(100vw-3rem))] overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]">
                   <div className="flex gap-1 border-b-2 border-black bg-gray-100 p-1.5">
                     <button
                       type="button"
@@ -566,53 +552,75 @@ export default function CreateBundleModal({
                     </button>
                   </div>
 
-                  <div className="max-h-60 divide-y-2 divide-black/10 overflow-y-auto p-1">
+                  <div className="max-h-72 divide-y-2 divide-black/10 overflow-y-auto p-1">
                     {isLoadingCatalogs ? (
                       <div className="py-4 text-center text-xs font-bold text-text-muted">
                         Đang tải sản phẩm...
                       </div>
-                    ) : pickerTab === "LED" ? (
-                      availableLedProducts.length === 0 ? (
-                        <div className="py-4 text-center text-xs font-bold text-text-muted">
-                          Không có thiết bị LED nào
-                        </div>
-                      ) : (
-                        availableLedProducts.map((opt) => (
-                          <div
-                            key={`${opt.itemType}-${opt.targetId}`}
-                            onClick={() => handleAddItem(opt)}
-                            className="flex cursor-pointer items-center justify-between p-2 transition hover:bg-primary/20"
-                          >
-                            <div className="text-left">
-                              <p className="text-xs font-black uppercase text-black">{opt.name}</p>
-                              <p className="text-[10px] font-bold text-text-muted tabular-nums">
-                                {opt.subtitle ? `${opt.subtitle} • ` : ""}Đơn giá: {formatPrice(opt.price)}
-                              </p>
-                            </div>
-                            <Plus size={14} className="shrink-0 text-primary-ink" aria-hidden="true" />
-                          </div>
-                        ))
-                      )
-                    ) : availableCharacterProducts.length === 0 ? (
+                    ) : (pickerTab === "LED" ? availableLedProducts : availableCharacterProducts).length === 0 ? (
                       <div className="py-4 text-center text-xs font-bold text-text-muted">
-                        Không có nhân vật nào
+                        {pickerTab === "LED" ? "Không có thiết bị LED nào" : "Không có nhân vật nào"}
                       </div>
                     ) : (
-                      availableCharacterProducts.map((opt) => (
-                        <div
-                          key={`${opt.itemType}-${opt.targetId}`}
-                          onClick={() => handleAddItem(opt)}
-                          className="flex cursor-pointer items-center justify-between p-2 transition hover:bg-primary/20"
-                        >
-                          <div className="text-left">
-                            <p className="text-xs font-black uppercase text-black">{opt.name}</p>
-                            <p className="text-[10px] font-bold text-text-muted tabular-nums">
-                              {opt.subtitle ? `${opt.subtitle} • ` : ""}Đơn giá: {formatPrice(opt.price)}
-                            </p>
-                          </div>
-                          <Plus size={14} className="shrink-0 text-primary-ink" aria-hidden="true" />
-                        </div>
-                      ))
+                      (pickerTab === "LED" ? availableLedProducts : availableCharacterProducts).map((opt) => {
+                        const existingItem = items.find(
+                          (it) =>
+                            (opt.itemType === "LED" && it.modelId === opt.targetId) ||
+                            (opt.itemType === "CHARACTER" && it.versionId === opt.targetId),
+                        );
+                        return (
+                          <button
+                            key={`${opt.itemType}-${opt.targetId}`}
+                            type="button"
+                            onClick={() => handleAddItem(opt)}
+                            className="flex w-full cursor-pointer items-center gap-3 p-2.5 text-left transition hover:bg-primary/20"
+                          >
+                            <div
+                              className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[2px_2px_0_0_#000] ${
+                                opt.itemType === "CHARACTER" ? "bg-[#111]" : "bg-gray-100"
+                              }`}
+                            >
+                              {opt.previewUrl ? (
+                                /* eslint-disable-next-line @next/next/no-img-element */
+                                <img
+                                  src={opt.previewUrl}
+                                  alt={opt.name}
+                                  className={`h-full w-full ${
+                                    opt.itemType === "CHARACTER"
+                                      ? "object-contain [image-rendering:pixelated]"
+                                      : "object-cover"
+                                  }`}
+                                />
+                              ) : (
+                                <ImageIcon size={18} className="text-text-muted" aria-hidden="true" />
+                              )}
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <p className="truncate text-xs font-black uppercase text-black">
+                                  {opt.name}
+                                </p>
+                                {existingItem && (
+                                  <span className="border border-black bg-primary px-1.5 py-0.2 text-[9px] font-black uppercase text-black">
+                                    Đã chọn ×{existingItem.quantity}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="mt-0.5 text-[10px] font-bold text-text-muted">
+                                {opt.subtitle || (opt.itemType === "LED" ? `Mẫu LED #${opt.targetId}` : `Phiên bản #${opt.targetId}`)}
+                              </p>
+                              <p className="mt-0.5 text-[11px] font-black text-primary-ink tabular-nums">
+                                {formatPrice(opt.price)}
+                              </p>
+                            </div>
+
+                            <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center border-2 border-black bg-white text-black shadow-[1px_1px_0_0_#000]">
+                              <Plus size={14} aria-hidden="true" />
+                            </span>
+                          </button>
+                        );
+                      })
                     )}
                   </div>
                 </div>
@@ -623,24 +631,49 @@ export default function CreateBundleModal({
           {/* Selected Items Table / List */}
           {items.length === 0 ? (
             <div className="border-2 border-dashed border-black/25 bg-gray-50 py-6 text-center text-xs font-bold text-text-muted">
-              Chưa có thành phần nào. Bấm &quot;Thêm thành phần&quot; để đưa linh kiện vào gói combo.
+              Chưa có thành phần nào. Bấm &quot;Thêm thành phần&quot; để đưa linh kiện vào gói Bundle.
             </div>
           ) : (
             <div className="divide-y-2 divide-black/10 border-2 border-black bg-white">
               {items.map((it) => (
                 <div key={it.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] ${
-                        it.itemType === "LED" ? "bg-[#fef08a]" : "bg-[#bae6fd]"
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div
+                      className={`relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[2px_2px_0_0_#000] ${
+                        it.itemType === "CHARACTER" ? "bg-[#111]" : "bg-gray-100"
                       }`}
                     >
-                      {it.itemType === "LED" ? "Thiết bị LED" : "Hoạt ảnh"}
-                    </span>
-                    <div>
-                      <p className="text-xs font-black uppercase text-black">{it.name}</p>
-                      <p className="text-[11px] font-medium text-text-muted tabular-nums">
-                        Đơn giá: {formatPrice(it.unitPrice)}
+                      {it.previewUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={it.previewUrl}
+                          alt={it.name}
+                          className={`h-full w-full ${
+                            it.itemType === "CHARACTER"
+                              ? "object-contain [image-rendering:pixelated]"
+                              : "object-cover"
+                          }`}
+                        />
+                      ) : (
+                        <ImageIcon size={18} className="text-text-muted" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] ${
+                            it.itemType === "LED" ? "bg-[#fef08a]" : "bg-[#bae6fd]"
+                          }`}
+                        >
+                          {it.itemType === "LED" ? "Thiết bị LED" : "Hoạt ảnh"}
+                        </span>
+                        <p className="truncate text-xs font-black uppercase text-black">{it.name}</p>
+                      </div>
+                      {it.subtitle && (
+                        <p className="mt-0.5 text-[10px] font-bold text-text-muted">{it.subtitle}</p>
+                      )}
+                      <p className="mt-0.5 text-[11px] font-bold text-text-muted tabular-nums">
+                        Đơn giá: <span className="font-black text-black">{formatPrice(it.unitPrice)}</span>
                       </p>
                     </div>
                   </div>
@@ -704,7 +737,7 @@ export default function CreateBundleModal({
           <div className="grid grid-cols-1 items-center gap-4 md:grid-cols-2">
             <div>
               <label className="block text-xs font-black uppercase tracking-wide text-black">
-                Giá bán ưu đãi của Combo (VND) <span className="text-red-600">*</span>
+                Giá bán ưu đãi của Bundle (VND) <span className="text-red-600">*</span>
               </label>
               <MoneyInput
                 required
@@ -723,7 +756,7 @@ export default function CreateBundleModal({
               {isPriceInvalid ? (
                 <p className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fee2e2] px-2.5 py-1.5 text-xs font-black text-black">
                   <AlertTriangle size={14} className="shrink-0 text-red-700" aria-hidden="true" />
-                  Giá gói combo không được vượt quá giá gốc ({formatPrice(originalPrice)})
+                  Giá gói Bundle không được vượt quá giá gốc ({formatPrice(originalPrice)})
                 </p>
               ) : (
                 <div>
@@ -748,24 +781,6 @@ export default function CreateBundleModal({
           onToggleTag={handleToggleTag}
           onTagCreated={handleTagCreated}
         />
-
-        {/* 6. Trạng thái mở bán */}
-        <label className="flex cursor-pointer items-center justify-between gap-3 border-2 border-black bg-primary/15 p-3.5 text-xs text-black">
-          <div>
-            <span className="block font-black uppercase tracking-wide text-black">
-              Mở bán ngay sau khi tạo
-            </span>
-            <span className="font-medium text-text-muted">
-              Hệ thống tạo đồng thời Gói sản phẩm và Sản phẩm bày bán (mặc định ở trạng thái <strong className="font-black text-black">Chưa mở bán</strong>).
-            </span>
-          </div>
-          <input
-            type="checkbox"
-            checked={publishImmediately}
-            onChange={(e) => setPublishImmediately(e.target.checked)}
-            className="h-4 w-4 accent-[#1f432b]"
-          />
-        </label>
       </form>
     </StoreModal>
   );

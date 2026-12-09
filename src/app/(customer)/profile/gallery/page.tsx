@@ -95,10 +95,7 @@ export default function GalleryPage() {
   const [previewItem, setPreviewItem] =
     useState<CustomerGalleryItem | null>(null);
 
-  const allAccessSub = useMemo(
-    () => activeSubscriptions.find((sub) => sub.allAccessCharacters) ?? activeSubscriptions[0] ?? null,
-    [activeSubscriptions],
-  );
+  const activeSub = activeSubscriptions[0] ?? null;
 
 
   const { rows, pageSize, isViewportLocked, ready } = useGalleryGridLayout();
@@ -158,7 +155,7 @@ export default function GalleryPage() {
                   Thư viện nhân vật ({ownedCharacters.length})
                 </h1>
                 <p className="text-xs font-medium text-text-muted">
-                  Nhân vật Pixel Art bạn đã sở hữu, mở khóa theo gói hội viên hoặc nhận từ yêu cầu thiết kế riêng.
+                  Nhân vật Pixel Art bạn đã sở hữu hoặc nhận từ yêu cầu thiết kế riêng.
                 </p>
               </div>
               <button
@@ -305,7 +302,7 @@ export default function GalleryPage() {
                                 </Link>
                               ) : item.unlockedBySubscription ? (
                                 <Link href={ROUTES.profile.subscriptions} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
-                                  {allAccessSub?.subscriptionId ? `Gói #${allAccessSub.subscriptionId}` : "Gói hội viên"}
+                                  {activeSub?.subscriptionId ? `Gói #${activeSub.subscriptionId}` : "Gói hội viên"}
                                   <ExternalLink size={10} />
                                 </Link>
                               ) : (
@@ -396,7 +393,7 @@ export default function GalleryPage() {
                     : previewItem.orderId !== null && previewItem.orderId > 0
                       ? ` · Đơn #${previewItem.orderId}`
                       : previewItem.unlockedBySubscription
-                        ? ` · ${allAccessSub?.subscriptionId ? `Gói #${allAccessSub.subscriptionId}` : "Gói hội viên"}`
+                        ? ` · ${activeSub?.subscriptionId ? `Gói #${activeSub.subscriptionId}` : "Gói hội viên"}`
                         : ""}
                 </p>
               </div>

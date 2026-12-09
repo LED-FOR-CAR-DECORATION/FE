@@ -240,6 +240,7 @@ function canCancelOrder(order: MockOrder): boolean {
   const cancellableStatus =
     order.status === "PENDING_PAYMENT" ||
     order.status === "PROCESSING" ||
+    order.status === "PARTIALLY_FULFILLED" ||
     order.status === "PendingPayment" ||
     order.status === "Pending" ||
     order.status === "Preparing" ||
@@ -662,9 +663,11 @@ export default function OrderHistoryPage() {
           orderId={cancelTargetOrder.id}
           isPaid={
             cancelTargetOrder.status === "PROCESSING" ||
+            cancelTargetOrder.status === "PARTIALLY_FULFILLED" ||
             cancelTargetOrder.status === "Preparing" ||
             cancelTargetOrder.status === "Confirmed"
           }
+          revokesCharacters={cancelTargetOrder.status === "PARTIALLY_FULFILLED"}
           reason={cancelReason}
           onReasonChange={setCancelReason}
           error={cancelError}

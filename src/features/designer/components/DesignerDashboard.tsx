@@ -38,6 +38,7 @@ import {
 import { isRequestCancelled } from "@/features/commission/errors";
 import { COMMISSION_STATUS_LABELS } from "@/features/commission-chat/commission-status";
 import { ROUTES, designerCommissionPath, studioPath } from "@/config/routes";
+import CommissionDeadline from "@/features/commission/components/CommissionDeadline";
 
 const TODO_STATUSES = [
   "IN_PROGRESS",
@@ -82,7 +83,7 @@ function formatSlaBadge(
   nowMs: number,
 ): { label: string; tone: "danger" | "warning" | "neutral" } | null {
   if (!item.slaDueAt) {
-    return item.isSlaOverdue ? { label: "Quá hạn SLA", tone: "danger" } : null;
+    return item.isSlaOverdue ? { label: "Quá hạn", tone: "danger" } : null;
   }
   const dueMs = new Date(item.slaDueAt).getTime();
   if (Number.isNaN(dueMs)) return null;
@@ -471,6 +472,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                             {item.targetMatrixDimensions ? ` · ${item.targetMatrixDimensions}` : ""}
                             {revisionLabel ? ` · ${revisionLabel}` : ""}
                           </span>
+                          <CommissionDeadline dueAt={item.slaDueAt} overdue={item.isSlaOverdue} />
                         </span>
 
                         <span className="flex shrink-0 flex-col items-end gap-1">

@@ -126,11 +126,14 @@ export function formatCommissionDate(iso?: string | null, withTime = false): str
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: "Asia/Ho_Chi_Minh",
       }
     : {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
+        timeZone: "Asia/Ho_Chi_Minh",
       });
 }
 

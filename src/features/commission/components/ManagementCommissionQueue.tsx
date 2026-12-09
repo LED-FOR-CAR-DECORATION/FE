@@ -33,6 +33,8 @@ import StaffCommissionDetailModal, {
   type StaffDetailModalTab,
 } from "./StaffCommissionDetailModal";
 import { staffMessagesPath } from "@/config/routes";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import { canReassignCommission } from "../reassignment";
 
 const PRIMARY_STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: "PENDING_REVIEW", label: "Chờ duyệt" },
@@ -52,8 +54,9 @@ const SECONDARY_STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: "EXPIRED", label: "Hết hạn" },
 ];
 
-export default function ManagementCommissionQueue() {
-  const { rows: autoSize, ready } = useAdaptiveListRows({
+export default function ManagementCommissionQueue({ embedded = false }: { embedded?: boolean }) {
+  const { user } = useAuth();
+  const { rows: adaptiveSize, ready } = useAdaptiveListRows({
     estimatedRowHeight: 74,
     rowGap: 0,
     chromeHeight: 306,
@@ -61,6 +64,8 @@ export default function ManagementCommissionQueue() {
     maxRows: 12,
     defaultRows: 6,
   });
+  const autoSize = embedded ? 5 : adaptiveSize;
+  const Heading = embedded ? "h2" : "h1";
 
   const [rows, setRows] = useState<CommissionQueueItem[]>([]);
   const [meta, setMeta] = useState<CommissionQueueMeta>({
@@ -155,13 +160,13 @@ export default function ManagementCommissionQueue() {
   }
 
   return (
-    <div className="manager-neo-dashboard viewport-lock-xl flex flex-col gap-3 font-sans">
+    <div className={`manager-neo-dashboard flex flex-col gap-3 font-sans ${embedded ? "min-h-0" : "viewport-lock-xl"}`}>
       {/* Header */}
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-black uppercase tracking-tight text-black sm:text-2xl">
+          <Heading className="pt-0.5 text-xl font-black uppercase leading-normal tracking-tight text-black sm:text-2xl">
             Quản lý Commission
-          </h1>
+          </Heading>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
             Theo dõi yêu cầu, phân công họa sĩ, duyệt bản nháp và quản lý ảnh gửi khách hàng.
           </p>
@@ -236,7 +241,8 @@ export default function ManagementCommissionQueue() {
       {/* Commission Queue Table */}
       <section className="neo-box-no-hover flex min-h-0 flex-1 flex-col overflow-hidden bg-white" aria-label="Danh sách yêu cầu commission">
         <div className="min-h-0 flex-1 overflow-auto">
-          <table className="w-full min-w-[1080px] table-fixed border-collapse text-left text-sm">
+          <table className="w-full table-fixed border-collapse text-left text-sm">
+            <colgroup>{[15, 18, 15, 15, 12, 25].map((width, i) => <col key={i} style={{ width: `${width}%` }} />)}</colgroup>
             <thead>
               <tr className="border-b-2 border-black bg-[#f7fbf8] text-xs font-black uppercase tracking-wider text-black">
                 <th className="w-[180px] px-3.5 py-2.5">Mã / Khách hàng</th>
@@ -328,7 +334,7 @@ export default function ManagementCommissionQueue() {
                           {row.isSlaOverdue && (
                             <span className="inline-flex items-center gap-1 border border-red-600 bg-red-600 px-1.5 py-0.5 uppercase text-white">
                               <AlertTriangle className="h-3 w-3" />
-                              Quá hạn SLA
+                              Quá hạn
                             </span>
                           )}
                         </div>
@@ -342,7 +348,7 @@ export default function ManagementCommissionQueue() {
                         </span>
                         {row.slaDueAt && (
                           <p className="mt-1 text-[11px] font-semibold text-black/65">
-                            SLA: {formatCommissionDate(row.slaDueAt, true)}
+                            Hạn: {formatCommissionDate(row.slaDueAt, true)}
                           </p>
                         )}
                       </td>
@@ -371,6 +377,14 @@ export default function ManagementCommissionQueue() {
 
                       <td className="px-3 py-2 align-top text-right">
                         <div className="inline-flex flex-nowrap items-center justify-end gap-1">
+                          {canReassignCommission(row.status, user?.role) && (
+                            <button type="button" aria-label="Đổi người phụ trách" title="Đổi người phụ trách"
+                              onClick={() => setDetailModal({ commissionId: row.commissionId, initialTab: "REASSIGN" })}
+                              className="group/btn inline-flex h-8 shrink-0 items-center border-2 border-black bg-white px-2 text-xs font-bold text-black hover:bg-primary/20 focus-visible:outline-2 focus-visible:outline-black">
+                              <UserCheck className="h-3.5 w-3.5" />
+                              <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all group-hover/btn:ml-1 group-hover/btn:max-w-[96px] group-hover/btn:opacity-100 group-focus-visible/btn:ml-1 group-focus-visible/btn:max-w-[96px] group-focus-visible/btn:opacity-100">Đổi phụ trách</span>
+                            </button>
+                          )}
                           {needsAssign && (
                             <button
                               type="button"

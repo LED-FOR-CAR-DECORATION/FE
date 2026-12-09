@@ -59,7 +59,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 const ORDER_TYPE_LABELS: Record<string, string> = {
   PHYSICAL: "Vật lý (Phần cứng)",
   DIGITAL: "Kỹ thuật số (Nhân vật)",
-  MIXED: "Kết hợp (Combo/Hỗn hợp)",
+  MIXED: "Kết hợp (Bundle/Hỗn hợp)",
   SUBSCRIPTION: "Gói hội viên",
   COMMISSION: "Yêu cầu thiết kế",
 };

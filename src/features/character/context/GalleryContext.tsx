@@ -23,12 +23,10 @@ interface GalleryContextValue {
   ownedCharacters: CustomerGalleryItem[];
   activeSubscription: CustomerActiveSubscription | null;
   activeSubscriptions: CustomerActiveSubscription[];
-  hasAllAccessCharacters: boolean;
   maxCommissionRevisions: number;
   extraCommissionRevisions: number;
   maxMobileProfiles: number;
   maxDiyDesigns: number;
-  ownedAllAccessOnlyPrice: number | null;
   entitlements: UserEntitlement[];
   isLoading: boolean;
   error: string | null;
@@ -135,7 +133,6 @@ export function useGallery({ includeOwned = true }: {
   }, [user, isCustomer, ownedCharacters]);
 
   const activeSubscription = activeSubscriptions[0] ?? null;
-  const hasAllAccessCharacters = false;
   const maxCommissionRevisions = activeSubscriptions.reduce(
     (max, sub) => Math.max(max, sub.maxCommissionRevisions ?? 0),
     0,
@@ -149,18 +146,15 @@ export function useGallery({ includeOwned = true }: {
     (max, sub) => Math.max(max, sub.maxDiyDesigns ?? 3),
     3,
   );
-  const ownedAllAccessOnlyPrice = null;
 
   return {
     ownedCharacters,
     activeSubscription,
     activeSubscriptions,
-    hasAllAccessCharacters,
     maxCommissionRevisions,
     extraCommissionRevisions,
     maxMobileProfiles,
     maxDiyDesigns,
-    ownedAllAccessOnlyPrice,
     entitlements,
     isLoading,
     error,

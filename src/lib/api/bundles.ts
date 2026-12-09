@@ -18,6 +18,9 @@ export interface BundleSelectableItem {
   subtitle?: string;
   price: number;
   previewUrl?: string;
+  stockQuantity?: number;
+  versionNumber?: number;
+  status?: string;
 }
 
 export function normalizeBundleHttpUrl(raw?: string): string | undefined {
@@ -104,6 +107,8 @@ export async function fetchBundleSelectableItems(): Promise<{
           subtitle: `Mẫu LED #${matchedModel.modelId} • Tồn kho ${matchedModel.stockQuantity}${statusSuffix}`,
           price: Number(p.basePrice ?? 0),
           previewUrl: p.thumbnailUrl || undefined,
+          stockQuantity: matchedModel.stockQuantity,
+          status: p.status,
         });
       }
     } else if (p.productType === "CHARACTER") {
@@ -117,6 +122,8 @@ export async function fetchBundleSelectableItems(): Promise<{
           subtitle: `Phiên bản v${matchedVersion.versionNumber} • ID #${matchedVersion.versionId}${statusSuffix}`,
           price: Number(p.basePrice ?? 0),
           previewUrl: matchedVersion.previewGifUrl || p.thumbnailUrl || undefined,
+          versionNumber: matchedVersion.versionNumber,
+          status: p.status,
         });
       }
     }

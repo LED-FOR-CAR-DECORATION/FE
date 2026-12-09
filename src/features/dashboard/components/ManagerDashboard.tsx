@@ -855,23 +855,16 @@ export default function ManagerDashboard() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <Link
-                href={ROUTES.manager.store}
-                className={`${isAdmin ? "btn-secondary" : "btn-primary"} inline-flex items-center px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]`}
-              >
-                Danh sách sản phẩm
-              </Link>
-
-              {isAdmin && (
+            {isAdmin && (
+              <div className="flex flex-wrap items-center gap-2.5">
                 <Link
                   href={ROUTES.admin.root}
                   className="btn-primary inline-flex items-center px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
                 >
                   Trang quản trị
                 </Link>
-              )}
-            </div>
+              </div>
+            )}
           </div>
 
           <div className="mt-5 flex flex-wrap items-center gap-3 border-t-2 border-dashed border-gray-200 pt-4">

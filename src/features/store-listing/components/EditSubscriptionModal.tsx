@@ -324,9 +324,6 @@ export default function EditSubscriptionModal({
               onChange={(e) => setMaxMobileProfiles(e.target.value)}
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
-            <p className="mt-1 text-[11px] font-medium text-text-muted">
-              Mặc định tài khoản thường là 3 mẫu chữ (nhập 5, 10, 20 để mở rộng).
-            </p>
           </div>
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
@@ -341,9 +338,6 @@ export default function EditSubscriptionModal({
               onChange={(e) => setMaxDiyDesigns(e.target.value)}
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
-            <p className="mt-1 text-[11px] font-medium text-text-muted">
-              Mặc định tài khoản thường là 3 bản DIY tự vẽ (nhập 5, 10, 20 để mở rộng).
-            </p>
           </div>
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
@@ -358,9 +352,6 @@ export default function EditSubscriptionModal({
               onChange={(e) => setMaxCommissionRevisions(e.target.value)}
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
-            <p className="mt-1 text-[11px] font-medium text-text-muted">
-              Số lượt chỉnh sửa miễn phí cộng thêm vào hạn mức gốc của từng đơn thiết kế riêng.
-            </p>
           </div>
         </div>
 

@@ -123,7 +123,7 @@ export function AddToCartModal({
 
   const overStockMessage = (): string => {
     if (isFullyOwnedBundle) {
-      return "Bạn đã sở hữu toàn bộ nhân vật trong gói Combo này.";
+      return "Bạn đã sở hữu toàn bộ nhân vật trong gói Bundle này.";
     }
     if (singleUnit && inCartQty >= 1) {
       return "Gói có nhân vật này đã có trong giỏ hàng (tối đa 1 sản phẩm).";

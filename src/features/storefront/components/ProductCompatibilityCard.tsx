@@ -85,7 +85,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
             return `${name} (${kind} ×${bi.quantity})`;
           })
         : [
-            "Bao gồm trọn bộ sản phẩm đồng bộ trong gói Combo",
+            "Bao gồm trọn bộ sản phẩm đồng bộ trong gói Bundle",
             "Tương thích đầy đủ trên hệ sinh thái tấm LED Lumintra",
             "Điều khiển đồng bộ qua ứng dụng điện thoại Lumintra",
           ];

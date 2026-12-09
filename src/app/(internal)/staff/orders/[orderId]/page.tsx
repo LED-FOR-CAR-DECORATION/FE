@@ -1393,7 +1393,7 @@ export default function OrderDetailPage({
                           </span>
                         ) : (
                           <span className="inline-block whitespace-nowrap border border-black bg-primary/40 px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            Gói combo (Bundle)
+                            Gói Bundle
                           </span>
                         )}
                       </td>
@@ -1793,7 +1793,7 @@ export default function OrderDetailPage({
                                   ? "Vật phẩm ảo (Đã cấp trực tiếp)"
                                   : item.productType === "LED_MODEL"
                                   ? "Bảng LED (Cần đóng gói vật lý)"
-                                  : "Gói Combo"}
+                                  : "Gói Bundle"}
                               </p>
                             </div>
                           </div>

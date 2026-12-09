@@ -155,7 +155,7 @@ export default function ProductDetailPage() {
   const productTypeLabel = isSubscription
     ? "Gói thành viên"
     : item.productType === "BUNDLE"
-      ? "Gói Combo"
+      ? "Gói Bundle"
       : isCharacter
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
@@ -350,9 +350,9 @@ export default function ProductDetailPage() {
                 <div className="mt-4 border-b-2 border-dashed border-gray-300 pb-4">
                   <span className="block text-xs font-bold uppercase text-text-muted">
                     {bundleOwnedDeduction > 0
-                      ? "Giá hoàn tất gói Combo dành riêng cho bạn"
+                      ? "Giá hoàn tất gói Bundle dành riêng cho bạn"
                       : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
-                        ? "Giá ưu đãi gói Combo"
+                        ? "Giá ưu đãi gói Bundle"
                         : "Giá niêm yết"}
                   </span>
                   {bundleOwnedDeduction > 0 && bundlePricing && (

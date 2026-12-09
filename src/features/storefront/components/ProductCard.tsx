@@ -16,30 +16,31 @@ import { ROUTES, productPath } from "@/config/routes";
 
 /**
  * Checks whether a catalog product is already owned by the customer.
- * - CHARACTER: permanently owned or unlocked via an active all-access subscription.
- * - SUBSCRIPTION: customer already holds an active subscription.
+ * - CHARACTER: permanently owned.
+ * - SUBSCRIPTION: customer already holds this active subscription plan.
  * - BUNDLE (Complete-Your-Bundle): owned ONLY when it has no physical LED and ALL
- *   characters in the bundle are permanently owned (not via temporary all-access).
+ *   characters in the bundle are permanently owned.
  */
 export function isProductOwned(
   product: CatalogProduct,
   ownedCharacters: CustomerGalleryItem[],
   activeSubscription: CustomerActiveSubscription | null | undefined,
 ): boolean {
-  const hasAllAccess = Boolean(activeSubscription?.allAccessCharacters);
   if (product.productType === "CHARACTER") {
-    return (
-      hasAllAccess ||
-      ownedCharacters.some(
-        (owned) =>
-          String(owned.storeProductId) === String(product.id) ||
-          (product.characterDetails?.characterId != null &&
-            owned.characterId === product.characterDetails.characterId),
-      )
+    return ownedCharacters.some(
+      (owned) =>
+        String(owned.storeProductId) === String(product.id) ||
+        (product.characterDetails?.characterId != null &&
+          owned.characterId === product.characterDetails.characterId),
     );
   }
   if (product.productType === "SUBSCRIPTION") {
-    return activeSubscription != null;
+    return (
+      activeSubscription != null &&
+      (activeSubscription.productId === Number(product.id) ||
+        (product.subscriptionDetails?.planCode != null &&
+          activeSubscription.planCode === product.subscriptionDetails.planCode))
+    );
   }
   if (product.productType === "BUNDLE") {
     return computeBundlePricing(product.bundleDetails, product.price, ownedCharacters).isFullyOwned;

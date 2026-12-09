@@ -9,7 +9,6 @@ import {
   Edit,
   Infinity as InfinityIcon,
   Plus,
-  Sparkles,
   Trash2,
   Undo2,
 } from "lucide-react";
@@ -276,14 +275,14 @@ export default function SubscriptionListingTable({
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex flex-col gap-1">
-                        {plan.allAccessCharacters && (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-black">
-                            <Sparkles size={13} className="shrink-0 text-primary-ink" aria-hidden="true" /> Mở khóa toàn bộ thư viện nhân vật
-                          </span>
-                        )}
                         {(plan.maxMobileProfiles ?? 3) > 3 && (
                           <span className="inline-flex w-fit items-center gap-1 border border-black bg-[#e0e7ff] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
                             Tối đa {plan.maxMobileProfiles} mẫu chữ trên điện thoại
+                          </span>
+                        )}
+                        {(plan.maxDiyDesigns ?? 3) > 3 && (
+                          <span className="inline-flex w-fit items-center gap-1 border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
+                            Tối đa {plan.maxDiyDesigns} bản DIY tự vẽ trên điện thoại
                           </span>
                         )}
                         {(plan.maxCommissionRevisions ?? 0) > 0 && (
@@ -291,8 +290,8 @@ export default function SubscriptionListingTable({
                             +{plan.maxCommissionRevisions} lượt sửa miễn phí / đơn thiết kế riêng
                           </span>
                         )}
-                        {!plan.allAccessCharacters &&
-                          (plan.maxMobileProfiles ?? 3) <= 3 &&
+                        {(plan.maxMobileProfiles ?? 3) <= 3 &&
+                          (plan.maxDiyDesigns ?? 3) <= 3 &&
                           (plan.maxCommissionRevisions ?? 0) <= 0 && (
                             <span className="text-xs font-medium text-text-muted">Theo cấu hình gói</span>
                           )}

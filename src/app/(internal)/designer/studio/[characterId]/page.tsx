@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Grid, Loader2, Sparkles } from "lucide-react";
 import PixelArtStudio from "@/features/designer/components/PixelArtStudio";
 import { linkedCommissionId } from "@/features/designer/commission-link";
+import { recordRecentCharacterAccess } from "@/features/designer/studio-draft";
 import {
   getStoredMatrixSize,
   sortVersionsNewestFirst,
@@ -63,6 +64,7 @@ export default function DesignerCharacterStudioPage() {
           return;
         }
         setCharacter(found);
+        recordRecentCharacterAccess(found.characterId);
 
         const sorted = sortVersionsNewestFirst(rawVersions);
         if (sorted.length > 0) {

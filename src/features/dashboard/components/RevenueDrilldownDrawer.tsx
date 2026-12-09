@@ -1,12 +1,10 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
   AlertCircle,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
   FileSearch,
   Loader2,
   Package,
@@ -23,7 +21,10 @@ import {
   type ManagerRevenueDrilldown,
   type RevenueSourceItem,
 } from "@/lib/api/dashboard";
-import { ROUTES } from "@/config/routes";
+import {
+  getManagementCommission,
+  type CommissionManagementDetail,
+} from "@/features/commission/services/management-commission.api";
 import { formatPrice } from "@/lib/currency";
 
 export interface RevenueDrilldownQuery {
@@ -77,12 +78,18 @@ const STATUS_BADGES: Record<string, { label: string; className: string }> = {
   PROCESSING: { label: "Đang xử lý / Chờ đóng gói", className: "bg-[#fef08a] text-black" },
   PARTIALLY_FULFILLED: { label: "Đã cấp nhân vật số", className: "bg-primary/40 text-black" },
   IN_PROGRESS: { label: "Đang thiết kế", className: "bg-[#e0f2fe] text-black" },
+  INTERNAL_REVIEW: { label: "Đang kiểm duyệt nội bộ", className: "bg-[#e0e7ff] text-black" },
+  INTERNAL_REVISION_REQUIRED: { label: "Cần chỉnh sửa nội bộ", className: "bg-[#fed7aa] text-black" },
+  PREVIEW_DELIVERED: { label: "Đã giao bản xem trước", className: "bg-[#dcfce7] text-black" },
+  REVISION_REQUESTED: { label: "Khách yêu cầu chỉnh sửa", className: "bg-[#fed7aa] text-black" },
   AWAITING_CUSTOMER_REVIEW: { label: "Chờ khách duyệt", className: "bg-[#fef08a] text-black" },
   AWAITING_EXTRA_PAYMENT: { label: "Chờ thanh toán phụ thu", className: "bg-[#fed7aa] text-black" },
   ASSIGNED: { label: "Đã phân công Designer", className: "bg-[#ede9fe] text-black" },
   SUCCESS: { label: "Thanh toán thành công", className: "bg-primary text-black" },
   PAID: { label: "Đã thanh toán", className: "bg-primary text-black" },
+  PENDING_REVIEW: { label: "Chờ duyệt yêu cầu", className: "bg-[#fef08a] text-black" },
   PENDING_PAYMENT: { label: "Chờ thanh toán", className: "bg-[#fef08a] text-black" },
+  EXPIRED: { label: "Hết hạn báo giá", className: "bg-gray-200 text-black" },
   CANCELED: { label: "Đã hủy", className: "bg-[#fecaca] text-black" },
   CANCELLED: { label: "Đã hủy", className: "bg-[#fecaca] text-black" },
   REFUNDED: { label: "Đã hoàn tiền", className: "bg-gray-200 text-black" },
@@ -127,10 +134,16 @@ export default function RevenueDrilldownDrawer({
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  const [expandedOrderId, setExpandedOrderId] = useState<number | null>(null);
+  const [expandedItem, setExpandedItem] = useState<{
+    sourceType: "ORDER" | "COMMISSION";
+    id: number;
+  } | null>(null);
   const [orderDetails, setOrderDetails] = useState<Record<number, ManagerOrderAuditDetail>>({});
   const [loadingOrderId, setLoadingOrderId] = useState<number | null>(null);
   const [orderDetailError, setOrderDetailError] = useState<string | null>(null);
+  const [commissionDetails, setCommissionDetails] = useState<Record<number, CommissionManagementDetail>>({});
+  const [loadingCommissionId, setLoadingCommissionId] = useState<number | null>(null);
+  const [commissionDetailError, setCommissionDetailError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!query) return;
@@ -138,8 +151,9 @@ export default function RevenueDrilldownDrawer({
     setLoading(true);
     setError(null);
     setSearch("");
-    setExpandedOrderId(null);
+    setExpandedItem(null);
     setOrderDetailError(null);
+    setCommissionDetailError(null);
 
     fetchManagerRevenueDrilldown({
       month: query.month,
@@ -198,30 +212,52 @@ export default function RevenueDrilldownDrawer({
     [filteredItems],
   );
 
-  const toggleOrderDetail = async (item: RevenueSourceItem) => {
-    if (item.sourceType !== "ORDER") return;
-    const orderId = item.referenceId;
-    if (expandedOrderId === orderId) {
-      setExpandedOrderId(null);
+  const toggleItemDetail = async (item: RevenueSourceItem) => {
+    const id = item.referenceId;
+    if (expandedItem?.sourceType === item.sourceType && expandedItem.id === id) {
+      setExpandedItem(null);
       setOrderDetailError(null);
+      setCommissionDetailError(null);
       return;
     }
 
-    setExpandedOrderId(orderId);
+    setExpandedItem({ sourceType: item.sourceType, id });
     setOrderDetailError(null);
+    setCommissionDetailError(null);
 
-    if (orderDetails[orderId]) {
+    if (item.sourceType === "ORDER") {
+      if (orderDetails[id]) {
+        return;
+      }
+
+      setLoadingOrderId(id);
+      try {
+        const detail = await fetchManagerOrderAuditDetail(id);
+        setOrderDetails((prev) => ({ ...prev, [id]: detail }));
+      } catch {
+        setOrderDetailError("Không thể tải chi tiết đơn hàng #" + id);
+      } finally {
+        setLoadingOrderId(null);
+      }
       return;
     }
 
-    setLoadingOrderId(orderId);
+    if (commissionDetails[id]) {
+      return;
+    }
+
+    setLoadingCommissionId(id);
     try {
-      const detail = await fetchManagerOrderAuditDetail(orderId);
-      setOrderDetails((prev) => ({ ...prev, [orderId]: detail }));
+      const response = await getManagementCommission(id);
+      if (response?.data) {
+        setCommissionDetails((prev) => ({ ...prev, [id]: response.data }));
+      } else {
+        setCommissionDetailError("Không tìm thấy chi tiết yêu cầu thiết kế #" + id);
+      }
     } catch {
-      setOrderDetailError("Không thể tải chi tiết đơn hàng #" + orderId);
+      setCommissionDetailError("Không thể tải chi tiết yêu cầu thiết kế #" + id);
     } finally {
-      setLoadingOrderId(null);
+      setLoadingCommissionId(null);
     }
   };
 
@@ -424,12 +460,18 @@ export default function RevenueDrilldownDrawer({
 
               {filteredItems.map((item, index) => {
                 const isOrder = item.sourceType === "ORDER";
-                const isExpanded = isOrder && expandedOrderId === item.referenceId;
+                const isExpanded =
+                  expandedItem?.sourceType === item.sourceType &&
+                  expandedItem.id === item.referenceId;
                 const detail = isOrder ? orderDetails[item.referenceId] : undefined;
-                const isLoadingDetail = isOrder && loadingOrderId === item.referenceId;
+                const commissionDetail = !isOrder
+                  ? commissionDetails[item.referenceId]
+                  : undefined;
+                const isLoadingDetail = isOrder
+                  ? loadingOrderId === item.referenceId
+                  : loadingCommissionId === item.referenceId;
                 const badge = getStatusBadge(item.status);
                 const showOrderTotalDiff =
-                  isOrder &&
                   Math.abs((item.orderTotalAmount ?? 0) - (item.contributionAmount ?? 0)) > 1;
 
                 return (
@@ -442,21 +484,17 @@ export default function RevenueDrilldownDrawer({
                     }`}
                   >
                     <div
-                      role={isOrder ? "button" : undefined}
-                      tabIndex={isOrder ? 0 : undefined}
-                      aria-expanded={isOrder ? isExpanded : undefined}
-                      onClick={() => isOrder && toggleOrderDetail(item)}
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleItemDetail(item)}
                       onKeyDown={(e) => {
-                        if (isOrder && (e.key === "Enter" || e.key === " ")) {
+                        if (e.key === "Enter" || e.key === " ") {
                           e.preventDefault();
-                          toggleOrderDetail(item);
+                          toggleItemDetail(item);
                         }
                       }}
-                      className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${
-                        isOrder
-                          ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-black"
-                          : ""
-                      }`}
+                      className="flex cursor-pointer flex-col gap-3 p-4 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-black sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 flex-1 space-y-1.5">
                         <div className="flex flex-wrap items-center gap-1.5">
@@ -519,146 +557,280 @@ export default function RevenueDrilldownDrawer({
                           </p>
                           {showOrderTotalDiff && (
                             <p className="text-[11px] font-bold text-black tabular-nums">
-                              Tổng đơn: {formatPrice(item.orderTotalAmount)}
+                              {isOrder ? "Tổng đơn" : "Tổng yêu cầu"}:{" "}
+                              {formatPrice(item.orderTotalAmount)}
                             </p>
                           )}
                         </div>
 
-                        {isOrder ? (
-                          <span className="inline-flex items-center gap-1 border border-black bg-white px-2 py-0.5 text-[11px] font-black uppercase text-black shadow-[1px_1px_0_0_#000]">
-                            {isExpanded ? (
-                              <>
-                                Ẩn chi tiết <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                              </>
-                            ) : (
-                              <>
-                                Xem đơn <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                              </>
-                            )}
-                          </span>
-                        ) : (
-                          <Link
-                            href={ROUTES.staff.commissions}
-                            className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
-                          >
-                            Mở yêu cầu <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                          </Link>
-                        )}
+                        <span className="inline-flex items-center gap-1 border border-black bg-white px-2 py-0.5 text-[11px] font-black uppercase text-black shadow-[1px_1px_0_0_#000]">
+                          {isExpanded ? (
+                            <>
+                              Ẩn chi tiết <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                            </>
+                          ) : (
+                            <>
+                              {isOrder ? "Xem đơn" : "Xem yêu cầu"}{" "}
+                              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            </>
+                          )}
+                        </span>
                       </div>
                     </div>
 
-                    {/* Expanded Order Audit Detail */}
+                    {/* Expanded Audit Detail */}
                     {isExpanded && (
                       <div className="border-t-2 border-black bg-[#f7fbf8] px-4 py-4 text-xs">
-                        {isLoadingDetail ? (
+                        {isOrder ? (
+                          isLoadingDetail ? (
+                            <div className="flex items-center gap-2 py-3 font-bold text-text-muted">
+                              <Loader2 className="h-4 w-4 animate-spin text-primary-ink" aria-hidden="true" />
+                              <span>Đang tải chi tiết hóa đơn {item.referenceCode}...</span>
+                            </div>
+                          ) : orderDetailError && !detail ? (
+                            <p className="font-bold text-red-700">{orderDetailError}</p>
+                          ) : detail ? (
+                            <div className="space-y-3">
+                              {/* Payment metadata */}
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-black bg-white px-3 py-2">
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-text-muted">
+                                  <span>
+                                    Mã giao dịch:{" "}
+                                    <strong className="font-mono font-black text-black">
+                                      {detail.paymentCode || "—"}
+                                    </strong>
+                                  </span>
+                                  {detail.paymentGateway && (
+                                    <span>
+                                      Cổng:{" "}
+                                      <strong className="font-black text-black">
+                                        {GATEWAY_LABELS[detail.paymentGateway.toUpperCase()] ?? detail.paymentGateway}
+                                      </strong>
+                                    </span>
+                                  )}
+                                  {detail.paidAt && (
+                                    <span>
+                                      Thanh toán:{" "}
+                                      <strong className="font-black text-black tabular-nums">
+                                        {formatDateTime(detail.paidAt)}
+                                      </strong>
+                                    </span>
+                                  )}
+                                </div>
+                                {detail.paymentStatus && (
+                                  <span
+                                    className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
+                                      getStatusBadge(detail.paymentStatus).className
+                                    }`}
+                                  >
+                                    {getStatusBadge(detail.paymentStatus).label}
+                                  </span>
+                                )}
+                              </div>
+
+                              {/* Order Line Items Table */}
+                              <div className="overflow-x-auto border-2 border-black bg-white">
+                                <table className="w-full text-left text-xs">
+                                  <thead className="border-b-2 border-black bg-[#e9f5ed] text-[10px] font-black uppercase tracking-wider text-black">
+                                    <tr>
+                                      <th className="px-3 py-2">Sản phẩm trong đơn</th>
+                                      <th className="px-3 py-2">Danh mục</th>
+                                      <th className="px-3 py-2 text-right">SL</th>
+                                      <th className="px-3 py-2 text-right">Đơn giá</th>
+                                      <th className="px-3 py-2 text-right">Thành tiền</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody className="divide-y divide-black/15">
+                                    {detail.items.map((line) => {
+                                      const isHighlighted =
+                                        (query.productId != null && line.productId === query.productId) ||
+                                        (query.productId == null &&
+                                          activeCategory != null &&
+                                          activeCategory !== "ALL" &&
+                                          line.category === activeCategory);
+                                      return (
+                                        <tr
+                                          key={line.orderItemId}
+                                          className={isHighlighted ? "bg-primary/20" : undefined}
+                                        >
+                                          <td className="px-3 py-2 font-bold text-black">
+                                            {line.productName}
+                                            {isHighlighted && (
+                                              <span className="ml-1.5 border border-black bg-primary px-1.5 py-0.2 text-[9px] font-black uppercase text-black">
+                                                Đang truy xuất
+                                              </span>
+                                            )}
+                                          </td>
+                                          <td className="px-3 py-2 font-medium text-text-muted">
+                                            {CATEGORY_LABELS[line.category] ?? line.category}
+                                          </td>
+                                          <td className="px-3 py-2 text-right font-bold tabular-nums text-black">
+                                            {line.quantity}
+                                          </td>
+                                          <td className="px-3 py-2 text-right tabular-nums text-text-muted">
+                                            {formatPrice(line.unitPrice)}
+                                          </td>
+                                          <td className="px-3 py-2 text-right font-black tabular-nums text-primary-ink">
+                                            {formatPrice(line.subtotal)}
+                                          </td>
+                                        </tr>
+                                      );
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+
+                              {/* Totals footer */}
+                              <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-1 px-1 text-text-muted tabular-nums">
+                                <span>
+                                  Tạm tính: <strong className="font-bold text-black">{formatPrice(detail.subtotal)}</strong>
+                                </span>
+                                <span>
+                                  Phí giao hàng:{" "}
+                                  <strong className="font-bold text-black">{formatPrice(detail.shippingFee)}</strong>
+                                </span>
+                                <span className="text-sm font-black text-primary-ink">
+                                  Tổng đơn: {formatPrice(detail.totalAmount)}
+                                </span>
+                              </div>
+                            </div>
+                          ) : null
+                        ) : isLoadingDetail ? (
                           <div className="flex items-center gap-2 py-3 font-bold text-text-muted">
                             <Loader2 className="h-4 w-4 animate-spin text-primary-ink" aria-hidden="true" />
-                            <span>Đang tải chi tiết hóa đơn {item.referenceCode}...</span>
+                            <span>Đang tải chi tiết yêu cầu thiết kế {item.referenceCode}...</span>
                           </div>
-                        ) : orderDetailError && !detail ? (
-                          <p className="font-bold text-red-700">{orderDetailError}</p>
-                        ) : detail ? (
+                        ) : commissionDetailError && !commissionDetail ? (
+                          <p className="font-bold text-red-700">{commissionDetailError}</p>
+                        ) : commissionDetail ? (
                           <div className="space-y-3">
-                            {/* Payment metadata */}
+                            {/* Commission metadata strip */}
                             <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-black bg-white px-3 py-2">
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-text-muted">
                                 <span>
-                                  Mã giao dịch:{" "}
+                                  Mã thanh toán:{" "}
                                   <strong className="font-mono font-black text-black">
-                                    {detail.paymentCode || "—"}
+                                    {commissionDetail.activePaymentCode || "—"}
                                   </strong>
                                 </span>
-                                {detail.paymentGateway && (
+                                <span>
+                                  Nhân viên:{" "}
+                                  <strong className="font-black text-black">
+                                    {commissionDetail.assignedStaffName || "Chưa gán"}
+                                  </strong>
+                                </span>
+                                <span>
+                                  Họa sĩ:{" "}
+                                  <strong className="font-black text-black">
+                                    {commissionDetail.assignedDesignerName || "Chưa phân công"}
+                                  </strong>
+                                </span>
+                                {commissionDetail.createdAt && (
                                   <span>
-                                    Cổng:{" "}
-                                    <strong className="font-black text-black">
-                                      {GATEWAY_LABELS[detail.paymentGateway.toUpperCase()] ?? detail.paymentGateway}
-                                    </strong>
-                                  </span>
-                                )}
-                                {detail.paidAt && (
-                                  <span>
-                                    Thanh toán:{" "}
+                                    Ngày tạo:{" "}
                                     <strong className="font-black text-black tabular-nums">
-                                      {formatDateTime(detail.paidAt)}
+                                      {formatDateTime(commissionDetail.createdAt)}
                                     </strong>
                                   </span>
                                 )}
                               </div>
-                              {detail.paymentStatus && (
-                                <span
-                                  className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
-                                    getStatusBadge(detail.paymentStatus).className
-                                  }`}
-                                >
-                                  {getStatusBadge(detail.paymentStatus).label}
-                                </span>
+                              <span
+                                className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
+                                  getStatusBadge(commissionDetail.status).className
+                                }`}
+                              >
+                                {getStatusBadge(commissionDetail.status).label}
+                              </span>
+                            </div>
+
+                            {/* Commission summary & technical specs */}
+                            <div className="border-2 border-black bg-white px-3 py-2.5 space-y-2">
+                              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                <div>
+                                  <p className="text-[10px] font-black uppercase text-text-muted">Gói áp dụng</p>
+                                  <p className="font-black text-black">{commissionDetail.tierCode || "CUSTOM"}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] font-black uppercase text-text-muted">Ma trận LED</p>
+                                  <p className="font-black text-black">{commissionDetail.targetMatrixDimensions || "—"}</p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] font-black uppercase text-text-muted">Lượt chỉnh sửa</p>
+                                  <p className="font-black text-black tabular-nums">
+                                    {commissionDetail.revisionsUsed ?? 0} / {commissionDetail.maxRevisions ?? 0}
+                                  </p>
+                                </div>
+                                <div>
+                                  <p className="text-[10px] font-black uppercase text-text-muted">Bản nháp nộp</p>
+                                  <p className="font-black text-black tabular-nums">
+                                    {commissionDetail.submissions?.length ?? 0} phiên bản
+                                  </p>
+                                </div>
+                              </div>
+                              {commissionDetail.description && (
+                                <p className="border-t border-dashed border-gray-200 pt-2 text-[11px] font-medium text-text-muted">
+                                  <strong className="font-black text-black">Mô tả:</strong> {commissionDetail.description}
+                                </p>
                               )}
                             </div>
 
-                            {/* Order Line Items Table */}
+                            {/* Commission fee breakdown table */}
                             <div className="overflow-x-auto border-2 border-black bg-white">
                               <table className="w-full text-left text-xs">
                                 <thead className="border-b-2 border-black bg-[#e9f5ed] text-[10px] font-black uppercase tracking-wider text-black">
                                   <tr>
-                                    <th className="px-3 py-2">Sản phẩm trong đơn</th>
-                                    <th className="px-3 py-2">Danh mục</th>
-                                    <th className="px-3 py-2 text-right">SL</th>
-                                    <th className="px-3 py-2 text-right">Đơn giá</th>
+                                    <th className="px-3 py-2">Khoản mục thiết kế</th>
+                                    <th className="px-3 py-2">Chi tiết</th>
                                     <th className="px-3 py-2 text-right">Thành tiền</th>
                                   </tr>
                                 </thead>
                                 <tbody className="divide-y divide-black/15">
-                                  {detail.items.map((line) => {
-                                    const isHighlighted =
-                                      (query.productId != null && line.productId === query.productId) ||
-                                      (query.productId == null &&
-                                        activeCategory != null &&
-                                        activeCategory !== "ALL" &&
-                                        line.category === activeCategory);
-                                    return (
-                                      <tr
-                                        key={line.orderItemId}
-                                        className={isHighlighted ? "bg-primary/20" : undefined}
-                                      >
-                                        <td className="px-3 py-2 font-bold text-black">
-                                          {line.productName}
-                                          {isHighlighted && (
-                                            <span className="ml-1.5 border border-black bg-primary px-1.5 py-0.2 text-[9px] font-black uppercase text-black">
-                                              Đang truy xuất
-                                            </span>
-                                          )}
-                                        </td>
-                                        <td className="px-3 py-2 font-medium text-text-muted">
-                                          {CATEGORY_LABELS[line.category] ?? line.category}
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-bold tabular-nums text-black">
-                                          {line.quantity}
-                                        </td>
-                                        <td className="px-3 py-2 text-right tabular-nums text-text-muted">
-                                          {formatPrice(line.unitPrice)}
-                                        </td>
-                                        <td className="px-3 py-2 text-right font-black tabular-nums text-primary-ink">
-                                          {formatPrice(line.subtotal)}
-                                        </td>
-                                      </tr>
-                                    );
-                                  })}
+                                  <tr>
+                                    <td className="px-3 py-2 font-bold text-black">
+                                      Chi phí thiết kế ban đầu
+                                    </td>
+                                    <td className="px-3 py-2 font-medium text-text-muted">
+                                      {commissionDetail.title} ({commissionDetail.targetMatrixDimensions || "Tiêu chuẩn"})
+                                    </td>
+                                    <td className="px-3 py-2 text-right font-black tabular-nums text-primary-ink">
+                                      {formatPrice(commissionDetail.initialPrice ?? item.contributionAmount)}
+                                    </td>
+                                  </tr>
+                                  {(commissionDetail.extraRevisionFee ?? 0) > 0 && (
+                                    <tr>
+                                      <td className="px-3 py-2 font-bold text-black">
+                                        Phụ phí chỉnh sửa bổ sung
+                                      </td>
+                                      <td className="px-3 py-2 font-medium text-text-muted">
+                                        {commissionDetail.status === "AWAITING_EXTRA_PAYMENT"
+                                          ? "Chờ khách thanh toán (chưa cộng vào doanh thu)"
+                                          : "Đã xác nhận thanh toán"}
+                                      </td>
+                                      <td className="px-3 py-2 text-right font-black tabular-nums text-primary-ink">
+                                        {formatPrice(commissionDetail.extraRevisionFee ?? 0)}
+                                      </td>
+                                    </tr>
+                                  )}
                                 </tbody>
                               </table>
                             </div>
 
-                            {/* Totals footer */}
+                            {/* Commission totals footer */}
                             <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-1 px-1 text-text-muted tabular-nums">
                               <span>
-                                Tạm tính: <strong className="font-bold text-black">{formatPrice(detail.subtotal)}</strong>
+                                Giá ban đầu:{" "}
+                                <strong className="font-bold text-black">
+                                  {formatPrice(commissionDetail.initialPrice ?? item.contributionAmount)}
+                                </strong>
                               </span>
                               <span>
-                                Phí giao hàng:{" "}
-                                <strong className="font-bold text-black">{formatPrice(detail.shippingFee)}</strong>
+                                Phụ phí:{" "}
+                                <strong className="font-bold text-black">
+                                  {formatPrice(commissionDetail.extraRevisionFee ?? 0)}
+                                </strong>
                               </span>
                               <span className="text-sm font-black text-primary-ink">
-                                Tổng đơn: {formatPrice(detail.totalAmount)}
+                                Doanh thu ghi nhận: {formatPrice(item.contributionAmount)}
                               </span>
                             </div>
                           </div>

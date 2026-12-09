@@ -27,6 +27,7 @@ interface GalleryContextValue {
   maxCommissionRevisions: number;
   extraCommissionRevisions: number;
   maxMobileProfiles: number;
+  maxDiyDesigns: number;
   ownedAllAccessOnlyPrice: number | null;
   entitlements: UserEntitlement[];
   isLoading: boolean;
@@ -134,7 +135,7 @@ export function useGallery({ includeOwned = true }: {
   }, [user, isCustomer, ownedCharacters]);
 
   const activeSubscription = activeSubscriptions[0] ?? null;
-  const hasAllAccessCharacters = activeSubscriptions.some((sub) => sub.allAccessCharacters);
+  const hasAllAccessCharacters = false;
   const maxCommissionRevisions = activeSubscriptions.reduce(
     (max, sub) => Math.max(max, sub.maxCommissionRevisions ?? 0),
     0,
@@ -144,24 +145,11 @@ export function useGallery({ includeOwned = true }: {
     (max, sub) => Math.max(max, sub.maxMobileProfiles ?? 3),
     3,
   );
-  const alreadyOwnsAllAccessUpgrade = activeSubscriptions.some(
-    (sub) =>
-      sub.allAccessCharacters &&
-      ((sub.maxMobileProfiles ?? 3) > 3 || (sub.maxCommissionRevisions ?? 0) > 0),
+  const maxDiyDesigns = activeSubscriptions.reduce(
+    (max, sub) => Math.max(max, sub.maxDiyDesigns ?? 3),
+    3,
   );
-  const ownedAllAccessOnlyPrices = alreadyOwnsAllAccessUpgrade
-    ? []
-    : activeSubscriptions
-        .filter(
-          (sub) =>
-            sub.allAccessCharacters &&
-            (sub.maxMobileProfiles ?? 3) <= 3 &&
-            (sub.maxCommissionRevisions ?? 0) <= 0 &&
-            (sub.paidPrice ?? 0) > 0,
-        )
-        .map((sub) => sub.paidPrice as number);
-  const ownedAllAccessOnlyPrice =
-    ownedAllAccessOnlyPrices.length > 0 ? Math.max(...ownedAllAccessOnlyPrices) : null;
+  const ownedAllAccessOnlyPrice = null;
 
   return {
     ownedCharacters,
@@ -171,6 +159,7 @@ export function useGallery({ includeOwned = true }: {
     maxCommissionRevisions,
     extraCommissionRevisions,
     maxMobileProfiles,
+    maxDiyDesigns,
     ownedAllAccessOnlyPrice,
     entitlements,
     isLoading,

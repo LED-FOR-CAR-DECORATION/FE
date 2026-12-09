@@ -20,9 +20,10 @@ export interface ManagedSubscriptionPlan {
   basePrice: number;
   isLifetime: boolean;
   durationDays: number | null;
-  allAccessCharacters: boolean;
+  allAccessCharacters?: boolean;
   maxCommissionRevisions?: number;
   maxMobileProfiles?: number;
+  maxDiyDesigns?: number;
   status: SubscriptionPlanStatus;
   createdAt: string;
   /** API #15: có khi BE đã deploy (ảnh và lần sửa cuối của sản phẩm liên kết). */
@@ -45,9 +46,10 @@ export interface CreateSubscriptionPayload {
   galleryUrls?: string[];
   isLifetime: boolean;
   durationDays?: number | null;
-  allAccessCharacters: boolean;
+  allAccessCharacters?: boolean;
   maxCommissionRevisions?: number;
   maxMobileProfiles?: number;
+  maxDiyDesigns?: number;
   tagIds?: number[];
 }
 
@@ -57,9 +59,10 @@ export interface UpdateSubscriptionPayload {
   description?: string;
   thumbnailUrl?: string;
   durationDays?: number | null;
-  allAccessCharacters: boolean;
+  allAccessCharacters?: boolean;
   maxCommissionRevisions?: number;
   maxMobileProfiles?: number;
+  maxDiyDesigns?: number;
 }
 
 interface ApiEnvelope<T> {

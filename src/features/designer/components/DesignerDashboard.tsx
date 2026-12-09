@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   AlertTriangle,
@@ -10,13 +10,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Clock,
-  Flame,
   Grid,
   Palette,
   PenTool,
   Plus,
-  Search,
   Store,
 } from "lucide-react";
 import { getApiErrorMessage } from "@/lib/api/auth";
@@ -29,8 +26,11 @@ import { useDashboardRowLimit } from "@/features/designer/hooks/useResponsiveGri
 import CreateCharacterModal from "@/features/designer/components/CreateCharacterModal";
 import { getCharacterArtwork } from "@/features/designer/character-artwork";
 import { linkedCommissionId, stripCommissionMarker } from "@/features/designer/commission-link";
-import { getStudioDraftMeta } from "@/features/designer/studio-draft";
-import { fetchMyCharacters } from "@/lib/api/designerCharacters";
+import {
+  getRecentCharacterAccessMap,
+  getStudioDraftMeta,
+  recordRecentCharacterAccess,
+} from "@/features/designer/studio-draft";
 import {
   getCommissionQueue,
   type CommissionQueueItem,
@@ -45,7 +45,9 @@ const TODO_STATUSES = [
   "AWAITING_ESTIMATE",
 ] as const;
 
-type FileFilterTab = "RECENT" | "DRAFT" | "STORE" | "COMMISSION";
+const RECENT_CHARACTER_LIMIT = 5;
+const DASHBOARD_CHARACTER_FETCH_SIZE = 50;
+
 type CommissionFilterTab = "ALL" | "URGENT" | "IN_PROGRESS";
 
 function formatModifiedLabel(iso?: string | null): string {
@@ -182,11 +184,6 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
   const router = useRouter();
   const {
     characters,
-    meta,
-    page,
-    setPage,
-    setQuery,
-    setCharacterTypeFilter,
     loading,
     error,
     getMatrixSize,
@@ -196,16 +193,11 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
   const [commissionFilter, setCommissionFilter] = useState<CommissionFilterTab>("ALL");
   const {
     allItems: allTodoItems,
-    totalElements: todoTotal,
     loading: todoLoading,
     error: commissionError,
   } = useAssignedTodoQueue(ready);
 
-  const [storeTotalCount, setStoreTotalCount] = useState<number | null>(null);
   const [createPresetSize, setCreatePresetSize] = useState<MatrixSize | null>(null);
-  const [fileTab, setFileTab] = useState<FileFilterTab>("RECENT");
-  const [fileSearch, setFileSearch] = useState("");
-  const lastQueryRef = useRef("");
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   useEffect(() => {
@@ -213,39 +205,12 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
     return () => window.clearInterval(id);
   }, []);
 
-  // Fetch exact count of STORE characters once for the KPI strip
-  useEffect(() => {
-    if (!ready) return;
-    let active = true;
-    fetchMyCharacters({ page: 0, size: 1, characterType: "STORE" })
-      .then((res) => {
-        if (active) setStoreTotalCount(res.meta.totalElements);
-      })
-      .catch(() => {
-        // Keep null fallback silently
-      });
-    return () => {
-      active = false;
-    };
-  }, [ready, meta.totalElements]);
-
-  // Debounce search query directly to backend pagination without extra mount fetch
-  useEffect(() => {
-    const trimmed = fileSearch.trim();
-    if (trimmed === lastQueryRef.current) return;
-    const timer = window.setTimeout(() => {
-      lastQueryRef.current = trimmed;
-      setPage(0);
-      setQuery(trimmed);
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [fileSearch, setPage, setQuery]);
-
-  // Local artwork & draft timestamps read after mount to keep SSR and client markup identical.
+  // Local artwork, draft timestamps & recent Studio access read after mount to keep SSR and client markup identical.
   const [artwork, setArtwork] = useState<Record<number, string | null>>({});
   const [draftMetaMap, setDraftMetaMap] = useState<
     Record<number, { hasDraft: boolean; updatedAt: string | null }>
   >({});
+  const [recentAccessMap, setRecentAccessMap] = useState<Record<number, string>>({});
 
   useEffect(() => {
     setArtwork(
@@ -254,33 +219,45 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
     setDraftMetaMap(
       Object.fromEntries(characters.map((item) => [item.characterId, getStudioDraftMeta(item.characterId)])),
     );
+    setRecentAccessMap(getRecentCharacterAccessMap());
   }, [characters]);
 
-  const visibleFiles = useMemo(() => {
+  const recentCharacters = useMemo(() => {
     const enriched = characters.map((char) => {
       const draftInfo = draftMetaMap[char.characterId] ?? { hasDraft: false, updatedAt: null };
+      const accessedIso = recentAccessMap[char.characterId] ?? null;
       const commissionId = char.commissionId ?? linkedCommissionId(char.description);
       const isCommissionChar =
         (char.characterType ?? "STORE") === "COMMISSION" || commissionId !== undefined;
-      const modifiedIso = draftInfo.updatedAt || char.createdAt;
-      const modifiedMs = modifiedIso ? new Date(modifiedIso).getTime() || 0 : 0;
+
+      const accessMs = accessedIso ? Date.parse(accessedIso) || 0 : 0;
+      const draftMs = draftInfo.updatedAt ? Date.parse(draftInfo.updatedAt) || 0 : 0;
+      const createdMs = char.createdAt ? Date.parse(char.createdAt) || 0 : 0;
+      const hasActivity = accessMs > 0 || draftMs > 0;
+      const latestActivityMs = Math.max(accessMs, draftMs, createdMs);
+      const modifiedIso =
+        accessMs >= draftMs && accessedIso
+          ? accessedIso
+          : draftInfo.updatedAt || char.createdAt;
 
       return {
         char,
         hasDraft: draftInfo.hasDraft,
+        hasActivity,
+        latestActivityMs,
         modifiedIso,
-        modifiedMs,
         commissionId,
         isCommissionChar,
       };
     });
 
-    const filtered = fileTab === "DRAFT" ? enriched.filter((entry) => entry.hasDraft) : enriched;
-    return filtered.sort((a, b) => {
-      if (a.hasDraft !== b.hasDraft) return a.hasDraft ? -1 : 1;
-      return b.modifiedMs - a.modifiedMs;
-    });
-  }, [characters, draftMetaMap, fileTab]);
+    return enriched
+      .sort((a, b) => {
+        if (a.hasActivity !== b.hasActivity) return a.hasActivity ? -1 : 1;
+        return b.latestActivityMs - a.latestActivityMs;
+      })
+      .slice(0, RECENT_CHARACTER_LIMIT);
+  }, [characters, draftMetaMap, recentAccessMap]);
 
   const draftEntries = useMemo(
     () =>
@@ -294,10 +271,9 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
         }),
     [characters, draftMetaMap],
   );
-  const draftCount = draftEntries.length;
   const latestDraftChar = draftEntries[0]?.char ?? null;
 
-  // Commission KPI breakdowns & filtered view
+  // Commission filter views
   const urgentCommissions = useMemo(
     () => allTodoItems.filter(isUrgentCommission),
     [allTodoItems],
@@ -306,15 +282,6 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
     () => allTodoItems.filter((item) => item.status === "IN_PROGRESS"),
     [allTodoItems],
   );
-  const nearestInProgressSla = useMemo(() => {
-    const withDue = inProgressCommissions
-      .filter((item) => Boolean(item.slaDueAt))
-      .sort(
-        (a, b) =>
-          new Date(a.slaDueAt ?? 0).getTime() - new Date(b.slaDueAt ?? 0).getTime(),
-      );
-    return withDue[0] ? formatSlaBadge(withDue[0], nowMs) : null;
-  }, [inProgressCommissions, nowMs]);
 
   const filteredTodoItems = useMemo(() => {
     if (commissionFilter === "URGENT") return urgentCommissions;
@@ -335,22 +302,6 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
     }
   }, [todoPage, safeTodoTotalPages]);
 
-  const handleTabChange = (nextTab: FileFilterTab) => {
-    setFileTab(nextTab);
-    setPage(0);
-    if (nextTab === "STORE") setCharacterTypeFilter("STORE");
-    else if (nextTab === "COMMISSION") setCharacterTypeFilter("COMMISSION");
-    else setCharacterTypeFilter("ALL");
-  };
-
-  const recentTotalPages = Math.max(1, meta.totalPages);
-  const recentPage = Math.min(page, recentTotalPages - 1);
-  const recentRangeStart = meta.totalElements === 0 ? 0 : recentPage * rowLimit + 1;
-  const recentRangeEnd =
-    meta.totalElements === 0 || characters.length === 0
-      ? 0
-      : Math.min(meta.totalElements, recentRangeStart + characters.length - 1);
-
   const todoRangeStart = filteredTodoItems.length === 0 ? 0 : safeTodoPage * rowLimit + 1;
   const todoRangeEnd =
     filteredTodoItems.length === 0 || pagedTodoItems.length === 0
@@ -366,7 +317,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
             Tổng quan thiết kế
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
-            Theo dõi nhanh yêu cầu thiết kế cần ưu tiên, bản vẽ đang dở và nhân vật đăng bán cửa hàng.
+            Theo dõi nhanh các yêu cầu thiết kế cần làm và 5 nhân vật bạn vừa truy cập gần đây.
           </p>
         </div>
 
@@ -374,6 +325,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
           {latestDraftChar && (
             <Link
               href={studioPath(latestDraftChar.characterId)}
+              onClick={() => recordRecentCharacterAccess(latestDraftChar.characterId)}
               className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fef08a] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5"
               title={`Mở lại bản nháp "${latestDraftChar.characterName}" trong Studio`}
             >
@@ -394,112 +346,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
         </div>
       </header>
 
-      {/* 1. Compact 4-Card Status KPI Strip */}
-      <section aria-label="Trạng thái công việc nhanh" className="shrink-0">
-        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-          <button
-            type="button"
-            onClick={() => {
-              setCommissionFilter("URGENT");
-              setTodoPage(0);
-            }}
-            className={`neo-box flex cursor-pointer items-center justify-between gap-2 p-3 text-left transition hover:-translate-y-0.5 ${urgentCommissions.length > 0 ? "bg-[#fee2e2]" : "bg-white"
-              }`}
-          >
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-black/75">
-                Cần xử lý gấp
-              </p>
-              <p className="mt-0.5 font-mono text-2xl font-black leading-none text-black tabular-nums">
-                {todoLoading ? "…" : urgentCommissions.length}
-              </p>
-              <p className="mt-1 truncate text-[11px] font-semibold text-black/70">
-                {urgentCommissions.length > 0
-                  ? "Quá hạn · Cần sửa · Chờ ước lượng"
-                  : "Không có yêu cầu gấp"}
-              </p>
-            </div>
-            <span
-              className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${urgentCommissions.length > 0 ? "bg-red-400 text-black" : "bg-gray-100 text-black"
-                }`}
-            >
-              <Flame size={17} aria-hidden="true" />
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setCommissionFilter("IN_PROGRESS");
-              setTodoPage(0);
-            }}
-            className="neo-box flex cursor-pointer items-center justify-between gap-2 bg-white p-3 text-left transition hover:-translate-y-0.5"
-          >
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-black/75">
-                Yêu cầu đang vẽ
-              </p>
-              <p className="mt-0.5 font-mono text-2xl font-black leading-none text-black tabular-nums">
-                {todoLoading ? "…" : inProgressCommissions.length}
-              </p>
-              <p className="mt-1 truncate text-[11px] font-semibold text-text-muted">
-                {nearestInProgressSla
-                  ? `Hạn gần nhất: ${nearestInProgressSla.label}`
-                  : `Tổng cần làm: ${todoTotal} yêu cầu`}
-              </p>
-            </div>
-            <span className="grid h-9 w-9 shrink-0 place-items-center border-2 border-black bg-[#fef08a] text-black shadow-[2px_2px_0_0_#000]">
-              <Clock size={17} aria-hidden="true" />
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("STORE")}
-            className="neo-box flex cursor-pointer items-center justify-between gap-2 bg-white p-3 text-left transition hover:-translate-y-0.5"
-          >
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-black/75">
-                Nhân vật Store
-              </p>
-              <p className="mt-0.5 font-mono text-2xl font-black leading-none text-black tabular-nums">
-                {storeTotalCount === null ? "…" : storeTotalCount}
-              </p>
-              <p className="mt-1 truncate text-[11px] font-semibold text-text-muted">
-                Nhấn để lọc bản vẽ Store
-              </p>
-            </div>
-            <span className="grid h-9 w-9 shrink-0 place-items-center border-2 border-black bg-[#bae6fd] text-black shadow-[2px_2px_0_0_#000]">
-              <Store size={17} aria-hidden="true" />
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabChange("DRAFT")}
-            className="neo-box flex cursor-pointer items-center justify-between gap-2 bg-white p-3 text-left transition hover:-translate-y-0.5"
-          >
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-wider text-black/75">
-                Bản nháp Studio
-              </p>
-              <p className="mt-0.5 font-mono text-2xl font-black leading-none text-black tabular-nums">
-                {draftCount}
-              </p>
-              <p className="mt-1 truncate text-[11px] font-semibold text-text-muted">
-                {latestDraftChar
-                  ? `Gần nhất: ${latestDraftChar.characterName}`
-                  : "Chưa có nháp chưa lưu"}
-              </p>
-            </div>
-            <span className="grid h-9 w-9 shrink-0 place-items-center border-2 border-black bg-primary text-black shadow-[2px_2px_0_0_#000]">
-              <PenTool size={17} aria-hidden="true" />
-            </span>
-          </button>
-        </div>
-      </section>
-
-      {/* 2. Main 2-Column Workspace: Left = Priority Design Request Queue, Right = Recent & Store Files */}
+      {/* Main 2-Column Workspace: Left = Priority Design Request Queue, Right = 5 Recently Accessed Characters */}
       <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:grid-rows-[minmax(0,1fr)]">
         {/* Left Column: Design Request To-do Queue sorted by Urgency + SLA */}
         <section className="neo-box-no-hover flex min-h-0 flex-col bg-white">
@@ -678,56 +525,25 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
           </div>
         </section>
 
-        {/* Right Column: Store Characters & Recent Studio Files */}
+        {/* Right Column: Top 5 Recently Accessed Characters */}
         <section className="neo-box-no-hover flex min-h-0 flex-col bg-white">
-          {/* Toolbar: Tabs + Inline Search */}
-          <div className="flex shrink-0 flex-col gap-2 border-b-2 border-black p-3 sm:flex-row sm:items-center sm:justify-between">
-            <div role="tablist" aria-label="Lọc file nhân vật" className="flex flex-wrap gap-1.5">
-              {(
-                [
-                  { key: "RECENT" as const, label: "Gần đây" },
-                  {
-                    key: "DRAFT" as const,
-                    label: draftCount > 0 ? `Nháp (${draftCount})` : "Nháp",
-                  },
-                  { key: "STORE" as const, label: "Bán Store" },
-                  { key: "COMMISSION" as const, label: "Yêu cầu thiết kế" },
-                ] as const
-              ).map((tab) => {
-                const active = fileTab === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => handleTabChange(tab.key)}
-                    className={`cursor-pointer border-2 border-black px-2 py-1 text-[10px] uppercase transition-transform hover:-translate-y-0.5 ${active
-                        ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
-                        : "bg-white font-bold text-black hover:bg-gray-50"
-                      }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
+          <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-black px-3.5 py-2.5">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xs font-black uppercase tracking-wider text-black">
+                Nhân vật mới truy cập gần đây
+              </h2>
+              <span className="border border-black bg-primary/25 px-1.5 py-0.5 font-mono text-[10px] font-black text-black">
+                {loading ? "…" : `${recentCharacters.length}/${RECENT_CHARACTER_LIMIT}`}
+              </span>
             </div>
 
-            <div className="relative min-w-[160px] sm:w-48">
-              <Search
-                size={13}
-                className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-black"
-              />
-              <input
-                type="text"
-                value={fileSearch}
-                onChange={(e) => setFileSearch(e.target.value)}
-                placeholder="Tìm nhanh nhân vật..."
-                aria-label="Tìm nhanh tên file nhân vật"
-                className="w-full border-2 border-black bg-white py-1 pl-8 pr-2.5 text-xs font-semibold text-black placeholder:font-normal placeholder:text-gray-400 focus:shadow-[2px_2px_0_0_#000] focus:outline-none"
-              />
-            </div>
-          </div>
+            <Link
+              href={ROUTES.designer.characters}
+              className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-primary-ink hover:underline"
+            >
+              Xem tất cả <ArrowRight size={12} />
+            </Link>
+          </header>
 
           {error && (
             <p className="m-3 flex items-center gap-2 border-2 border-black bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
@@ -739,13 +555,13 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
           <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-black/15 bg-[#f7fbf8] px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-text-muted sm:grid-cols-[minmax(0,1fr)_130px_115px]">
             <span>Nhân vật</span>
             <span className="hidden sm:block">Tiến độ</span>
-            <span className="text-right">Thao tác / Cập nhật</span>
+            <span className="text-right">Thao tác / Truy cập</span>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {loading ? (
               <div className="divide-y divide-gray-200">
-                {Array.from({ length: rowLimit }).map((_, idx) => (
+                {Array.from({ length: RECENT_CHARACTER_LIMIT }).map((_, idx) => (
                   <div key={idx} className="flex items-center gap-3 px-3.5 py-2.5">
                     <div className="h-9 w-9 shrink-0 animate-pulse border border-black bg-gray-200" />
                     <div className="flex-1 space-y-1">
@@ -755,11 +571,11 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                   </div>
                 ))}
               </div>
-            ) : visibleFiles.length === 0 ? (
+            ) : recentCharacters.length === 0 ? (
               <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-8 text-center">
                 <Palette size={24} className="text-black/40" />
                 <p className="text-xs font-black uppercase text-black">
-                  Chưa có bản vẽ phù hợp trong mục này
+                  Chưa có nhân vật nào gần đây
                 </p>
                 <p className="text-[11px] font-medium text-text-muted">
                   Bấm nút “Tạo nhân vật mới” ở góc trên bên phải để bắt đầu vẽ trên Studio.
@@ -767,7 +583,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
               </div>
             ) : (
               <ul className="divide-y divide-gray-200">
-                {visibleFiles.map(
+                {recentCharacters.map(
                   ({
                     char,
                     hasDraft,
@@ -783,14 +599,17 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                     return (
                       <li
                         key={char.characterId}
-                        className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-2 transition hover:bg-[#eef8f0] sm:grid-cols-[minmax(0,1fr)_130px_115px]"
+                        className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-2.5 transition hover:bg-[#eef8f0] sm:grid-cols-[minmax(0,1fr)_130px_115px]"
                       >
                         <button
                           type="button"
-                          onClick={() => router.push(studioPath(char.characterId))}
+                          onClick={() => {
+                            recordRecentCharacterAccess(char.characterId);
+                            router.push(studioPath(char.characterId));
+                          }}
                           className="flex min-w-0 cursor-pointer items-center gap-2.5 text-left"
                         >
-                          <div className="h-9 w-9 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]">
+                          <div className="h-10 w-10 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]">
                             {thumb ? (
                               // eslint-disable-next-line @next/next/no-img-element
                               <img
@@ -857,7 +676,10 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                           ) : (
                             <button
                               type="button"
-                              onClick={() => router.push(studioPath(char.characterId))}
+                              onClick={() => {
+                                recordRecentCharacterAccess(char.characterId);
+                                router.push(studioPath(char.characterId));
+                              }}
                               className="inline-flex cursor-pointer items-center gap-1 border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] transition hover:bg-[#fef08a]"
                             >
                               <PenTool size={10} aria-hidden="true" />
@@ -875,34 +697,6 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
               </ul>
             )}
           </div>
-
-          {/* Footer Paging */}
-          <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t-2 border-black bg-[#f7fbf8] px-3.5 py-2 text-[11px]">
-            <span className="font-bold text-black">
-              {meta.totalElements > 0
-                ? `${recentRangeStart}–${recentRangeEnd} / ${meta.totalElements} · `
-                : ""}
-              Trang <strong className="font-mono">{meta.page + 1}</strong> / {recentTotalPages}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={loading || !meta.hasPrevious}
-                onClick={() => setPage(Math.max(0, page - 1))}
-                className="btn-secondary inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-black uppercase disabled:opacity-40"
-              >
-                <ChevronLeft size={12} /> Trước
-              </button>
-              <button
-                type="button"
-                disabled={loading || !meta.hasNext}
-                onClick={() => setPage(page + 1)}
-                className="btn-secondary inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-black uppercase disabled:opacity-40"
-              >
-                Sau <ChevronRight size={12} />
-              </button>
-            </div>
-          </div>
         </section>
       </div>
 
@@ -912,6 +706,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
           onClose={() => setCreatePresetSize(null)}
           onCreated={(created) => {
             setCreatePresetSize(null);
+            recordRecentCharacterAccess(created.characterId);
             router.push(studioPath(created.characterId));
           }}
         />
@@ -924,7 +719,7 @@ export default function DesignerDashboard() {
   const { rows: rowLimit, ready } = useDashboardRowLimit();
 
   return (
-    <DesignerCharactersProvider pageSize={rowLimit} ready={ready}>
+    <DesignerCharactersProvider pageSize={DASHBOARD_CHARACTER_FETCH_SIZE} ready={ready}>
       <DashboardContent rowLimit={rowLimit} ready={ready} />
     </DesignerCharactersProvider>
   );

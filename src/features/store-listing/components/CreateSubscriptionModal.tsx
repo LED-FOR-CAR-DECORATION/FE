@@ -10,7 +10,6 @@ import {
   Infinity as InfinityIcon,
   Loader2,
   Rocket,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -44,11 +43,11 @@ export default function CreateSubscriptionModal({
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState("");
   const [galleryUrlsText, setGalleryUrlsText] = useState("");
-  const [isLifetime, setIsLifetime] = useState(true);
+  const [isLifetime, setIsLifetime] = useState(false);
   const [durationDays, setDurationDays] = useState<string>("30");
-  const [allAccessCharacters, setAllAccessCharacters] = useState(true);
-  const [maxMobileProfiles, setMaxMobileProfiles] = useState<string>("3");
-  const [maxCommissionRevisions, setMaxCommissionRevisions] = useState<string>("0");
+  const [maxMobileProfiles, setMaxMobileProfiles] = useState<string>("5");
+  const [maxDiyDesigns, setMaxDiyDesigns] = useState<string>("5");
+  const [maxCommissionRevisions, setMaxCommissionRevisions] = useState<string>("3");
   const [publishImmediately, setPublishImmediately] = useState(false);
 
   const [availableTags, setAvailableTags] = useState<TagItem[]>([]);
@@ -171,7 +170,7 @@ export default function CreateSubscriptionModal({
       parsedBonusRevisions < 0 ||
       parsedBonusRevisions > 100
     ) {
-      setError("Số lượt chỉnh sửa Commission miễn phí mỗi đơn phải là số nguyên từ 0 đến 100.");
+      setError("Số lượt chỉnh sửa miễn phí cộng thêm mỗi đơn thiết kế riêng phải là số nguyên từ 0 đến 100.");
       return;
     }
 
@@ -182,13 +181,24 @@ export default function CreateSubscriptionModal({
       parsedMobileProfiles < 3 ||
       parsedMobileProfiles > 100
     ) {
-      setError("Số lượng profile Mobile tối đa phải là số nguyên từ 3 đến 100.");
+      setError("Số lượng mẫu chữ tối đa trên ứng dụng điện thoại phải là số nguyên từ 3 đến 100.");
       return;
     }
 
-    if (!allAccessCharacters && parsedBonusRevisions <= 0 && parsedMobileProfiles <= 3) {
+    const parsedDiyDesigns =
+      maxDiyDesigns.trim() === "" ? 3 : Number(maxDiyDesigns);
+    if (
+      !Number.isInteger(parsedDiyDesigns) ||
+      parsedDiyDesigns < 3 ||
+      parsedDiyDesigns > 100
+    ) {
+      setError("Số bản DIY tự vẽ tối đa trên ứng dụng điện thoại phải là số nguyên từ 3 đến 100.");
+      return;
+    }
+
+    if (parsedBonusRevisions <= 0 && parsedMobileProfiles <= 3 && parsedDiyDesigns <= 3) {
       setError(
-        "Gói hội viên cần bật Mở khóa toàn bộ nhân vật, mở rộng trên 3 profile Mobile, hoặc đặt lượt sửa Commission miễn phí > 0.",
+        "Gói hội viên cần mở rộng trên 3 mẫu chữ, trên 3 bản DIY tự vẽ trên ứng dụng điện thoại, hoặc cộng thêm lượt chỉnh sửa miễn phí > 0.",
       );
       return;
     }
@@ -243,9 +253,10 @@ export default function CreateSubscriptionModal({
         galleryUrls: resolvedGallery.length > 0 ? resolvedGallery : undefined,
         isLifetime,
         durationDays: parsedDuration,
-        allAccessCharacters,
+        allAccessCharacters: false,
         maxCommissionRevisions: parsedBonusRevisions,
         maxMobileProfiles: parsedMobileProfiles,
+        maxDiyDesigns: parsedDiyDesigns,
         tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
       });
       if (publishImmediately && created.productId) {
@@ -347,52 +358,40 @@ export default function CreateSubscriptionModal({
               <span className="text-[11px] font-black uppercase text-text-muted">Mẫu nhanh:</span>
               {[
                 {
-                  label: "Full Char · 999.999 VND",
-                  name: "Gói VIP Mở Khóa Toàn Bộ Lumintra",
-                  code: "VIP_LIFETIME",
-                  price: 999999,
-                  lifetime: true,
-                  days: 30,
-                  allChar: true,
-                  profiles: 3,
-                  revisions: 0,
-                  desc: "Mở khóa toàn bộ thư viện nhân vật",
-                },
-                {
-                  label: "5 Mẫu chữ · +3 Sửa (30 ngày)",
-                  name: "Gói Hội Viên Tiêu Chuẩn 30 Ngày",
+                  label: "5 Chữ · 5 DIY · +3 Sửa (30 ngày)",
+                  name: "Gói Tiêu Chuẩn",
                   code: "VIP_STANDARD_30D",
                   price: 399999,
                   lifetime: false,
                   days: 30,
-                  allChar: false,
                   profiles: 5,
+                  diy: 5,
                   revisions: 3,
-                  desc: "Tối đa 5 mẫu chữ trên ứng dụng điện thoại · Cộng thêm +3 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
+                  desc: "Tối đa 5 mẫu chữ & 5 bản DIY tự vẽ trên ứng dụng điện thoại · Cộng thêm +3 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
                 },
                 {
-                  label: "10 Mẫu chữ · +5 Sửa (30 ngày)",
-                  name: "Gói Hội Viên Mở Rộng 30 Ngày",
+                  label: "10 Chữ · 10 DIY · +5 Sửa (30 ngày)",
+                  name: "Gói Mở Rộng",
                   code: "VIP_PRO_30D",
                   price: 599999,
                   lifetime: false,
                   days: 30,
-                  allChar: false,
                   profiles: 10,
+                  diy: 10,
                   revisions: 5,
-                  desc: "Tối đa 10 mẫu chữ trên ứng dụng điện thoại · Cộng thêm +5 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
+                  desc: "Tối đa 10 mẫu chữ & 10 bản DIY tự vẽ trên ứng dụng điện thoại · Cộng thêm +5 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
                 },
                 {
-                  label: "Toàn diện · 4.999.999 VND",
-                  name: "Gói Hội Viên Toàn Diện Trọn Đời",
+                  label: "20 Chữ · 20 DIY · +10 Sửa (Trọn đời)",
+                  name: "Gói Cao Cấp",
                   code: "VIP_ULTIMATE_LIFETIME",
-                  price: 4999999,
+                  price: 1999999,
                   lifetime: true,
                   days: 30,
-                  allChar: true,
                   profiles: 20,
+                  diy: 20,
                   revisions: 10,
-                  desc: "Mở khóa toàn bộ thư viện nhân vật · Tối đa 20 mẫu chữ trên ứng dụng điện thoại · Cộng thêm +10 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
+                  desc: "Tối đa 20 mẫu chữ & 20 bản DIY tự vẽ trên ứng dụng điện thoại · Cộng thêm +10 lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng",
                 },
               ].map((preset) => (
                 <button
@@ -404,8 +403,8 @@ export default function CreateSubscriptionModal({
                     setBasePrice(String(preset.price));
                     setIsLifetime(preset.lifetime);
                     setDurationDays(String(preset.days));
-                    setAllAccessCharacters(preset.allChar);
                     setMaxMobileProfiles(String(preset.profiles));
+                    setMaxDiyDesigns(String(preset.diy));
                     setMaxCommissionRevisions(String(preset.revisions));
                     setDescription(preset.desc);
                   }}
@@ -417,27 +416,10 @@ export default function CreateSubscriptionModal({
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2.5 border-2 border-black bg-gray-50 px-3 py-2.5">
-            <input
-              type="checkbox"
-              checked={allAccessCharacters}
-              onChange={(e) => setAllAccessCharacters(e.target.checked)}
-              className="h-4 w-4 accent-[#2d6a4f]"
-            />
-            <div>
-              <p className="flex items-center gap-1.5 text-xs font-black uppercase text-black">
-                <Sparkles size={13} className="text-primary-ink" aria-hidden="true" /> Mở khóa toàn bộ thư viện nhân vật
-              </p>
-              <p className="text-[11px] font-medium text-text-muted">
-                Cho phép khách sử dụng toàn bộ nhân vật Pixel Art đang mở bán trên cửa hàng.
-              </p>
-            </div>
-          </label>
-
-          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-                Số lượng mẫu chữ trên ứng dụng điện thoại (tối đa)
+                Mẫu chữ trên điện thoại (tối đa)
               </label>
               <input
                 type="number"
@@ -450,13 +432,32 @@ export default function CreateSubscriptionModal({
                 className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
               />
               <p className="mt-1 text-[11px] font-medium text-text-muted">
-                Tài khoản thường có 3 mẫu chữ. Nhập 5, 10, 20... để mở rộng giới hạn trên ứng dụng điện thoại.
+                Tài khoản thường có 3 mẫu chữ. Nhập 5, 10, 20... để mở rộng.
               </p>
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-                Lượt chỉnh sửa cộng thêm / mỗi đơn thiết kế riêng
+                Bản DIY tự vẽ trên điện thoại (tối đa)
+              </label>
+              <input
+                type="number"
+                min={3}
+                max={100}
+                step={1}
+                value={maxDiyDesigns}
+                onChange={(e) => setMaxDiyDesigns(e.target.value)}
+                placeholder="Mặc định: 3 (VD: 5, 10, 20)"
+                className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
+              />
+              <p className="mt-1 text-[11px] font-medium text-text-muted">
+                Tài khoản thường có 3 bản DIY tự vẽ. Nhập 5, 10, 20... để tăng giới hạn.
+              </p>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
+                Lượt sửa cộng thêm / đơn thiết kế riêng
               </label>
               <input
                 type="number"
@@ -469,7 +470,7 @@ export default function CreateSubscriptionModal({
                 className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
               />
               <p className="mt-1 text-[11px] font-medium text-text-muted">
-                Cộng trực tiếp vào số lượt chỉnh sửa gốc của gói thiết kế riêng khách chọn (VD: gói gốc 2 lượt + 3 lượt hội viên = 5 lượt).
+                Cộng trực tiếp vào số lượt chỉnh sửa gốc của gói thiết kế riêng khách chọn.
               </p>
             </div>
           </div>

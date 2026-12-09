@@ -100,7 +100,7 @@ const INSTANCE_STATUS_CONFIG: Record<
     className: "bg-[#fef08a] text-black",
   },
   DECOMMISSIONED: {
-    label: "Ngừng lưu hành",
+    label: "Bị hư / Ngừng lưu hành",
     className: "bg-[#fecaca] text-black",
   },
 };
@@ -1081,10 +1081,10 @@ function LedInstancesSection({
               Đã kích hoạt
             </option>
             <option value={LedInstanceFilterRequest.status.RETURNED}>
-              Đã hoàn trả
+              Đã hoàn trả (RETURNED)
             </option>
             <option value={LedInstanceFilterRequest.status.DECOMMISSIONED}>
-              Ngừng lưu hành
+              Bị hư / Ngừng lưu hành (DECOMMISSIONED)
             </option>
           </select>
 
@@ -1556,6 +1556,31 @@ function LedInstanceDetailModal({
             </div>
           ) : detail ? (
             <div className="space-y-4 text-sm">
+              {detail.status === LedInstanceDetailResponse.status.DECOMMISSIONED && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2.5 border-2 border-black bg-[#fee2e2] px-4 py-3 text-xs font-bold text-black shadow-[3px_3px_0_0_#000]"
+                >
+                  <ShieldAlert size={16} className="mt-0.5 shrink-0 text-red-700" aria-hidden="true" />
+                  <span>
+                    Thiết bị này đang ở trạng thái <strong>Bị hư / Ngừng lưu hành (DECOMMISSIONED)</strong>.
+                    Thiết bị đã được gỡ khỏi đơn hàng, không thể gán cho đơn mới hoặc kích hoạt bảo hành.
+                  </span>
+                </div>
+              )}
+
+              {detail.status === LedInstanceDetailResponse.status.RETURNED && (
+                <div
+                  role="status"
+                  className="flex items-start gap-2.5 border-2 border-black bg-[#fef9c3] px-4 py-3 text-xs font-bold text-black shadow-[3px_3px_0_0_#000]"
+                >
+                  <RotateCcw size={15} className="mt-0.5 shrink-0 text-amber-800" aria-hidden="true" />
+                  <span>
+                    Thiết bị này đang ở trạng thái <strong>Đã hoàn trả (RETURNED)</strong> từ đơn giao thất bại — đang chờ nhân viên kiểm tra, giao lại hoặc nhập kho hoàn tiền.
+                  </span>
+                </div>
+              )}
+
               {/* 1. Hardware info */}
               <section className="border-2 border-black bg-white p-4 shadow-[2px_2px_0_0_#000]">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-gray-200 pb-2.5">

@@ -2,6 +2,7 @@
 
 import CommissionPagination from "@/features/commission/components/CommissionPagination";
 import { useOrders } from "@/features/order/context/OrderContext";
+import { formatDeliveryFailureReason } from "@/features/order/deliveryLocalization";
 import type { OrderStatus } from "@/features/order/types";
 import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import {
@@ -190,8 +191,10 @@ export default function DeliveriesPage() {
           expectedAt: new Date(order.delivery!.expectedAt).toLocaleDateString("vi-VN"),
           cod: order.paymentStatus === "Paid" ? 0 : order.total,
           status: order.status,
-          lastUpdate: order.delivery!.failureReason || "Đơn vận chuyển đã được tạo",
-          failureReason: order.delivery!.failureReason,
+          lastUpdate:
+            formatDeliveryFailureReason(order.delivery!.failureReason) ||
+            "Đơn vận chuyển đã được tạo",
+          failureReason: formatDeliveryFailureReason(order.delivery!.failureReason),
           attemptCount: order.delivery!.attemptCount,
           maxAttempts: order.delivery!.maxAttempts,
         })),

@@ -51,6 +51,10 @@ export type CustomerActiveSubscriptionResponse = {
      */
     maxMobileProfiles?: number;
     /**
+     * Maximum mobile DIY pixel-art designs allowed
+     */
+    maxDiyDesigns?: number;
+    /**
      * Activation timestamp
      */
     activatedAt?: string;

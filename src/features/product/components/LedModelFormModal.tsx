@@ -4,12 +4,16 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertCircle,
+  CheckCircle2,
   Cpu,
+  Download,
+  FileSpreadsheet,
   Image as ImageIcon,
   Info,
   Loader2,
   Save,
   Sparkles,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
@@ -25,6 +29,15 @@ import {
   type LedSpecAttributeInput,
   type ManagedLedModelItem,
 } from "@/lib/api/ledModels";
+import {
+  apiStockInLedInstances,
+  formatLedInventoryError,
+  type StockInLedInstanceItemInput,
+} from "@/lib/api/ledInstances";
+import {
+  downloadLedStockInTemplate,
+  parseLedInstancesExcelFile,
+} from "@/lib/excel/ledInstanceExcel";
 import {
   apiCreateStoreProduct,
   apiUpdateProductStatus,
@@ -48,7 +61,13 @@ interface LedModelFormModalProps {
   onClose: () => void;
   onSuccess: (
     saved: ManagedLedModelItem,
-    meta?: { linkedProductId?: number; productError?: string },
+    meta?: {
+      linkedProductId?: number;
+      productError?: string;
+      importedCount?: number;
+      stockInError?: string;
+      published?: boolean;
+    },
   ) => void;
 }
 
@@ -131,6 +150,13 @@ export default function LedModelFormModal({
   const [isLoadingTags, setIsLoadingTags] = useState(false);
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [tagsInitialized, setTagsInitialized] = useState(!isEdit);
+
+  // Excel stock-in state (Create mode only)
+  const [excelFileName, setExcelFileName] = useState<string | null>(null);
+  const [excelItems, setExcelItems] = useState<StockInLedInstanceItemInput[]>([]);
+  const [excelErrors, setExcelErrors] = useState<string[]>([]);
+  const [isParsingExcel, setIsParsingExcel] = useState(false);
+  const excelInputRef = useRef<HTMLInputElement>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -332,6 +358,37 @@ export default function LedModelFormModal({
     setGalleryUrlsText(list.filter((_, idx) => idx !== indexToRemove).join("\n"));
   };
 
+  const handleExcelFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsParsingExcel(true);
+    setError(null);
+    try {
+      const result = await parseLedInstancesExcelFile(file);
+      setExcelFileName(result.fileName);
+      setExcelErrors(result.errors);
+      setExcelItems(result.items);
+      // Nếu nhập kho bằng file Excel hợp lệ -> mặc định mở bán trên Store; ngược lại chưa mở bán.
+      if (result.errors.length === 0 && result.items.length > 0) {
+        setPublishImmediately(true);
+      } else {
+        setPublishImmediately(false);
+      }
+    } finally {
+      setIsParsingExcel(false);
+      if (excelInputRef.current) excelInputRef.current.value = "";
+    }
+  };
+
+  const handleClearExcel = () => {
+    setExcelFileName(null);
+    setExcelItems([]);
+    setExcelErrors([]);
+    setPublishImmediately(false);
+    setError(null);
+    if (excelInputRef.current) excelInputRef.current.value = "";
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -421,6 +478,13 @@ export default function LedModelFormModal({
       }
     }
 
+    if (!isEdit && excelErrors.length > 0) {
+      setError(
+        "File Excel nhập kho đang có lỗi định dạng. Vui lòng sửa file và tải lại, hoặc bấm Xóa file để tạo mẫu LED chưa nhập kho.",
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const specPayload = {
@@ -479,14 +543,45 @@ export default function LedModelFormModal({
       }
 
       // DEV-02: POST /api/management/admin/led-models
-      const createdModel = await apiCreateLedModel({
+      let savedModel: ManagedLedModelItem = await apiCreateLedModel({
         modelName: trimmedModelName,
         stockQuantity: parsedStock,
         spec: specPayload,
       });
 
+      let importedCount = 0;
+      let stockInError: string | undefined;
+
+      if (excelItems.length > 0) {
+        const STOCK_IN_BATCH_SIZE = 100;
+        for (let i = 0; i < excelItems.length; i += STOCK_IN_BATCH_SIZE) {
+          const chunk = excelItems.slice(i, i + STOCK_IN_BATCH_SIZE);
+          try {
+            const stockResult = await apiStockInLedInstances({
+              modelId: savedModel.modelId,
+              items: chunk,
+            });
+            importedCount += stockResult.importedCount;
+            savedModel = {
+              ...savedModel,
+              stockQuantity: stockResult.stockQuantity,
+              status: stockResult.modelStatus,
+            };
+          } catch (stockErr) {
+            stockInError = formatLedInventoryError(
+              stockErr,
+              "Không thể nhập kho thiết bị từ file Excel.",
+            );
+            break;
+          }
+        }
+      }
+
       if (!shouldSyncProduct) {
-        onSuccess(createdModel);
+        onSuccess(savedModel, {
+          importedCount: importedCount > 0 ? importedCount : undefined,
+          stockInError,
+        });
         onClose();
         return;
       }
@@ -500,27 +595,36 @@ export default function LedModelFormModal({
           thumbnailUrl: resolvedThumb,
           galleryUrls: resolvedGallery.length > 0 ? resolvedGallery : undefined,
           tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
-          ledModelId: createdModel.modelId,
+          ledModelId: savedModel.modelId,
         });
-        if (publishImmediately && createdProduct.productId) {
+        let published = false;
+        if (publishImmediately && !stockInError && createdProduct.productId) {
           try {
             await apiUpdateProductStatus(createdProduct.productId, "PUBLISHED");
             createdProduct = {
               ...createdProduct,
               status: "PUBLISHED" as typeof createdProduct.status,
             };
+            published = true;
           } catch {
             // Keep UNPUBLISHED if publish call fails
           }
         }
         saveCreatedStoreProduct(createdProduct);
         onSuccess(
-          { ...createdModel, productId: createdProduct.productId ?? createdModel.productId },
-          { linkedProductId: createdProduct.productId },
+          { ...savedModel, productId: createdProduct.productId ?? savedModel.productId },
+          {
+            linkedProductId: createdProduct.productId,
+            importedCount: importedCount > 0 ? importedCount : undefined,
+            stockInError,
+            published,
+          },
         );
         onClose();
       } catch (productErr) {
-        onSuccess(createdModel, {
+        onSuccess(savedModel, {
+          importedCount: importedCount > 0 ? importedCount : undefined,
+          stockInError,
           productError: formatLedModelError(
             productErr,
             "Đã tạo mẫu LED trong kho nhưng chưa tạo được sản phẩm Cửa hàng đi kèm.",
@@ -636,16 +740,25 @@ export default function LedModelFormModal({
                 </label>
                 <div className="flex items-center justify-between gap-2 border-2 border-black bg-gray-100 px-3 py-1.5 text-xs">
                   <span className="font-black text-black tabular-nums">
-                    {resolvedStockQuantity} thiết bị
+                    {!isEdit && excelItems.length > 0
+                      ? excelItems.length
+                      : resolvedStockQuantity}{" "}
+                    thiết bị
                   </span>
-                  <span className="border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-                    Chỉ tăng qua nhập kho Serial
+                  <span
+                    className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black ${
+                      !isEdit && excelItems.length > 0 ? "bg-primary" : "bg-white"
+                    }`}
+                  >
+                    {!isEdit && excelItems.length > 0
+                      ? "Nhập từ Excel"
+                      : "Chỉ tăng qua nhập kho Serial"}
                   </span>
                 </div>
                 <p className="mt-1.5 text-[11px] font-medium text-text-muted">
                   {isEdit
                     ? "Để nhập thêm hàng vào kho, hãy bấm vào mẫu LED và chọn \"Nhập kho thiết bị\" kèm Serial/MAC."
-                    : "Mẫu mới bắt đầu từ 0 thiết bị. Sau khi tạo, mở mẫu LED để nhập kho theo từng Serial & MAC."}
+                    : "Không bắt buộc nhập kho ngay. Nếu chưa có hàng, để trống để tạo mẫu LED trước (chưa mở bán); nếu tải file Excel nhập kho, sản phẩm sẽ mặc định mở bán ngay."}
                 </p>
               </div>
             </div>
@@ -709,6 +822,141 @@ export default function LedModelFormModal({
               onChange={setAttributes}
               disabled={isSubmitting}
             />
+
+            {/* Nhập kho thiết bị bằng Excel (Create mode only) */}
+            {!isEdit && (
+              <div className="space-y-3 border-2 border-black bg-[#f3faf5] p-3.5 shadow-[2px_2px_0_0_#000]">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
+                      <FileSpreadsheet size={14} className="text-primary-ink" aria-hidden="true" />
+                      Nhập kho thiết bị bằng file Excel (Tùy chọn)
+                    </span>
+                    <p className="mt-0.5 text-[11px] font-medium text-text-muted">
+                      Có file nhập kho hợp lệ → tự động nhập thiết bị và mặc định mở bán trên Cửa hàng. Chưa có hàng → để trống để lưu mẫu chưa mở bán.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => downloadLedStockInTemplate(modelName)}
+                      disabled={isSubmitting}
+                      className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                    >
+                      <Download size={11} aria-hidden="true" />
+                      Tải file mẫu
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => excelInputRef.current?.click()}
+                      disabled={isSubmitting || isParsingExcel}
+                      className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                    >
+                      {isParsingExcel ? (
+                        <Loader2 size={11} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Upload size={11} aria-hidden="true" />
+                      )}
+                      {excelFileName ? "Đổi file Excel" : "Chọn file Excel"}
+                    </button>
+                    {excelFileName && (
+                      <button
+                        type="button"
+                        onClick={handleClearExcel}
+                        disabled={isSubmitting}
+                        aria-label="Xóa file Excel đã chọn"
+                        className="inline-flex cursor-pointer items-center gap-1 border-2 border-black bg-white px-2 py-1 text-[10px] font-black uppercase tracking-wider text-red-700 shadow-[2px_2px_0_0_#000] hover:bg-[#fecaca]"
+                      >
+                        <Trash2 size={11} aria-hidden="true" />
+                        Xóa file
+                      </button>
+                    )}
+                    <input
+                      ref={excelInputRef}
+                      type="file"
+                      accept=".xlsx,.xls,.csv"
+                      className="hidden"
+                      onChange={handleExcelFileChange}
+                    />
+                  </div>
+                </div>
+
+                <p className="border-t-2 border-dashed border-black/15 pt-2 text-[11px] font-medium text-text-muted">
+                  Cột bắt buộc: <code className="font-mono font-bold text-black">serialNumber</code>,{" "}
+                  <code className="font-mono font-bold text-black">macAddress</code> (AA:BB:CC:11:22:33) · Cột tùy chọn:{" "}
+                  <code className="font-mono font-bold text-black">manufacturedAt</code> (ISO-8601 hoặc YYYY-MM-DD).
+                </p>
+
+                {excelErrors.length > 0 && (
+                  <div
+                    role="alert"
+                    className="space-y-1 border-2 border-black bg-[#fee2e2] p-2.5 text-[11px] font-bold text-black shadow-[2px_2px_0_0_#000]"
+                  >
+                    <p className="flex items-center gap-1.5 font-black uppercase text-red-700">
+                      <AlertCircle size={13} aria-hidden="true" />
+                      File &quot;{excelFileName}&quot; có {excelErrors.length} lỗi:
+                    </p>
+                    <ul className="list-disc space-y-0.5 pl-4 font-medium">
+                      {excelErrors.slice(0, 5).map((msg, idx) => (
+                        <li key={idx}>{msg}</li>
+                      ))}
+                    </ul>
+                    {excelErrors.length > 5 && (
+                      <p className="text-[10px] font-black text-red-700">
+                        ...và {excelErrors.length - 5} lỗi khác.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {excelItems.length > 0 && excelErrors.length === 0 && (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-black bg-primary/25 px-3 py-2 text-xs font-bold text-black">
+                      <span className="inline-flex items-center gap-1.5">
+                        <CheckCircle2 size={14} className="shrink-0 text-primary-ink" aria-hidden="true" />
+                        Đã đọc <strong className="font-black tabular-nums">{excelItems.length}</strong> thiết bị từ{" "}
+                        <strong className="font-black">&quot;{excelFileName}&quot;</strong>
+                      </span>
+                      <span className="border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                        Mặc định mở bán khi tạo
+                      </span>
+                    </div>
+
+                    <div className="max-h-36 overflow-y-auto border-2 border-black bg-white">
+                      <table className="w-full border-collapse text-left text-[11px]">
+                        <thead className="sticky top-0 border-b-2 border-black bg-[#e9f5ed] text-[10px] font-black uppercase tracking-wider text-black">
+                          <tr>
+                            <th className="w-10 px-2.5 py-1.5 text-center">#</th>
+                            <th className="px-2.5 py-1.5">Serial Number</th>
+                            <th className="px-2.5 py-1.5">Địa chỉ MAC</th>
+                            <th className="px-2.5 py-1.5">Ngày SX</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-black/10">
+                          {excelItems.map((item, idx) => (
+                            <tr key={`${item.serialNumber}-${idx}`} className="hover:bg-[#f3faf5]">
+                              <td className="px-2.5 py-1 text-center font-mono font-bold tabular-nums">
+                                {idx + 1}
+                              </td>
+                              <td className="px-2.5 py-1 font-mono font-bold text-black">
+                                {item.serialNumber}
+                              </td>
+                              <td className="px-2.5 py-1 font-mono font-bold uppercase text-black">
+                                {item.macAddress}
+                              </td>
+                              <td className="px-2.5 py-1 font-mono text-text-muted">
+                                {item.manufacturedAt ? item.manufacturedAt.slice(0, 10) : "—"}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             {isEdit && initialModel && (
               <div className="flex items-start gap-2.5 border-2 border-black bg-[#e0f2fe] p-3 text-xs font-medium text-black shadow-[2px_2px_0_0_#000]">
@@ -973,7 +1221,9 @@ export default function LedModelFormModal({
                       {!isEdit && (
                         <label className="flex cursor-pointer items-center justify-between gap-2 border-2 border-black bg-white px-3 py-2 text-xs shadow-[2px_2px_0_0_#000]">
                           <span className="font-black text-black">
-                            Mở bán ngay trên Cửa hàng (mặc định: Chưa mở bán)
+                            {excelItems.length > 0
+                              ? "Mở bán ngay trên Cửa hàng (mặc định bật vì đã có file nhập kho Excel)"
+                              : "Mở bán ngay trên Cửa hàng (mặc định: Chưa mở bán vì chưa nhập kho)"}
                           </span>
                           <input
                             type="checkbox"
@@ -1007,7 +1257,8 @@ export default function LedModelFormModal({
               isSubmitting ||
               isUploadingThumb ||
               isUploadingGallery ||
-              isHydratingProduct
+              isHydratingProduct ||
+              isParsingExcel
             }
             className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
           >
@@ -1026,7 +1277,15 @@ export default function LedModelFormModal({
             ) : (
               <>
                 <Cpu size={14} aria-hidden="true" />
-                {syncStoreProduct ? "Tạo mẫu LED & Sản phẩm" : "Tạo mẫu LED"}
+                {excelItems.length > 0
+                  ? syncStoreProduct
+                    ? publishImmediately
+                      ? "Tạo mẫu, nhập kho & mở bán"
+                      : "Tạo mẫu, nhập kho & SP"
+                    : "Tạo mẫu & nhập kho"
+                  : syncStoreProduct
+                    ? "Tạo mẫu LED & Sản phẩm"
+                    : "Tạo mẫu LED"}
               </>
             )}
           </button>

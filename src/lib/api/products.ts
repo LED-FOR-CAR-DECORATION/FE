@@ -292,7 +292,12 @@ export async function apiDeleteStoreTag(id: number): Promise<void> {
   markStoreChanged();
 }
 
-export type BackendProductStatus = "UNPUBLISHED" | "PUBLISHED" | "ARCHIVED" | "DELETED";
+export type BackendProductStatus =
+  | "UNPUBLISHED"
+  | "PUBLISHED"
+  | "ARCHIVED"
+  | "REJECTED"
+  | "DELETED";
 
 export interface ManagedCharacterReviewInfo {
   characterId?: number | null;
@@ -308,6 +313,7 @@ export interface ManagedStoreProductItem {
   productId: number;
   productName: string;
   description?: string | null;
+  rejectionReason?: string | null;
   productType: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION";
   status: BackendProductStatus;
   basePrice: number;
@@ -414,12 +420,17 @@ export function fetchManagedStoreProducts(params?: Parameters<typeof fetchManage
 
 export async function apiUpdateProductStatus(
   productId: number,
-  status: "PUBLISHED" | "UNPUBLISHED" | "ARCHIVED",
+  status: "PUBLISHED" | "UNPUBLISHED" | "ARCHIVED" | "REJECTED",
+  rejectionReason?: string,
 ): Promise<void> {
   const token = await getSessionToken();
+  const trimmedReason = rejectionReason?.trim();
   await axios.patch(
     `/api/management/admin/store/products/${productId}/status`,
-    { status },
+    {
+      status,
+      ...(status === "REJECTED" && trimmedReason ? { rejectionReason: trimmedReason } : {}),
+    },
     {
       baseURL: getApiBaseUrl(),
       withCredentials: OpenAPI.WITH_CREDENTIALS,

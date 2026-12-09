@@ -15,6 +15,7 @@ import {
 } from "@/features/designer/context/DesignerCharactersContext";
 import {
   formatDesignerApiError,
+  isVersionActivelyListed,
   type DesignerCharacterItem,
 } from "@/lib/api/designerCharacters";
 import { ROUTES, designerCommissionPath } from "@/config/routes";
@@ -89,7 +90,7 @@ export default function DesignerCharacterStudioPage() {
           setFallbackArtworkUrl(localFallback);
           setCurrentVersionId(target.versionId);
           setCurrentVersionNumber(target.versionNumber);
-          setCurrentVersionListedOnStore(Boolean(target.isListedOnStore || target.productId));
+          setCurrentVersionListedOnStore(isVersionActivelyListed(target));
           setIsSelectedLatestVersion(isLatest);
           setNextVersionNumber(newest.versionNumber + 1);
         } else {

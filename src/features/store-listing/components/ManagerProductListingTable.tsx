@@ -12,6 +12,7 @@ import {
   Search,
   ShieldCheck,
   X,
+  XCircle,
 } from "lucide-react";
 import type { StoreCharacterRow } from "../types";
 import { formatDateTime } from "../format";
@@ -36,6 +37,7 @@ interface ManagerProductListingTableProps {
   canManage: boolean;
   onApprove?: (character: StoreCharacterRow, price?: number) => Promise<void>;
   onOpenApprove?: (character: StoreCharacterRow) => void;
+  onReject?: (character: StoreCharacterRow) => void;
   onRefresh: () => void;
   onEdit?: (character: StoreCharacterRow) => void;
   externalQuery?: string;
@@ -47,6 +49,7 @@ export default function ManagerProductListingTable({
   isLoading,
   canManage,
   onOpenApprove,
+  onReject,
   onRefresh,
   onEdit,
   externalQuery,
@@ -308,6 +311,20 @@ export default function ManagerProductListingTable({
                           />
                         )}
 
+                        {/* Dedicated "Reject" (Từ chối) button */}
+                        {onReject && (
+                          <StoreHoverActionButton
+                            tone="danger"
+                            labelSize="medium"
+                            label="Từ chối"
+                            aria-label={`Từ chối ${row.name}`}
+                            disabled={!canManage}
+                            title={canManage ? "Từ chối mở bán nhân vật và mở khóa phiên bản cho Designer sửa lại" : STORE_FORBIDDEN_HINT}
+                            onClick={() => onReject(row)}
+                            icon={<XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                          />
+                        )}
+
                         {/* Dedicated "Approve" (Xét duyệt) button */}
                         <StoreHoverActionButton
                           tone="approve"
@@ -358,6 +375,21 @@ export default function ManagerProductListingTable({
               >
                 Đóng
               </button>
+              {onReject && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = zoomedRow;
+                    setZoomedRow(null);
+                    onReject(target);
+                  }}
+                  disabled={!canManage}
+                  className="btn-danger inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                >
+                  <XCircle size={14} aria-hidden="true" />
+                  Từ chối
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

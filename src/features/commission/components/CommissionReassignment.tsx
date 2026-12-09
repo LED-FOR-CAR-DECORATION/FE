@@ -57,15 +57,15 @@ export default function CommissionReassignment({ detail, onChanged, defaultOpen 
   return (
     <details open={defaultOpen || undefined} className="neo-box-no-hover bg-white p-4">
       <summary className="cursor-pointer text-xs font-black uppercase tracking-wider text-black">
-        Đổi người phụ trách (Manager / Admin)
+        Đổi người phụ trách (Quản lý / Quản trị viên)
       </summary>
       <form onSubmit={submit} className="mt-3 space-y-3 text-xs">
         <fieldset disabled={busy} className="space-y-3">
           <p className="font-medium text-black/75">
-            Staff hiện tại: {detail.assignedStaffName || "Chưa phân công"}{detail.assignedStaffId != null ? ` (#${detail.assignedStaffId})` : ""}. Chỉ nhập mã nhân viên cần chuyển đến; lý do được lưu nội bộ.
+            Nhân viên hiện tại: {detail.assignedStaffName || "Chưa phân công"}{detail.assignedStaffId != null ? ` (#${detail.assignedStaffId})` : ""}. Chỉ nhập mã nhân viên cần chuyển đến; lý do được lưu nội bộ.
           </p>
           <label className="block font-bold text-black">
-            Mã nhân viên staff mới
+            Mã nhân viên mới
             <input
               type="number"
               min={1}

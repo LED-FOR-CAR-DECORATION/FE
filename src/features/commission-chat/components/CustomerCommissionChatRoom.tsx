@@ -7,6 +7,6 @@ import CommissionChatRoom from "./CommissionChatRoom";
 export default function CustomerCommissionChatRoom({ commissionId }: { commissionId: number }) {
   const { user, isLoading } = useAuth();
   if (isLoading) return <p role="status">Đang tải…</p>;
-  if (user?.role !== "CUSTOMER") return <p>Đăng nhập bằng tài khoản khách hàng để vào phòng chat.</p>;
+  if (user?.role !== "CUSTOMER") return <p>Đăng nhập bằng tài khoản khách hàng để vào phòng trò chuyện.</p>;
   return <CommissionChatRoom key={`${user.userId}:${commissionId}`} commissionId={commissionId} viewer="CUSTOMER" />;
 }

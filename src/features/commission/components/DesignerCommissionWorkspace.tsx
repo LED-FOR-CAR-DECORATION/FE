@@ -275,7 +275,7 @@ export function DesignerCommissionBoard() {
       setQuickStartError(
         formatDesignerApiError(
           failure,
-          `Không thể khởi tạo file vẽ cho yêu cầu #${item.commissionId}.`,
+          `Không thể khởi tạo tệp vẽ cho yêu cầu #${item.commissionId}.`,
         ),
       );
       setCreatingId(null);
@@ -291,7 +291,7 @@ export function DesignerCommissionBoard() {
             Yêu cầu thiết kế được giao
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
-            Theo dõi yêu cầu được phân công, vẽ trong Pixel Studio và tải bản nháp gửi nhân viên duyệt.
+            Theo dõi yêu cầu được phân công, vẽ trong trình vẽ điểm ảnh và tải bản nháp gửi nhân viên duyệt.
           </p>
         </div>
 
@@ -426,7 +426,7 @@ export function DesignerCommissionBoard() {
                         <Link
                           href={studioPath(character.characterId)}
                           className="btn-secondary inline-flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-black uppercase"
-                          title={hasDraft || !hasSavedVersion ? "Mở Studio để vẽ tiếp bản đang làm" : "Mở Studio để chỉnh sửa bản vẽ"}
+                          title={hasDraft || !hasSavedVersion ? "Mở trình vẽ để vẽ tiếp bản đang làm" : "Mở trình vẽ để chỉnh sửa bản vẽ"}
                         >
                           <Palette size={11} />
                           {hasDraft || !hasSavedVersion ? "Tiếp tục vẽ" : "Chỉnh sửa"}
@@ -437,7 +437,7 @@ export function DesignerCommissionBoard() {
                           onClick={() => void handleQuickStartDraw(item)}
                           disabled={isCreatingThis}
                           className="btn-secondary inline-flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-black uppercase disabled:opacity-60"
-                          title="Tạo file nhân vật và mở ngay Pixel Art Studio"
+                          title="Tạo tệp nhân vật và mở ngay trình vẽ điểm ảnh"
                         >
                           {isCreatingThis ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
                           {isCreatingThis ? "Đang tạo…" : "Bắt đầu vẽ"}
@@ -454,11 +454,11 @@ export function DesignerCommissionBoard() {
                               ? "border-2 border-black bg-amber-200 px-2 py-1 text-black hover:bg-amber-300"
                               : "btn-secondary"
                         } ${!character && !todo ? "col-span-2" : ""} inline-flex cursor-pointer items-center justify-center gap-1 px-2 py-1 text-[10px] font-black uppercase`}
-                        title="Mở cửa sổ xem phiên bản & nộp duyệt nội bộ cho Staff"
+                        title="Mở cửa sổ xem phiên bản & nộp duyệt nội bộ cho nhân viên"
                       >
                         {todo && hasSavedVersion ? (
                           <>
-                            <Send size={11} /> Nộp Staff
+                            <Send size={11} /> Nộp duyệt nội bộ
                           </>
                         ) : todo ? (
                           <>
@@ -747,7 +747,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                 <Palette size={17} /> Nhân vật &amp; phiên bản
               </h2>
               <p className="text-xs font-medium text-text-muted">
-                Vẽ trong Studio, lưu phiên bản hoàn thiện rồi bấm <strong>Nộp duyệt nội bộ cho Staff</strong> bên dưới.
+                Vẽ trong trình vẽ, lưu phiên bản hoàn thiện rồi bấm <strong>Nộp duyệt nội bộ cho nhân viên</strong> bên dưới.
               </p>
             </div>
             {studioHref && (
@@ -758,7 +758,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                     ? "Tiếp tục vẽ bản nháp"
                     : latestVersion
                       ? `Chỉnh sửa v${latestVersion.versionNumber}`
-                      : "Mở Studio vẽ v1"}
+                      : "Mở trình vẽ phiên bản 1"}
                 </Link>
                 {newVersionHref && versions && versions.length > 0 && (
                   <Link href={newVersionHref} className={primaryBtn}>
@@ -833,8 +833,8 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                 <div className="mt-4 border-2 border-dashed border-black bg-[#f7fbf8] p-10 text-center">
                   <Layers size={32} className="mx-auto mb-3 text-black/40" />
                   <h3 className="font-black uppercase text-black">Nhân vật chưa có phiên bản nào</h3>
-                  <p className="mx-auto mt-1 max-w-md text-sm font-medium text-text-muted">Mở Studio, vẽ và bấm “Lưu phiên bản”. Phiên bản sẽ hiện ở đây để bạn chọn nộp.</p>
-                  {studioHref && <Link href={studioHref} className={`${primaryBtn} mt-5`}><Palette size={15} /> Mở Studio</Link>}
+                  <p className="mx-auto mt-1 max-w-md text-sm font-medium text-text-muted">Mở trình vẽ, vẽ và bấm “Lưu phiên bản”. Phiên bản sẽ hiện ở đây để bạn chọn nộp.</p>
+                  {studioHref && <Link href={studioHref} className={`${primaryBtn} mt-5`}><Palette size={15} /> Mở trình vẽ</Link>}
                 </div>
               ) : (
                 <ul className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3" aria-label="Chọn phiên bản để nộp">
@@ -874,7 +874,7 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
               <div className="mt-5 space-y-3 border-2 border-black bg-[#eef8f0] p-4 shadow-[4px_4px_0_0_#000]">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="flex items-center gap-2 font-black uppercase text-black">
-                    <Send size={15} /> Nộp duyệt nội bộ cho Staff
+                    <Send size={15} /> Nộp duyệt nội bộ cho nhân viên
                     {selected && draftable ? ` (đang chọn v${selected.versionNumber})` : ""}
                   </p>
                   {selected && submittedUrls.has(selected.previewGifUrl) && (
@@ -886,17 +886,17 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
 
                 {!draftable ? (
                   <p className="border border-black bg-white px-3 py-2 text-xs font-bold text-black">
-                    Chỉ nộp được khi yêu cầu thiết kế ở trạng thái “Cần thiết kế” hoặc “Cần chỉnh sửa”. Bạn vẫn có thể mở Studio để vẽ và lưu phiên bản mới.
+                    Chỉ nộp được khi yêu cầu thiết kế ở trạng thái “Cần thiết kế” hoặc “Cần chỉnh sửa”. Bạn vẫn có thể mở trình vẽ để vẽ và lưu phiên bản mới.
                   </p>
                 ) : !selected ? (
                   <p className="border border-black bg-white px-3 py-2 text-xs font-medium text-black">
-                    Hãy mở Studio và bấm <strong>Lưu v1</strong> để mở khóa nút nộp duyệt nội bộ cho Staff.
+                    Hãy mở trình vẽ và bấm <strong>Lưu v1</strong> để mở khóa nút nộp duyệt nội bộ cho nhân viên.
                   </p>
                 ) : (
                   <>
                     <div>
                       <label htmlFor="designer-note" className="mb-1 block text-xs font-black uppercase tracking-wider text-black">
-                        Ghi chú gửi Staff (không bắt buộc)
+                        Ghi chú gửi nhân viên (không bắt buộc)
                       </label>
                       <textarea id="designer-note" rows={3} maxLength={2000} value={note} disabled={submitting} onChange={(event) => setNote(event.target.value)}
                         placeholder="Ví dụ: đã tăng độ sáng viền neon và làm mượt vòng lặp theo ghi chú."
@@ -919,11 +919,11 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                       ? "Đang nộp…"
                       : selected
                         ? `Nộp duyệt nội bộ (v${selected.versionNumber})`
-                        : "Nộp duyệt nội bộ cho Staff"}
+                        : "Nộp duyệt nội bộ cho nhân viên"}
                   </button>
                   {studioHref && draftable && !selected && (
                     <Link href={studioHref} className={secondaryBtn}>
-                      <Palette size={15} /> Mở Studio vẽ ngay
+                      <Palette size={15} /> Mở trình vẽ vẽ ngay
                     </Link>
                   )}
                 </div>

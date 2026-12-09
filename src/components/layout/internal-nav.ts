@@ -122,7 +122,7 @@ export const menuItems: MenuItem[] = [
     roles: ["STAFF"],
   },
   {
-    label: "Quản lý commission",
+    label: "Quản lý yêu cầu thiết kế",
     description: "Theo dõi yêu cầu, phân công họa sĩ, duyệt bản nháp và quản lý ảnh gửi khách hàng",
     href: ROUTES.manager.commissions,
     icon: ClipboardList,

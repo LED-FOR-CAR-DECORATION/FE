@@ -49,7 +49,7 @@ export const commissionConfigs: CommissionFieldConfig[] = [
       {
         id: "opt-design-redesign",
         value: "redesign",
-        label: "Thiết kế lại nhân vật có sẵn (Redesign)",
+        label: "Thiết kế lại nhân vật có sẵn",
         price: 350000,
       },
     ],
@@ -71,7 +71,7 @@ export const commissionConfigs: CommissionFieldConfig[] = [
       {
         id: "opt-comp-standard",
         value: "standard",
-        label: "Tiêu chuẩn (Pixel 32x32 - 64x64)",
+        label: "Tiêu chuẩn (điểm ảnh 32x32 - 64x64)",
         price: 150000,
         badge: "Khuyên dùng",
       },
@@ -94,7 +94,7 @@ export const commissionConfigs: CommissionFieldConfig[] = [
       {
         id: "opt-anim-static",
         value: "static",
-        label: "Nhân vật tĩnh (Static Sprite)",
+        label: "Nhân vật tĩnh",
         price: 0,
       },
       {
@@ -115,7 +115,7 @@ export const commissionConfigs: CommissionFieldConfig[] = [
     id: "cfg-frames",
     key: "frames",
     fieldName: "Số khung hình hoạt ảnh",
-    description: "Số lượng frame chuyển động cho chu kỳ lặp (Loop Animation)",
+    description: "Số lượng khung hình chuyển động cho một chu kỳ lặp",
     renderType: "select",
     required: true,
     options: [
@@ -233,7 +233,7 @@ export const commissionConfigs: CommissionFieldConfig[] = [
     id: "cfg-priority",
     key: "priority",
     fieldName: "Mức ưu tiên giao hàng",
-    description: "Thời gian hoàn thiện bản vẽ Preview mong muốn",
+    description: "Thời gian hoàn thiện bản vẽ xem trước mong muốn",
     renderType: "radio",
     required: true,
     options: [
@@ -278,7 +278,7 @@ export const commissionConfigs: CommissionFieldConfig[] = [
     id: "cfg-deliverables",
     key: "deliverables",
     fieldName: "Sản phẩm bàn giao thêm",
-    description: "Các gói tệp đính kèm ngoài file chuẩn hiển thị LED",
+    description: "Các gói tệp đính kèm ngoài tệp chuẩn hiển thị LED",
     renderType: "select",
     required: true,
     options: [
@@ -303,7 +303,7 @@ export const commissionConfigs: CommissionFieldConfig[] = [
       {
         id: "opt-deliv-source",
         value: "source",
-        label: "Kèm File nguồn (.ASE / Aseprite Layer)",
+        label: "Kèm tệp nguồn (.ASE / lớp vẽ Aseprite)",
         price: 250000,
       },
     ],

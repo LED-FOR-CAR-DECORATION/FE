@@ -17,17 +17,17 @@ export const STATUS_META: Record<
 > = {
   IN_PROGRESS: {
     label: "Cần thiết kế",
-    hint: "Vẽ nhân vật, lưu phiên bản trong Studio rồi bấm Nộp duyệt nội bộ cho Staff.",
+    hint: "Vẽ nhân vật, lưu phiên bản trong trình vẽ rồi bấm Nộp duyệt nội bộ cho nhân viên.",
     tone: "todo",
   },
   INTERNAL_REVISION_REQUIRED: {
     label: "Cần chỉnh sửa",
-    hint: "Chỉnh sửa theo ghi chú kiểm duyệt, lưu phiên bản mới trong Studio rồi nộp lại.",
+    hint: "Chỉnh sửa theo ghi chú kiểm duyệt, lưu phiên bản mới trong trình vẽ rồi nộp lại.",
     tone: "todo",
   },
   INTERNAL_REVIEW: {
     label: "Chờ duyệt nội bộ",
-    hint: "Bạn đã nộp một phiên bản và đang chờ Staff kiểm duyệt nội bộ.",
+    hint: "Bạn đã nộp một phiên bản và đang chờ Nhân viên kiểm duyệt nội bộ.",
     tone: "wait",
   },
   PREVIEW_DELIVERED: {
@@ -225,12 +225,12 @@ export async function submitCommissionDraftVersion(params: {
 }): Promise<{ versionNumber: number; draftVersion: number }> {
   const { commissionId, version, designerNote } = params;
   if (!isHttpUrl(version.previewGifUrl)) {
-    throw new Error("Phiên bản này chưa có ảnh trên kho lưu trữ. Hãy mở Studio và lưu lại phiên bản.");
+    throw new Error("Phiên bản này chưa có ảnh trên kho lưu trữ. Hãy mở trình vẽ và lưu lại phiên bản.");
   }
 
   const response = await fetch(version.previewGifUrl, { cache: "no-store" });
   if (!response.ok) {
-    throw new Error("Không tải được ảnh phiên bản. Hãy mở Studio và lưu lại.");
+    throw new Error("Không tải được ảnh phiên bản. Hãy mở trình vẽ và lưu lại.");
   }
 
   const blob = await response.blob();

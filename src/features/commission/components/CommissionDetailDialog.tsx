@@ -252,7 +252,7 @@ export default function CommissionDetailDialog({ commissionId, onClose }: Commis
                   <dt className="flex items-center gap-1 font-semibold text-text-muted">
                     <Grid size={13} /> Kích thước LED
                   </dt>
-                  <dd className="font-black text-black">{detail.targetMatrixDimensions || "Theo brief"}</dd>
+                  <dd className="font-black text-black">{detail.targetMatrixDimensions || "Theo mô tả yêu cầu"}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="flex items-center gap-1 font-semibold text-text-muted">
@@ -328,7 +328,7 @@ export default function CommissionDetailDialog({ commissionId, onClose }: Commis
           {/* Description */}
           <section className="border-2 border-black bg-white p-3.5">
             <h3 className="mb-2 border-b-2 border-black pb-1.5 text-xs font-black uppercase">
-              Mô tả yêu cầu (Brief)
+              Mô tả yêu cầu
             </h3>
             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-main">
               {detail.description?.trim() || "Không có mô tả chi tiết."}

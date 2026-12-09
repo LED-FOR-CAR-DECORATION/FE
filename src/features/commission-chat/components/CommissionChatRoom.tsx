@@ -211,7 +211,7 @@ function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack, lock
   }, [messages]);
 
   return (
-    <section aria-label="Phòng chat thiết kế riêng" className={variant === "messenger"
+    <section aria-label="Phòng trò chuyện thiết kế riêng" className={variant === "messenger"
       ? "flex h-full min-h-0 flex-col overflow-hidden bg-white"
       : "neo-box-no-hover flex h-[calc(100vh-180px)] min-h-[480px] flex-col overflow-hidden bg-white"}>
       <header className="flex items-center justify-between gap-3 border-b-2 border-black bg-white px-4 py-3">
@@ -350,7 +350,7 @@ function ChatNotReady({ info, viewer }: { info: CommissionRoomInfo; viewer: Chat
 function senderLabel(message: CommissionMessage, viewer: ChatViewer, info: CommissionRoomInfo) {
   if (message.senderRole === "CUSTOMER") return viewer === "CUSTOMER" ? "Bạn" : info.customerName || "Khách hàng";
   if (viewer === "CUSTOMER") return info.assignedStaffName || "Nhân viên LUMINTRA";
-  const role = message.senderRole === "MANAGER" ? "Manager" : message.senderRole === "ADMIN" ? "Admin" : "Staff";
+  const role = message.senderRole === "MANAGER" ? "Quản lý" : message.senderRole === "ADMIN" ? "Quản trị viên" : "Nhân viên";
   return message.senderId ? `${role} #${message.senderId}` : role;
 }
 

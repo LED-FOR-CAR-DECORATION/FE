@@ -63,7 +63,7 @@ export default function StaffRevisionCard({ commissionId, status, revisionsUsed,
     <section aria-labelledby={`revision-card-${commissionId}`} className="space-y-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-4">
       <h3 id={`revision-card-${commissionId}`} className="font-bold text-amber-900">Yêu cầu chỉnh sửa từ khách</h3>
       <p className="text-sm text-amber-950">
-        {freeLeft === undefined ? "Khách xác nhận thẻ trong phòng chat."
+        {freeLeft === undefined ? "Khách xác nhận thẻ trong phòng trò chuyện."
           : freeLeft > 0 ? `Khách còn ${freeLeft} lượt chỉnh sửa miễn phí — thẻ này sẽ dùng 1 lượt khi khách xác nhận.`
             : `Khách đã hết lượt miễn phí — khách sẽ trả phí 10% giá ban đầu${estimatedFee !== undefined ? ` (khoảng ${formatPrice(estimatedFee)})` : ""} khi xác nhận.`}
       </p>

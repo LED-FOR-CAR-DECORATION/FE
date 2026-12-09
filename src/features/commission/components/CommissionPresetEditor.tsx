@@ -532,7 +532,7 @@ export default function CommissionPresetEditor({
                 <div className="flex items-start gap-2.5">
                   <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
                   <div className="space-y-1 text-xs">
-                    <p className="font-black uppercase text-black">Chế độ Gói Tùy chỉnh (CUSTOM)</p>
+                    <p className="font-black uppercase text-black">Chế độ Gói Tùy chỉnh</p>
                     <p className="font-medium text-text-muted">
                       Khi khách chọn gói này, hệ thống sẽ mở toàn bộ tiêu chí đang bật trong{" "}
                       <strong>Thư viện Tiêu chí</strong> để khách tự phối thông số và cộng phụ phí tự động.

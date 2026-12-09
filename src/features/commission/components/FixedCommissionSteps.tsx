@@ -34,7 +34,7 @@ export function CommissionDesignPicker({ design, onChange, fields = COMMISSION_D
       ))}
       {design.format === "gif" && (
         <label>
-          Số frame ({MIN_COMMISSION_FRAMES}–{MAX_COMMISSION_FRAMES})
+          Số khung hình ({MIN_COMMISSION_FRAMES}–{MAX_COMMISSION_FRAMES})
           <input className={field} type="number" min={MIN_COMMISSION_FRAMES} max={MAX_COMMISSION_FRAMES}
             step={1} value={design.frames} onChange={(event) => onChange({ ...design, frames: event.target.value })} />
         </label>
@@ -238,7 +238,7 @@ export function CommissionPayment({ code, amount, onPay, onBack }: {
         <div><dt>Nội dung chuyển khoản</dt><dd className="font-mono font-bold">{code}</dd></div>
       </dl>
       <CommissionActions>
-        <button type="button" onClick={onBack}>Quay lại brief</button>
+        <button type="button" onClick={onBack}>Quay lại mô tả yêu cầu</button>
         <button type="button" className={commissionButton} onClick={onPay}>Mô phỏng thanh toán thành công</button>
       </CommissionActions>
     </div>

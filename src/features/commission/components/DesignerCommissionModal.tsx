@@ -1,4 +1,5 @@
 "use client";
+import { commissionStatusLabel } from "@/features/commission-chat/commission-status";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -221,7 +222,7 @@ export default function DesignerCommissionModal({
     ? "Tiếp tục vẽ bản nháp"
     : latestVersion
       ? `Chỉnh sửa v${latestVersion.versionNumber}`
-      : "Mở Studio vẽ v1";
+      : "Mở trình vẽ vẽ v1";
 
   const canSubmit = Boolean(detail && draftable && selectedVersion && !submitting && !loading);
 
@@ -233,7 +234,7 @@ export default function DesignerCommissionModal({
       icon={<Palette className="h-5 w-5" aria-hidden="true" />}
       description={`Khổ LED: ${detail?.targetMatrixDimensions ?? initialMatrix ?? matrix}${
         detail?.customerName ? ` · Khách: ${detail.customerName}` : ""
-      }${detail?.assignedStaffName ? ` · Staff: ${detail.assignedStaffName}` : ""}`}
+      }${detail?.assignedStaffName ? ` · Nhân viên: ${detail.assignedStaffName}` : ""}`}
       size="xl"
       busy={submitting || creating}
       footer={
@@ -302,8 +303,8 @@ export default function DesignerCommissionModal({
                   !draftable
                     ? "Chỉ nộp được khi đơn ở trạng thái Cần thiết kế hoặc Cần chỉnh sửa"
                     : !selectedVersion
-                      ? "Cần lưu ít nhất 1 phiên bản trong Studio trước khi nộp duyệt"
-                      : `Nộp v${selectedVersion.versionNumber} để Staff duyệt nội bộ`
+                      ? "Cần lưu ít nhất 1 phiên bản trong trình vẽ trước khi nộp duyệt"
+                      : `Nộp v${selectedVersion.versionNumber} để nhân viên duyệt nội bộ`
                 }
                 className="btn-primary inline-flex items-center gap-2 text-xs font-black uppercase disabled:cursor-not-allowed disabled:opacity-50"
               >
@@ -376,7 +377,7 @@ export default function DesignerCommissionModal({
           >
             <CheckCircle2 size={16} className="shrink-0 text-primary-ink" />
             <span>
-              Đã nộp phiên bản v{submitted.versionNumber} (bản nộp #{submitted.draftVersion}) để Staff duyệt nội bộ!
+              Đã nộp phiên bản v{submitted.versionNumber} (bản nộp #{submitted.draftVersion}) để nhân viên duyệt nội bộ!
             </span>
           </div>
         )}
@@ -438,13 +439,13 @@ export default function DesignerCommissionModal({
                     <Palette size={30} className="opacity-60" />
                     <p className="text-xs font-bold text-slate-200">
                       {character === null
-                        ? "Yêu cầu này chưa tạo file nhân vật."
+                        ? "Yêu cầu này chưa tạo tệp nhân vật."
                         : "Chưa có phiên bản hoàn thiện nào."}
                     </p>
                     <p className="max-w-xs text-[11px] text-slate-400">
                       {character === null
-                        ? 'Bấm "Tạo nhân vật & Vẽ ngay" bên dưới để mở Pixel Studio.'
-                        : 'Bấm nút "Mở Studio..." bên dưới, vẽ và bấm Lưu v1 để nộp Staff.'}
+                        ? 'Bấm "Tạo nhân vật & Vẽ ngay" bên dưới để mở trình vẽ điểm ảnh.'
+                        : 'Bấm nút "Mở trình vẽ..." bên dưới, vẽ và bấm Lưu v1 để nộp nhân viên.'}
                     </p>
                   </div>
                 )}
@@ -557,16 +558,16 @@ export default function DesignerCommissionModal({
               {/* Always-visible Staff Submission Box */}
               <div className="border-2 border-black bg-[#eef8f0] p-3">
                 <h3 className="mb-1.5 flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-black">
-                  <Send size={13} /> Nộp duyệt nội bộ cho Staff
+                  <Send size={13} /> Nộp duyệt nội bộ cho nhân viên
                 </h3>
 
                 {!draftable ? (
                   <p className="text-xs font-medium text-black">
-                    Đơn đang ở trạng thái <strong>{activeStatus}</strong> nên tạm khóa nộp bản nháp mới. Bạn vẫn có thể mở Studio để vẽ tiếp.
+                    Đơn đang ở trạng thái <strong>{commissionStatusLabel(activeStatus)}</strong> nên tạm khóa nộp bản nháp mới. Bạn vẫn có thể mở trình vẽ để vẽ tiếp.
                   </p>
                 ) : versions.length === 0 ? (
                   <p className="text-xs font-medium text-black">
-                    Hãy mở Pixel Art Studio và bấm <strong>Lưu v1</strong>, sau đó quay lại đây bấm nút{" "}
+                    Hãy mở trình vẽ điểm ảnh và bấm <strong>Lưu v1</strong>, sau đó quay lại đây bấm nút{" "}
                     <strong>Nộp duyệt nội bộ</strong> bên dưới.
                   </p>
                 ) : (
@@ -575,7 +576,7 @@ export default function DesignerCommissionModal({
                       htmlFor="modal-designer-note"
                       className="mb-1 block text-[11px] font-bold text-black/80"
                     >
-                      Ghi chú gửi Staff (không bắt buộc)
+                      Ghi chú gửi nhân viên (không bắt buộc)
                     </label>
                     <textarea
                       id="modal-designer-note"
@@ -584,7 +585,7 @@ export default function DesignerCommissionModal({
                       value={note}
                       disabled={submitting}
                       onChange={(e) => setNote(e.target.value)}
-                      placeholder="Ví dụ: Đã hoàn thiện animation theo yêu cầu, nhờ Staff duyệt..."
+                      placeholder="Ví dụ: Đã hoàn thiện hoạt ảnh theo yêu cầu, nhờ nhân viên duyệt..."
                       className="w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-medium text-black focus:shadow-[2px_2px_0_0_#000] focus:outline-none"
                     />
                   </>

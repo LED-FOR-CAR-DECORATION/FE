@@ -124,7 +124,7 @@ export function sendCommissionMessage(commissionId: number, body: SendCommission
 export async function uploadCommissionChatImage(commissionId: number, file: File) {
   const uploaded = await uploadMediaFile(file, "COMMISSION_CHAT", commissionId);
   if (uploaded.localPreviewUrl) URL.revokeObjectURL(uploaded.localPreviewUrl);
-  if (!uploaded.objectKey) throw new Error("Không nhận được mã ảnh chat.");
+  if (!uploaded.objectKey) throw new Error("Không nhận được mã ảnh trò chuyện.");
   return uploaded.objectKey;
 }
 

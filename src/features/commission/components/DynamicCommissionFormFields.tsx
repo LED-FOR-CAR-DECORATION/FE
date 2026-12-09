@@ -56,7 +56,7 @@ export default function DynamicCommissionFormFields({
                 )}
               </div>
               <span className="shrink-0 rounded-md bg-[#eaf5e8] px-2 py-0.5 text-[10px] font-bold text-[#155e59]">
-                {field.renderType === "radio" ? "RadioGroup" : "Select"}
+                {field.renderType === "radio" ? "Chọn một phương án" : "Danh sách lựa chọn"}
               </span>
             </div>
 

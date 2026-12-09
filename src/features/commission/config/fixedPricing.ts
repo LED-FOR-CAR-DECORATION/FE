@@ -24,7 +24,12 @@ export type CommissionDesignField = {
   options: readonly { value: string; label: string }[];
 };
 
-const options = (...labels: string[]) => labels.map((label) => ({ value: label, label }));
+const optionLabels: Record<string, string> = {
+  "Biểu tượng (icon)": "Biểu tượng",
+  "Pixel art thường": "Đồ họa điểm ảnh",
+  "Theo brief": "Theo mô tả yêu cầu",
+};
+const options = (...labels: string[]) => labels.map((value) => ({ value, label: optionLabels[value] ?? value }));
 
 export const COMMISSION_DESIGN_FIELDS: readonly CommissionDesignField[] = [
   { key: "subject", label: "Đối tượng chính", options: options("Nhân vật", "Biểu tượng (icon)", "Logo", "Đồ vật") },
@@ -40,7 +45,7 @@ export const COMMISSION_DESIGN_FIELDS: readonly CommissionDesignField[] = [
   { key: "framing", label: "Khung hình nhân vật", options: [{ value: "", label: "Chưa chọn" }, ...options("Chân dung", "Từ ngực trở lên", "Nửa người", "Toàn thân")] },
   { key: "characterCount", label: "Số nhân vật", options: [
     { value: "1", label: "1 nhân vật" }, { value: "2", label: "2 nhân vật" },
-    { value: "3+", label: "3 nhân vật trở lên (ghi rõ trong brief)" },
+    { value: "3+", label: "3 nhân vật trở lên (ghi rõ trong mô tả yêu cầu)" },
   ] },
   { key: "palette", label: "Bảng màu", options: [
     { value: "", label: "Chưa chọn" }, ...options("Ấm", "Lạnh", "Tương phản cao", "Neon", "Theo ảnh tham khảo"),

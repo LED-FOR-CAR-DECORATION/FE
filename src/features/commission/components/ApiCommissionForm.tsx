@@ -26,7 +26,8 @@ import type { PricingOptionResponse } from "@/api_client/models/PricingOptionRes
 import { loadSession } from "@/lib/auth/session";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useGallery } from "@/features/character/context/GalleryContext";
-import { isRequestCancelled } from "@/features/commission/errors";
+import { commissionErrorMessage, isRequestCancelled } from "@/features/commission/errors";
+import { commissionPricingLabel } from "../localization";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { getCommissionPricing, submitCommission, uploadCommissionReference } from "../services/customer-commission.api";
 import { CommissionBrief } from "./FixedCommissionSteps";
@@ -44,7 +45,7 @@ const CONTROL_CLASS =
 const REFERENCE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 function optionLabel(option: PricingOptionResponse): string {
-  return (option.optionLabel ?? "").replace(/\s*\(\+\d+(?:[.,]\d+)?%\s+(?:Base|Subtotal)\)\s*$/i, "");
+  return commissionPricingLabel((option.optionLabel ?? "").replace(/\s*\(\+\d+(?:[.,]\d+)?%\s+(?:Base|Subtotal)\)\s*$/i, ""));
 }
 
 function optionPriceTag(option: PricingOptionResponse, isBundled = false): string {
@@ -214,7 +215,11 @@ export default function ApiCommissionForm() {
     let active = true;
     request
       .then(({ data }) => {
-        if (active) setPricing(data);
+        if (active) setPricing(data ? {
+          ...data,
+          tiers: data.tiers?.map((tier) => ({ ...tier, tierName: commissionPricingLabel(tier.tierName) })),
+          rules: data.rules?.map((rule) => ({ ...rule, configName: commissionPricingLabel(rule.configName) })),
+        } : data);
       })
       .catch((cause: unknown) => {
         if (active && !isRequestCancelled(cause)) setPricingError(true);
@@ -453,8 +458,7 @@ export default function ApiCommissionForm() {
       });
       router.replace(commissionPaymentPath(data.commissionId));
     } catch (cause) {
-      const body = (cause as { body?: { message?: string } }).body;
-      setError(body?.message || "Không thể gửi yêu cầu thiết kế riêng. Hãy thử lại.");
+      setError(commissionErrorMessage(cause, "Không thể gửi yêu cầu thiết kế riêng. Hãy thử lại."));
       pending.current = false;
       setBusy(false);
     }

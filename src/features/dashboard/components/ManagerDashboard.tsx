@@ -6,30 +6,23 @@ import {
   AlertTriangle,
   ArrowDownRight,
   ArrowUpRight,
-  CheckCircle2,
   ChevronRight,
   GitCompareArrows,
   ImageIcon,
   LayoutDashboard,
   PieChart,
   RefreshCw,
-  ShieldAlert,
-  Sparkles,
   TrendingUp,
   X,
 } from "lucide-react";
-import CharacterReviewModal from "./CharacterReviewModal";
 import MonthlyRevenueChartCard from "./MonthlyRevenueChartCard";
 import RevenueDrilldownDrawer, {
   type RevenueDrilldownQuery,
 } from "./RevenueDrilldownDrawer";
 import {
-  fetchCharacterStoreDrafts,
   fetchManagerKpiOverview,
   type ManagerKpiOverview,
-  type StoreDraftItem,
 } from "@/lib/api/dashboard";
-import { apiUpdateProductStatus, apiUpdateStoreProduct } from "@/lib/api/products";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { ManagerKpiSummary, RevenueCategoryItem, TopProductItem } from "../types";
 import { ROUTES } from "@/config/routes";
@@ -47,6 +40,101 @@ const EMPTY_KPI: ManagerKpiSummary = {
   activeSubscriptionsCount: 0,
   activePriceConfigsCount: 0,
 };
+
+interface MetricCardProps {
+  title: string;
+  subtitle: string;
+  value: string;
+  valueClassName?: string;
+  badge: {
+    label: string;
+    className: string;
+  };
+  growth?: {
+    value: string;
+    isPositive: boolean;
+  };
+  footerText: string;
+  footerAction?: React.ReactNode;
+  onValueClick?: () => void;
+}
+
+function MetricCard({
+  title,
+  subtitle,
+  value,
+  valueClassName = "text-black",
+  badge,
+  growth,
+  footerText,
+  footerAction,
+  onValueClick,
+}: MetricCardProps) {
+  return (
+    <div className="flex h-full flex-col justify-between border-2 border-black bg-white p-5 shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000]">
+      <div>
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="min-w-0">
+            <p className="text-xs font-black uppercase leading-snug tracking-wider text-black">
+              {title}
+            </p>
+            <p className="mt-0.5 text-[11px] font-medium leading-snug text-text-muted">
+              {subtitle}
+            </p>
+          </div>
+
+          <span
+            className={`inline-flex shrink-0 items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider whitespace-nowrap shadow-[1px_1px_0_0_#000] ${badge.className}`}
+          >
+            {badge.label}
+          </span>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
+          {onValueClick ? (
+            <button
+              type="button"
+              onClick={onValueClick}
+              title="Nhấn để truy xuất danh sách đơn hàng đóng góp"
+              className={`cursor-pointer text-left text-xl font-black tracking-tight tabular-nums underline-offset-4 decoration-2 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:text-2xl ${valueClassName}`}
+            >
+              {value}
+            </button>
+          ) : (
+            <span
+              className={`text-xl font-black tracking-tight tabular-nums sm:text-2xl ${valueClassName}`}
+            >
+              {value}
+            </span>
+          )}
+
+          {growth && (
+            <span
+              className={`inline-flex items-center gap-0.5 border border-black px-1.5 py-0.5 text-[11px] font-black tabular-nums shadow-[1px_1px_0_0_#000] ${growth.isPositive
+                  ? "bg-primary/70 text-black"
+                  : "bg-[#fecaca] text-black"
+                }`}
+            >
+              {growth.isPositive ? (
+                <ArrowUpRight className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
+              ) : (
+                <ArrowDownRight className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
+              )}
+              {growth.value}
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-gray-200 pt-3.5">
+        <span className="min-w-0 flex-1 text-xs font-medium leading-relaxed text-text-muted">
+          {footerText}
+        </span>
+        {footerAction}
+      </div>
+    </div>
+  );
+}
 
 const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
   HARDWARE: "Phần cứng",
@@ -73,6 +161,13 @@ const CATEGORY_STORE_COLORS: Record<string, string> = {
 
 function resolveCategoryColor(category: string, fallbackColor: string): string {
   return CATEGORY_STORE_COLORS[category] ?? fallbackColor;
+}
+
+function formatRevenuePeriodVi(period?: string): string {
+  if (!period) return "So với tháng trước";
+  return period
+    .replace(/^vs\.\s*/i, "So với ")
+    .replace(/^vs\s+/i, "So với ");
 }
 
 function currentMonth(): string {
@@ -219,11 +314,10 @@ function RevenueDonutChart({
               onBlur={() => setHoveredCategory(null)}
               onClick={() => onSelectCategory(item.category)}
               title={`Xem các đơn hàng đóng góp cho ${PRODUCT_CATEGORY_LABELS[item.category] ?? item.category}`}
-              className={`group flex w-full cursor-pointer items-center justify-between gap-2 border-2 px-3 py-2 text-left text-xs transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                isHovered
+              className={`group flex w-full cursor-pointer items-center justify-between gap-2 border-2 px-3 py-2 text-left text-xs transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isHovered
                   ? "border-black bg-primary/25 shadow-[2px_2px_0_0_#000]"
                   : "border-black/15 bg-gray-50 hover:border-black hover:bg-primary/15 hover:shadow-[2px_2px_0_0_#000]"
-              }`}
+                }`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
@@ -444,9 +538,8 @@ function TopProductsCard({
                 >
                   <div className="flex min-w-0 items-start gap-2.5">
                     <span
-                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border border-black text-[11px] font-black tabular-nums shadow-[1px_1px_0_0_#000] ${
-                        idx === 0 ? topBadgeBg : "bg-white text-black"
-                      }`}
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border border-black text-[11px] font-black tabular-nums shadow-[1px_1px_0_0_#000] ${idx === 0 ? topBadgeBg : "bg-white text-black"
+                        }`}
                     >
                       #{prod.rank}
                     </span>
@@ -533,8 +626,6 @@ function TopProductsCard({
 export default function ManagerDashboard() {
   const { user } = useAuth();
   const isAdmin = user?.role === "ADMIN";
-  const [drafts, setDrafts] = useState<StoreDraftItem[]>([]);
-  const [selectedDraft, setSelectedDraft] = useState<StoreDraftItem | null>(null);
   const [drilldownQuery, setDrilldownQuery] = useState<RevenueDrilldownQuery | null>(null);
   const [month, setMonth] = useState("");
   const [initialMonth, setInitialMonth] = useState("");
@@ -578,17 +669,15 @@ export default function ManagerDashboard() {
       }),
       shouldFetchCompare
         ? fetchManagerKpiOverview({
-            month: compareWith,
-            refresh: shouldRefresh,
-          }).catch(() => null)
+          month: compareWith,
+          refresh: shouldRefresh,
+        }).catch(() => null)
         : Promise.resolve(null),
-      fetchCharacterStoreDrafts().catch(() => [] as StoreDraftItem[]),
     ])
-      .then(([kpiRes, compareRes, draftList]) => {
+      .then(([kpiRes, compareRes]) => {
         if (cancelled) return;
         setOverview(kpiRes);
         setCompareOverview(compareRes);
-        setDrafts(draftList);
       })
       .catch((err) => {
         if (cancelled) return;
@@ -624,10 +713,10 @@ export default function ManagerDashboard() {
   const compareDailyRevenue = compareOverview?.dailyRevenue ?? [];
   const sharedMaxDailyRevenue = isComparing
     ? Math.max(
-        ...dailyRevenue.map((p) => Number(p.revenue) || 0),
-        ...compareDailyRevenue.map((p) => Number(p.revenue) || 0),
-        1,
-      )
+      ...dailyRevenue.map((p) => Number(p.revenue) || 0),
+      ...compareDailyRevenue.map((p) => Number(p.revenue) || 0),
+      1,
+    )
     : undefined;
   const compareDeltaVnd = kpi.totalRevenue - compareKpi.totalRevenue;
   const compareDeltaPct =
@@ -636,70 +725,13 @@ export default function ManagerDashboard() {
       : kpi.totalRevenue > 0
         ? 100
         : 0;
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) {
-        clearTimeout(toastTimerRef.current);
-      }
-    };
-  }, []);
-
-  const showToast = (message: string) => {
-    setToastMessage(message);
-    if (toastTimerRef.current) {
-      clearTimeout(toastTimerRef.current);
-    }
-    toastTimerRef.current = setTimeout(() => setToastMessage(null), 4000);
-  };
-
-  const handleApproveDraft = async (draft: StoreDraftItem, price: number) => {
-    const safeThumb =
-      draft.thumbnailUrl && /^https?:\/\/\S+$/i.test(draft.thumbnailUrl)
-        ? draft.thumbnailUrl
-        : undefined;
-    const safeGallery = (draft.galleryUrls || []).filter((u) => /^https?:\/\/\S+$/i.test(u));
-
-    await apiUpdateStoreProduct(draft.productId, {
-      productName: draft.productName,
-      basePrice: price,
-      description: draft.description || undefined,
-      thumbnailUrl: safeThumb,
-      galleryUrls: safeGallery,
-    });
-    await apiUpdateProductStatus(draft.productId, "PUBLISHED");
-    setDrafts((prev) => prev.filter((item) => item.productId !== draft.productId));
-    triggerFreshReload();
-    showToast(`Đã duyệt và mở bán thành công "${draft.productName}" trên cửa hàng.`);
-  };
-
-  const handleRejectDraft = async (draft: StoreDraftItem) => {
-    await apiUpdateProductStatus(draft.productId, "ARCHIVED");
-    setDrafts((prev) => prev.filter((item) => item.productId !== draft.productId));
-    triggerFreshReload();
-    showToast(`Đã lưu trữ / từ chối mở bán "${draft.productName}".`);
-  };
-
-  const pendingCount = overview ? kpi.pendingCharactersCount : drafts.length;
+  const pendingCount = kpi.pendingCharactersCount;
+  const lowStockCount = kpi.lowStockModelsCount;
+  const growthPositive = kpi.revenueGrowthPercent >= 0;
 
   return (
     <div className="manager-neo-dashboard w-full font-sans text-text-main">
-      {/* Storefront-matched Toast Notification */}
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed bottom-6 right-6 z-50 flex items-center gap-3 border-2 border-black bg-white px-4 py-3 text-xs font-bold text-black shadow-[4px_4px_0_0_#000]"
-        >
-          <span className="grid h-6 w-6 shrink-0 place-items-center border border-black bg-primary">
-            <CheckCircle2 className="h-3.5 w-3.5 text-black" aria-hidden="true" />
-          </span>
-          <span>{toastMessage}</span>
-        </div>
-      )}
-
       <div className="flex flex-col gap-6">
         {/* Top Row: Storefront-aligned Header Banner & Period Toolbar */}
         <header className="border-2 border-black border-l-8 border-l-primary bg-white p-5 shadow-[4px_4px_0_0_#000] sm:p-6">
@@ -765,11 +797,10 @@ export default function ManagerDashboard() {
                         setCompareWith("");
                       }
                     }}
-                    className={`cursor-pointer border-2 border-black px-2.5 py-1 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                      active
+                    className={`cursor-pointer border-2 border-black px-2.5 py-1 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${active
                         ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
                         : "bg-white text-black hover:bg-primary/20"
-                    }`}
+                      }`}
                   >
                     {formatMonthPillLabel(ym)}
                   </button>
@@ -802,9 +833,8 @@ export default function ManagerDashboard() {
                 type="month"
                 value={compareWith}
                 onChange={(e) => setCompareWith(e.target.value)}
-                className={`border-2 border-black px-2.5 py-1.5 text-xs font-bold text-black tabular-nums ${
-                  isComparing ? "bg-[#fef9c3]" : "bg-gray-50 focus:bg-white"
-                }`}
+                className={`border-2 border-black px-2.5 py-1.5 text-xs font-bold text-black tabular-nums ${isComparing ? "bg-[#fef9c3]" : "bg-gray-50 focus:bg-white"
+                  }`}
               />
             </label>
 
@@ -862,6 +892,137 @@ export default function ManagerDashboard() {
           </div>
         )}
 
+        {/* Second Row: 4 Equal-Width Key Metric Cards */}
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard
+            title="Tổng doanh thu"
+            subtitle={`Tháng ${month || "—"} (VND)`}
+            value={kpiLoading && !overview ? "…" : formatPrice(kpi.totalRevenue)}
+            valueClassName="text-primary-ink"
+            badge={{
+              label: growthPositive ? "Tăng trưởng" : "Giảm",
+              className: growthPositive ? "bg-primary text-black" : "bg-[#fecaca] text-black",
+            }}
+            growth={{
+              value: `${growthPositive ? "+" : ""}${kpi.revenueGrowthPercent}%`,
+              isPositive: growthPositive,
+            }}
+            footerText={formatRevenuePeriodVi(kpi.revenuePeriod)}
+            onValueClick={() =>
+              setDrilldownQuery({
+                month,
+                category: "ALL",
+                titleHint: "Tổng doanh thu",
+              })
+            }
+            footerAction={
+              <button
+                type="button"
+                onClick={() =>
+                  setDrilldownQuery({
+                    month,
+                    category: "ALL",
+                    titleHint: "Tổng doanh thu",
+                  })
+                }
+                className="inline-flex shrink-0 cursor-pointer items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+              >
+                Truy xuất đơn
+              </button>
+            }
+          />
+
+          <MetricCard
+            title="Nhân vật chờ duyệt"
+            subtitle="Chờ quản lý thẩm định"
+            value={`${pendingCount} Sản phẩm`}
+            badge={
+              pendingCount === 0
+                ? {
+                  label: "Đã xử lý hết",
+                  className: "bg-primary text-black",
+                }
+                : {
+                  label: "Cần duyệt",
+                  className: "bg-[#fef08a] text-black",
+                }
+            }
+            footerText={
+              pendingCount > 0
+                ? "Đang chờ duyệt mở bán trên Store"
+                : "Không có nhân vật chờ duyệt trên Store"
+            }
+            footerAction={
+              <Link
+                href={ROUTES.manager.store}
+                className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+              >
+                Duyệt ngay
+              </Link>
+            }
+          />
+
+          <MetricCard
+            title="Mẫu LED sắp hết"
+            subtitle="Cần nhập thêm vào kho"
+            value={`${lowStockCount} Mẫu thiết bị`}
+            badge={
+              lowStockCount === 0
+                ? {
+                  label: "Ổn định",
+                  className: "bg-primary text-black",
+                }
+                : {
+                  label: "Cần nhập thêm",
+                  className: "bg-[#fecaca] text-black",
+                }
+            }
+            footerText={
+              lowStockLeds[0]
+                ? `${lowStockLeds[0].name} còn ${lowStockLeds[0].currentStock} chiếc`
+                : "Tồn kho ổn định"
+            }
+            footerAction={
+              <Link
+                href={ROUTES.manager.inventory}
+                className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+              >
+                Xem chi tiết
+              </Link>
+            }
+          />
+
+          <MetricCard
+            title="Bảo hành cần xử lý"
+            subtitle="Phiếu bảo hành đang chờ duyệt"
+            value={`Còn ${kpi.pendingWarrantyClaimsCount} phiếu cần duyệt`}
+            badge={
+              kpi.pendingWarrantyClaimsCount === 0
+                ? {
+                  label: "Đã xử lý hết",
+                  className: "bg-primary text-black",
+                }
+                : {
+                  label: "Cần xử lý",
+                  className: "bg-[#fed7aa] text-black",
+                }
+            }
+            footerText={
+              warrantyAlerts.length > 0
+                ? `Trên tổng số ${warrantyAlerts.length} phiếu chưa hoàn thành`
+                : "Không có phiếu bảo hành tồn đọng"
+            }
+            footerAction={
+              <Link
+                href={ROUTES.manager.warranty}
+                className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+              >
+                Xử lý ngay
+              </Link>
+            }
+          />
+        </div>
+
         {/* Third Row: Monthly Daily Revenue Chart & Side-by-Side Comparison */}
         {isComparing ? (
           <div className="flex flex-col gap-6">
@@ -897,11 +1058,10 @@ export default function ManagerDashboard() {
                   </strong>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 border-2 border-black px-2.5 py-1 font-black shadow-[2px_2px_0_0_#000] ${
-                    compareDeltaVnd >= 0
+                  className={`inline-flex items-center gap-1 border-2 border-black px-2.5 py-1 font-black shadow-[2px_2px_0_0_#000] ${compareDeltaVnd >= 0
                       ? "bg-primary text-black"
                       : "bg-[#fecaca] text-black"
-                  }`}
+                    }`}
                 >
                   {compareDeltaVnd >= 0 ? (
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden="true" />
@@ -1077,305 +1237,7 @@ export default function ManagerDashboard() {
             </div>
           </div>
         )}
-
-        {/* Bottom Row: Full-Width Actionable Review Queue Table */}
-        <section
-          aria-label="Danh sách nhân vật chờ duyệt"
-          className="border-2 border-black bg-white p-5 shadow-[4px_4px_0_0_#000] sm:p-6"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-black pb-4">
-            <div className="flex items-start gap-2.5">
-              <div
-                className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
-                  pendingCount > 0 ? "bg-[#fef08a]" : "bg-primary"
-                }`}
-              >
-                <Sparkles className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-sm font-black uppercase tracking-wider text-black sm:text-base">
-                    DANH SÁCH NHÂN VẬT CHỜ DUYỆT
-                  </h2>
-                  <span
-                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider tabular-nums shadow-[1px_1px_0_0_#000] ${
-                      pendingCount > 0
-                        ? "bg-[#fef08a] text-black"
-                        : "bg-primary text-black"
-                    }`}
-                  >
-                    {pendingCount} chờ duyệt
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs font-medium text-text-muted">
-                  Kiểm tra hiển thị Pixel Art trực tiếp trước khi định giá và mở bán trên cửa hàng.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-5 overflow-x-auto border-2 border-black">
-            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b-2 border-black bg-[#e9f5ed] text-[11px] font-black uppercase tracking-wider text-black">
-                  <th className="px-4 py-3 text-left">Sản phẩm nhân vật</th>
-                  <th className="px-4 py-3 text-left">Mô tả</th>
-                  <th className="px-4 py-3 text-left">Ngày gửi</th>
-                  <th className="px-4 py-3 text-right">Giá bán</th>
-                  <th className="px-4 py-3 text-left">Trạng thái</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y-2 divide-black/10 bg-white">
-                {drafts.length > 0 ? (
-                  drafts.map((row) => (
-                    <tr
-                      key={row.productId}
-                      className="transition-colors duration-150 hover:bg-[#f3faf5]"
-                    >
-                      <td className="px-4 py-3.5">
-                        <div className="flex items-center gap-3">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden border-2 border-black bg-gray-50">
-                            {row.thumbnailUrl ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={row.thumbnailUrl}
-                                alt={row.productName}
-                                className="h-full w-full object-contain [image-rendering:pixelated]"
-                              />
-                            ) : (
-                              <ImageIcon className="h-4 w-4 text-text-muted" aria-hidden="true" />
-                            )}
-                          </div>
-                          <div>
-                            <p className="text-xs font-black uppercase text-black sm:text-sm">
-                              {row.productName}
-                            </p>
-                            <span className="mt-0.5 inline-flex items-center border border-black bg-gray-100 px-1.5 py-0.2 font-mono text-[10px] font-bold text-black">
-                              #{row.productId}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="max-w-xs px-4 py-3.5">
-                        <p className="line-clamp-2 text-xs font-medium text-text-muted">
-                          {row.description || "Chưa có mô tả chi tiết."}
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs font-medium text-text-muted tabular-nums">
-                        {new Date(row.createdAt).toLocaleString("vi-VN")}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right text-sm font-black text-primary-ink tabular-nums">
-                        {Number(row.basePrice ?? 0) === 0
-                          ? "Chưa định giá (0 VND)"
-                          : formatPrice(Number(row.basePrice))}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <span className="inline-flex items-center border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
-                          Chờ duyệt
-                        </span>
-                      </td>
-                      <td className="px-4 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedDraft(row)}
-                          className="btn-primary inline-flex items-center px-3 py-1.5 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
-                        >
-                          Xét duyệt
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center">
-                      <div className="mx-auto flex max-w-sm flex-col items-center">
-                        <p className="text-xs font-black uppercase tracking-wide text-black sm:text-sm">
-                          Tuyệt vời! Hiện không còn nhân vật nào đang chờ duyệt.
-                        </p>
-                        <p className="mt-1 text-xs font-medium text-text-muted">
-                          Các mẫu thiết kế Pixel Art mới gửi từ nhà thiết kế sẽ hiển thị tại đây.
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-gray-200 pt-3 text-xs font-medium text-text-muted">
-            <span>
-              Hiển thị <strong className="font-black text-black">{drafts.length}</strong> bản thiết kế nhân vật đang chờ duyệt trên hệ thống.
-            </span>
-            <Link
-              href={ROUTES.manager.store}
-              className="font-black uppercase tracking-wide text-primary-ink hover:underline"
-            >
-              Mở trang Quản lý cửa hàng sản phẩm →
-            </Link>
-          </div>
-        </section>
-
-        {/* Warranty Alerts Queue */}
-        <section
-          aria-label="Danh sách phiếu bảo hành cần xử lý"
-          className="border-2 border-black bg-white p-5 shadow-[4px_4px_0_0_#000] sm:p-6"
-        >
-          <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-black pb-4">
-            <div className="flex items-start gap-2.5">
-              <div
-                className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
-                  kpi.pendingWarrantyClaimsCount > 0 ? "bg-[#fed7aa]" : "bg-primary"
-                }`}
-              >
-                <ShieldAlert className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <h2 className="text-sm font-black uppercase tracking-wider text-black sm:text-base">
-                    PHIẾU BẢO HÀNH CẦN XỬ LÝ
-                  </h2>
-                  <span
-                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider tabular-nums shadow-[1px_1px_0_0_#000] ${
-                      kpi.pendingWarrantyClaimsCount > 0
-                        ? "bg-[#fecaca] text-black"
-                        : "bg-primary text-black"
-                    }`}
-                  >
-                    {kpi.pendingWarrantyClaimsCount} chờ tiếp nhận
-                  </span>
-                </div>
-                <p className="mt-0.5 text-xs font-medium text-text-muted">
-                  Tối đa 5 yêu cầu bảo hành đang mở gần nhất (ưu tiên phiếu chờ duyệt trước).
-                </p>
-              </div>
-            </div>
-
-            <Link
-              href={ROUTES.manager.warranty}
-              className="btn-secondary inline-flex items-center px-3 py-1.5 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
-            >
-              Xử lý bảo hành
-            </Link>
-          </div>
-
-          <div className="mt-5 overflow-x-auto border-2 border-black">
-            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b-2 border-black bg-[#e9f5ed] text-[11px] font-black uppercase tracking-wider text-black">
-                  <th className="px-4 py-3 text-left">Mã phiếu</th>
-                  <th className="px-4 py-3 text-left">Khách hàng</th>
-                  <th className="px-4 py-3 text-left">Thiết bị</th>
-                  <th className="px-4 py-3 text-left">Mô tả sự cố</th>
-                  <th className="px-4 py-3 text-left">Ngày gửi</th>
-                  <th className="px-4 py-3 text-left">Trạng thái</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y-2 divide-black/10 bg-white">
-                {warrantyAlerts.length > 0 ? (
-                  warrantyAlerts.map((ticket) => (
-                    <tr
-                      key={ticket.ticketId}
-                      className="transition-colors duration-150 hover:bg-[#f3faf5]"
-                    >
-                      <td className="whitespace-nowrap px-4 py-3.5 font-mono text-xs font-black text-black tabular-nums">
-                        #{ticket.ticketId}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-xs font-black text-black sm:text-sm">
-                          {ticket.customerName || "Khách hàng"}
-                        </p>
-                        <p className="text-xs font-medium text-text-muted">
-                          {ticket.customerEmail || "—"}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="text-xs font-black uppercase text-black">
-                          {ticket.deviceModel || "Thiết bị LED"}
-                        </p>
-                        <span className="mt-0.5 inline-flex items-center border border-black bg-gray-100 px-1.5 py-0.2 font-mono text-[11px] font-bold text-black">
-                          {ticket.deviceSerial}
-                        </span>
-                      </td>
-                      <td className="max-w-xs px-4 py-3.5">
-                        <p className="line-clamp-2 text-xs font-medium text-text-muted">
-                          {ticket.issueDescription}
-                        </p>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-xs font-medium text-text-muted tabular-nums">
-                        {ticket.reportedDate
-                          ? new Date(ticket.reportedDate).toLocaleString("vi-VN")
-                          : "—"}
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3.5">
-                        <span
-                          className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${
-                            ticket.status === "PENDING"
-                              ? "bg-[#fef08a]"
-                              : ticket.status === "APPROVED"
-                                ? "bg-primary/60"
-                                : "bg-gray-100"
-                          }`}
-                        >
-                          {ticket.status === "PENDING"
-                            ? "Chờ tiếp nhận"
-                            : ticket.status === "APPROVED"
-                              ? "Đã tiếp nhận"
-                              : "Đang xử lý"}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-right">
-                        <Link
-                          href={`${ROUTES.manager.warranty}?ticketId=${encodeURIComponent(ticket.ticketId)}`}
-                          className="btn-secondary inline-flex items-center px-3 py-1.5 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
-                        >
-                          Xử lý
-                        </Link>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan={7} className="px-6 py-10 text-center">
-                      <div className="mx-auto flex max-w-sm flex-col items-center">
-                        <p className="text-xs font-black uppercase tracking-wide text-black sm:text-sm">
-                          Hiện không có phiếu bảo hành nào đang mở.
-                        </p>
-                        <p className="mt-1 text-xs font-medium text-text-muted">
-                          Các yêu cầu bảo hành phần cứng LED mới từ khách hàng sẽ hiển thị tại đây.
-                        </p>
-                      </div>
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-gray-200 pt-3 text-xs font-medium text-text-muted">
-            <span>
-              Hiển thị <strong className="font-black text-black">{warrantyAlerts.length}</strong> phiếu bảo hành đang mở ({kpi.pendingWarrantyClaimsCount} phiếu chờ tiếp nhận).
-            </span>
-            <Link
-              href={ROUTES.manager.warranty}
-              className="font-black uppercase tracking-wide text-primary-ink hover:underline"
-            >
-              Mở trang quản lý Bảo hành →
-            </Link>
-          </div>
-        </section>
       </div>
-
-      {/* Review Modal */}
-      <CharacterReviewModal
-        draft={selectedDraft}
-        isOpen={Boolean(selectedDraft)}
-        onClose={() => setSelectedDraft(null)}
-        onApprove={handleApproveDraft}
-        onReject={handleRejectDraft}
-      />
 
       {/* Revenue Traceability Drill-down Drawer */}
       <RevenueDrilldownDrawer

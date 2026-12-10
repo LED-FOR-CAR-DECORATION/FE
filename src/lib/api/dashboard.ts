@@ -90,6 +90,14 @@ export interface ManagerOrderAuditDetail {
   items: ManagerOrderAuditLineItem[];
 }
 
+export const MANAGER_COUNTS_CHANGED_EVENT = "lumintra-manager-counts-changed";
+
+export function notifyManagerCountsChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(MANAGER_COUNTS_CHANGED_EVENT));
+  }
+}
+
 /** MGT-01: GET /api/management/admin/dashboard/kpi (MANAGER | ADMIN). Months use YYYY-MM. */
 export async function fetchManagerKpiOverview(params?: {
   month?: string;

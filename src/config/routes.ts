@@ -125,9 +125,8 @@ const ROLE_SECTIONS: Record<Exclude<UserRole, "CUSTOMER" | "ADMIN">, string[]> =
     ROUTES.manager.warranty,
     ROUTES.manager.commissions,
     ROUTES.manager.commissionPricing,
-    // Ngoại lệ có chủ đích: Manager dùng chung hàng chờ yêu cầu thiết kế và hộp thư của Staff.
+    // Ngoại lệ có chủ đích: Manager dùng chung hàng chờ yêu cầu thiết kế của Staff, nhưng không có quyền vào phòng chat.
     ROUTES.staff.commissions,
-    ROUTES.staff.messages,
   ],
   DESIGNER: [ROUTES.designer.root],
 };

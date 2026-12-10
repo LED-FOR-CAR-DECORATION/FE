@@ -9,6 +9,8 @@ import type { UserRole } from "@/features/auth/types";
 import { SITE } from "@/config/site";
 import { menuItems, roleLabels, type MenuItem } from "@/components/layout/internal-nav";
 import { ROUTES, getRoleHomePath } from "@/config/routes";
+import { fetchManagerKpiOverview, MANAGER_COUNTS_CHANGED_EVENT } from "@/lib/api/dashboard";
+import { WARRANTY_CHANGED_EVENT } from "@/lib/api/warranty";
 
 const COLLAPSE_KEY = "internal_rail_collapsed";
 const AVATAR_CLASS =
@@ -43,12 +45,31 @@ function findActive(pathname: string, items: MenuItem[]) {
     .find(({ href }) => path === href || (href !== "/" && path.startsWith(`${href}/`)));
 }
 
-function NavLink({ item, active, collapsed }: { item: MenuItem; active: boolean; collapsed: boolean }) {
+function NavLink({
+  item,
+  active,
+  collapsed,
+  badgeCount,
+}: {
+  item: MenuItem;
+  active: boolean;
+  collapsed: boolean;
+  badgeCount?: number;
+}) {
   const Icon = item.icon;
+  const hasBadge = typeof badgeCount === "number" && badgeCount > 0;
+  const badgeText = hasBadge ? (badgeCount > 99 ? "99+" : String(badgeCount)) : "";
+
   return (
     <Link
       href={item.href}
-      aria-label={collapsed ? item.label : undefined}
+      aria-label={
+        collapsed
+          ? hasBadge
+            ? `${item.label} (${badgeText} việc cần xử lý)`
+            : item.label
+          : undefined
+      }
       aria-current={active ? "page" : undefined}
       title={collapsed ? undefined : item.description}
       className={`group relative flex shrink-0 items-center gap-2.5 border-2 text-xs font-black uppercase tracking-wider transition-all ${
@@ -61,14 +82,37 @@ function NavLink({ item, active, collapsed }: { item: MenuItem; active: boolean;
     >
       <Icon size={16} className={`shrink-0 ${active ? "text-black" : "text-primary-ink"}`} />
       {collapsed ? (
-        <span
-          role="tooltip"
-          className="pointer-events-none absolute left-full z-50 ml-2.5 whitespace-nowrap border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-black opacity-0 shadow-[2px_2px_0_0_#000] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-        >
-          {item.label}
-        </span>
+        <>
+          {hasBadge && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center border border-black bg-[#fef08a] px-0.5 text-[9px] font-black leading-none text-black tabular-nums shadow-[1px_1px_0_0_#000]"
+            >
+              {badgeText}
+            </span>
+          )}
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute left-full z-50 ml-2.5 whitespace-nowrap border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-black opacity-0 shadow-[2px_2px_0_0_#000] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            {item.label}
+            {hasBadge ? ` (${badgeText})` : ""}
+          </span>
+        </>
       ) : (
-        <span className="min-w-0 leading-snug">{item.label}</span>
+        <>
+          <span className="min-w-0 flex-1 leading-snug">{item.label}</span>
+          {hasBadge && (
+            <span
+              aria-label={`${badgeCount} việc cần xử lý`}
+              className={`ml-auto inline-flex min-w-[22px] shrink-0 items-center justify-center border border-black px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-[1px_1px_0_0_#000] ${
+                active ? "bg-white text-black" : "bg-[#fef08a] text-black"
+              }`}
+            >
+              {badgeText}
+            </span>
+          )}
+        </>
       )}
     </Link>
   );
@@ -85,10 +129,52 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [collapsed, setCollapsed] = useState(false);
+  const [sidebarBadges, setSidebarBadges] = useState<Record<string, number>>({});
   const { main, account } = buildNav(role);
   const active = findActive(pathname, [...main, ...account]);
   const isStudio = pathname.startsWith(ROUTES.designer.studio);
   const initial = user?.fullName?.trim().charAt(0)?.toUpperCase() || "L";
+
+  useEffect(() => {
+    if (role !== "MANAGER") {
+      setSidebarBadges({});
+      return;
+    }
+
+    let cancelled = false;
+    const loadBadges = (forceRefresh: boolean) => {
+      fetchManagerKpiOverview({ refresh: forceRefresh })
+        .then((res) => {
+          if (cancelled || !res?.kpiSummary) return;
+          const kpi = res.kpiSummary;
+          setSidebarBadges({
+            [ROUTES.manager.inventory]: kpi.lowStockModelsCount ?? 0,
+            [ROUTES.manager.store]: kpi.pendingCharactersCount ?? 0,
+            [ROUTES.manager.warranty]: kpi.pendingWarrantyClaimsCount ?? 0,
+            [ROUTES.manager.commissions]: kpi.pendingCommissionsCount ?? 0,
+          });
+        })
+        .catch(() => {
+          // Ignore background badge refresh errors
+        });
+    };
+
+    loadBadges(false);
+
+    const handleRefreshEvent = () => loadBadges(true);
+    window.addEventListener(WARRANTY_CHANGED_EVENT, handleRefreshEvent);
+    window.addEventListener(MANAGER_COUNTS_CHANGED_EVENT, handleRefreshEvent);
+    window.addEventListener("focus", handleRefreshEvent);
+    const intervalId = window.setInterval(() => loadBadges(true), 60_000);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(WARRANTY_CHANGED_EVENT, handleRefreshEvent);
+      window.removeEventListener(MANAGER_COUNTS_CHANGED_EVENT, handleRefreshEvent);
+      window.removeEventListener("focus", handleRefreshEvent);
+      window.clearInterval(intervalId);
+    };
+  }, [role, pathname]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -174,7 +260,13 @@ export default function InternalShell({ children }: { children: React.ReactNode 
             }`}
           >
             {main.map((item) => (
-              <NavLink key={item.href} item={item} active={item === active} collapsed={collapsed} />
+              <NavLink
+                key={item.href}
+                item={item}
+                active={item === active}
+                collapsed={collapsed}
+                badgeCount={sidebarBadges[item.href]}
+              />
             ))}
             <div className="relative mt-1">
               <button

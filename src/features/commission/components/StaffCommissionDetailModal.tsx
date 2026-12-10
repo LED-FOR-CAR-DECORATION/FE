@@ -139,7 +139,8 @@ export default function StaffCommissionDetailModal({
 
   const statusMeta = getStatusMeta(detail?.status);
   const toneClass = STATUS_TONE_CLASS[statusMeta.tone] ?? STATUS_TONE_CLASS.info;
-  const chatAvailable = canReadHistory(detail?.status);
+  const canUseCommissionChat = user?.role === "STAFF" || user?.role === "ADMIN";
+  const chatAvailable = canUseCommissionChat && canReadHistory(detail?.status);
   const hasPendingDraft = Boolean(
     detail?.submissions?.some((sub) => sub.status === "PENDING_STAFF_REVIEW"),
   );

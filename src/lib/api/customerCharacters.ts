@@ -28,6 +28,7 @@ export interface CustomerActiveSubscription {
   isLifetime: boolean;
   durationDays: number | null;
   durationSeconds: number | null;
+  memberTier: string | null;
   allAccessCharacters: boolean;
   maxCommissionRevisions: number;
   remainingCommissionRevisions: number;
@@ -47,6 +48,7 @@ export interface CustomerSubscriptionHistoryItem {
   isLifetime: boolean;
   durationDays: number | null;
   durationSeconds: number | null;
+  memberTier: string | null;
   allAccessCharacters: boolean;
   maxCommissionRevisions: number;
   maxMobileProfiles: number;
@@ -245,6 +247,7 @@ function normalizeActiveSubscription(
     isLifetime: Boolean(raw.isLifetime),
     durationDays: raw.durationDays ?? null,
     durationSeconds: raw.durationSeconds ?? null,
+    memberTier: raw.memberTier ?? null,
     allAccessCharacters: false,
     maxCommissionRevisions: Number(raw.maxCommissionRevisions ?? 0),
     remainingCommissionRevisions: Number(
@@ -313,6 +316,7 @@ export async function fetchCustomerSubscriptionBenefits(): Promise<CustomerSubsc
         isLifetime: Boolean(item.isLifetime),
         durationDays: item.durationDays ?? null,
         durationSeconds: item.durationSeconds ?? null,
+        memberTier: item.memberTier ?? null,
         allAccessCharacters: false,
         maxCommissionRevisions: Number(item.maxCommissionRevisions ?? 0),
         maxMobileProfiles: Number(item.maxMobileProfiles ?? 3),

@@ -1,5 +1,6 @@
 import { cachedManagerStore, markStoreChanged } from "@/lib/query/manager-store";
 import axios from "axios";
+import type { ApiMemberTier } from "@/features/membership/tierSettings";
 import { getApiBaseUrl, OpenAPI } from "./client";
 import { getSessionToken } from "../auth/session";
 import { fetchStoreProductDetail, fetchStoreProducts } from "./products";
@@ -26,6 +27,8 @@ export interface ManagedSubscriptionPlan {
   maxCommissionRevisions?: number;
   maxMobileProfiles?: number;
   maxDiyDesigns?: number;
+  /** Hạng quản lý chọn; null thì suy từ quyền lợi. */
+  memberTier?: ApiMemberTier | null;
   status: SubscriptionPlanStatus;
   createdAt: string;
   /** API #15: có khi BE đã deploy (ảnh và lần sửa cuối của sản phẩm liên kết). */
@@ -54,6 +57,7 @@ export interface CreateSubscriptionPayload {
   maxMobileProfiles?: number;
   maxDiyDesigns?: number;
   tagIds?: number[];
+  memberTier?: ApiMemberTier | null;
 }
 
 export interface UpdateSubscriptionPayload {
@@ -67,6 +71,7 @@ export interface UpdateSubscriptionPayload {
   maxCommissionRevisions?: number;
   maxMobileProfiles?: number;
   maxDiyDesigns?: number;
+  memberTier?: ApiMemberTier | null;
 }
 
 interface ApiEnvelope<T> {

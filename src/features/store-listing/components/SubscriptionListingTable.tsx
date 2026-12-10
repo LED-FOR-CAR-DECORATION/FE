@@ -41,6 +41,9 @@ import {
 } from "./StoreTablePrimitives";
 import { formatPrice } from "@/lib/currency";
 import { formatPlanDuration } from "@/lib/subscriptionDuration";
+import MembershipTierSettingsModal from "./MembershipTierSettingsModal";
+import TierBadge from "@/features/membership/components/TierBadge";
+import { planTier } from "@/features/membership/tier";
 
 interface EnrichedSubscriptionPlan extends ManagedSubscriptionPlan {
   thumbnailUrl?: string;
@@ -80,6 +83,7 @@ export default function SubscriptionListingTable({
   onDelete,
   onCountChange,
 }: SubscriptionListingTableProps) {
+  const [tierSettingsOpen, setTierSettingsOpen] = useState(false);
   const [plans, setPlans] = useState<EnrichedSubscriptionPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -179,7 +183,15 @@ export default function SubscriptionListingTable({
         onReset={resetFilters}
         canReset={hasFilters}
         hiddenStatuses={["REJECTED", "UNPUBLISHED"]}
+        rightAction={
+          canManage ? (
+            <StoreActionButton variant="secondary" onClick={() => setTierSettingsOpen(true)} icon={<Crown size={13} />}>
+              Cấu hình hạng
+            </StoreActionButton>
+          ) : undefined
+        }
       />
+      {tierSettingsOpen && <MembershipTierSettingsModal onClose={() => setTierSettingsOpen(false)} />}
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
         <table className={STORE_TABLE_CLASS}>
@@ -259,6 +271,12 @@ export default function SubscriptionListingTable({
                       >
                         {plan.planName}
                       </p>
+                      <div className="mt-0.5 flex items-center gap-1.5">
+                        <TierBadge tier={planTier(plan)} />
+                        {!plan.memberTier && (
+                          <span className="text-[10px] font-bold text-text-muted">(tự động)</span>
+                        )}
+                      </div>
                       <p className="truncate text-[11px] font-medium text-text-muted tabular-nums">
                         Mã gói: <span className="font-mono font-black text-black">{plan.planCode}</span>
                         {plan.updatedAt ? ` · Cập nhật lúc ${formatDateTime(plan.updatedAt)}` : ""}

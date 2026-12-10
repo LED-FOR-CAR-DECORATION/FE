@@ -36,6 +36,9 @@ import {
   planDurationSeconds,
   splitDuration,
 } from "@/lib/subscriptionDuration";
+import MemberTierPicker from "./MemberTierPicker";
+import { benefitTier, type MemberTier } from "@/features/membership/tier";
+import { fromApiTier, toApiTier } from "@/features/membership/tierSettings";
 
 interface CreateSubscriptionModalProps {
   onClose: () => void;
@@ -64,6 +67,12 @@ export default function CreateSubscriptionModal({
   const [maxMobileProfiles, setMaxMobileProfiles] = useState<string>("5");
   const [maxDiyDesigns, setMaxDiyDesigns] = useState<string>("5");
   const [maxCommissionRevisions, setMaxCommissionRevisions] = useState<string>("3");
+  const [memberTier, setMemberTier] = useState<MemberTier | null>(null);
+  const autoTier = benefitTier({
+    maxMobileProfiles: Number(maxMobileProfiles) || 3,
+    maxDiyDesigns: Number(maxDiyDesigns) || 3,
+    maxCommissionRevisions: Number(maxCommissionRevisions) || 0,
+  });
 
   const [availableTags, setAvailableTags] = useState<TagItem[]>([]);
   const [isLoadingTags, setIsLoadingTags] = useState(true);
@@ -283,6 +292,7 @@ export default function CreateSubscriptionModal({
         maxMobileProfiles: parsedMobileProfiles,
         maxDiyDesigns: parsedDiyDesigns,
         tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+        memberTier: memberTier ? toApiTier(memberTier) : null,
       });
       onSuccess(created);
     } catch (err) {
@@ -411,6 +421,8 @@ export default function CreateSubscriptionModal({
             </div>
           </div>
         </div>
+
+        <MemberTierPicker value={memberTier} onChange={setMemberTier} autoTier={autoTier} />
 
         {/* Tên gói & Mã gói */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

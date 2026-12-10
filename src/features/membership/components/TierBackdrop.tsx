@@ -1,4 +1,7 @@
+"use client";
+
 import type { MemberTier } from "../tier";
+import { useTierLook } from "../useTierLook";
 
 /** Vị trí và nhịp cố định để server và client vẽ giống nhau. */
 const SPARKS = Array.from({ length: 16 }, (_, index) => ({
@@ -10,12 +13,14 @@ const SPARKS = Array.from({ length: 16 }, (_, index) => ({
 }));
 
 /** Nền động. Phần tử cha cần class `mt-scene`. */
-export default function TierBackdrop({ tier }: { tier: MemberTier }) {
+export default function TierBackdrop({ tier, frame }: { tier: MemberTier; frame?: MemberTier }) {
+  const look = useTierLook();
+  const style = frame ?? look.frame(tier);
   return (
-    <span className="mt-backdrop" data-tier={tier} aria-hidden="true">
+    <span className="mt-backdrop" data-tier={style} aria-hidden="true">
       <span className="mt-wash" />
-      {tier !== "bronze" &&
-        SPARKS.slice(0, tier === "silver" ? 6 : SPARKS.length).map((style, index) => (
+      {style !== "bronze" &&
+        SPARKS.slice(0, style === "silver" ? 6 : SPARKS.length).map((style, index) => (
           <i key={index} style={style as React.CSSProperties} />
         ))}
     </span>

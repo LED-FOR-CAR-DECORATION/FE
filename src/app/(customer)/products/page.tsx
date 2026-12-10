@@ -123,6 +123,7 @@ function StorefrontContent() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const activeSearchQuery = searchParams.get("search")?.trim() ?? "";
+  const [searchInput, setSearchInput] = useState(activeSearchQuery);
   const urlType = parseTypeParam(searchParams.get("type"));
 
   const { items: cartItems, addItem } = useCart();
@@ -312,6 +313,32 @@ function StorefrontContent() {
     const qs = nextParams.toString();
     router.replace(qs ? `${ROUTES.products}?${qs}` : ROUTES.products, { scroll: false });
   };
+
+  // Keep the box in sync when the URL search changes elsewhere (header search, breadcrumb "x", clear filters).
+  useEffect(() => {
+    setSearchInput(activeSearchQuery);
+  }, [activeSearchQuery]);
+
+  const applySearch = (raw: string) => {
+    const value = raw.trim();
+    if (value === activeSearchQuery) return;
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (value) {
+      nextParams.set("search", value);
+    } else {
+      nextParams.delete("search");
+    }
+    nextParams.delete("page");
+    const qs = nextParams.toString();
+    router.replace(qs ? `${ROUTES.products}?${qs}` : ROUTES.products, { scroll: false });
+  };
+
+  // Live search: apply 300 ms after the shopper stops typing.
+  useEffect(() => {
+    const timer = window.setTimeout(() => applySearch(searchInput), 300);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
 
   const availableTags = useMemo(() => {
     const scopedProducts =
@@ -563,6 +590,42 @@ function StorefrontContent() {
             <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[250px_minmax(0,1fr)]">
               {/* ── Sidebar (Zero-Scroll Compact Filter & Categories) ── */}
               <aside className="neo-box-no-hover relative z-30 h-fit bg-white p-3.5 lg:sticky lg:top-[118px]">
+              {/* Search section */}
+              <form
+                role="search"
+                className="mb-3.5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  applySearch(searchInput);
+                }}
+              >
+                <label className="flex items-center gap-2 border-2 border-black bg-white px-2.5 py-2 focus-within:shadow-[2px_2px_0_0_#000]">
+                  <Search size={14} className="shrink-0 text-black" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    placeholder="Tìm sản phẩm…"
+                    aria-label="Tìm sản phẩm theo tên, mô tả hoặc thẻ"
+                    maxLength={100}
+                    className="min-w-0 flex-1 bg-transparent text-xs font-bold text-black outline-none placeholder:font-medium placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden"
+                  />
+                  {searchInput && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchInput("");
+                        applySearch("");
+                      }}
+                      className="shrink-0 cursor-pointer text-black hover:text-red-700"
+                      aria-label="Xóa từ khóa tìm kiếm"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </label>
+              </form>
+
               {/* Category section */}
               <div className="mb-3.5">
                 <h2 className="mb-2 flex items-center gap-2 border-b-2 border-black pb-1.5 text-xs font-black uppercase tracking-wider text-black">

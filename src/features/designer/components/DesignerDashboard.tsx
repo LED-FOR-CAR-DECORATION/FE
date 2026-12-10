@@ -472,7 +472,7 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
                             {item.targetMatrixDimensions ? ` · ${item.targetMatrixDimensions}` : ""}
                             {revisionLabel ? ` · ${revisionLabel}` : ""}
                           </span>
-                          <CommissionDeadline dueAt={item.slaDueAt} overdue={item.isSlaOverdue} />
+                          <CommissionDeadline dueAt={item.slaDueAt} overdue={item.isSlaOverdue} status={item.status} />
                         </span>
 
                         <span className="flex shrink-0 flex-col items-end gap-1">

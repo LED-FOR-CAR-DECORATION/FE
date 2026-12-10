@@ -1,3 +1,13 @@
+export function commissionSlaLabels(status?: string) {
+  const task = ({
+    IN_PROGRESS: "nộp bản vẽ",
+    INTERNAL_REVIEW: "duyệt bản vẽ nội bộ",
+    INTERNAL_REVISION_REQUIRED: "nộp bản chỉnh sửa",
+    AWAITING_ESTIMATE: "dự kiến thời gian chỉnh sửa",
+  } as Record<string, string>)[status ?? ""] ?? "xử lý thiết kế";
+  return { deadline: `Hạn ${task}`, overdue: `Quá hạn ${task}` };
+}
+
 export function commissionDeadlineState(dueAt: string | null | undefined, nowMs: number) {
   const dueMs = dueAt ? Date.parse(dueAt) : NaN;
   if (!Number.isFinite(dueMs) || !Number.isFinite(nowMs)) return null;

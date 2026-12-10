@@ -5,12 +5,15 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { commissionErrorMessage, isRequestCancelled } from "../errors";
 import { buildCommissionReassignment, canReassignCommission, canReassignDesigner } from "../reassignment";
 import { listCommissionDesigners, reassignCommission, type CommissionManagementDetail, type DesignerOption } from "../services/management-commission.api";
+import CommissionStaffPicker from "./CommissionStaffPicker";
+import type { CommissionStaffOption } from "../staff-directory";
 
 export default function CommissionReassignment({ detail, onChanged, defaultOpen = false }: {
   detail: CommissionManagementDetail; onChanged: () => void; defaultOpen?: boolean;
 }) {
   const { user } = useAuth();
-  const [staffId, setStaffId] = useState("");
+  const [staff, setStaff] = useState<CommissionStaffOption | null>(null);
+  const staffId = staff ? String(staff.employeeId) : "";
   const [designerId, setDesignerId] = useState("");
   const [reason, setReason] = useState("");
   const [designers, setDesigners] = useState<DesignerOption[]>([]);
@@ -20,6 +23,14 @@ export default function CommissionReassignment({ detail, onChanged, defaultOpen 
   const pending = useRef(false);
   const manager = user?.role === "MANAGER" || user?.role === "ADMIN";
   const designerAllowed = canReassignDesigner(detail);
+
+  useEffect(() => {
+    setStaff(null);
+    setDesignerId("");
+    setReason("");
+    setNotice("");
+    setError("");
+  }, [detail.commissionId]);
 
   useEffect(() => {
     if (!manager || !designerAllowed) return;
@@ -42,7 +53,7 @@ export default function CommissionReassignment({ detail, onChanged, defaultOpen 
     try {
       await reassignCommission(detail.commissionId, buildCommissionReassignment({ staffId, designerId, reason }, detail));
       setNotice("Đã cập nhật người phụ trách.");
-      setStaffId("");
+      setStaff(null);
       setDesignerId("");
       setReason("");
       onChanged();
@@ -62,19 +73,9 @@ export default function CommissionReassignment({ detail, onChanged, defaultOpen 
       <form onSubmit={submit} className="mt-3 space-y-3 text-xs">
         <fieldset disabled={busy} className="space-y-3">
           <p className="font-medium text-black/75">
-            Nhân viên hiện tại: {detail.assignedStaffName || "Chưa phân công"}{detail.assignedStaffId != null ? ` (#${detail.assignedStaffId})` : ""}. Chỉ nhập mã nhân viên cần chuyển đến; lý do được lưu nội bộ.
+            Nhân viên hiện tại: {detail.assignedStaffName || "Chưa phân công"}{detail.assignedStaffId != null ? ` (#${detail.assignedStaffId})` : ""}. Chọn người phụ trách mới; lý do được lưu nội bộ.
           </p>
-          <label className="block font-bold text-black">
-            Mã nhân viên mới
-            <input
-              type="number"
-              min={1}
-              step={1}
-              value={staffId}
-              onChange={(event) => setStaffId(event.target.value)}
-              className="mt-1 min-h-10 w-full border-2 border-black bg-white p-2 text-sm font-normal focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          </label>
+          <CommissionStaffPicker value={staff} currentStaffId={detail.assignedStaffId} onChange={setStaff} />
           {designerAllowed && (
             <label className="block font-bold text-black">
               Họa sĩ mới

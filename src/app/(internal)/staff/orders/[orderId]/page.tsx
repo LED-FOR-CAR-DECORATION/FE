@@ -193,9 +193,9 @@ const BADGE_CONFIG: Record<
 };
 
 const ORDER_KIND_BADGE: Record<OrderKind, { label: string; className: string }> = {
-  PHYSICAL: { label: "Physical", className: "border border-black bg-[#e0f2fe] text-black" },
-  MIXED: { label: "Mixed", className: "border border-black bg-[#ede9fe] text-black" },
-  DIGITAL: { label: "Character", className: "border border-black bg-primary/40 text-black" },
+  PHYSICAL: { label: "Thiết bị", className: "border border-black bg-[#e0f2fe] text-black" },
+  MIXED: { label: "Kết hợp", className: "border border-black bg-[#ede9fe] text-black" },
+  DIGITAL: { label: "Sản phẩm số", className: "border border-black bg-primary/40 text-black" },
 };
 
 function formatDate(isoDate?: string) {
@@ -1850,12 +1850,9 @@ export default function OrderDetailPage({
                         />
                       </div>
                       <div>
-                        <label className="text-xs font-black uppercase text-black">Đơn vị giao vận</label>
-                        <input
-                          readOnly
-                          value="AhaMove Partner v3"
-                          className="mt-1 w-full border-2 border-black bg-gray-100 px-3 py-2 text-xs font-bold text-text-muted"
-                        />
+                        <p className="text-xs font-black uppercase text-black">Đơn vị giao vận</p>
+                        <p className="mt-1 border-2 border-black bg-gray-100 px-3 py-2 text-xs font-bold text-black">AhaMove</p>
+                        <p className="mt-1 text-[11px] text-text-muted">Hệ thống tự chọn đơn vị giao vận; bạn không cần nhập.</p>
                       </div>
                     </div>
 

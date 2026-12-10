@@ -23,6 +23,22 @@ import {
 } from "@/lib/api/subscriptions";
 import type { TagItem } from "@/api_client";
 import MoneyInput from "@/components/ui/MoneyInput";
+import SubscriptionDurationFields, {
+  draftFromParts,
+  parseDurationDraft,
+  type DurationDraft,
+} from "./SubscriptionDurationFields";
+import {
+  MAX_DURATION_SECONDS,
+  SECONDS_PER_DAY,
+  durationToSeconds,
+  formatDuration,
+  planDurationSeconds,
+  splitDuration,
+} from "@/lib/subscriptionDuration";
+import MemberTierPicker from "./MemberTierPicker";
+import { benefitTier, type MemberTier } from "@/features/membership/tier";
+import { fromApiTier, toApiTier } from "@/features/membership/tierSettings";
 
 interface CreateSubscriptionModalProps {
   onClose: () => void;
@@ -43,10 +59,20 @@ export default function CreateSubscriptionModal({
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState("");
   const [galleryUrlsText, setGalleryUrlsText] = useState("");
   const [isLifetime, setIsLifetime] = useState(false);
-  const [durationDays, setDurationDays] = useState<string>("30");
+  const [durationDraft, setDurationDraft] = useState<DurationDraft>(() =>
+    draftFromParts(splitDuration(30 * SECONDS_PER_DAY)),
+  );
+  const parsedDraft = parseDurationDraft(durationDraft);
+  const totalDraftSeconds = typeof parsedDraft === "string" ? null : durationToSeconds(parsedDraft);
   const [maxMobileProfiles, setMaxMobileProfiles] = useState<string>("5");
   const [maxDiyDesigns, setMaxDiyDesigns] = useState<string>("5");
   const [maxCommissionRevisions, setMaxCommissionRevisions] = useState<string>("3");
+  const [memberTier, setMemberTier] = useState<MemberTier | null>(null);
+  const autoTier = benefitTier({
+    maxMobileProfiles: Number(maxMobileProfiles) || 3,
+    maxDiyDesigns: Number(maxDiyDesigns) || 3,
+    maxCommissionRevisions: Number(maxCommissionRevisions) || 0,
+  });
 
   const [availableTags, setAvailableTags] = useState<TagItem[]>([]);
   const [isLoadingTags, setIsLoadingTags] = useState(true);
@@ -203,12 +229,17 @@ export default function CreateSubscriptionModal({
 
     let parsedDuration: number | null = null;
     if (!isLifetime) {
-      const d = Number(durationDays);
-      if (!Number.isInteger(d) || d <= 0) {
-        setError("Số ngày hiệu lực (durationDays) phải là số nguyên dương > 0 đối với gói có thời hạn.");
+      const parts = parseDurationDraft(durationDraft);
+      if (typeof parts === "string") {
+        setError(parts);
         return;
       }
-      parsedDuration = d;
+      const totalSeconds = durationToSeconds(parts);
+      if (totalSeconds <= 0 || totalSeconds > MAX_DURATION_SECONDS) {
+        setError("Thời hạn gói phải lớn hơn 0 và không quá 10 năm.");
+        return;
+      }
+      parsedDuration = totalSeconds;
     }
 
     const rawThumb = thumbnailUrl.trim();
@@ -250,12 +281,18 @@ export default function CreateSubscriptionModal({
         thumbnailUrl: resolvedThumb || undefined,
         galleryUrls: resolvedGallery.length > 0 ? resolvedGallery : undefined,
         isLifetime,
-        durationDays: parsedDuration,
+        durationSeconds: parsedDuration,
+        // Whole days are also sent so a backend without durationSeconds still accepts the plan.
+        durationDays:
+          parsedDuration != null && parsedDuration % SECONDS_PER_DAY === 0
+            ? parsedDuration / SECONDS_PER_DAY
+            : null,
         allAccessCharacters: false,
         maxCommissionRevisions: parsedBonusRevisions,
         maxMobileProfiles: parsedMobileProfiles,
         maxDiyDesigns: parsedDiyDesigns,
         tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
+        memberTier: memberTier ? toApiTier(memberTier) : null,
       });
       onSuccess(created);
     } catch (err) {
@@ -385,6 +422,8 @@ export default function CreateSubscriptionModal({
           </div>
         </div>
 
+        <MemberTierPicker value={memberTier} onChange={setMemberTier} autoTier={autoTier} />
+
         {/* Tên gói & Mã gói */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
@@ -403,7 +442,7 @@ export default function CreateSubscriptionModal({
           </div>
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              Mã gói (Plan Code - Duy nhất) <span className="text-red-600">*</span>
+              Mã gói (duy nhất) <span className="text-red-600">*</span>
             </label>
             <input
               type="text"
@@ -434,7 +473,7 @@ export default function CreateSubscriptionModal({
         {/* Thời hạn gói */}
         <div className="border-2 border-black bg-white p-4 shadow-[2px_2px_0_0_#000]">
           <label className="mb-2.5 block text-xs font-black uppercase tracking-wider text-black">
-            Thời hạn sử dụng (isLifetime &amp; durationDays)
+            Thời hạn sử dụng
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <button
@@ -448,8 +487,8 @@ export default function CreateSubscriptionModal({
               }`}
             >
               <div>
-                <p className="text-xs font-black uppercase">Gói có thời hạn (Theo ngày)</p>
-                <p className="text-[11px] font-medium text-text-muted">Bắt buộc nhập số ngày hiệu lực</p>
+                <p className="text-xs font-black uppercase">Gói có thời hạn</p>
+                <p className="text-[11px] font-medium text-text-muted">Nhập số ngày, giờ, phút, giây hiệu lực</p>
               </div>
               {!isLifetime && <Check size={16} strokeWidth={3} className="text-black" aria-hidden="true" />}
             </button>
@@ -466,9 +505,9 @@ export default function CreateSubscriptionModal({
             >
               <div>
                 <p className="flex items-center gap-1 text-xs font-black uppercase">
-                  <InfinityIcon size={14} aria-hidden="true" /> Gói Vĩnh viễn (Lifetime)
+                  <InfinityIcon size={14} aria-hidden="true" /> Gói vĩnh viễn
                 </p>
-                <p className="text-[11px] font-medium text-text-muted">Không giới hạn ngày</p>
+                <p className="text-[11px] font-medium text-text-muted">Không giới hạn thời gian</p>
               </div>
               {isLifetime && <Check size={16} strokeWidth={3} className="text-black" aria-hidden="true" />}
             </button>
@@ -477,17 +516,12 @@ export default function CreateSubscriptionModal({
           {!isLifetime && (
             <div className="mt-3">
               <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-                Số ngày hiệu lực <span className="text-red-600">*</span>
+                Thời hạn hiệu lực <span className="text-red-600">*</span>
               </label>
-              <input
-                type="number"
-                min={1}
-                required
-                value={durationDays}
-                onChange={(e) => setDurationDays(e.target.value)}
-                placeholder="Ví dụ: 30, 90, 365"
-                className="w-full border-2 border-black bg-gray-50 px-3 py-1.5 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black sm:w-48"
-              />
+              <SubscriptionDurationFields idPrefix="create-subscription-duration" value={durationDraft} onChange={setDurationDraft} />
+              <p className="mt-1 text-[11px] font-medium text-text-muted">
+                Tổng thời hạn: {formatDuration(totalDraftSeconds, "chưa nhập")}
+              </p>
             </div>
           )}
         </div>

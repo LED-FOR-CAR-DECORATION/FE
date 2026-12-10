@@ -31,6 +31,7 @@ import {
 } from "@/lib/api/customerCharacters";
 import { formatPrice } from "@/lib/currency";
 import { ROUTES, loginPath } from "@/config/routes";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
 
 function formatDateTime(value: string | null | undefined): string {
   if (!value) return "—";
@@ -396,7 +397,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                                       </>
                                     ) : (
                                       <>
-                                        <Clock size={11} /> {sub.durationDays ?? 30} ngày
+                                        <Clock size={11} /> {formatPlanDuration(sub, "30 ngày")}
                                         {remainingLabel ? ` · ${remainingLabel}` : ""}
                                       </>
                                     )}

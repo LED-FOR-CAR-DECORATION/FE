@@ -1,4 +1,4 @@
-// Quy tắc trang trí hội viên. Chỉ gồm hàm thuần: bậc được suy từ quyền lợi gói, backend không lưu gì thêm.
+// Quy tắc trang trí hội viên. Chỉ gồm hàm thuần: bậc lấy theo hạng quản lý chọn cho gói, chưa chọn thì suy từ quyền lợi.
 
 export type MemberTier = "bronze" | "silver" | "gold" | "legend";
 
@@ -21,6 +21,8 @@ const LEGEND_COMMISSION_REVISIONS = 10;
 export const CELEBRATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface PlanBenefits {
+  /** Hạng quản lý chọn cho gói ("GOLD"...); trống thì suy từ quyền lợi. */
+  memberTier?: string | null;
   allAccessCharacters?: boolean | null;
   maxCommissionRevisions?: number | null;
   maxMobileProfiles?: number | null;
@@ -28,6 +30,13 @@ export interface PlanBenefits {
 }
 
 export function planTier(plan: PlanBenefits): MemberTier {
+  const chosen = plan.memberTier?.toLowerCase() as MemberTier | undefined;
+  if (chosen && TIER_ORDER.includes(chosen)) return chosen;
+  return benefitTier(plan);
+}
+
+/** Bậc suy từ quyền lợi, dùng khi gói chưa được gán hạng. */
+export function benefitTier(plan: PlanBenefits): MemberTier {
   const profiles = Number(plan.maxMobileProfiles ?? DEFAULT_MOBILE_PROFILES);
   const diy = Number(plan.maxDiyDesigns ?? DEFAULT_DIY_DESIGNS);
   const revisions = Number(plan.maxCommissionRevisions ?? 0);

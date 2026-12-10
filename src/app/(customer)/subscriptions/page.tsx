@@ -17,7 +17,8 @@ import {
 import Header from "@/components/layout/Header";
 import TierBadge from "@/features/membership/components/TierBadge";
 import TierPreviewDialog from "@/features/membership/components/TierPreviewDialog";
-import { TIER_LABEL, planTier, type MemberTier } from "@/features/membership/tier";
+import { planTier, type MemberTier } from "@/features/membership/tier";
+import { useTierLook } from "@/features/membership/useTierLook";
 import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
@@ -29,6 +30,7 @@ import { fetchPublicSubscriptionPlans } from "@/lib/api/subscriptions";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { formatProductPrice } from "@/lib/currency";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
 
 
 function useSubscriptionGridLayout(): {
@@ -104,6 +106,7 @@ function useSubscriptionGridLayout(): {
 }
 
 export default function SubscriptionsStorePage() {
+  const tierLook = useTierLook();
   const router = useRouter();
   const { items: cartItems, addItem } = useCart();
   const { activeSubscriptions } = useGallery({ includeOwned: false });
@@ -293,7 +296,7 @@ export default function SubscriptionsStorePage() {
                   // Chưa tải được quyền lợi thì không đoán bậc.
                   const tier = sub ? planTier(sub) : null;
                   const isLifetime = Boolean(sub?.isLifetime);
-                  const durationDays = sub?.durationDays;
+                  const durationLabel = formatPlanDuration((sub ?? {}) as { durationSeconds?: number | null; durationDays?: number | null }, "30 ngày");
                   const planCommissionRevisions = Number(sub?.maxCommissionRevisions ?? 0);
                   const planMobileProfiles = Number(sub?.maxMobileProfiles ?? 3);
                   const planDiyDesigns = Number(sub?.maxDiyDesigns ?? 3);
@@ -332,7 +335,7 @@ export default function SubscriptionsStorePage() {
                               </>
                             ) : (
                               <>
-                                <Clock size={12} /> {durationDays ?? 30} ngày
+                                <Clock size={12} /> {durationLabel}
                               </>
                             )}
                           </span>
@@ -340,7 +343,7 @@ export default function SubscriptionsStorePage() {
                             <button
                               type="button"
                               onClick={() => setPreview({ tier, planName: sub?.planName || plan.name })}
-                              aria-label={`Xem trang trí bậc ${TIER_LABEL[tier]}`}
+                              aria-label={`Xem trang trí bậc ${tierLook.label(tier)}`}
                               title="Xem trang trí"
                               className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[11px] font-black uppercase text-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                             >
@@ -383,7 +386,7 @@ export default function SubscriptionsStorePage() {
                               {formatProductPrice(plan.price)}
                             </strong>
                             <span className="text-[11px] font-semibold text-text-muted">
-                              {isLifetime ? "/ vĩnh viễn" : `/ ${durationDays ?? 30} ngày`}
+                              {isLifetime ? "/ vĩnh viễn" : `/ ${durationLabel}`}
                             </span>
                           </div>
                         </div>

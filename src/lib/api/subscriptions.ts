@@ -1,5 +1,6 @@
 import { cachedManagerStore, markStoreChanged } from "@/lib/query/manager-store";
 import axios from "axios";
+import type { ApiMemberTier } from "@/features/membership/tierSettings";
 import { getApiBaseUrl, OpenAPI } from "./client";
 import { getSessionToken } from "../auth/session";
 import { fetchStoreProductDetail, fetchStoreProducts } from "./products";
@@ -20,10 +21,14 @@ export interface ManagedSubscriptionPlan {
   basePrice: number;
   isLifetime: boolean;
   durationDays: number | null;
+  /** Validity in seconds; absent on plans returned by an older backend (use durationDays then). */
+  durationSeconds?: number | null;
   allAccessCharacters?: boolean;
   maxCommissionRevisions?: number;
   maxMobileProfiles?: number;
   maxDiyDesigns?: number;
+  /** Hạng quản lý chọn; null thì suy từ quyền lợi. */
+  memberTier?: ApiMemberTier | null;
   status: SubscriptionPlanStatus;
   createdAt: string;
   /** API #15: có khi BE đã deploy (ảnh và lần sửa cuối của sản phẩm liên kết). */
@@ -46,11 +51,13 @@ export interface CreateSubscriptionPayload {
   galleryUrls?: string[];
   isLifetime: boolean;
   durationDays?: number | null;
+  durationSeconds?: number | null;
   allAccessCharacters?: boolean;
   maxCommissionRevisions?: number;
   maxMobileProfiles?: number;
   maxDiyDesigns?: number;
   tagIds?: number[];
+  memberTier?: ApiMemberTier | null;
 }
 
 export interface UpdateSubscriptionPayload {
@@ -59,10 +66,12 @@ export interface UpdateSubscriptionPayload {
   description?: string;
   thumbnailUrl?: string;
   durationDays?: number | null;
+  durationSeconds?: number | null;
   allAccessCharacters?: boolean;
   maxCommissionRevisions?: number;
   maxMobileProfiles?: number;
   maxDiyDesigns?: number;
+  memberTier?: ApiMemberTier | null;
 }
 
 interface ApiEnvelope<T> {
@@ -165,16 +174,16 @@ export function formatSubscriptionApiError(err: any): string {
     return "Phiên đăng nhập đã hết hạn (401). Vui lòng đăng nhập lại.";
   }
   if (status === 403) {
-    return "Bạn không có quyền thực hiện thao tác này. Chức năng chỉ dành cho MANAGER (403).";
+    return "Bạn không có quyền thực hiện thao tác này. Chức năng chỉ dành cho Quản lý (403).";
   }
   if (status === 409 || code === "PLAN_CODE_ALREADY_EXISTS") {
-    return "Mã gói (planCode) này đã tồn tại trên hệ thống. Vui lòng chọn mã khác.";
+    return "Mã gói này đã tồn tại trên hệ thống. Vui lòng chọn mã khác.";
   }
   if (status === 404 || code === "SUBSCRIPTION_NOT_FOUND") {
     return serverMessage || "Không tìm thấy gói hội viên hoặc thẻ phân loại tương ứng (404).";
   }
   if (code === "INVALID_SUBSCRIPTION_DURATION") {
-    return "Thời hạn gói không hợp lệ: gói có thời hạn cần số ngày > 0, gói vĩnh viễn không được nhập số ngày.";
+    return "Thời hạn gói không hợp lệ: gói có thời hạn cần thời lượng lớn hơn 0, gói vĩnh viễn không được nhập thời lượng.";
   }
   if (status === 400) {
     const details = Array.isArray(data?.details) ? data.details : [];

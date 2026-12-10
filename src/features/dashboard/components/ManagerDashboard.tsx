@@ -171,6 +171,13 @@ function resolveCategoryColor(category: string, fallbackColor: string): string {
   return CATEGORY_STORE_COLORS[category] ?? fallbackColor;
 }
 
+function formatRevenuePeriodVi(period?: string): string {
+  if (!period) return "So với tháng trước";
+  return period
+    .replace(/^vs\.\s*/i, "So với ")
+    .replace(/^vs\s+/i, "So với ");
+}
+
 function currentMonth(): string {
   const now = new Date();
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -779,6 +786,8 @@ export default function ManagerDashboard() {
   };
 
   const pendingCount = overview ? kpi.pendingCharactersCount : drafts.length;
+  const lowStockCount = kpi.lowStockModelsCount;
+  const growthPositive = kpi.revenueGrowthPercent >= 0;
 
   return (
     <div className="manager-neo-dashboard w-full font-sans text-text-main">

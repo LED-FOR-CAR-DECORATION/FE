@@ -36,6 +36,7 @@ import StaffDraftReview from "./StaffDraftReview";
 import { staffMessagesPath } from "@/config/routes";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { canReassignCommission } from "../reassignment";
+import { commissionSlaLabels } from "../deadline";
 
 export type StaffDetailModalTab = "OVERVIEW" | "MEDIA" | "REASSIGN";
 
@@ -219,7 +220,7 @@ export default function StaffCommissionDetailModal({
               {detail.isSlaOverdue && (
                 <span className="inline-flex items-center gap-1 border-2 border-red-600 bg-red-600 px-2 py-1 text-xs font-black uppercase text-white">
                   <AlertTriangle className="h-3.5 w-3.5" />
-                  Quá hạn
+                  {commissionSlaLabels(detail.status).overdue}
                 </span>
               )}
             </div>
@@ -313,7 +314,7 @@ export default function StaffCommissionDetailModal({
                 <div className="flex flex-wrap gap-3 border-2 border-black bg-white px-3 py-2 text-xs">
                   {detail.slaDueAt && (
                     <span>
-                      <strong>Hạn xử lý:</strong>{" "}
+                      <strong>{commissionSlaLabels(detail.status).deadline}:</strong>{" "}
                       <span className={detail.isSlaOverdue ? "font-bold text-red-700" : ""}>
                         {formatCommissionDate(detail.slaDueAt, true)}
                       </span>

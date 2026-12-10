@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { formatCommissionDate } from "../config/statusMeta";
-import { commissionDeadlineState } from "../deadline";
+import { commissionDeadlineState, commissionSlaLabels } from "../deadline";
 
-export default function CommissionDeadline({ dueAt, overdue = false }: { dueAt?: string | null; overdue?: boolean }) {
+export default function CommissionDeadline({ dueAt, overdue = false, status }: { dueAt?: string | null; overdue?: boolean; status?: string }) {
   const [now, setNow] = useState<number | null>(null);
   const valid = !!dueAt && Number.isFinite(Date.parse(dueAt));
   useEffect(() => {
@@ -23,8 +23,8 @@ export default function CommissionDeadline({ dueAt, overdue = false }: { dueAt?:
   const late = overdue || state?.overdue;
   return (
     <span className={`mt-1 block text-[10px] font-semibold tabular-nums ${late ? "text-red-700" : "text-text-muted"}`}>
-      <span className="block">Hạn: <time dateTime={dueAt!}>{formatCommissionDate(dueAt, true)}</time></span>
-      <span className="block font-bold">{overdue && !state?.overdue ? "Quá hạn" : state?.label ?? "Đang tính thời gian còn lại…"}</span>
+      <span className="block">{commissionSlaLabels(status).deadline}: <time dateTime={dueAt!}>{formatCommissionDate(dueAt, true)}</time></span>
+      <span className="block font-bold">{overdue && !state?.overdue ? commissionSlaLabels(status).overdue : state?.label ?? "Đang tính thời gian còn lại…"}</span>
     </span>
   );
 }

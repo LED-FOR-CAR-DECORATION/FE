@@ -35,6 +35,7 @@ import StaffCommissionDetailModal, {
 import { staffMessagesPath } from "@/config/routes";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { canReassignCommission } from "../reassignment";
+import { commissionSlaLabels } from "../deadline";
 
 const PRIMARY_STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: "PENDING_REVIEW", label: "Chờ duyệt" },
@@ -57,7 +58,7 @@ const SECONDARY_STATUS_FILTERS: Array<{ value: string; label: string }> = [
 export default function ManagementCommissionQueue({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const { rows: adaptiveSize, ready } = useAdaptiveListRows({
-    estimatedRowHeight: 74,
+    estimatedRowHeight: 96,
     rowGap: 0,
     chromeHeight: 306,
     minRows: 2,
@@ -332,9 +333,9 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
                             </span>
                           )}
                           {row.isSlaOverdue && (
-                            <span className="inline-flex items-center gap-1 border border-red-600 bg-red-600 px-1.5 py-0.5 uppercase text-white">
+                            <span title={`${commissionSlaLabels(row.status).deadline}: ${formatCommissionDate(row.slaDueAt, true)}`} className="inline-flex items-center gap-1 border border-red-600 bg-red-600 px-1.5 py-0.5 uppercase text-white">
                               <AlertTriangle className="h-3 w-3" />
-                              Quá hạn
+                              {commissionSlaLabels(row.status).overdue}
                             </span>
                           )}
                         </div>
@@ -348,7 +349,7 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
                         </span>
                         {row.slaDueAt && (
                           <p className="mt-1 text-[11px] font-semibold text-black/65">
-                            Hạn: {formatCommissionDate(row.slaDueAt, true)}
+                            {commissionSlaLabels(row.status).deadline}: {formatCommissionDate(row.slaDueAt, true)}
                           </p>
                         )}
                       </td>

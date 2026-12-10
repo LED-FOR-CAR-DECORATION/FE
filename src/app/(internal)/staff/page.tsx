@@ -312,10 +312,10 @@ export default function StaffDashboard() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate pt-0.5 text-xs font-black uppercase leading-normal text-black group-hover:underline">
-              Trao đổi khách hàng (Inbox)
+              Tin nhắn khách hàng
             </span>
             <span className="block truncate text-[11px] font-medium leading-snug text-black/65">
-              Mở phòng chat commission
+              Trao đổi về yêu cầu thiết kế
             </span>
           </span>
           <ArrowRight

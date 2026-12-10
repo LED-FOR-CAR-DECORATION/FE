@@ -410,7 +410,7 @@ export default function LandingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { items: cartItems, addItem } = useCart();
-  const { ownedCharacters, activeSubscription } = useGallery();
+  const { ownedCharacters, activeSubscriptions } = useGallery();
   const { user, isAuthenticated, isLoading } = useAuth();
   const isInternalUser = isAuthenticated && Boolean(user?.role) && user?.role !== "CUSTOMER";
 
@@ -618,7 +618,7 @@ export default function LandingPage() {
                         product={product}
                         onAdd={addProduct}
                         canBuy={isAuthenticated}
-                        isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
+                        isOwned={isProductOwned(product, ownedCharacters, activeSubscriptions)}
                         isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
                         cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
                         highlightBadge={`TOP #${rank}`}

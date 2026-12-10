@@ -108,14 +108,14 @@ export const menuItems: MenuItem[] = [
     roles: ["MANAGER"],
   },
   {
-    label: "Quản lý bảo hành",
+    label: "Ghi nhận bảo hành",
     description: "Thẩm định, duyệt và theo dõi phiếu bảo hành",
     href: ROUTES.manager.warranty,
     icon: ShieldCheck,
     roles: ["MANAGER"],
   },
   {
-    label: "Quản lý bảo hành",
+    label: "Ghi nhận bảo hành",
     description: "Tiếp nhận tại quầy, hoàn thành và từ chối bảo hành",
     href: ROUTES.staff.warranty,
     icon: ShieldCheck,

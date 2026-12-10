@@ -210,7 +210,7 @@ export async function fetchCustomerGallery(
   const beSupportsCommissions = raw.length > 0 && raw.every((item) => typeof item.sourceType === "string");
   const commissions = beSupportsCommissions
     ? raw.filter((item) => item.sourceType === "COMMISSION").map(mapCommissionItem)
-    : await fetchAcceptedCommissionArtwork(options.loadCommissionDetail);
+    : await fetchAcceptedCommissionArtwork(options.loadCommissionDetail).catch(() => []);
   return [...purchases, ...commissions].sort((a, b) =>
     (Date.parse(b.purchasedAt) || 0) - (Date.parse(a.purchasedAt) || 0),
   );

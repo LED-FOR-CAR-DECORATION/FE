@@ -26,7 +26,8 @@ import Header from "@/components/layout/Header";
 import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
-import type { TagItem } from "@/api_client";
+import { ApiError, type TagItem } from "@/api_client";
+import { queryKeys } from "@/lib/query/keys";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import type { ProductType } from "@/features/cart/types";
 import { useCart } from "@/features/cart/context/CartContext";
@@ -540,7 +541,19 @@ function StorefrontContent() {
       await addItem(product);
       showCartToast("Đã thêm vào giỏ hàng", product.name);
     } catch (err) {
-      showCartToast("Không thể thêm", getApiErrorMessage(err, "Vui lòng thử lại."));
+      const msg = getApiErrorMessage(err, "Vui lòng thử lại.");
+      const isAlreadyOwned =
+        (err instanceof ApiError &&
+          (err.status === 409 ||
+            (typeof err.body === "object" &&
+              err.body !== null &&
+              "code" in err.body &&
+              (err.body as { code?: unknown }).code === "PRODUCT_ALREADY_OWNED"))) ||
+        msg.toLowerCase().includes("đã sở hữu");
+      if (isAlreadyOwned) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
+      }
+      showCartToast("Không thể thêm", msg);
     }
   };
 

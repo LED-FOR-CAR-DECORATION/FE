@@ -88,7 +88,11 @@ export function ProductCard({
     : outOfStock
       ? "Sản phẩm hiện đã hết hàng"
       : isOwned
-        ? isSubscription ? "Gói thành viên này đang còn hiệu lực" : "Bạn đã sở hữu nhân vật này"
+        ? isSubscription
+          ? "Gói thành viên này đang còn hiệu lực"
+          : isBundle
+            ? "Bạn đã sở hữu toàn bộ nhân vật trong gói này"
+            : "Bạn đã sở hữu nhân vật này"
         : isDigitalSingle
           ? isBundle
             ? "Gói có nhân vật đã có trong giỏ hàng (chỉ mua 1)"

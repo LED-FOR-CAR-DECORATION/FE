@@ -108,7 +108,7 @@ export function useGallery({ includeOwned = true }: {
   }, [queryClient]);
 
   const ownedCharacters = isCustomer && !ownedQuery.error ? ownedQuery.data ?? EMPTY_OWNED : EMPTY_OWNED;
-  const activeSubscriptions = isCustomer && !ownedQuery.error ? subscriptionsQuery.data ?? EMPTY_SUBSCRIPTIONS : EMPTY_SUBSCRIPTIONS;
+  const activeSubscriptions = isCustomer && !subscriptionsQuery.error ? subscriptionsQuery.data ?? EMPTY_SUBSCRIPTIONS : EMPTY_SUBSCRIPTIONS;
   const isLoading = isCustomer && ((includeOwned && ownedQuery.isPending) || subscriptionsQuery.isPending);
   const error = isCustomer && ownedQuery.error ? formatOwnedCharactersError(ownedQuery.error) : null;
 

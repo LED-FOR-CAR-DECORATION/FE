@@ -27,6 +27,51 @@ import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
 
+/** Vietnamese labels for the LED spec keys the backend stores (seeders and the create-product form). */
+const LED_SPEC_LABELS: Record<string, string> = {
+  voltage: "Nguồn điện",
+  pixelPitch: "Khoảng cách điểm ảnh",
+  resolution: "Độ phân giải",
+  connectivity: "Kết nối",
+  dimensionsMm: "Kích thước (mm)",
+  brightnessNits: "Độ sáng (nits)",
+  widthPx: "Chiều rộng (px)",
+  heightPx: "Chiều cao (px)",
+  note: "Thông số khác",
+};
+
+/** Fallback for unknown keys: "refreshRateHz" -> "Refresh rate hz", so raw camelCase never shows. */
+function humanizeSpecKey(key: string): string {
+  const words = key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim().toLowerCase();
+  return words ? words[0].toUpperCase() + words.slice(1) : key;
+}
+
+function ledSpecRows(specs: Record<string, unknown>): [string, string][] {
+  const rows: [string, string][] = [];
+  const seen = new Set<string>();
+  const add = (label: string, value: unknown) => {
+    const text = Array.isArray(value) ? value.join(", ") : String(value ?? "").trim();
+    if (!text || seen.has(label)) return;
+    seen.add(label);
+    rows.push([label, text]);
+  };
+  const hasResolution = typeof specs.resolution === "string" && specs.resolution.trim() !== "";
+  for (const [key, value] of Object.entries(specs)) {
+    if (key === "attributes") continue;
+    if (hasResolution && (key === "widthPx" || key === "heightPx")) continue;
+    add(LED_SPEC_LABELS[key] ?? humanizeSpecKey(key), value);
+  }
+  // Free-form rows from the create form are already labelled in Vietnamese; skip ones shown above.
+  if (Array.isArray(specs.attributes)) {
+    for (const attr of specs.attributes) {
+      if (attr && typeof attr === "object" && "label" in attr && "value" in attr) {
+        add(String(attr.label), attr.value);
+      }
+    }
+  }
+  return rows;
+}
+
 export default function ProductDetailPage() {
   const router = useRouter();
   const params = useParams<{ productId: string }>();
@@ -171,9 +216,7 @@ export default function ProductDetailPage() {
   if (item.ledDetails) {
     specifications.push(["Mã thiết bị", item.ledDetails.modelName]);
     specifications.push(["Tồn kho khả dụng", `${item.ledDetails.stockQuantity} sản phẩm`]);
-    Object.entries(item.ledDetails.specifications ?? {}).forEach(([k, v]) => {
-      specifications.push([k, Array.isArray(v) ? v.join(", ") : String(v)]);
-    });
+    specifications.push(...ledSpecRows(item.ledDetails.specifications ?? {}));
   } else if (item.characterDetails) {
     specifications.push(["Phiên bản hiện tại", `v${item.characterDetails.versionNumber}`]);
     specifications.push(["Số khung hình", `${item.characterDetails.frameCount ?? 1} frames`]);

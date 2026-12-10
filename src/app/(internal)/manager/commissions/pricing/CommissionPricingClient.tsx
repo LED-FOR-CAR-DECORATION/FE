@@ -21,7 +21,7 @@ import type { ManagementPricingOptionResponse } from "@/api_client/models/Manage
 import type { ManagementPricingRuleResponse } from "@/api_client/models/ManagementPricingRuleResponse";
 import { request } from "@/api_client/core/request";
 import { OpenAPI } from "@/lib/api/client";
-import { getApiErrorMessage } from "@/lib/api/auth";
+import { commissionErrorMessage } from "@/features/commission/errors";
 import MoneyInput from "@/components/ui/MoneyInput";
 import { formatPrice } from "@/lib/currency";
 import CommissionPresetEditor from "@/features/commission/components/CommissionPresetEditor";
@@ -129,7 +129,7 @@ function AddCriterion({ onCreated }: { onCreated: (rule: ManagementPricingRuleRe
       setKind("choice");
       setOptionIds([1]);
     } catch (failure) {
-      setError(getApiErrorMessage(failure, "Không lưu được tiêu chí. Vui lòng thử lại."));
+      setError(commissionErrorMessage(failure, "Không lưu được tiêu chí. Vui lòng thử lại."));
     } finally {
       setBusy(false);
     }
@@ -319,7 +319,7 @@ function EditCriterion({
       });
       onSaved(data);
     } catch (failure) {
-      setError(getApiErrorMessage(failure, "Không lưu được thay đổi. Vui lòng thử lại."));
+      setError(commissionErrorMessage(failure, "Không lưu được thay đổi. Vui lòng thử lại."));
     } finally {
       setBusy(false);
     }
@@ -332,7 +332,7 @@ function EditCriterion({
       await request(OpenAPI, { method: "DELETE", url: endpoint + "/rules/{id}", path: { id: rule.configId } });
       onDeleted();
     } catch (failure) {
-      setError(getApiErrorMessage(failure, "Không xóa được tiêu chí."));
+      setError(commissionErrorMessage(failure, "Không xóa được tiêu chí."));
     } finally {
       setBusy(false);
     }
@@ -577,7 +577,7 @@ export default function CommissionPricingConfigPage() {
         }
       })
       .catch((failure) => {
-        if (active) setError(getApiErrorMessage(failure, "Không tải được cấu hình giá Commission."));
+        if (active) setError(commissionErrorMessage(failure, "Không tải được cấu hình giá yêu cầu thiết kế."));
       });
     return () => {
       active = false;
@@ -600,10 +600,10 @@ export default function CommissionPricingConfigPage() {
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <p className="font-mono text-xs font-black uppercase tracking-widest text-primary-ink">
-            Manager Workspace
+            Không gian quản lý
           </p>
           <h1 className="mt-0.5 pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
-            Cấu hình gói & bảng giá Commission
+            Cấu hình gói & bảng giá yêu cầu thiết kế
           </h1>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
             Thiết lập tiêu chí áp dụng riêng cho từng gói thiết kế hoặc quản lý thư viện tiêu chí cho Gói Tùy chỉnh.
@@ -611,7 +611,7 @@ export default function CommissionPricingConfigPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div role="tablist" aria-label="Chế độ cấu hình commission" className="flex border-2 border-black shadow-[2px_2px_0_0_#000]">
+          <div role="tablist" aria-label="Chế độ cấu hình yêu cầu thiết kế" className="flex border-2 border-black shadow-[2px_2px_0_0_#000]">
             <button
               type="button"
               role="tab"
@@ -676,7 +676,7 @@ export default function CommissionPricingConfigPage() {
         <div className="neo-box-no-hover flex min-h-0 flex-1 items-center justify-center bg-white p-10">
           <p role="status" className="flex items-center gap-2.5 text-xs font-black uppercase tracking-wider text-black">
             <Loader2 className="h-4 w-4 animate-spin text-primary-ink" aria-hidden="true" />
-            Đang tải cấu hình Commission…
+            Đang tải cấu hình yêu cầu thiết kế…
           </p>
         </div>
       ) : tab === "TIERS" ? (

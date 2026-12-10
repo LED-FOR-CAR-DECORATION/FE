@@ -9,14 +9,24 @@ export const COMMISSION_STATUS_LABELS: Record<string, string> = {
   INTERNAL_REVISION_REQUIRED: "Đang chỉnh sửa nội bộ",
   PREVIEW_DELIVERED: "Đã gửi bản xem trước",
   AWAITING_EXTRA_PAYMENT: "Chờ thanh toán bổ sung",
-  AWAITING_ESTIMATE: "Chờ designer dự kiến thời gian sửa",
+  AWAITING_ESTIMATE: "Chờ họa sĩ dự kiến thời gian sửa",
   COMPLETED: "Hoàn thành",
   CANCELLED: "Đã hủy",
   EXPIRED: "Hết hạn",
 };
 
 export function commissionStatusLabel(status?: string | null) {
-  return status ? COMMISSION_STATUS_LABELS[status] ?? status : "—";
+  return status ? COMMISSION_STATUS_LABELS[status] ?? "Đang cập nhật" : "—";
+}
+
+/** Chỉ dịch mẫu thẻ tự động của hệ thống, không dịch lời nhắn tự do của người dùng. */
+export function formatCommissionDeliverableMessage(content?: string | null): string {
+  if (!content) return "";
+  const preview = content.trim().match(/^Preview version (\d+) is ready for your review\.$/i);
+  if (preview) return `Bản xem trước phiên bản ${preview[1]} đã sẵn sàng để bạn kiểm tra.`;
+  const reviewed = content.trim().match(/^Staff đã kiểm duyệt và gửi bản phác thảo v(\d+) tới quý khách\.$/);
+  if (reviewed) return `Nhân viên đã kiểm duyệt và gửi bản phác thảo phiên bản ${reviewed[1]} tới bạn.`;
+  return content;
 }
 
 /** Tin tiền cọc từ backend ghi số thô ("500000 VNĐ"), tiếng Anh cũ có dấu phẩy ("500,000 VND"). */

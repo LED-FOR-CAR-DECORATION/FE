@@ -29,7 +29,7 @@ export default function DeleteBundleConfirmModal({
     } catch (err: any) {
       console.error("Delete bundle failed:", err);
       const msg =
-        err?.response?.data?.message || err?.message || "Xóa gói combo thất bại.";
+        err?.response?.data?.message || err?.message || "Xóa gói Bundle thất bại.";
       setErrorMessage(msg);
       setIsDeleting(false);
     }
@@ -37,7 +37,7 @@ export default function DeleteBundleConfirmModal({
 
   return (
     <StoreModal
-      title="Xóa / Ngưng gói Combo?"
+      title="Xóa / Ngưng gói Bundle?"
       description={`Bạn có chắc chắn muốn xóa gói "${bundle.bundleName}" (Mã #${bundle.bundleId})?`}
       icon={<AlertTriangle size={18} />}
       iconBoxClassName="bg-[#fecaca]"
@@ -82,7 +82,7 @@ export default function DeleteBundleConfirmModal({
           </p>
           <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed">
             <li>
-              Nếu gói combo đã từng được khách hàng đặt mua, hệ thống sẽ thực hiện{" "}
+              Nếu gói Bundle đã từng được khách hàng đặt mua, hệ thống sẽ thực hiện{" "}
               <strong className="font-black">Soft-delete</strong> (chuyển sang trạng thái{" "}
               <em>Đã lưu trữ / Đã xóa</em>) để giữ nguyên lịch sử đơn hàng.
             </li>

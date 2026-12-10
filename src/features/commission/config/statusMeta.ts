@@ -29,7 +29,7 @@ export const COMMISSION_STATUS_META: Record<string, CommissionStatusMeta> = {
   },
   IN_PROGRESS: {
     label: "Đang thiết kế",
-    helper: "Họa sĩ đang thực hiện bản vẽ. Bạn có thể trao đổi trực tiếp trong phòng chat.",
+    helper: "Họa sĩ đang thực hiện bản vẽ. Bạn có thể trao đổi trực tiếp trong phòng trò chuyện.",
     tone: "info",
   },
   INTERNAL_REVIEW: {

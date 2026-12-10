@@ -109,7 +109,7 @@ function PaymentDetails({ commissionId }: { commissionId: number }) {
       request
         .then(({ data }) => {
           if (!active) return;
-          if (!data) throw new Error("Missing commission");
+          if (!data) throw new Error("Không tìm thấy yêu cầu thiết kế");
           setDetail(data);
           setFailed(false);
           if (

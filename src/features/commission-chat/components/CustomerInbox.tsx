@@ -20,7 +20,7 @@ function toInboxItem(item: CustomerCommissionSummaryItem): InboxItem | null {
   if (item.commissionId === undefined || !item.status) return null;
   return {
     commissionId: item.commissionId,
-    title: item.title || `Commission #${item.commissionId}`,
+    title: item.title || `Yêu cầu thiết kế #${item.commissionId}`,
     status: item.status,
     subtitle: [item.targetMatrixDimensions, typeof item.totalPrice === "number" ? formatPrice(item.totalPrice) : null].filter(Boolean).join(" · "),
   };
@@ -51,6 +51,6 @@ export default function CustomerInbox() {
   return (
     <CommissionInbox viewer="CUSTOMER" loadItems={loadCustomerItems} filters={CUSTOMER_FILTERS}
       className="h-full"
-      emptyText="Chưa có cuộc trò chuyện nào. Phòng chat mở sau khi bạn thanh toán commission." />
+      emptyText="Chưa có cuộc trò chuyện nào. Phòng trò chuyện mở sau khi bạn thanh toán yêu cầu thiết kế." />
   );
 }

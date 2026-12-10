@@ -45,6 +45,46 @@ function getDraftStorageKey(characterId?: number | null): string {
     : "studio_draft_new";
 }
 
+const RECENT_ACCESS_STORAGE_KEY = "studio_recent_character_access";
+const MAX_RECENT_ACCESS_ENTRIES = 50;
+
+export function getRecentCharacterAccessMap(): Record<number, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(RECENT_ACCESS_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    if (!parsed || typeof parsed !== "object") return {};
+    const result: Record<number, string> = {};
+    for (const [idStr, iso] of Object.entries(parsed)) {
+      const id = Number(idStr);
+      if (Number.isInteger(id) && id > 0 && typeof iso === "string" && iso) {
+        result[id] = iso;
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
+export function recordRecentCharacterAccess(characterId?: number | null): void {
+  if (typeof window === "undefined" || !characterId || characterId <= 0) return;
+  try {
+    const current = getRecentCharacterAccessMap();
+    current[characterId] = new Date().toISOString();
+    const sorted = Object.entries(current)
+      .sort((a, b) => (Date.parse(b[1]) || 0) - (Date.parse(a[1]) || 0))
+      .slice(0, MAX_RECENT_ACCESS_ENTRIES);
+    window.localStorage.setItem(
+      RECENT_ACCESS_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(sorted)),
+    );
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
 function getVersionFramesStorageKey(versionId: number): string {
   return `character_version_frames_${versionId}`;
 }
@@ -191,6 +231,7 @@ export function saveStudioDraft(
       getDraftStorageKey(characterId),
       JSON.stringify(fullPayload),
     );
+    recordRecentCharacterAccess(characterId);
     return fullPayload;
   } catch {
     return null;

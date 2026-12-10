@@ -35,6 +35,7 @@ import StaffCommissionDetailModal, {
 import { staffMessagesPath } from "@/config/routes";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { canReassignCommission } from "../reassignment";
+import { commissionSlaLabels } from "../deadline";
 
 const PRIMARY_STATUS_FILTERS: Array<{ value: string; label: string }> = [
   { value: "PENDING_REVIEW", label: "Chờ duyệt" },
@@ -57,7 +58,7 @@ const SECONDARY_STATUS_FILTERS: Array<{ value: string; label: string }> = [
 export default function ManagementCommissionQueue({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const { rows: adaptiveSize, ready } = useAdaptiveListRows({
-    estimatedRowHeight: 74,
+    estimatedRowHeight: 96,
     rowGap: 0,
     chromeHeight: 306,
     minRows: 2,
@@ -133,7 +134,7 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
       })
       .catch((failure) => {
         if (!active || isRequestCancelled(failure)) return;
-        setError(commissionErrorMessage(failure, "Không tải được danh sách commission."));
+        setError(commissionErrorMessage(failure, "Không tải được danh sách yêu cầu thiết kế."));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -165,7 +166,7 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
       <header className="flex shrink-0 flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Heading className="pt-0.5 text-xl font-black uppercase leading-normal tracking-tight text-black sm:text-2xl">
-            Quản lý Commission
+            Quản lý yêu cầu thiết kế
           </Heading>
           <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
             Theo dõi yêu cầu, phân công họa sĩ, duyệt bản nháp và quản lý ảnh gửi khách hàng.
@@ -176,7 +177,7 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
           <label className="inline-flex items-center gap-2 border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]">
             <span className="shrink-0 uppercase text-black/65">Trạng thái:</span>
             <select
-              aria-label="Lọc theo trạng thái commission"
+              aria-label="Lọc theo trạng thái yêu cầu thiết kế"
               disabled={loading}
               value={statusFilter}
               onChange={(event) => handleStatusChange(event.target.value)}
@@ -239,7 +240,7 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
       )}
 
       {/* Commission Queue Table */}
-      <section className="neo-box-no-hover flex min-h-0 flex-1 flex-col overflow-hidden bg-white" aria-label="Danh sách yêu cầu commission">
+      <section className="neo-box-no-hover flex min-h-0 flex-1 flex-col overflow-hidden bg-white" aria-label="Danh sách yêu cầu yêu cầu thiết kế">
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full table-fixed border-collapse text-left text-sm">
             <colgroup>{[15, 18, 15, 15, 12, 25].map((width, i) => <col key={i} style={{ width: `${width}%` }} />)}</colgroup>
@@ -333,9 +334,9 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
                             </span>
                           )}
                           {row.isSlaOverdue && (
-                            <span className="inline-flex items-center gap-1 border border-red-600 bg-red-600 px-1.5 py-0.5 uppercase text-white">
+                            <span title={`${commissionSlaLabels(row.status).deadline}: ${formatCommissionDate(row.slaDueAt, true)}`} className="inline-flex items-center gap-1 border border-red-600 bg-red-600 px-1.5 py-0.5 uppercase text-white">
                               <AlertTriangle className="h-3 w-3" />
-                              Quá hạn
+                              {commissionSlaLabels(row.status).overdue}
                             </span>
                           )}
                         </div>
@@ -349,7 +350,7 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
                         </span>
                         {row.slaDueAt && (
                           <p className="mt-1 text-[11px] font-semibold text-black/65">
-                            Hạn: {formatCommissionDate(row.slaDueAt, true)}
+                            {commissionSlaLabels(row.status).deadline}: {formatCommissionDate(row.slaDueAt, true)}
                           </p>
                         )}
                       </td>
@@ -415,13 +416,13 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
                           {canOpenChat && (
                             <Link
                               href={staffMessagesPath(row.commissionId)}
-                              aria-label="Mở phòng chat"
-                              title="Mở phòng chat"
+                              aria-label="Mở phòng trò chuyện"
+                              title="Mở phòng trò chuyện"
                               className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-bold text-black transition-colors hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             >
                               <MessageSquare className="h-3.5 w-3.5 shrink-0" />
                               <span className="max-w-0 overflow-hidden whitespace-nowrap opacity-0 transition-all duration-200 group-hover/btn:ml-1.5 group-hover/btn:max-w-[72px] group-hover/btn:opacity-100 group-focus-visible/btn:ml-1.5 group-focus-visible/btn:max-w-[72px] group-focus-visible/btn:opacity-100">
-                                Chat
+                                Trò chuyện
                               </span>
                             </Link>
                           )}
@@ -434,7 +435,7 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
                                 initialTab: "OVERVIEW",
                               })
                             }
-                            aria-label="Xem chi tiết commission"
+                            aria-label="Xem chi tiết yêu cầu thiết kế"
                             title="Xem chi tiết"
                             className="group/btn inline-flex h-8 items-center border-2 border-black bg-white px-2 text-xs font-bold text-black transition-colors hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
@@ -461,7 +462,7 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
         totalElements={meta.totalElements}
         totalPages={meta.totalPages}
         onPageChange={(nextPage) => setPage(nextPage)}
-        ariaLabel="Phân trang danh sách commission"
+        ariaLabel="Phân trang danh sách yêu cầu thiết kế"
         disabled={loading}
         className="mt-auto shrink-0"
       />

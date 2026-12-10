@@ -5,47 +5,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { Check, CheckCircle, Monitor, ShoppingCart } from "lucide-react";
 import type { CatalogProduct } from "@/features/cart/catalog";
-import type {
-  CustomerActiveSubscription,
-  CustomerGalleryItem,
-} from "@/lib/api/customerCharacters";
 import { formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
-import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { ROUTES, productPath } from "@/config/routes";
 
-/**
- * Checks whether a catalog product is already owned by the customer.
- * - CHARACTER: permanently owned or unlocked via an active all-access subscription.
- * - SUBSCRIPTION: customer already holds an active subscription.
- * - BUNDLE (Complete-Your-Bundle): owned ONLY when it has no physical LED and ALL
- *   characters in the bundle are permanently owned (not via temporary all-access).
- */
-export function isProductOwned(
-  product: CatalogProduct,
-  ownedCharacters: CustomerGalleryItem[],
-  activeSubscription: CustomerActiveSubscription | null | undefined,
-): boolean {
-  const hasAllAccess = Boolean(activeSubscription?.allAccessCharacters);
-  if (product.productType === "CHARACTER") {
-    return (
-      hasAllAccess ||
-      ownedCharacters.some(
-        (owned) =>
-          String(owned.storeProductId) === String(product.id) ||
-          (product.characterDetails?.characterId != null &&
-            owned.characterId === product.characterDetails.characterId),
-      )
-    );
-  }
-  if (product.productType === "SUBSCRIPTION") {
-    return activeSubscription != null;
-  }
-  if (product.productType === "BUNDLE") {
-    return computeBundlePricing(product.bundleDetails, product.price, ownedCharacters).isFullyOwned;
-  }
-  return false;
-}
+export { isProductOwned } from "../ownership";
 
 function ProductArtwork({ product }: { product: CatalogProduct }) {
   const [imgError, setImgError] = useState(false);
@@ -124,7 +88,7 @@ export function ProductCard({
     : outOfStock
       ? "Sản phẩm hiện đã hết hàng"
       : isOwned
-        ? "Bạn đã sở hữu nhân vật này"
+        ? isSubscription ? "Gói thành viên này đang còn hiệu lực" : "Bạn đã sở hữu nhân vật này"
         : isDigitalSingle
           ? isBundle
             ? "Gói có nhân vật đã có trong giỏ hàng (chỉ mua 1)"

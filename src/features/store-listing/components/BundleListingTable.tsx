@@ -122,7 +122,7 @@ export default function BundleListingTable({
           })),
         );
       } catch {
-        setInspectError("Không thể tải danh sách sản phẩm trong gói Combo.");
+        setInspectError("Không thể tải danh sách sản phẩm trong gói Bundle.");
       }
     } finally {
       setInspectLoading(false);
@@ -318,7 +318,7 @@ export default function BundleListingTable({
                       <button
                         type="button"
                         onClick={() => void openInspectModal(bundle)}
-                        title="Xem các sản phẩm có trong gói Combo"
+                        title="Xem các sản phẩm có trong gói Bundle"
                         className="inline-flex cursor-pointer items-center gap-1.5 border border-black bg-primary/35 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] transition-colors hover:bg-primary tabular-nums"
                       >
                         <Eye size={12} className="text-black" aria-hidden="true" />
@@ -430,8 +430,8 @@ export default function BundleListingTable({
       {inspectBundle && (
         <StoreModal
           title={inspectBundle.bundleName}
-          badge={`THÀNH PHẦN GÓI COMBO #${inspectBundle.bundleId}`}
-          description={inspectBundle.description || "Danh sách các sản phẩm cấu thành gói Combo."}
+          badge={`THÀNH PHẦN GÓI BUNDLE #${inspectBundle.bundleId}`}
+          description={inspectBundle.description || "Danh sách các sản phẩm cấu thành gói Bundle."}
           icon={<Boxes size={18} />}
           iconBoxClassName="bg-primary/35"
           onClose={() => setInspectBundle(null)}
@@ -457,7 +457,7 @@ export default function BundleListingTable({
             </div>
           ) : inspectItems.length === 0 ? (
             <div className="border-2 border-dashed border-black/30 bg-gray-50 p-6 text-center text-xs font-bold text-text-muted">
-              Gói Combo này hiện chưa có thành phần nào.
+              Gói Bundle này hiện chưa có thành phần nào.
             </div>
           ) : (
             <div className="space-y-4">
@@ -552,7 +552,7 @@ export default function BundleListingTable({
                   </span>
                 </div>
                 <div>
-                  <span className="font-bold text-text-muted">Giá bán Combo: </span>
+                  <span className="font-bold text-text-muted">Giá bán Bundle: </span>
                   <span className="text-sm font-black text-primary-ink tabular-nums">
                     {formatPrice(inspectBundle.bundlePrice)}
                   </span>

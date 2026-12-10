@@ -1,4 +1,6 @@
 "use client";
+import { commissionRoleLabel } from "../localization";
+import { formatCommissionDeliverableMessage } from "@/features/commission-chat/commission-status";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
@@ -49,7 +51,7 @@ const SUBMISSION_STATUS_BADGE: Record<string, { label: string; className: string
     className: "border-black bg-primary/25 text-primary-ink",
   },
   PENDING_STAFF_REVIEW: {
-    label: "Chờ staff duyệt",
+    label: "Chờ nhân viên duyệt",
     className: "border-amber-600 bg-amber-50 text-amber-900",
   },
   STAFF_REJECTED: {
@@ -129,7 +131,7 @@ export default function CommissionMediaManager({
       setMessages(response.data ?? []);
     } catch (failure) {
       setMessagesError(
-        commissionErrorMessage(failure, "Không tải được lịch sử ảnh trong phòng chat."),
+        commissionErrorMessage(failure, "Không tải được lịch sử ảnh trong phòng trò chuyện."),
       );
     } finally {
       setMessagesLoading(false);
@@ -155,7 +157,7 @@ export default function CommissionMediaManager({
       .catch((failure) => {
         if (active && !isRequestCancelled(failure)) {
           setMessagesError(
-            commissionErrorMessage(failure, "Không tải được lịch sử ảnh trong phòng chat."),
+            commissionErrorMessage(failure, "Không tải được lịch sử ảnh trong phòng trò chuyện."),
           );
         }
       })
@@ -208,10 +210,10 @@ export default function CommissionMediaManager({
           url: image,
           category: "SENT_TO_CUSTOMER",
           title: `Thẻ bàn giao ${version}`,
-          badgeText: "Gửi qua thẻ deliverable",
+          badgeText: "Gửi qua thẻ bàn giao",
           badgeClassName: "border-black bg-primary text-black",
-          subtitle: "Từ phòng chat",
-          note: msg.content,
+          subtitle: "Từ phòng trò chuyện",
+          note: formatCommissionDeliverableMessage(msg.content),
           createdAt: msg.createdAt,
         });
       } else if (msg.messageType === "IMAGE" && isHttpUrl(msg.mediaUrl)) {
@@ -220,8 +222,8 @@ export default function CommissionMediaManager({
           id: `msg-img-${msg.messageId}`,
           url: msg.mediaUrl,
           category: fromCustomer ? "CUSTOMER_REFERENCE" : "SENT_TO_CUSTOMER",
-          title: fromCustomer ? `Ảnh khách gửi (#${msg.messageId})` : `Ảnh chat gửi khách (#${msg.messageId})`,
-          badgeText: fromCustomer ? "Khách gửi trong chat" : `Chat · ${msg.senderRole}`,
+          title: fromCustomer ? `Ảnh khách gửi (#${msg.messageId})` : `Ảnh trò chuyện gửi khách (#${msg.messageId})`,
+          badgeText: fromCustomer ? "Khách gửi trong trò chuyện" : `Trò chuyện · ${commissionRoleLabel(msg.senderRole)}`,
           badgeClassName: fromCustomer
             ? "border-black bg-neutral-100 text-black"
             : "border-black bg-primary/20 text-primary-ink",
@@ -315,7 +317,7 @@ export default function CommissionMediaManager({
       }
       setCaption("");
       if (fileInputRef.current) fileInputRef.current.value = "";
-      setSendSuccess("Đã gửi ảnh cho khách vào phòng chat.");
+      setSendSuccess("Đã gửi ảnh cho khách vào phòng trò chuyện.");
       await fetchChatImages();
       onChanged();
     } catch (failure) {
@@ -329,7 +331,7 @@ export default function CommissionMediaManager({
   const filterTabs: Array<{ key: MediaCategoryFilter; label: string; count: number }> = [
     { key: "ALL", label: "Tất cả", count: counts.all },
     { key: "SENT_TO_CUSTOMER", label: "Đã gửi khách", count: counts.sent },
-    { key: "DESIGNER_DRAFT", label: "Bản nháp Designer", count: counts.draft },
+    { key: "DESIGNER_DRAFT", label: "Bản nháp của họa sĩ", count: counts.draft },
     { key: "CUSTOMER_REFERENCE", label: "Tham khảo khách", count: counts.ref },
   ];
 
@@ -345,8 +347,8 @@ export default function CommissionMediaManager({
             </h3>
             <p className="mt-0.5 text-xs text-black/70">
               {chatActive
-                ? "Ảnh gửi tại đây sẽ được lưu trong phòng chat và hiện ngay ở mục Ảnh đã gửi khách."
-                : "Phòng chat hiện chưa mở hoặc đã kết thúc nên tạm thời không thể gửi thêm ảnh mới."}
+                ? "Ảnh gửi tại đây sẽ được lưu trong phòng trò chuyện và hiện ngay ở mục Ảnh đã gửi khách."
+                : "Phòng trò chuyện hiện chưa mở hoặc đã kết thúc nên tạm thời không thể gửi thêm ảnh mới."}
             </p>
           </div>
           <label className="inline-flex cursor-pointer items-center gap-2 border-2 border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
@@ -443,7 +445,7 @@ export default function CommissionMediaManager({
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc nguồn ảnh commission">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc nguồn ảnh yêu cầu thiết kế">
           {filterTabs.map((tab) => {
             const active = filter === tab.key;
             return (
@@ -472,7 +474,7 @@ export default function CommissionMediaManager({
             onClick={() => void fetchChatImages()}
             className="btn-secondary px-3 py-1.5 text-xs font-bold"
           >
-            {messagesLoading ? "Đang đồng bộ chat…" : "Làm mới ảnh chat"}
+            {messagesLoading ? "Đang đồng bộ trò chuyện…" : "Làm mới ảnh trò chuyện"}
           </button>
         )}
       </div>

@@ -12,6 +12,8 @@ interface CancelOrderDialogProps {
   orderId: string;
   /** Paid and waiting to be packed: cancelling triggers a refund. */
   isPaid: boolean;
+  /** The order already granted characters (paid mixed order): cancelling takes them back. */
+  revokesCharacters?: boolean;
   reason: string;
   onReasonChange: (value: string) => void;
   error?: string;
@@ -24,6 +26,7 @@ interface CancelOrderDialogProps {
 export function CancelOrderDialog({
   orderId,
   isPaid,
+  revokesCharacters = false,
   reason,
   onReasonChange,
   error,
@@ -39,9 +42,11 @@ export function CancelOrderDialog({
       tone="danger"
       title={`Hủy đơn hàng #${orderId}`}
       description={
-        isPaid
-          ? "Đơn đã thanh toán và đang chờ đóng gói. Khi hủy, đơn chuyển sang Đã hoàn tiền và tồn kho được hoàn lại."
-          : "Đơn sẽ bị hủy và tồn kho sản phẩm được hoàn lại."
+        revokesCharacters
+          ? "Đơn đã thanh toán và đang chờ đóng gói. Khi hủy, đơn chuyển sang Chờ hoàn tiền, tồn kho được hoàn lại và nhân vật của đơn này bị thu hồi khỏi Thư viện của bạn."
+          : isPaid
+            ? "Đơn đã thanh toán và đang chờ đóng gói. Khi hủy, đơn chuyển sang Đã hoàn tiền và tồn kho được hoàn lại."
+            : "Đơn sẽ bị hủy và tồn kho sản phẩm được hoàn lại."
       }
       onClose={onClose}
       busy={busy}

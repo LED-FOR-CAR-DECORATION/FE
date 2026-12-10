@@ -22,7 +22,6 @@ import { AddToCartModal } from "@/features/storefront/components/AddToCartModal"
 import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
-import { ProductCompatibilityCard } from "@/features/storefront/components/ProductCompatibilityCard";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
@@ -35,8 +34,6 @@ export default function ProductDetailPage() {
   const {
     ownedCharacters,
     activeSubscriptions,
-    hasAllAccessCharacters,
-    ownedAllAccessOnlyPrice,
   } = useGallery();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const canBuy = isAuthenticated && !authLoading;
@@ -116,28 +113,22 @@ export default function ProductDetailPage() {
   const isBundle = item.productType === "BUNDLE";
   // Bought once: characters, plans and bundles that include a character (no quantity picker, no second add).
   const isDigital = isSingleUnit(item);
-  const hasAllAccess = hasAllAccessCharacters;
   const isOwnedCharacter =
     isCharacter &&
-    (hasAllAccess ||
-      ownedCharacters.some(
-        (owned) =>
-          String(owned.storeProductId) === String(item.id) ||
-          (item.characterDetails?.characterId != null &&
-            owned.characterId === item.characterDetails.characterId)
-      ));
+    ownedCharacters.some(
+      (owned) =>
+        String(owned.storeProductId) === String(item.id) ||
+        (item.characterDetails?.characterId != null &&
+          owned.characterId === item.characterDetails.characterId)
+    );
   const bundlePricing = isBundle
     ? computeBundlePricing(item.bundleDetails, item.price, ownedCharacters)
     : null;
   const isOwnedBundle = Boolean(bundlePricing?.isFullyOwned);
   const subDetail = item.subscriptionDetails;
-  const subAllAccess = Boolean(subDetail?.allAccessCharacters);
   const subMobileProfiles = Number(subDetail?.maxMobileProfiles ?? 3);
+  const subDiyDesigns = Number(subDetail?.maxDiyDesigns ?? 3);
   const subCommissionRevisions = Number(subDetail?.maxCommissionRevisions ?? 0);
-  const isAllAccessOnlyPlan =
-    isSubscription && subAllAccess && subMobileProfiles <= 3 && subCommissionRevisions <= 0;
-  const isAllAccessUpgradePlan =
-    isSubscription && subAllAccess && (subMobileProfiles > 3 || subCommissionRevisions > 0);
   const isCurrentActiveSubscription =
     isSubscription &&
     activeSubscriptions.some(
@@ -148,21 +139,13 @@ export default function ProductDetailPage() {
   const isOwned =
     isOwnedCharacter ||
     isOwnedBundle ||
-    isCurrentActiveSubscription ||
-    (isAllAccessOnlyPlan && hasAllAccess);
-  const upgradeDeduction =
-    !isOwned &&
-    isAllAccessUpgradePlan &&
-    ownedAllAccessOnlyPrice != null &&
-    ownedAllAccessOnlyPrice > 0
-      ? ownedAllAccessOnlyPrice
-      : 0;
+    isCurrentActiveSubscription;
   const bundleOwnedDeduction =
     !isOwned && isBundle && bundlePricing ? bundlePricing.ownedDeduction : 0;
   const effectiveItemPrice =
     isBundle && bundlePricing && !isOwned
       ? bundlePricing.effectivePrice
-      : Math.max(0, item.price - upgradeDeduction);
+      : item.price;
   const isAlreadyInCart = cartItems.some((i) => i.id === String(item.id));
   const stockQty = stockQuantityOf(item);
   const outOfStock = isOutOfStock(item);
@@ -171,7 +154,7 @@ export default function ProductDetailPage() {
   const productTypeLabel = isSubscription
     ? "Gói thành viên"
     : item.productType === "BUNDLE"
-      ? "Gói Combo"
+      ? "Gói Bundle"
       : isCharacter
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
@@ -215,8 +198,8 @@ export default function ProductDetailPage() {
         : `${item.subscriptionDetails.durationDays ?? 30} ngày`,
     ]);
     const perks: string[] = [];
-    if (subAllAccess) perks.push("Mở khóa toàn bộ thư viện nhân vật");
     if (subMobileProfiles > 3) perks.push(`Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`);
+    if (subDiyDesigns > 3) perks.push(`Tối đa ${subDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại`);
     if (subCommissionRevisions > 0)
       perks.push(`Cộng thêm +${subCommissionRevisions} lượt chỉnh sửa miễn phí / mỗi đơn thiết kế riêng`);
     if (perks.length > 0) {
@@ -282,7 +265,7 @@ export default function ProductDetailPage() {
           </nav>
 
           {/* Main Product Layout */}
-          <div className="grid gap-6 lg:grid-cols-[1.1fr_1.1fr_0.8fr]">
+          <div className="grid gap-6 lg:grid-cols-2">
 
             {/* ── Left Column: Media Gallery ── */}
             <div className="flex gap-3">
@@ -365,24 +348,12 @@ export default function ProductDetailPage() {
 
                 <div className="mt-4 border-b-2 border-dashed border-gray-300 pb-4">
                   <span className="block text-xs font-bold uppercase text-text-muted">
-                    {upgradeDeduction > 0
-                      ? "Giá nâng cấp dành riêng cho bạn"
-                      : bundleOwnedDeduction > 0
-                        ? "Giá hoàn tất gói Combo dành riêng cho bạn"
-                        : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
-                          ? "Giá ưu đãi gói Combo"
-                          : "Giá niêm yết"}
+                    {bundleOwnedDeduction > 0
+                      ? "Giá hoàn tất gói Bundle dành riêng cho bạn"
+                      : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
+                        ? "Giá ưu đãi gói Bundle"
+                        : "Giá niêm yết"}
                   </span>
-                  {upgradeDeduction > 0 && (
-                    <div className="mb-1 flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-text-muted line-through">
-                        {formatPrice(item.price)}
-                      </span>
-                      <span className="border border-black bg-primary/20 px-2 py-0.5 text-[11px] font-black text-black">
-                        Đã trừ {formatPrice(upgradeDeduction)} gói Mở khóa toàn bộ nhân vật
-                      </span>
-                    </div>
-                  )}
                   {bundleOwnedDeduction > 0 && bundlePricing && (
                     <div className="mb-1 flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-text-muted line-through tabular-nums">
@@ -397,7 +368,6 @@ export default function ProductDetailPage() {
                     </div>
                   )}
                   {isBundle &&
-                    upgradeDeduction === 0 &&
                     bundleOwnedDeduction === 0 &&
                     Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice && (
                       <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -420,9 +390,11 @@ export default function ProductDetailPage() {
                 <p className="mt-4 text-sm font-medium leading-relaxed text-text-muted">
                   {isSubscription
                     ? [
-                        subAllAccess ? "Mở khóa toàn bộ thư viện nhân vật" : null,
                         subMobileProfiles > 3
                           ? `Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`
+                          : null,
+                        subDiyDesigns > 3
+                          ? `Tối đa ${subDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại`
                           : null,
                         subCommissionRevisions > 0
                           ? `Cộng thêm +${subCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`
@@ -505,9 +477,6 @@ export default function ProductDetailPage() {
                 )}
               </div>
             </div>
-
-            {/* ── Right Column: Context-Aware Compatibility & Highlights ── */}
-            <ProductCompatibilityCard item={item} />
           </div>
 
           {/* ── Bundle Contents Showcase (for BUNDLE products) ── */}

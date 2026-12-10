@@ -212,11 +212,13 @@ function getFooterHint(order: MockOrder): string {
       return "";
     case "CANCELED":
     case "Cancelled":
-      return "Đơn hàng đã được hủy và tồn kho đã được hoàn lại.";
+      return "Đơn hàng đã bị hủy.";
+    case "DELIVERY_FAILED":
+      return "Giao hàng thất bại. Cửa hàng sẽ liên hệ để giao lại hoặc hoàn tiền.";
     case "REFUND":
-      return "Đơn hàng đã chuyển sang chờ hoàn tiền. Cửa hàng sẽ liên hệ với bạn để chuyển khoản hoàn tiền.";
+      return "Đơn hàng đang chờ chuyển khoản hoàn tiền.";
     case "REFUNDED":
-      return "Đơn hàng đã được hoàn tiền thành công.";
+      return "Đơn hàng đã được hoàn tiền.";
     default:
       return "";
   }
@@ -240,6 +242,7 @@ function canCancelOrder(order: MockOrder): boolean {
   const cancellableStatus =
     order.status === "PENDING_PAYMENT" ||
     order.status === "PROCESSING" ||
+    order.status === "PARTIALLY_FULFILLED" ||
     order.status === "PendingPayment" ||
     order.status === "Pending" ||
     order.status === "Preparing" ||
@@ -662,9 +665,11 @@ export default function OrderHistoryPage() {
           orderId={cancelTargetOrder.id}
           isPaid={
             cancelTargetOrder.status === "PROCESSING" ||
+            cancelTargetOrder.status === "PARTIALLY_FULFILLED" ||
             cancelTargetOrder.status === "Preparing" ||
             cancelTargetOrder.status === "Confirmed"
           }
+          revokesCharacters={cancelTargetOrder.status === "PARTIALLY_FULFILLED"}
           reason={cancelReason}
           onReasonChange={setCancelReason}
           error={cancelError}

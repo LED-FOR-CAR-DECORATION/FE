@@ -97,7 +97,7 @@ export function BundleContentsSection({
             id="bundle-contents-heading"
             className="text-sm font-black uppercase tracking-wider text-black sm:text-base"
           >
-            Sản phẩm có trong gói Combo
+            Sản phẩm có trong gói Bundle
           </h2>
           <span className="border-2 border-black bg-primary/25 px-2.5 py-0.5 text-[11px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] tabular-nums">
             {items.length} sản phẩm ({totalUnits} món)
@@ -296,7 +296,7 @@ export function BundleContentsSection({
                   ? "Trạng thái"
                   : ownedDeduction > 0
                     ? "Giá hoàn tất gói cho bạn"
-                    : "Giá gói Combo"}
+                    : "Giá gói Bundle"}
               </span>
               <strong className="text-base font-black text-primary-ink tabular-nums">
                 {isFullyOwned ? "Đã sở hữu toàn bộ" : formatProductPrice(effectivePrice)}

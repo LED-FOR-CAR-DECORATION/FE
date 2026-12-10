@@ -27,7 +27,7 @@ export function buildCommissionReassignment(
   };
   const staffId = values.staffId ? parseId(values.staffId) : undefined;
   const designerId = values.designerId ? parseId(values.designerId) : undefined;
-  if (staffId !== undefined && staffId === detail.assignedStaffId) throw new Error("Staff này đang phụ trách yêu cầu. Vui lòng chọn người khác.");
+  if (staffId !== undefined && staffId === detail.assignedStaffId) throw new Error("Nhân viên này đang phụ trách yêu cầu. Vui lòng chọn người khác.");
   if (designerId !== undefined && (!canReassignDesigner(detail) || designerId === detail.assignedDesignerId)) {
     throw new Error("Không thể chuyển yêu cầu cho họa sĩ này ở trạng thái hiện tại.");
   }

@@ -27,12 +27,12 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { fetchPublicSubscriptionPlans } from "@/lib/api/subscriptions";
 import type { CatalogProduct } from "@/features/cart/catalog";
-import { formatProductPrice, formatPrice } from "@/lib/currency";
+import { formatProductPrice } from "@/lib/currency";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
 
 
 function useSubscriptionGridLayout(): {
-  columns: 1 | 2 | 3 | 4;
+  columns: 1 | 2 | 3;
   rows: number;
   pageSize: number;
   isDesktop: boolean;
@@ -40,13 +40,13 @@ function useSubscriptionGridLayout(): {
   ready: boolean;
 } {
   const [layout, setLayout] = useState<{
-    columns: 1 | 2 | 3 | 4;
+    columns: 1 | 2 | 3;
     rows: number;
     isDesktop: boolean;
     isViewportLocked: boolean;
     ready: boolean;
   }>({
-    columns: 4,
+    columns: 3,
     rows: 1,
     isDesktop: true,
     isViewportLocked: true,
@@ -60,8 +60,8 @@ function useSubscriptionGridLayout(): {
       const height = window.innerHeight;
       const isDesktop = width >= 1024;
       const isViewportLocked = isDesktop && isViewportHeightLocked(height);
-      const columns: 1 | 2 | 3 | 4 =
-        width >= 1280 ? 4 : width >= 1024 ? 3 : width >= 768 ? 2 : 1;
+      const columns: 1 | 2 | 3 =
+        width >= 1024 ? 3 : width >= 768 ? 2 : 1;
       const chromeHeight = 220;
       const estimatedRowHeight = 420;
       const rowGap = 14;
@@ -106,13 +106,7 @@ function useSubscriptionGridLayout(): {
 export default function SubscriptionsStorePage() {
   const router = useRouter();
   const { items: cartItems, addItem } = useCart();
-  const {
-    activeSubscriptions,
-    hasAllAccessCharacters,
-    maxCommissionRevisions,
-    maxMobileProfiles,
-    ownedAllAccessOnlyPrice,
-  } = useGallery({ includeOwned: false });
+  const { activeSubscriptions } = useGallery({ includeOwned: false });
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [preview, setPreview] = useState<{ tier: MemberTier; planName: string } | null>(null);
 
@@ -242,13 +236,13 @@ export default function SubscriptionsStorePage() {
           {isLoading || !ready ? (
             <div
               aria-busy="true"
-              className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3"
               style={isViewportLocked ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
             >
               <span className="sr-only" role="status">
                 Đang tải các gói hội viên...
               </span>
-              {Array.from({ length: ready ? pageSize : 4 }).map((_, idx) => (
+              {Array.from({ length: ready ? pageSize : 3 }).map((_, idx) => (
                 <div
                   key={idx}
                   aria-hidden="true"
@@ -287,7 +281,7 @@ export default function SubscriptionsStorePage() {
             <>
               <div
                 ref={gridRef}
-                className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                className="grid min-h-0 flex-1 grid-cols-1 gap-3.5 md:grid-cols-2 lg:grid-cols-3"
                 style={
                   isViewportLocked && pagedPlans.length > 0
                     ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }
@@ -300,41 +294,27 @@ export default function SubscriptionsStorePage() {
                   const tier = sub ? planTier(sub) : null;
                   const isLifetime = Boolean(sub?.isLifetime);
                   const durationDays = sub?.durationDays;
-                  const allAccess = Boolean(sub?.allAccessCharacters);
                   const planCommissionRevisions = Number(sub?.maxCommissionRevisions ?? 0);
                   const planMobileProfiles = Number(sub?.maxMobileProfiles ?? 3);
+                  const planDiyDesigns = Number(sub?.maxDiyDesigns ?? 3);
                   const isBusy = busyId === plan.id;
                   const isAdded = addedId === plan.id;
                   const inCart = cartItems.some(
                     (c) => c.productId === Number(plan.id) || String(c.id) === String(plan.id),
                   );
-                  const isDirectActivePlan = activeSubscriptions.some(
+                  const isCurrentActivePlan = activeSubscriptions.some(
                     (active) =>
                       active.productId === Number(plan.id) ||
                       (sub?.planCode != null && active.planCode === sub.planCode),
                   );
-                  const isAllAccessOnlyPlan =
-                    allAccess && planMobileProfiles <= 3 && planCommissionRevisions <= 0;
-                  const isAllAccessUpgradePlan =
-                    allAccess && (planMobileProfiles > 3 || planCommissionRevisions > 0);
-                  const isCoveredByHigherAllAccess = isAllAccessOnlyPlan && hasAllAccessCharacters;
-                  const isCurrentActivePlan = isDirectActivePlan || isCoveredByHigherAllAccess;
-
-                  const upgradeDeduction =
-                    !isCurrentActivePlan &&
-                    isAllAccessUpgradePlan &&
-                    ownedAllAccessOnlyPrice != null &&
-                    ownedAllAccessOnlyPrice > 0
-                      ? ownedAllAccessOnlyPrice
-                      : 0;
-                  const effectivePrice = Math.max(0, plan.price - upgradeDeduction);
+                  const isFeaturedPlan = tier === "legend";
                   const disableBuy = isBusy || inCart || isCurrentActivePlan;
 
                   return (
                     <article
                       key={plan.id}
                       className={`neo-box flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${
-                        isAllAccessUpgradePlan ? "ring-2 ring-black" : ""
+                        isFeaturedPlan ? "ring-2 ring-black" : ""
                       }`}
                     >
                       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -398,19 +378,9 @@ export default function SubscriptionsStorePage() {
                         </h2>
 
                         <div className="mt-0.5 shrink-0">
-                          {upgradeDeduction > 0 && (
-                            <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
-                              <span className="font-mono text-xs font-bold text-text-muted line-through">
-                                {formatPrice(plan.price)}
-                              </span>
-                              <span className="border border-black bg-[#e3f5e9] px-1.5 py-0.5 text-[10px] font-black text-black">
-                                Đã trừ {formatPrice(upgradeDeduction)} gói Full nhân vật
-                              </span>
-                            </div>
-                          )}
                           <div className="flex items-baseline gap-1.5">
                             <strong className="font-mono text-lg font-black tabular-nums text-primary-ink sm:text-xl">
-                              {formatProductPrice(effectivePrice)}
+                              {formatProductPrice(plan.price)}
                             </strong>
                             <span className="text-[11px] font-semibold text-text-muted">
                               {isLifetime ? "/ vĩnh viễn" : `/ ${durationDays ?? 30} ngày`}
@@ -419,19 +389,19 @@ export default function SubscriptionsStorePage() {
                         </div>
 
                         <ul className="mt-1.5 shrink-0 space-y-1 border-t-2 border-black/15 pt-1.5 text-xs text-black">
-                          {allAccess && (
-                            <li className="flex items-start gap-1.5">
-                              <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
-                              <span className="font-semibold leading-snug">
-                                Mở khóa toàn bộ thư viện nhân vật
-                              </span>
-                            </li>
-                          )}
                           {planMobileProfiles > 3 && (
                             <li className="flex items-start gap-1.5">
                               <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="font-semibold leading-snug">
                                 Tối đa {planMobileProfiles} mẫu chữ trên ứng dụng điện thoại
+                              </span>
+                            </li>
+                          )}
+                          {planDiyDesigns > 3 && (
+                            <li className="flex items-start gap-1.5">
+                              <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
+                              <span className="font-semibold leading-snug">
+                                Tối đa {planDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại
                               </span>
                             </li>
                           )}
@@ -449,11 +419,11 @@ export default function SubscriptionsStorePage() {
                       <div className="mt-2 shrink-0 space-y-1.5">
                         {isCurrentActivePlan && (
                           <Link
-                            href={allAccess ? ROUTES.profile.gallery : ROUTES.newCommission}
+                            href={ROUTES.profile.subscriptions}
                             className="flex h-8 w-full items-center justify-center gap-1.5 border-2 border-black bg-[#e3f5e9] text-xs font-black uppercase text-black"
                           >
                             <Check size={13} />
-                            {isDirectActivePlan ? "Đang sử dụng gói này" : "Đã bao gồm trong gói hiện tại"}
+                            Đang sử dụng gói này
                           </Link>
                         )}
 
@@ -461,7 +431,7 @@ export default function SubscriptionsStorePage() {
                           <button
                             type="button"
                             disabled={disableBuy}
-                            onClick={() => handleAddToCart({ ...plan, price: effectivePrice })}
+                            onClick={() => handleAddToCart(plan)}
                             className="btn-primary flex h-9 items-center justify-center gap-1.5 py-0! text-xs font-black uppercase disabled:opacity-60"
                           >
                             <ShoppingBag size={13} />
@@ -469,9 +439,7 @@ export default function SubscriptionsStorePage() {
                               ? "Đã kích hoạt"
                               : inCart || isAdded
                                 ? "Đã trong giỏ"
-                                : upgradeDeduction > 0
-                                  ? "Nâng cấp"
-                                  : "Thêm giỏ"}
+                                : "Thêm giỏ"}
                           </button>
                           <Link
                             href={productPath(plan.id)}

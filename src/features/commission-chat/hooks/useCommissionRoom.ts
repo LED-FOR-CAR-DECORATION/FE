@@ -4,7 +4,7 @@ import "@/lib/api/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api_client/core/ApiError";
 import { getCustomerCommission } from "@/features/commission/services/customer-commission.api";
-import { getApiErrorMessage } from "@/lib/api/auth";
+import { commissionErrorMessage } from "@/features/commission/errors";
 import { getManagementCommission } from "@/features/commission/services/management-commission.api";
 import {
   CHAT_ACTIVE_STATUSES,
@@ -69,7 +69,7 @@ const VERIFY_GRACE_MS = 5_000;
 async function fetchInfo(commissionId: number, viewer: ChatViewer): Promise<CommissionRoomInfo> {
   if (viewer === "CUSTOMER") {
     const { data } = await getCustomerCommission(commissionId);
-    if (!data) throw new Error("Không tìm thấy Commission.");
+    if (!data) throw new Error("Không tìm thấy yêu cầu thiết kế.");
     return {
       commissionId: data.commissionId,
       title: data.title,
@@ -157,7 +157,7 @@ export function useCommissionRoom(commissionId: number, viewer: ChatViewer) {
       setInfoError("");
       return next;
     } catch (error) {
-      setInfoError(getApiErrorMessage(error, "Không tải được thông tin Commission."));
+      setInfoError(commissionErrorMessage(error, "Không tải được thông tin yêu cầu thiết kế."));
       return undefined;
     }
   }, [commissionId, viewer]);
@@ -206,9 +206,9 @@ export function useCommissionRoom(commissionId: number, viewer: ChatViewer) {
       return missed;
     } catch (error) {
       if (errorCode(error) === "INVALID_COMMISSION_STATUS_TRANSITION") {
-        setHistoryError("Phòng chat chưa được mở cho trạng thái hiện tại.");
+        setHistoryError("Phòng trò chuyện chưa được mở cho trạng thái hiện tại.");
       } else {
-        setHistoryError(getApiErrorMessage(error, "Không tải được lịch sử tin nhắn."));
+        setHistoryError(commissionErrorMessage(error, "Không tải được lịch sử tin nhắn."));
       }
     } finally {
       setHistoryLoaded(true);
@@ -310,10 +310,10 @@ export function useCommissionRoom(commissionId: number, viewer: ChatViewer) {
       const code = errorCode(error);
       if (code === "INVALID_COMMISSION_STATUS_TRANSITION") void loadInfo();
       const message = code === "COMMISSION_STAFF_LOCKED"
-        ? "Commission này đã có nhân viên khác phụ trách."
+        ? "Yêu cầu thiết kế này đã có nhân viên khác phụ trách."
         : code === "INVALID_COMMISSION_STATUS_TRANSITION"
-          ? "Phòng chat không còn hoạt động ở trạng thái hiện tại."
-          : getApiErrorMessage(error, "Gửi tin nhắn thất bại.");
+          ? "Phòng trò chuyện không còn hoạt động ở trạng thái hiện tại."
+          : commissionErrorMessage(error, "Gửi tin nhắn thất bại.");
       setPending((current) => current.map((p) => (p.tempId === item.tempId ? { ...p, failed: message } : p)));
     }
   }, [commissionId, loadInfo, queryClient]);

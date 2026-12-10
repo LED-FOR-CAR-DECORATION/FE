@@ -20,9 +20,9 @@ const PRODUCT_TYPE_OPTIONS: Array<{
 }> = [
   {
     type: "BUNDLE",
-    title: "Gói sản phẩm",
+    title: "Gói Bundle",
     subtitle: "Kết hợp các mẫu LED và nhân vật có sẵn thành gói ưu đãi trên Cửa hàng.",
-    sourceHint: "Tạo đồng thời Gói sản phẩm & Sản phẩm bày bán",
+    sourceHint: "Tạo và mở bán ngay gói Bundle trên Cửa hàng",
     icon: Boxes,
     iconBgClass: "bg-[#fef08a] text-black",
   },
@@ -30,7 +30,7 @@ const PRODUCT_TYPE_OPTIONS: Array<{
     type: "SUBSCRIPTION",
     title: "Gói hội viên",
     subtitle: "Thiết lập quyền lợi, chu kỳ, giá bán và hình ảnh gói hội viên trên Cửa hàng.",
-    sourceHint: "Tạo đồng thời Gói hội viên & Sản phẩm bày bán",
+    sourceHint: "Tạo và mở bán ngay gói hội viên trên Cửa hàng",
     icon: Crown,
     iconBgClass: "bg-[#e9d5ff] text-black",
   },
@@ -42,9 +42,9 @@ export default function SelectProductTypeModal({
 }: SelectProductTypeModalProps) {
   return (
     <StoreModal
-      title="Tạo sản phẩm mới"
-      badge="TẠO SẢN PHẨM"
-      description="Chọn loại sản phẩm cần tạo. Hệ thống sẽ tạo đồng thời thực thể tương ứng và sản phẩm bày bán trên Cửa hàng."
+      title="Tạo gói mới"
+      badge="TẠO GÓI"
+      description="Chọn loại gói cần tạo. Gói mới sẽ được tự động đăng bán ngay trên Cửa hàng."
       onClose={onClose}
       size="lg"
       footer={

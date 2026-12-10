@@ -85,7 +85,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
             return `${name} (${kind} ×${bi.quantity})`;
           })
         : [
-            "Bao gồm trọn bộ sản phẩm đồng bộ trong gói Combo",
+            "Bao gồm trọn bộ sản phẩm đồng bộ trong gói Bundle",
             "Tương thích đầy đủ trên hệ sinh thái tấm LED Lumintra",
             "Điều khiển đồng bộ qua ứng dụng điện thoại Lumintra",
           ];
@@ -128,11 +128,11 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
 
     const checklist: string[] = [
       durationText,
-      ...(sub?.allAccessCharacters
-        ? ["Mở khóa toàn bộ thư viện nhân vật"]
-        : []),
       ...((sub?.maxMobileProfiles ?? 3) > 3
         ? [`Tối đa ${sub?.maxMobileProfiles} mẫu chữ trên ứng dụng điện thoại`]
+        : []),
+      ...((sub?.maxDiyDesigns ?? 3) > 3
+        ? [`Tối đa ${sub?.maxDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại`]
         : []),
       ...((sub?.maxCommissionRevisions ?? 0) > 0
         ? [`Cộng thêm +${sub?.maxCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`]

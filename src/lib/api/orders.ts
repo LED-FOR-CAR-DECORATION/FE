@@ -220,6 +220,8 @@ export interface BackendStaffOrderDetail {
     estimatedDeliveryAt?: string;
     deliveredAt?: string;
     failureReason?: string | null;
+    returnInspectedAt?: string | null;
+    returnInspectionNote?: string | null;
     deliveryAttemptCount?: number;
     maxDeliveryAttempts?: number;
   };
@@ -382,7 +384,13 @@ export function getStaffOrderActionErrorMessage(error: unknown, fallback: string
       if (body.message.includes("maximum number of redelivery attempts")) {
         return "Đơn hàng đã hết lượt giao lại tối đa (2 lần). Vui lòng chọn Hoàn hàng & Hoàn tiền.";
       }
+      if (body.message.includes("Return inspection must be confirmed")) {
+        return "Vui lòng xác nhận tình trạng hàng hoàn trước khi chuẩn bị giao lại.";
+      }
       return body.message;
+    }
+    if (code === "INSUFFICIENT_STOCK") {
+      return "Kho không đủ thiết bị LED để thay thế cho thiết bị bị hư hỏng. Vui lòng nhập thêm kho hoặc chuyển sang Hoàn hàng & Hoàn tiền.";
     }
     const detail = body?.details?.find((d) => d.message)?.message;
     if (body?.message) return body.message;
@@ -392,6 +400,53 @@ export function getStaffOrderActionErrorMessage(error: unknown, fallback: string
     return error.message;
   }
   return fallback;
+}
+
+export interface InspectReturnedOrderRequest {
+  damagedInstanceIds?: number[];
+  note?: string;
+}
+
+export interface InspectReturnedOrderResponse {
+  orderId: number;
+  orderStatus: string;
+  deliveryStatus: string;
+  decommissionedInstanceIds: number[];
+  intactInstanceIds: number[];
+  remainingLinkedCount: number;
+  requiredLedCount: number;
+  returnInspectedAt: string;
+  returnInspectionNote?: string | null;
+}
+
+export async function apiInspectReturnedOrder(
+  orderId: number | string,
+  payload: InspectReturnedOrderRequest,
+): Promise<InspectReturnedOrderResponse> {
+  const numericId = Number(orderId);
+  if (!Number.isFinite(numericId) || numericId <= 0) {
+    throw new Error("Mã đơn hàng không hợp lệ.");
+  }
+  try {
+    const res = await request<{ data: InspectReturnedOrderResponse }>(OpenAPI, {
+      method: "POST",
+      url: "/api/management/staff/orders/{id}/return-inspection",
+      path: { id: numericId },
+      body: {
+        damagedInstanceIds: payload.damagedInstanceIds ?? [],
+        ...(payload.note && payload.note.trim() ? { note: payload.note.trim() } : {}),
+      },
+      mediaType: "application/json",
+    });
+    if (!res.data) {
+      throw new Error("Không nhận được phản hồi xác nhận kiểm tra hàng hoàn từ máy chủ.");
+    }
+    return res.data;
+  } catch (error) {
+    throw new Error(
+      getStaffOrderActionErrorMessage(error, "Không thể xác nhận tình trạng hàng hoàn."),
+    );
+  }
 }
 
 export async function apiUpdateStaffOrderStatus(

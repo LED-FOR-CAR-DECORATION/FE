@@ -12,24 +12,36 @@ export const TIER_LABEL: Record<MemberTier, string> = {
   legend: "HUYỀN THOẠI",
 };
 
-/** Số mẫu chữ của tài khoản thường. */
+/** Số mẫu chữ & bản DIY của tài khoản thường. */
 const DEFAULT_MOBILE_PROFILES = 3;
+const DEFAULT_DIY_DESIGNS = 3;
 const SILVER_MOBILE_PROFILES = 10;
+const LEGEND_MOBILE_PROFILES = 20;
+const LEGEND_COMMISSION_REVISIONS = 10;
 export const CELEBRATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface PlanBenefits {
   allAccessCharacters?: boolean | null;
   maxCommissionRevisions?: number | null;
   maxMobileProfiles?: number | null;
+  maxDiyDesigns?: number | null;
 }
 
 export function planTier(plan: PlanBenefits): MemberTier {
   const profiles = Number(plan.maxMobileProfiles ?? DEFAULT_MOBILE_PROFILES);
-  if (plan.allAccessCharacters) {
-    const hasExtra = profiles > DEFAULT_MOBILE_PROFILES || Number(plan.maxCommissionRevisions ?? 0) > 0;
-    return hasExtra ? "legend" : "gold";
+  const diy = Number(plan.maxDiyDesigns ?? DEFAULT_DIY_DESIGNS);
+  const revisions = Number(plan.maxCommissionRevisions ?? 0);
+  if (
+    profiles >= LEGEND_MOBILE_PROFILES ||
+    diy >= LEGEND_MOBILE_PROFILES ||
+    revisions >= LEGEND_COMMISSION_REVISIONS
+  ) {
+    return "legend";
   }
-  return profiles >= SILVER_MOBILE_PROFILES ? "silver" : "bronze";
+  if (profiles >= SILVER_MOBILE_PROFILES || diy >= SILVER_MOBILE_PROFILES) {
+    return "silver";
+  }
+  return "bronze";
 }
 
 const rank = (tier: MemberTier) => TIER_ORDER.indexOf(tier);
@@ -46,10 +58,11 @@ export function highestTier(plans: readonly PlanBenefits[]): MemberTier | null {
 
 export function planPerks(plan: PlanBenefits): string[] {
   const profiles = Number(plan.maxMobileProfiles ?? DEFAULT_MOBILE_PROFILES);
+  const diy = Number(plan.maxDiyDesigns ?? DEFAULT_DIY_DESIGNS);
   const revisions = Number(plan.maxCommissionRevisions ?? 0);
   return [
-    plan.allAccessCharacters ? "Mở khóa toàn bộ thư viện nhân vật" : null,
     profiles > DEFAULT_MOBILE_PROFILES ? `${profiles} mẫu chữ trên ứng dụng điện thoại` : null,
+    diy > DEFAULT_DIY_DESIGNS ? `${diy} bản DIY tự vẽ trên ứng dụng điện thoại` : null,
     revisions > 0 ? `+${revisions} lượt sửa miễn phí mỗi đơn thiết kế riêng` : null,
   ].filter((perk): perk is string => perk !== null);
 }

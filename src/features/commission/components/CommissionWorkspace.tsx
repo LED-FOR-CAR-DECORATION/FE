@@ -58,7 +58,7 @@ const INITIAL_PROJECTS: Project[] = [
     id: "COM-1018",
     title: "Cáo tuyết phi hành gia",
     status: "Chờ thanh toán",
-    preview: "Staff đã gửi báo giá mới",
+    preview: "Nhân viên đã gửi báo giá mới",
     lastMessage: "Hôm qua",
     time: "Hôm qua",
     staff: "Trần Minh K",
@@ -68,7 +68,7 @@ const INITIAL_PROJECTS: Project[] = [
     id: "COM-0996",
     title: "Bộ nhân vật mùa hè",
     status: "Đã hoàn thành",
-    preview: "Đã tải xuống file nghiệm thu",
+    preview: "Đã tải xuống tệp nghiệm thu",
     lastMessage: "12/05",
     time: "12/05",
     staff: "Lê Hoàng B",
@@ -105,7 +105,7 @@ const INITIAL_MESSAGES: Message[] = [
     sender: "staff",
     name: "Nguyễn Văn A",
     time: "09:40",
-    text: "Mình đã ghi chú lại yêu cầu. Designer sẽ gửi bản phác thảo đầu tiên trong hôm nay để bạn duyệt trước khi lên màu.",
+    text: "Mình đã ghi chú lại yêu cầu. Họa sĩ sẽ gửi bản phác thảo đầu tiên trong hôm nay để bạn duyệt trước khi lên màu.",
   },
   {
     id: "m4",
@@ -125,7 +125,7 @@ const INITIAL_MESSAGES: Message[] = [
     sender: "staff",
     name: "Nguyễn Văn A",
     time: "10:35",
-    text: "Bản phác thảo đã được duyệt và designer đang hoàn thiện phần màu. Dự kiến giao file nghiệm thu vào chiều nay.",
+    text: "Bản phác thảo đã được duyệt và họa sĩ đang hoàn thiện phần màu. Dự kiến giao tệp nghiệm thu vào chiều nay.",
   },
   {
     id: "m7",
@@ -240,7 +240,7 @@ function QuoteCard({ onPay }: { onPay: () => void }) {
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700"><Sparkles size={18} /></span>
         <div>
-          <p className="text-sm font-bold text-gray-900">Staff đã gửi một báo giá</p>
+          <p className="text-sm font-bold text-gray-900">Nhân viên đã gửi một báo giá</p>
           <p className="mt-1 text-xs text-gray-600">Báo giá cho thiết kế Rồng Lửa Pixel</p>
           <p className="mt-2 text-xl font-black text-amber-700">500.000 VND</p>
         </div>
@@ -258,8 +258,8 @@ function DeliveryCard({ onApprove, onRevision }: { onApprove: () => void; onRevi
       <div className="flex items-start gap-3">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-emerald-100 text-emerald-700"><Download size={18} /></span>
         <div>
-          <p className="text-sm font-bold text-gray-900">Designer đã giao file nghiệm thu</p>
-          <p className="mt-1 text-xs text-gray-500">Vui lòng kiểm tra bản xem trước trước khi tải file gốc.</p>
+          <p className="text-sm font-bold text-gray-900">Họa sĩ đã giao tệp nghiệm thu</p>
+          <p className="mt-1 text-xs text-gray-500">Vui lòng kiểm tra bản xem trước trước khi tải tệp gốc.</p>
         </div>
       </div>
       <div className="relative mt-4 flex h-36 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-orange-300 via-red-500 to-emerald-800">
@@ -268,7 +268,7 @@ function DeliveryCard({ onApprove, onRevision }: { onApprove: () => void; onRevi
       </div>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <button onClick={onApprove} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2.5 text-xs font-bold text-white hover:bg-emerald-800">
-          <Check size={15} /> Phê duyệt &amp; Tải file
+          <Check size={15} /> Phê duyệt &amp; Tải tệp
         </button>
         <button onClick={onRevision} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-red-50 px-3 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100">
           Yêu cầu sửa (+10% phí)
@@ -327,7 +327,7 @@ function ChatArea({
           <div className="flex justify-center"><span className="rounded-full bg-gray-200 px-3 py-1 text-[10px] font-semibold text-gray-500">Hôm nay</span></div>
           {messages.map((message) => {
             if (message.kind === "quote") return <QuoteCard key={message.id} onPay={onPay} />;
-            if (message.kind === "delivery") return <DeliveryCard key={message.id} onApprove={() => window.alert("File gốc sẽ được tải xuống sau khi xác nhận thanh toán.")} onRevision={onRevision} />;
+            if (message.kind === "delivery") return <DeliveryCard key={message.id} onApprove={() => window.alert("tệp gốc sẽ được tải xuống sau khi xác nhận thanh toán.")} onRevision={onRevision} />;
             if (message.sender === "system") {
               return <div key={message.id} className="mx-auto flex max-w-lg items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs text-gray-500 shadow-sm"><Clock3 size={15} className="shrink-0 text-emerald-600" />{message.text}</div>;
             }
@@ -359,7 +359,7 @@ function ChatArea({
           <div className="flex items-center justify-between border-t border-gray-200 pt-2">
             <div className="flex gap-1">
               <button className="rounded-lg p-2 text-gray-500 hover:bg-white hover:text-emerald-700" aria-label="Đính kèm ảnh"><ImageIcon size={18} /></button>
-              <button className="rounded-lg p-2 text-gray-500 hover:bg-white hover:text-emerald-700" aria-label="Đính kèm file"><Paperclip size={18} /></button>
+              <button className="rounded-lg p-2 text-gray-500 hover:bg-white hover:text-emerald-700" aria-label="Đính kèm tệp"><Paperclip size={18} /></button>
               <span className="hidden items-center gap-1 px-2 text-[10px] text-gray-400 sm:flex"><File size={13} /> JPG, PNG, PDF tối đa 10MB</span>
             </div>
             <button onClick={submit} className="flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-800"><Send size={15} /> Gửi</button>
@@ -393,7 +393,7 @@ function RevisionModal({ onClose }: { onClose: () => void }) {
     <ModalShell onClose={onClose}>
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-red-600">Điều chỉnh bản vẽ</p>
       <h2 className="mt-2 text-xl font-black text-gray-900">Yêu cầu chỉnh sửa bản vẽ</h2>
-      <p className="mt-2 text-sm leading-relaxed text-gray-500">Bạn có thể gửi yêu cầu chỉnh sửa một lần cho bản nghiệm thu này. Phí chỉnh sửa được thanh toán trước khi chuyển đến designer.</p>
+      <p className="mt-2 text-sm leading-relaxed text-gray-500">Bạn có thể gửi yêu cầu chỉnh sửa một lần cho bản nghiệm thu này. Phí chỉnh sửa được thanh toán trước khi chuyển đến họa sĩ.</p>
       <label className="mt-5 block text-sm font-bold text-gray-800">
         Bạn muốn chỉnh sửa chi tiết nào?
         <textarea value={request} onChange={(event) => setRequest(event.target.value)} rows={5} placeholder="Ví dụ: Làm màu đỏ của cánh sáng hơn..." className="mt-2 w-full resize-none rounded-xl border border-gray-200 px-3 py-3 text-sm font-normal outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />

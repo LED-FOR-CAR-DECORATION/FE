@@ -224,13 +224,10 @@ function OrderStatusStepperContent({
           {status === "DELIVERY_FAILED" && (
             <p className="font-semibold text-black/85">
               {remainingRedeliveries > 0
-                ? `Cửa hàng sẽ liên hệ với bạn để xác nhận thông tin và hỗ trợ giao lại (còn ${remainingRedeliveries} lần giao lại) hoặc hoàn tiền.`
+                ? `Cửa hàng sẽ liên hệ với bạn để xác nhận thông tin và hỗ trợ giao lại hoặc hoàn tiền.`
                 : "Đơn hàng đã vượt quá số lần giao lại tối đa (2 lần). Cửa hàng sẽ tiến hành hoàn tiền cho đơn hàng này."}
             </p>
           )}
-          <p className="font-medium text-black/80">
-            Nếu bạn cần hỗ trợ thêm hoặc muốn cập nhật SĐT/địa chỉ nhận hàng, hãy nhắn tin trực tiếp qua mục Chat ngay.
-          </p>
         </div>
       </div>
     );
@@ -250,22 +247,20 @@ function OrderStatusStepperContent({
                 <div className="flex w-full items-center">
                   {idx > 0 ? (
                     <div
-                      className={`h-0.5 flex-1 transition-colors ${
-                        idx <= currentIdx ? "bg-black" : "border-t-2 border-dashed border-black/25"
-                      }`}
+                      className={`h-0.5 flex-1 transition-colors ${idx <= currentIdx ? "bg-black" : "border-t-2 border-dashed border-black/25"
+                        }`}
                     />
                   ) : (
                     <div className="flex-1" />
                   )}
 
                   <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 transition-all ${
-                      isDone
-                        ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                        : isCurrent
-                          ? "border-black bg-[#fef08a] text-black shadow-[2px_2px_0_0_#000]"
-                          : "border-black/30 bg-white text-text-muted"
-                    }`}
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 transition-all ${isDone
+                      ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
+                      : isCurrent
+                        ? "border-black bg-[#fef08a] text-black shadow-[2px_2px_0_0_#000]"
+                        : "border-black/30 bg-white text-text-muted"
+                      }`}
                   >
                     {isDone ? (
                       <Check size={16} strokeWidth={3} />
@@ -278,9 +273,8 @@ function OrderStatusStepperContent({
 
                   {idx < steps.length - 1 ? (
                     <div
-                      className={`h-0.5 flex-1 transition-colors ${
-                        idx < currentIdx ? "bg-black" : "border-t-2 border-dashed border-black/25"
-                      }`}
+                      className={`h-0.5 flex-1 transition-colors ${idx < currentIdx ? "bg-black" : "border-t-2 border-dashed border-black/25"
+                        }`}
                     />
                   ) : (
                     <div className="flex-1" />
@@ -288,13 +282,12 @@ function OrderStatusStepperContent({
                 </div>
 
                 <p
-                  className={`mt-2.5 max-w-[136px] text-[11px] leading-snug ${
-                    isDone
-                      ? "font-black uppercase text-primary-ink"
-                      : isCurrent
-                        ? "font-black uppercase text-black"
-                        : "font-bold text-text-muted"
-                  }`}
+                  className={`mt-2.5 max-w-[136px] text-[11px] leading-snug ${isDone
+                    ? "font-black uppercase text-primary-ink"
+                    : isCurrent
+                      ? "font-black uppercase text-black"
+                      : "font-bold text-text-muted"
+                    }`}
                 >
                   {step.label}
                 </p>
@@ -394,6 +387,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
   const canCancel =
     (effectiveStatus === "PENDING_PAYMENT" ||
       effectiveStatus === "PROCESSING" ||
+      effectiveStatus === "PARTIALLY_FULFILLED" ||
       effectiveStatus === "PendingPayment" ||
       effectiveStatus === "Pending" ||
       effectiveStatus === "Preparing" ||
@@ -422,7 +416,9 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
       const nextStatus = String(res.status ?? "");
       setCancelSuccessMessage(
         nextStatus === "REFUND"
-          ? "Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Chờ hoàn tiền — nhân viên sẽ liên hệ bạn để chuyển khoản hoàn tiền."
+          ? `Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Chờ hoàn tiền — nhân viên sẽ liên hệ bạn để chuyển khoản hoàn tiền.${
+              effectiveStatus === "PARTIALLY_FULFILLED" ? " Nhân vật của đơn này đã được thu hồi khỏi Thư viện." : ""
+            }`
           : nextStatus === "REFUNDED"
             ? "Đã hủy đơn hàng thành công! Đơn hàng đã chuyển sang trạng thái Đã hoàn tiền."
             : "Đã hủy đơn hàng thành công! Tồn kho sản phẩm đã được hoàn lại.",
@@ -664,13 +660,12 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                         Phương thức thanh toán ({order.paymentMethod})
                       </span>
                       <span
-                        className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
-                          order.paymentStatus === "Paid"
-                            ? "bg-primary text-black"
-                            : order.paymentStatus === "Cancelled"
-                              ? "bg-[#fecaca] text-black"
-                              : "bg-[#fef08a] text-black"
-                        }`}
+                        className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${order.paymentStatus === "Paid"
+                          ? "bg-primary text-black"
+                          : order.paymentStatus === "Cancelled"
+                            ? "bg-[#fecaca] text-black"
+                            : "bg-[#fef08a] text-black"
+                          }`}
                       >
                         {PAYMENT_LABEL[order.paymentStatus]}
                       </span>
@@ -790,9 +785,8 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
 
                     <div className="px-4 py-4 sm:px-5">
                       <div
-                        className={`flex items-start gap-2.5 border-2 border-black px-3.5 py-3 text-xs font-bold text-black ${
-                          order.paymentStatus === "Paid" ? "bg-primary/25" : "bg-[#fef08a]/70"
-                        }`}
+                        className={`flex items-start gap-2.5 border-2 border-black px-3.5 py-3 text-xs font-bold text-black ${order.paymentStatus === "Paid" ? "bg-primary/25" : "bg-[#fef08a]/70"
+                          }`}
                       >
                         {order.paymentStatus === "Paid" ? (
                           <CheckCircle size={15} className="mt-0.5 shrink-0 text-primary-ink" />
@@ -830,9 +824,8 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
 
                     <div className="px-4 py-4 sm:px-5">
                       <div
-                        className={`flex items-start gap-2.5 border-2 border-black px-3.5 py-3 text-xs font-bold text-black ${
-                          entitlementComplete ? "bg-primary/25" : "bg-[#fef08a]/70"
-                        }`}
+                        className={`flex items-start gap-2.5 border-2 border-black px-3.5 py-3 text-xs font-bold text-black ${entitlementComplete ? "bg-primary/25" : "bg-[#fef08a]/70"
+                          }`}
                       >
                         {entitlementComplete ? (
                           <CheckCircle size={15} className="mt-0.5 shrink-0 text-primary-ink" />
@@ -879,7 +872,13 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
       {isCancelModalOpen && (
         <CancelOrderDialog
           orderId={order.id}
-          isPaid={effectiveStatus === "PROCESSING" || effectiveStatus === "Preparing" || effectiveStatus === "Confirmed"}
+          isPaid={
+            effectiveStatus === "PROCESSING" ||
+            effectiveStatus === "PARTIALLY_FULFILLED" ||
+            effectiveStatus === "Preparing" ||
+            effectiveStatus === "Confirmed"
+          }
+          revokesCharacters={effectiveStatus === "PARTIALLY_FULFILLED"}
           reason={cancelReason}
           onReasonChange={setCancelReason}
           error={cancelError}

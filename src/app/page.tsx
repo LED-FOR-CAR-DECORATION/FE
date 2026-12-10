@@ -410,7 +410,7 @@ export default function LandingPage() {
   const router = useRouter();
   const queryClient = useQueryClient();
   const { items: cartItems, addItem } = useCart();
-  const { ownedCharacters, activeSubscription } = useGallery();
+  const { ownedCharacters, activeSubscriptions } = useGallery();
   const { user, isAuthenticated, isLoading } = useAuth();
   const isInternalUser = isAuthenticated && Boolean(user?.role) && user?.role !== "CUSTOMER";
 
@@ -618,7 +618,7 @@ export default function LandingPage() {
                         product={product}
                         onAdd={addProduct}
                         canBuy={isAuthenticated}
-                        isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
+                        isOwned={isProductOwned(product, ownedCharacters, activeSubscriptions)}
                         isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
                         cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
                         highlightBadge={`TOP #${rank}`}
@@ -695,10 +695,10 @@ export default function LandingPage() {
               <div>
                 <Crown size={24} className="text-black" />
                 <h2 className="mt-3 text-xl font-black uppercase text-black">
-                  Gói hội viên All-Access
+                  Gói hội viên Lumintra
                 </h2>
                 <p className="mt-1.5 text-sm font-medium text-black/85">
-                  Mở khóa toàn bộ thư viện nhân vật đang mở bán trên Lumintra chỉ với một gói.
+                  Mở rộng giới hạn mẫu chữ, bản DIY tự vẽ trên ứng dụng điện thoại và cộng thêm lượt chỉnh sửa thiết kế riêng.
                 </p>
               </div>
               <div className="mt-6">

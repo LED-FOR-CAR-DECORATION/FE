@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -12,13 +11,11 @@ import {
   GitCompareArrows,
   ImageIcon,
   LayoutDashboard,
-  Package,
   PieChart,
   RefreshCw,
   ShieldAlert,
   Sparkles,
   TrendingUp,
-  Wallet,
   X,
 } from "lucide-react";
 import CharacterReviewModal from "./CharacterReviewModal";
@@ -56,8 +53,6 @@ interface MetricCardProps {
   subtitle: string;
   value: string;
   valueClassName?: string;
-  icon: LucideIcon;
-  iconBoxClass: string;
   badge: {
     label: string;
     className: string;
@@ -76,8 +71,6 @@ function MetricCard({
   subtitle,
   value,
   valueClassName = "text-black",
-  icon: Icon,
-  iconBoxClass,
   badge,
   growth,
   footerText,
@@ -88,20 +81,13 @@ function MetricCard({
     <div className="flex h-full flex-col justify-between border-2 border-black bg-white p-5 shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000]">
       <div>
         <div className="flex items-start justify-between gap-2.5">
-          <div className="flex min-w-0 items-start gap-2.5">
-            <div
-              className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${iconBoxClass}`}
-            >
-              <Icon className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-black uppercase leading-snug tracking-wider text-black">
-                {title}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium leading-snug text-text-muted">
-                {subtitle}
-              </p>
-            </div>
+          <div className="min-w-0">
+            <p className="text-xs font-black uppercase leading-snug tracking-wider text-black">
+              {title}
+            </p>
+            <p className="mt-0.5 text-[11px] font-medium leading-snug text-text-muted">
+              {subtitle}
+            </p>
           </div>
 
           <span
@@ -995,8 +981,6 @@ export default function ManagerDashboard() {
             subtitle={`Tháng ${month || "—"} (VND)`}
             value={kpiLoading && !overview ? "…" : formatPrice(kpi.totalRevenue)}
             valueClassName="text-primary-ink"
-            icon={Wallet}
-            iconBoxClass="bg-primary"
             badge={{
               label: growthPositive ? "Tăng trưởng" : "Giảm",
               className: growthPositive ? "bg-primary text-black" : "bg-[#fecaca] text-black",
@@ -1034,8 +1018,6 @@ export default function ManagerDashboard() {
             title="Nhân vật chờ duyệt"
             subtitle="Chờ quản lý thẩm định"
             value={`${pendingCount} Sản phẩm`}
-            icon={Sparkles}
-            iconBoxClass={pendingCount > 0 ? "bg-[#fef08a]" : "bg-primary/50"}
             badge={
               pendingCount === 0
                 ? {
@@ -1066,8 +1048,6 @@ export default function ManagerDashboard() {
             title="Mẫu LED sắp hết"
             subtitle="Cần nhập thêm vào kho"
             value={`${lowStockCount} Mẫu thiết bị`}
-            icon={Package}
-            iconBoxClass={lowStockCount > 0 ? "bg-[#fecaca]" : "bg-primary/50"}
             badge={
               lowStockCount === 0
                 ? {
@@ -1098,8 +1078,6 @@ export default function ManagerDashboard() {
             title="Bảo hành cần xử lý"
             subtitle="Phiếu bảo hành đang chờ duyệt"
             value={`Còn ${kpi.pendingWarrantyClaimsCount} phiếu cần duyệt`}
-            icon={ShieldAlert}
-            iconBoxClass={kpi.pendingWarrantyClaimsCount > 0 ? "bg-[#fed7aa]" : "bg-primary/50"}
             badge={
               kpi.pendingWarrantyClaimsCount === 0
                 ? {

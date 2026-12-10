@@ -291,7 +291,8 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
                 rows.map((row) => {
                   const statusMeta = getStatusMeta(row.status);
                   const toneClass = STATUS_TONE_CLASS[statusMeta.tone] ?? STATUS_TONE_CLASS.info;
-                  const canOpenChat = canReadHistory(row.status);
+                  const canUseCommissionChat = user?.role === "STAFF" || user?.role === "ADMIN";
+                  const canOpenChat = canUseCommissionChat && canReadHistory(row.status);
                   const needsAssign = row.status === "PAID";
 
                   return (

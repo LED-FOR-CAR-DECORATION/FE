@@ -2,18 +2,36 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { AlertCircle, Loader2, PackagePlus, Plus, Sparkles, Trash2, X } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Download,
+  FileSpreadsheet,
+  Loader2,
+  PackagePlus,
+  Plus,
+  Sparkles,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import {
   apiStockInLedInstances,
   formatLedInventoryError,
+  type StockInLedInstanceItemInput,
   type StockInLedInstancesResult,
 } from "@/lib/api/ledInstances";
+import {
+  downloadLedStockInTemplate,
+  parseLedInstancesExcelFile,
+} from "@/lib/excel/ledInstanceExcel";
 import type { ManagedLedModelItem } from "@/lib/api/ledModels";
 
 interface StockInRow {
   key: string;
   serialNumber: string;
   macAddress: string;
+  manufacturedAt?: string;
 }
 
 interface StockInLedInstancesModalProps {
@@ -79,6 +97,10 @@ export default function StockInLedInstancesModal({
   const [rows, setRows] = useState<StockInRow[]>(() =>
     buildGeneratedRows(model, 1),
   );
+  const [excelFileName, setExcelFileName] = useState<string | null>(null);
+  const [excelErrors, setExcelErrors] = useState<string[]>([]);
+  const [isParsingExcel, setIsParsingExcel] = useState(false);
+  const excelInputRef = useRef<HTMLInputElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,7 +166,35 @@ export default function StockInLedInstancesModal({
       return;
     }
     setError(null);
+    setExcelFileName(null);
+    setExcelErrors([]);
     setRows(buildGeneratedRows(model, parsed));
+  };
+
+  const handleExcelFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsParsingExcel(true);
+    setError(null);
+    try {
+      const result = await parseLedInstancesExcelFile(file);
+      setExcelFileName(result.fileName);
+      setExcelErrors(result.errors);
+      if (result.errors.length === 0 && result.items.length > 0) {
+        const stamp = Date.now();
+        setRows(
+          result.items.map((item, idx) => ({
+            key: `excel-${stamp}-${idx}`,
+            serialNumber: item.serialNumber,
+            macAddress: item.macAddress,
+            manufacturedAt: item.manufacturedAt,
+          })),
+        );
+      }
+    } finally {
+      setIsParsingExcel(false);
+      if (excelInputRef.current) excelInputRef.current.value = "";
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -158,11 +208,11 @@ export default function StockInLedInstancesModal({
 
     const seenSerials = new Set<string>();
     const seenMacs = new Set<string>();
-    const items = [];
+    const items: StockInLedInstanceItemInput[] = [];
 
     for (let i = 0; i < rows.length; i += 1) {
       const serial = rows[i].serialNumber.trim();
-      const mac = rows[i].macAddress.trim().toUpperCase();
+      const mac = rows[i].macAddress.trim().toUpperCase().replace(/-/g, ":");
 
       if (!serial) {
         setError(`Dòng #${i + 1}: Vui lòng nhập Serial Number.`);
@@ -191,26 +241,52 @@ export default function StockInLedInstancesModal({
       }
       seenMacs.add(mac);
 
-      items.push({
+      const entry: StockInLedInstanceItemInput = {
         serialNumber: serial,
         macAddress: mac,
-      });
+      };
+      if (rows[i].manufacturedAt) {
+        entry.manufacturedAt = rows[i].manufacturedAt;
+      }
+      items.push(entry);
     }
 
     setIsSubmitting(true);
+    let partialImportedCount = 0;
     try {
-      const result = await apiStockInLedInstances({
-        modelId: model.modelId,
-        items,
-      });
-      onSuccess(result);
+      const STOCK_IN_BATCH_SIZE = 100;
+      let aggregatedResult: StockInLedInstancesResult | null = null;
+
+      for (let i = 0; i < items.length; i += STOCK_IN_BATCH_SIZE) {
+        const chunk = items.slice(i, i + STOCK_IN_BATCH_SIZE);
+        const batchResult = await apiStockInLedInstances({
+          modelId: model.modelId,
+          items: chunk,
+        });
+        partialImportedCount += batchResult.importedCount;
+        aggregatedResult = aggregatedResult
+          ? {
+              ...batchResult,
+              importedCount:
+                aggregatedResult.importedCount + batchResult.importedCount,
+              items: [...aggregatedResult.items, ...batchResult.items],
+            }
+          : batchResult;
+      }
+
+      if (aggregatedResult) {
+        onSuccess(aggregatedResult);
+      }
       onClose();
     } catch (err) {
+      const baseMsg = formatLedInventoryError(
+        err,
+        "Không thể nhập kho thiết bị LED. Vui lòng thử lại.",
+      );
       setError(
-        formatLedInventoryError(
-          err,
-          "Không thể nhập kho thiết bị LED. Vui lòng thử lại.",
-        ),
+        partialImportedCount > 0
+          ? `Đã nhập ${partialImportedCount} thiết bị trước khi gặp lỗi: ${baseMsg}`
+          : baseMsg,
       );
     } finally {
       setIsSubmitting(false);
@@ -277,6 +353,87 @@ export default function StockInLedInstancesModal({
                 <span>{error}</span>
               </div>
             )}
+
+            {/* Excel Import */}
+            <div className="space-y-2.5 border-2 border-black bg-[#f3faf5] p-3.5 shadow-[2px_2px_0_0_#000]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
+                    <FileSpreadsheet size={14} className="text-primary-ink" aria-hidden="true" />
+                    Nhập danh sách từ file Excel
+                  </span>
+                  <p className="mt-0.5 text-[11px] font-medium text-text-muted">
+                    Cột bắt buộc: <code className="font-mono font-bold text-black">serialNumber</code>,{" "}
+                    <code className="font-mono font-bold text-black">macAddress</code> · Cột tùy chọn:{" "}
+                    <code className="font-mono font-bold text-black">manufacturedAt</code> (ISO-8601 hoặc YYYY-MM-DD).
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => downloadLedStockInTemplate(model.modelName)}
+                    disabled={isSubmitting}
+                    className="btn-secondary inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                  >
+                    <Download size={12} aria-hidden="true" />
+                    Tải file mẫu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => excelInputRef.current?.click()}
+                    disabled={isSubmitting || isParsingExcel}
+                    className="btn-primary inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                  >
+                    {isParsingExcel ? (
+                      <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Upload size={12} aria-hidden="true" />
+                    )}
+                    {excelFileName ? "Đổi file Excel" : "Chọn file Excel"}
+                  </button>
+                  <input
+                    ref={excelInputRef}
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    className="hidden"
+                    onChange={handleExcelFileChange}
+                  />
+                </div>
+              </div>
+
+              {excelErrors.length > 0 && (
+                <div
+                  role="alert"
+                  className="space-y-1 border-2 border-black bg-[#fee2e2] p-2.5 text-[11px] font-bold text-black shadow-[2px_2px_0_0_#000]"
+                >
+                  <p className="flex items-center gap-1.5 font-black uppercase text-red-700">
+                    <AlertCircle size={13} aria-hidden="true" />
+                    File &quot;{excelFileName}&quot; có {excelErrors.length} lỗi:
+                  </p>
+                  <ul className="list-disc space-y-0.5 pl-4 font-medium">
+                    {excelErrors.slice(0, 5).map((msg, idx) => (
+                      <li key={idx}>{msg}</li>
+                    ))}
+                  </ul>
+                  {excelErrors.length > 5 && (
+                    <p className="text-[10px] font-black text-red-700">
+                      ...và {excelErrors.length - 5} lỗi khác.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {excelFileName && excelErrors.length === 0 && (
+                <div className="flex items-center gap-2 border-2 border-black bg-primary/25 px-3 py-1.5 text-[11px] font-bold text-black">
+                  <CheckCircle2 size={13} className="shrink-0 text-primary-ink" aria-hidden="true" />
+                  <span>
+                    Đã nạp <strong className="font-black tabular-nums">{rows.length}</strong> thiết bị từ{" "}
+                    <strong className="font-black">&quot;{excelFileName}&quot;</strong>. Bạn vẫn có thể chỉnh sửa trực tiếp trong bảng bên dưới.
+                  </span>
+                </div>
+              )}
+            </div>
 
             {/* Quick batch generator */}
             <div className="flex flex-wrap items-end gap-3 border-2 border-black bg-[#f3faf5] p-3.5 shadow-[2px_2px_0_0_#000]">
@@ -407,7 +564,7 @@ export default function StockInLedInstancesModal({
           <button
             type="submit"
             form="stock-in-led-instances-form"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isParsingExcel}
             className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
           >
             {isSubmitting ? (

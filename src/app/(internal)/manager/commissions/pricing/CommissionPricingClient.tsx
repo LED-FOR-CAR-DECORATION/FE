@@ -550,6 +550,8 @@ export default function CommissionPricingConfigPage() {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [editingId, setEditingId] = useState<number>();
   const [selectedTierId, setSelectedTierId] = useState<number | null>(null);
+  // True while the manager drafts a new tier, so the auto-select below doesn't pull them back to a preset.
+  const [creatingTier, setCreatingTier] = useState(false);
   const [tierQuery, setTierQuery] = useState("");
   const [pendingTierCode, setPendingTierCode] = useState<string | null>(null);
 
@@ -569,9 +571,12 @@ export default function CommissionPricingConfigPage() {
         setPricingState(data);
         if (pendingTierCode) {
           const match = data.tiers.find((t) => t.tierCode === pendingTierCode);
-          if (match?.tierId != null) setSelectedTierId(match.tierId);
+          if (match?.tierId != null) {
+            setSelectedTierId(match.tierId);
+            setCreatingTier(false);
+          }
           setPendingTierCode(null);
-        } else if (selectedTierId == null && data.tiers.length > 0) {
+        } else if (!creatingTier && selectedTierId == null && data.tiers.length > 0) {
           const firstPreset = data.tiers.find((t) => !t.isCustom) ?? data.tiers[0];
           if (firstPreset?.tierId != null) setSelectedTierId(firstPreset.tierId);
         }
@@ -582,7 +587,7 @@ export default function CommissionPricingConfigPage() {
     return () => {
       active = false;
     };
-  }, [loadAttempt, queryClient, pendingTierCode, selectedTierId]);
+  }, [loadAttempt, queryClient, pendingTierCode, selectedTierId, creatingTier]);
 
   const filteredTiers = useMemo(() => {
     const q = tierQuery.trim().toLowerCase();
@@ -692,7 +697,10 @@ export default function CommissionPricingConfigPage() {
                 <h2 className="text-xs font-black uppercase tracking-wider text-black">Các gói thiết kế</h2>
                 <button
                   type="button"
-                  onClick={() => setSelectedTierId(null)}
+                  onClick={() => {
+                    setSelectedTierId(null);
+                    setCreatingTier(true);
+                  }}
                   className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -724,7 +732,10 @@ export default function CommissionPricingConfigPage() {
                     <li key={tier.tierId ?? tier.tierCode}>
                       <button
                         type="button"
-                        onClick={() => setSelectedTierId(tier.tierId ?? null)}
+                        onClick={() => {
+                          setSelectedTierId(tier.tierId ?? null);
+                          setCreatingTier(false);
+                        }}
                         aria-current={selected ? "true" : undefined}
                         className={`flex w-full cursor-pointer items-start justify-between gap-2.5 px-3.5 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-black ${
                           selected ? "bg-primary/25" : "bg-white hover:bg-[#f3faf5]"

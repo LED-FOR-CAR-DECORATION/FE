@@ -473,7 +473,7 @@ export default function StoreListingDashboard() {
               onUnlist={async (product) => {
                 try {
                   await apiUpdateProductStatus(Number(product.id), "UNPUBLISHED");
-                  setNotice(`Đã chuyển sản phẩm "${product.name}" sang Chờ duyệt.`);
+                  setNotice(`Đã chuyển sản phẩm "${product.name}" sang Chờ mở bán.`);
                   refreshCatalog();
                 } catch {
                   setNotice(`Cập nhật trạng thái thất bại.`);

@@ -192,6 +192,7 @@ export default function CatalogListingTable({
         onReset={resetFilters}
         canReset={hasFilters}
         hiddenStatuses={["REJECTED"]}
+        statusLabels={{ UNPUBLISHED: "Chờ mở bán" }}
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
@@ -285,7 +286,7 @@ export default function CatalogListingTable({
                       {formatPrice(item.price)}
                     </td>
                     <td className="px-4 py-2.5">
-                      <StatusBadge status={status} />
+                      <StatusBadge status={status} labels={{ UNPUBLISHED: "Chờ mở bán" }} />
                     </td>
                     {!isBundle && (
                       <td className="whitespace-nowrap px-4 py-2.5 text-right">

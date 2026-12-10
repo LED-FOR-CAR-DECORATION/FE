@@ -17,14 +17,21 @@ const STATUS_STYLE: Record<StoreProductStatus, string> = {
   DELETED: "bg-[#fecaca] text-black",
 };
 
-export default function StatusBadge({ status }: { status: StoreProductStatus | string }) {
+export default function StatusBadge({
+  status,
+  labels,
+}: {
+  status: StoreProductStatus | string;
+  /** Overrides for specific statuses, e.g. LED models show UNPUBLISHED as "Chờ mở bán". */
+  labels?: Partial<Record<StoreProductStatus, string>>;
+}) {
   const normalized = (status in STATUS_STYLE ? status : "UNPUBLISHED") as StoreProductStatus;
   const className = STATUS_STYLE[normalized];
   return (
     <span
       className={`inline-flex items-center gap-1 whitespace-nowrap border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider shadow-[1px_1px_0_0_#000] ${className}`}
     >
-      {STATUS_LABEL[normalized]}
+      {labels?.[normalized] ?? STATUS_LABEL[normalized]}
     </span>
   );
 }

@@ -64,6 +64,8 @@ interface StoreListingToolbarProps {
   canReset?: boolean;
   rightAction?: ReactNode;
   hiddenStatuses?: StoreStatusFilter[];
+  /** Per-tab label overrides, e.g. LED models call UNPUBLISHED "Chờ mở bán". */
+  statusLabels?: Partial<Record<StoreStatusFilter, string>>;
 }
 
 /**
@@ -84,6 +86,7 @@ export default function StoreListingToolbar({
   canReset,
   rightAction,
   hiddenStatuses,
+  statusLabels,
 }: StoreListingToolbarProps) {
   return (
     <div className="shrink-0">
@@ -154,7 +157,7 @@ export default function StoreListingToolbar({
                   : "bg-white text-black hover:bg-primary/20"
               }`}
             >
-              {tab.label}
+              {statusLabels?.[tab.id] ?? tab.label}
               <span
                 className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
                   selected

@@ -23,7 +23,7 @@ interface CartRecommendationsSectionProps {
 export function CartRecommendationsSection({ cartProductIds }: CartRecommendationsSectionProps) {
   const { user, isAuthenticated } = useAuth();
   const { items: cartItems, addItem } = useCart();
-  const { ownedCharacters, activeSubscription } = useGallery();
+  const { ownedCharacters, activeSubscriptions } = useGallery();
   const [page, setPage] = useState(0);
   const [toastNotice, setToastNotice] = useState<{ title: string; desc: string } | null>(null);
   const [modalProduct, setModalProduct] = useState<RecommendedCatalogProduct | null>(null);
@@ -151,7 +151,7 @@ export function CartRecommendationsSection({ cartProductIds }: CartRecommendatio
               product={product}
               onAdd={(p) => void handleAdd(p as RecommendedCatalogProduct)}
               canBuy={isAuthenticated}
-              isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
+              isOwned={isProductOwned(product, ownedCharacters, activeSubscriptions)}
               isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
               cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
               recommendationReason={product.reason}

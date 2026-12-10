@@ -55,6 +55,8 @@ import {
 import { fetchAllPages } from "@/lib/api/paging";
 import { ROUTES } from "@/config/routes";
 import { formatPrice } from "@/lib/currency";
+import OrderActionNotice, { type OrderActionResult } from "@/features/order/components/OrderActionNotice";
+import ReturnInspectionModal from "@/features/order/components/ReturnInspectionModal";
 
 function getOrderSteps(orderKind: OrderKind, status: string) {
   if (orderKind === "DIGITAL") {
@@ -264,7 +266,7 @@ export default function OrderDetailPage({
   const [isCompleteRefundModalOpen, setIsCompleteRefundModalOpen] = useState(false);
   const [refundTransferNote, setRefundTransferNote] = useState("");
   const [isEditAddressModalOpen, setIsEditAddressModalOpen] = useState(false);
-  const [actionSuccessBanner, setActionSuccessBanner] = useState("");
+  const [actionSuccessBanner, setActionSuccessBanner] = useState<OrderActionResult | null>(null);
   const [serviceId, setServiceId] = useState("SGN-BIKE");
   const [weight, setWeight] = useState("1.5");
   const [remarks, setRemarks] = useState("Handle fragile LED package with care");
@@ -741,7 +743,7 @@ export default function OrderDetailPage({
       await updateOrderStatus(order.id, "CANCELED");
       await loadFulfillmentData();
       setIsCancelModalOpen(false);
-      setActionSuccessBanner("Đã hủy đơn hàng chưa thanh toán và hoàn lại tồn kho LED.");
+      setActionSuccessBanner({ title: "Đã hủy đơn và hoàn lại tồn kho LED." });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Hủy đơn hàng thất bại.");
     } finally {
@@ -769,7 +771,7 @@ export default function OrderDetailPage({
     if (isSubmitting) return;
     setIsSubmitting(true);
     setErrorMessage("");
-    setActionSuccessBanner("");
+    setActionSuccessBanner(null);
     try {
       const result = await apiInspectReturnedOrder(order.id, {
         damagedInstanceIds,
@@ -782,11 +784,12 @@ export default function OrderDetailPage({
       await loadFulfillmentData();
       setIsInspectReturnModalOpen(false);
       setDamagedInstanceIds([]);
-      setActionSuccessBanner(
-        result.decommissionedInstanceIds.length > 0
-          ? `Đã xác nhận tình trạng hàng hoàn: ${result.decommissionedInstanceIds.length} thiết bị LED bị hư đã chuyển sang DECOMMISSIONED và tự động gỡ khỏi đơn hàng (${result.intactInstanceIds.length} thiết bị còn nguyên vẹn ở trạng thái RETURNED). Khi bấm "Chuẩn bị giao lại", bạn có thể gắn thiết bị LED mới thay thế.`
-          : `Đã xác nhận tình trạng hàng hoàn: tất cả thiết bị LED còn nguyên vẹn (trạng thái RETURNED). Bạn có thể bấm "Chuẩn bị giao lại" hoặc "Hoàn hàng & Cần hoàn tiền".`,
-      );
+      setActionSuccessBanner({
+        title: "Đã xác nhận tình trạng hàng hoàn.",
+        detail: result.decommissionedInstanceIds.length > 0
+          ? `${result.decommissionedInstanceIds.length} thiết bị hư hỏng đã ngừng lưu hành và gỡ khỏi đơn; ${result.intactInstanceIds.length} thiết bị nguyên vẹn được giữ lại. Chọn “Chuẩn bị giao lại” để gắn thiết bị thay thế.`
+          : "Các thiết bị đều nguyên vẹn. Bạn có thể chọn “Chuẩn bị giao lại” hoặc “Hoàn hàng & Cần hoàn tiền”.",
+      });
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Không thể xác nhận tình trạng hàng hoàn.",
@@ -800,7 +803,7 @@ export default function OrderDetailPage({
     if (isSubmitting || !canPrepareRedeliveryNow) return;
     setIsSubmitting(true);
     setErrorMessage("");
-    setActionSuccessBanner("");
+    setActionSuccessBanner(null);
     const needsReplacementDevice = totalLinkedLedUnits < totalRequiredLedUnits;
     try {
       await updateOrderStatus(order.id, "PROCESSING");
@@ -808,11 +811,12 @@ export default function OrderDetailPage({
       await queryClient.invalidateQueries({ queryKey: ["led", "instances"] });
       await refreshOrders();
       await loadFulfillmentData();
-      setActionSuccessBanner(
-        needsReplacementDevice
-          ? "Đã chuyển đơn sang Chờ đóng hàng để giao lại. Thiết bị LED bị hư đã được gỡ khỏi đơn — vui lòng bấm \"Chuẩn bị hàng\" hoặc mục Gán thiết bị bên dưới để gắn thiết bị LED mới (IN_STOCK) trước khi bàn giao AhaMove."
-          : "Đã chuyển đơn sang Chờ đóng hàng để giao lại. Thiết bị LED nguyên vẹn đã sẵn sàng — bạn có thể bấm \"Chuẩn bị hàng\" để tạo vận đơn AhaMove mới.",
-      );
+      setActionSuccessBanner({
+        title: "Đã chuyển đơn sang Chờ đóng hàng để giao lại.",
+        detail: needsReplacementDevice
+          ? "Thiết bị hư hỏng đã được gỡ khỏi đơn. Chọn “Chuẩn bị hàng” hoặc “Gán thiết bị” để gắn thiết bị trong kho thay thế trước khi bàn giao AhaMove."
+          : "Thiết bị nguyên vẹn đã sẵn sàng. Chọn “Chuẩn bị hàng” để tạo vận đơn AhaMove mới.",
+      });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Không thể chuyển đơn sang trạng thái giao lại.");
     } finally {
@@ -824,7 +828,7 @@ export default function OrderDetailPage({
     if (isSubmitting) return;
     setIsSubmitting(true);
     setErrorMessage("");
-    setActionSuccessBanner("");
+    setActionSuccessBanner(null);
     try {
       await updateOrderStatus(order.id, "REFUND", refundReason.trim() || undefined);
       setLastLinkResult(null);
@@ -833,11 +837,13 @@ export default function OrderDetailPage({
       await loadFulfillmentData();
       setIsRefundModalOpen(false);
       setRefundReason("");
-      setActionSuccessBanner(
-        isReturnInspected && totalLinkedLedUnits < totalRequiredLedUnits
-          ? "Đã nhập lại kho các thiết bị LED còn nguyên vẹn (giữ nguyên trạng thái DECOMMISSIONED với thiết bị bị hư), thu hồi nhân vật đi kèm (nếu có) và chuyển đơn sang Cần hoàn tiền (REFUND)."
-          : "Đã nhập lại tồn kho & chuyển thiết bị LED về kho (IN_STOCK), thu hồi nhân vật đi kèm (nếu có) và chuyển đơn sang Cần hoàn tiền (REFUND). Vui lòng liên hệ khách hàng để chuyển khoản hoàn tiền ngoài hệ thống.",
-      );
+      setActionSuccessBanner({
+        title: "Đã hoàn hàng và chuyển đơn sang Cần hoàn tiền.",
+        detail: (isReturnInspected && totalLinkedLedUnits < totalRequiredLedUnits
+          ? "Đã nhập kho thiết bị nguyên vẹn; thiết bị hư hỏng vẫn ngừng lưu hành. "
+          : "Đã nhập lại tồn kho và đưa thiết bị về kho. ") +
+          "Quyền sở hữu nhân vật đi kèm đã được thu hồi nếu có. Liên hệ khách hàng để chuyển khoản hoàn tiền ngoài hệ thống.",
+      });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Chuyển đơn sang Cần hoàn tiền thất bại.");
     } finally {
@@ -849,15 +855,13 @@ export default function OrderDetailPage({
     if (isSubmitting) return;
     setIsSubmitting(true);
     setErrorMessage("");
-    setActionSuccessBanner("");
+    setActionSuccessBanner(null);
     try {
       await updateOrderStatus(order.id, "REFUNDED", refundTransferNote.trim() || undefined);
       await loadFulfillmentData();
       setIsCompleteRefundModalOpen(false);
       setRefundTransferNote("");
-      setActionSuccessBanner(
-        "Đã xác nhận chuyển khoản hoàn tiền thành công! Đơn hàng đã chuyển sang Đã hoàn tiền (REFUNDED).",
-      );
+      setActionSuccessBanner({ title: "Đã xác nhận chuyển khoản hoàn tiền. Đơn hàng đã hoàn tiền." });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Xác nhận đã hoàn tiền thất bại.");
     } finally {
@@ -873,7 +877,7 @@ export default function OrderDetailPage({
   const handleSaveDeliveryAddress = async (payload: UpdateStaffDeliveryAddressRequest) => {
     await updateOrderDeliveryAddress(order.id, payload);
     await loadFulfillmentData();
-    setActionSuccessBanner("Đã cập nhật thông tin người nhận, địa chỉ và tọa độ giao hàng.");
+    setActionSuccessBanner({ title: "Đã cập nhật thông tin giao hàng." });
   };
 
   const getTimelineMilestones = () => {
@@ -1037,18 +1041,7 @@ export default function OrderDetailPage({
 
       {/* Dispatch Success Notification Banner */}
       {dispatchSuccessBanner && (
-        <div
-          role="status"
-          className="neo-box-no-hover flex flex-wrap items-center justify-between gap-3 border-l-8 border-l-[#2d6a4f] bg-primary/25 px-4 py-3 text-xs font-bold text-black sm:text-sm"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 size={18} className="shrink-0 text-primary-ink" />
-            <span>
-              Đóng gói và bàn giao AhaMove thành công! Mã vận đơn:{" "}
-              <strong className="font-mono">#{dispatchSuccessBanner.trackingNumber}</strong>
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
+        <OrderActionNotice notice={{ title: `Đã bàn giao AhaMove · Mã vận đơn #${dispatchSuccessBanner.trackingNumber}` }} onClose={() => setDispatchSuccessBanner(null)}>
             {dispatchSuccessBanner.trackingUrl && (() => {
               const tracking = resolveAhamoveTrackingUrl(dispatchSuccessBanner.trackingUrl);
               if (!tracking) return null;
@@ -1059,42 +1052,15 @@ export default function OrderDetailPage({
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
                 >
-                  <ExternalLink size={13} /> Theo dõi hành trình tài xế
+                  <ExternalLink size={13} /> Theo dõi vận đơn
                 </a>
               );
             })()}
-            <button
-              type="button"
-              onClick={() => setDispatchSuccessBanner(null)}
-              className="btn-secondary p-1!"
-              aria-label="Đóng thông báo"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
+        </OrderActionNotice>
       )}
 
       {/* Action Success Notification Banner */}
-      {actionSuccessBanner && (
-        <div
-          role="status"
-          className="neo-box-no-hover flex flex-wrap items-center justify-between gap-3 border-l-8 border-l-[#2d6a4f] bg-primary/25 px-4 py-3 text-xs font-bold text-black sm:text-sm"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 size={18} className="shrink-0 text-primary-ink" />
-            <span>{actionSuccessBanner}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionSuccessBanner("")}
-            className="btn-secondary p-1!"
-            aria-label="Đóng thông báo"
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
+      {actionSuccessBanner && <OrderActionNotice notice={actionSuccessBanner} onClose={() => setActionSuccessBanner(null)} />}
 
       {/* Delivery Failed Alert & Action Panel */}
       {isDeliveryFailedOrder && (
@@ -1948,191 +1914,12 @@ export default function OrderDetailPage({
       )}
 
       {/* Modal Xác nhận tình trạng hàng hoàn trước khi giao lại / hoàn tiền */}
-      {isInspectReturnModalOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="inspect-return-modal-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
-        >
-          <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]">
-            <div className="flex items-center justify-between border-b-2 border-black bg-[#f7fbf8] px-6 py-4">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 items-center justify-center border-2 border-black bg-primary text-black shadow-[2px_2px_0_0_#000]">
-                  <ClipboardCheck size={18} />
-                </div>
-                <div>
-                  <h3 id="inspect-return-modal-title" className="text-sm font-black uppercase text-black sm:text-base">
-                    Xác nhận tình trạng hàng hoàn — #ORD-{order.id}
-                  </h3>
-                  <p className="text-xs font-medium text-text-muted">
-                    Kiểm tra từng thiết bị LED trả về trước khi chuẩn bị giao lại hoặc hoàn tiền.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsInspectReturnModalOpen(false)}
-                disabled={isSubmitting}
-                className="btn-secondary p-1.5!"
-                aria-label="Đóng"
-              >
-                <X size={16} />
-              </button>
-            </div>
-
-            <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
-              <div className="border-2 border-black bg-[#fefce8] px-3.5 py-2.5 text-xs font-medium text-black">
-                <ul className="list-disc space-y-1 pl-4">
-                  <li>
-                    <strong>Nguyên vẹn:</strong> Giữ nguyên gắn với đơn và để trạng thái thiết bị ở{" "}
-                    <strong className="font-mono">RETURNED (Đã hoàn trả)</strong>.
-                  </li>
-                  <li>
-                    <strong>Bị hư hỏng:</strong> Chuyển thiết bị sang{" "}
-                    <strong className="font-mono text-red-700">DECOMMISSIONED (Bị hư / Ngừng lưu hành)</strong> và{" "}
-                    <strong>tự động gỡ khỏi đơn hàng</strong> để có thể gắn thiết bị mới thay thế khi giao lại.
-                  </li>
-                </ul>
-              </div>
-
-              {linkedInstancesForOrder.length === 0 ? (
-                <div className="border-2 border-dashed border-black/40 bg-[#f7fbf8] p-4 text-center text-xs font-medium text-text-muted">
-                  Hiện không còn thiết bị LED nào đang gắn với đơn hàng này (đã được gỡ trước đó). Bấm xác nhận để hoàn tất kiểm tra.
-                </div>
-              ) : (
-                <div className="space-y-2.5">
-                  <p className="text-xs font-black uppercase tracking-wider text-black">
-                    Danh sách thiết bị LED gắn với đơn ({linkedInstancesForOrder.length})
-                  </p>
-                  {linkedInstancesForOrder.map((inst) => {
-                    const isDamaged = damagedInstanceIds.includes(inst.instanceId);
-                    return (
-                      <div
-                        key={inst.instanceId}
-                        className={`border-2 border-black p-3.5 transition-colors ${
-                          isDamaged ? "bg-[#fee2e2]" : "bg-white"
-                        }`}
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="space-y-0.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Cpu size={14} className="text-primary-ink" />
-                              <span className="font-mono text-xs font-black text-black">
-                                {inst.serialNumber}
-                              </span>
-                              <span className="border border-black bg-[#fef08a] px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                {inst.status === "RETURNED"
-                                  ? "Đã hoàn trả"
-                                  : inst.status === "IN_TRANSIT"
-                                    ? "Đang vận chuyển"
-                                    : inst.status}
-                              </span>
-                            </div>
-                            <p className="font-mono text-[11px] font-semibold text-text-muted">
-                              {inst.modelName || `Model #${inst.modelId}`} · MAC: {inst.macAddress}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => toggleDamagedInstance(inst.instanceId, false)}
-                              disabled={isSubmitting}
-                              className={`cursor-pointer border-2 border-black px-3 py-1.5 text-[11px] font-black uppercase transition ${
-                                !isDamaged
-                                  ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                                  : "bg-white text-black hover:bg-gray-100"
-                              }`}
-                            >
-                              Nguyên vẹn
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => toggleDamagedInstance(inst.instanceId, true)}
-                              disabled={isSubmitting}
-                              className={`cursor-pointer border-2 border-black px-3 py-1.5 text-[11px] font-black uppercase transition ${
-                                isDamaged
-                                  ? "bg-red-600 text-white shadow-[2px_2px_0_0_#000]"
-                                  : "bg-white text-red-700 hover:bg-red-50"
-                              }`}
-                            >
-                              Bị hư hỏng
-                            </button>
-                          </div>
-                        </div>
-
-                        {isDamaged && (
-                          <p className="mt-2 flex items-center gap-1.5 text-[11px] font-bold text-red-800">
-                            <ShieldAlert size={13} className="shrink-0" />
-                            Sẽ chuyển sang DECOMMISSIONED và tự động gỡ khỏi đơn hàng này.
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div>
-                <label
-                  htmlFor="return-inspection-note-input"
-                  className="text-xs font-black uppercase text-black"
-                >
-                  Ghi chú tình trạng hàng hoàn (không bắt buộc)
-                </label>
-                <textarea
-                  id="return-inspection-note-input"
-                  rows={3}
-                  maxLength={500}
-                  value={inspectionNote}
-                  onChange={(e) => setInspectionNote(e.target.value)}
-                  placeholder="Ví dụ: Đèn LED bị móp khung / vỡ màn hình khi vận chuyển trả về, cần đổi thiết bị mới..."
-                  className="mt-1 w-full border-2 border-black bg-white px-3 py-2 text-xs font-medium text-black outline-none"
-                />
-              </div>
-
-              {errorMessage && (
-                <p className="text-xs font-bold text-red-700">{errorMessage}</p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-black bg-[#f7fbf8] px-6 py-4">
-              <p className="text-xs font-bold text-black">
-                {damagedInstanceIds.length > 0 ? (
-                  <span className="text-red-700">
-                    {damagedInstanceIds.length} thiết bị hư (DECOMMISSIONED) ·{" "}
-                    {Math.max(0, linkedInstancesForOrder.length - damagedInstanceIds.length)} nguyên vẹn (RETURNED)
-                  </span>
-                ) : (
-                  <span className="text-primary-ink">
-                    Tất cả {linkedInstancesForOrder.length} thiết bị nguyên vẹn (RETURNED)
-                  </span>
-                )}
-              </p>
-              <div className="flex items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => setIsInspectReturnModalOpen(false)}
-                  disabled={isSubmitting}
-                  className="btn-secondary px-4! py-2! text-xs font-black uppercase"
-                >
-                  Đóng
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleConfirmReturnInspection()}
-                  disabled={isSubmitting}
-                  className="btn-primary inline-flex items-center gap-1.5 px-4! py-2! text-xs font-black uppercase"
-                >
-                  <ClipboardCheck size={14} />
-                  {isSubmitting ? "Đang xác nhận..." : "Xác nhận kiểm tra hàng hoàn"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {isInspectReturnModalOpen && <ReturnInspectionModal
+        orderId={String(order.id)} devices={linkedInstancesForOrder} damagedIds={damagedInstanceIds}
+        onToggle={toggleDamagedInstance} note={inspectionNote} onNote={setInspectionNote}
+        busy={isSubmitting} error={errorMessage} onClose={() => setIsInspectReturnModalOpen(false)}
+        onConfirm={() => void handleConfirmReturnInspection()}
+      />}
 
       {/* Modal Xác nhận Hoàn hàng & Chuyển sang Cần hoàn tiền (DELIVERY_FAILED -> REFUND) */}
       {isRefundModalOpen && (

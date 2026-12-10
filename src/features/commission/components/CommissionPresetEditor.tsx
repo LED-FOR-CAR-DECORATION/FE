@@ -488,19 +488,6 @@ export default function CommissionPresetEditor({
                 />
               </label>
 
-              <label className={fieldLabel}>
-                Thứ tự hiển thị
-                <input
-                  className={`${control} tabular-nums`}
-                  type="number"
-                  min={0}
-                  max={999}
-                  step={1}
-                  value={draft.displayOrder ?? 0}
-                  onChange={(event) => setDraft({ ...draft, displayOrder: Number(event.target.value) })}
-                />
-              </label>
-
               <label className={`${fieldLabel} sm:col-span-2 lg:col-span-3`}>
                 Mô tả ngắn cho khách hàng
                 <textarea

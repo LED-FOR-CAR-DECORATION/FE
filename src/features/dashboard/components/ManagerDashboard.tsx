@@ -117,11 +117,10 @@ function MetricCard({
 
           {growth && (
             <span
-              className={`inline-flex items-center gap-0.5 border border-black px-1.5 py-0.5 text-[11px] font-black tabular-nums shadow-[1px_1px_0_0_#000] ${
-                growth.isPositive
+              className={`inline-flex items-center gap-0.5 border border-black px-1.5 py-0.5 text-[11px] font-black tabular-nums shadow-[1px_1px_0_0_#000] ${growth.isPositive
                   ? "bg-primary/70 text-black"
                   : "bg-[#fecaca] text-black"
-              }`}
+                }`}
             >
               {growth.isPositive ? (
                 <ArrowUpRight className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
@@ -322,11 +321,10 @@ function RevenueDonutChart({
               onBlur={() => setHoveredCategory(null)}
               onClick={() => onSelectCategory(item.category)}
               title={`Xem các đơn hàng đóng góp cho ${PRODUCT_CATEGORY_LABELS[item.category] ?? item.category}`}
-              className={`group flex w-full cursor-pointer items-center justify-between gap-2 border-2 px-3 py-2 text-left text-xs transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                isHovered
+              className={`group flex w-full cursor-pointer items-center justify-between gap-2 border-2 px-3 py-2 text-left text-xs transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isHovered
                   ? "border-black bg-primary/25 shadow-[2px_2px_0_0_#000]"
                   : "border-black/15 bg-gray-50 hover:border-black hover:bg-primary/15 hover:shadow-[2px_2px_0_0_#000]"
-              }`}
+                }`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <span
@@ -547,9 +545,8 @@ function TopProductsCard({
                 >
                   <div className="flex min-w-0 items-start gap-2.5">
                     <span
-                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border border-black text-[11px] font-black tabular-nums shadow-[1px_1px_0_0_#000] ${
-                        idx === 0 ? topBadgeBg : "bg-white text-black"
-                      }`}
+                      className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center border border-black text-[11px] font-black tabular-nums shadow-[1px_1px_0_0_#000] ${idx === 0 ? topBadgeBg : "bg-white text-black"
+                        }`}
                     >
                       #{prod.rank}
                     </span>
@@ -681,9 +678,9 @@ export default function ManagerDashboard() {
       }),
       shouldFetchCompare
         ? fetchManagerKpiOverview({
-            month: compareWith,
-            refresh: shouldRefresh,
-          }).catch(() => null)
+          month: compareWith,
+          refresh: shouldRefresh,
+        }).catch(() => null)
         : Promise.resolve(null),
       fetchCharacterStoreDrafts().catch(() => [] as StoreDraftItem[]),
     ])
@@ -727,10 +724,10 @@ export default function ManagerDashboard() {
   const compareDailyRevenue = compareOverview?.dailyRevenue ?? [];
   const sharedMaxDailyRevenue = isComparing
     ? Math.max(
-        ...dailyRevenue.map((p) => Number(p.revenue) || 0),
-        ...compareDailyRevenue.map((p) => Number(p.revenue) || 0),
-        1,
-      )
+      ...dailyRevenue.map((p) => Number(p.revenue) || 0),
+      ...compareDailyRevenue.map((p) => Number(p.revenue) || 0),
+      1,
+    )
     : undefined;
   const compareDeltaVnd = kpi.totalRevenue - compareKpi.totalRevenue;
   const compareDeltaPct =
@@ -870,11 +867,10 @@ export default function ManagerDashboard() {
                         setCompareWith("");
                       }
                     }}
-                    className={`cursor-pointer border-2 border-black px-2.5 py-1 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                      active
+                    className={`cursor-pointer border-2 border-black px-2.5 py-1 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${active
                         ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
                         : "bg-white text-black hover:bg-primary/20"
-                    }`}
+                      }`}
                   >
                     {formatMonthPillLabel(ym)}
                   </button>
@@ -907,9 +903,8 @@ export default function ManagerDashboard() {
                 type="month"
                 value={compareWith}
                 onChange={(e) => setCompareWith(e.target.value)}
-                className={`border-2 border-black px-2.5 py-1.5 text-xs font-bold text-black tabular-nums ${
-                  isComparing ? "bg-[#fef9c3]" : "bg-gray-50 focus:bg-white"
-                }`}
+                className={`border-2 border-black px-2.5 py-1.5 text-xs font-bold text-black tabular-nums ${isComparing ? "bg-[#fef9c3]" : "bg-gray-50 focus:bg-white"
+                  }`}
               />
             </label>
 
@@ -1014,13 +1009,13 @@ export default function ManagerDashboard() {
             badge={
               pendingCount === 0
                 ? {
-                    label: "Đã xử lý hết",
-                    className: "bg-primary text-black",
-                  }
+                  label: "Đã xử lý hết",
+                  className: "bg-primary text-black",
+                }
                 : {
-                    label: "Cần duyệt",
-                    className: "bg-[#fef08a] text-black",
-                  }
+                  label: "Cần duyệt",
+                  className: "bg-[#fef08a] text-black",
+                }
             }
             footerText={
               pendingCount > 0
@@ -1044,13 +1039,13 @@ export default function ManagerDashboard() {
             badge={
               lowStockCount === 0
                 ? {
-                    label: "Ổn định",
-                    className: "bg-primary text-black",
-                  }
+                  label: "Ổn định",
+                  className: "bg-primary text-black",
+                }
                 : {
-                    label: "Cần nhập thêm",
-                    className: "bg-[#fecaca] text-black",
-                  }
+                  label: "Cần nhập thêm",
+                  className: "bg-[#fecaca] text-black",
+                }
             }
             footerText={
               lowStockLeds[0]
@@ -1074,13 +1069,13 @@ export default function ManagerDashboard() {
             badge={
               kpi.pendingWarrantyClaimsCount === 0
                 ? {
-                    label: "Đã xử lý hết",
-                    className: "bg-primary text-black",
-                  }
+                  label: "Đã xử lý hết",
+                  className: "bg-primary text-black",
+                }
                 : {
-                    label: "Cần xử lý",
-                    className: "bg-[#fed7aa] text-black",
-                  }
+                  label: "Cần xử lý",
+                  className: "bg-[#fed7aa] text-black",
+                }
             }
             footerText={
               warrantyAlerts.length > 0
@@ -1133,11 +1128,10 @@ export default function ManagerDashboard() {
                   </strong>
                 </div>
                 <span
-                  className={`inline-flex items-center gap-1 border-2 border-black px-2.5 py-1 font-black shadow-[2px_2px_0_0_#000] ${
-                    compareDeltaVnd >= 0
+                  className={`inline-flex items-center gap-1 border-2 border-black px-2.5 py-1 font-black shadow-[2px_2px_0_0_#000] ${compareDeltaVnd >= 0
                       ? "bg-primary text-black"
                       : "bg-[#fecaca] text-black"
-                  }`}
+                    }`}
                 >
                   {compareDeltaVnd >= 0 ? (
                     <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={2.75} aria-hidden="true" />
@@ -1322,9 +1316,8 @@ export default function ManagerDashboard() {
           <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-black pb-4">
             <div className="flex items-start gap-2.5">
               <div
-                className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
-                  pendingCount > 0 ? "bg-[#fef08a]" : "bg-primary"
-                }`}
+                className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${pendingCount > 0 ? "bg-[#fef08a]" : "bg-primary"
+                  }`}
               >
                 <Sparkles className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
               </div>
@@ -1334,11 +1327,10 @@ export default function ManagerDashboard() {
                     DANH SÁCH NHÂN VẬT CHỜ DUYỆT
                   </h2>
                   <span
-                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider tabular-nums shadow-[1px_1px_0_0_#000] ${
-                      pendingCount > 0
+                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider tabular-nums shadow-[1px_1px_0_0_#000] ${pendingCount > 0
                         ? "bg-[#fef08a] text-black"
                         : "bg-primary text-black"
-                    }`}
+                      }`}
                   >
                     {pendingCount} chờ duyệt
                   </span>
@@ -1461,9 +1453,8 @@ export default function ManagerDashboard() {
           <div className="flex flex-wrap items-start justify-between gap-3 border-b-2 border-black pb-4">
             <div className="flex items-start gap-2.5">
               <div
-                className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
-                  kpi.pendingWarrantyClaimsCount > 0 ? "bg-[#fed7aa]" : "bg-primary"
-                }`}
+                className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${kpi.pendingWarrantyClaimsCount > 0 ? "bg-[#fed7aa]" : "bg-primary"
+                  }`}
               >
                 <ShieldAlert className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
               </div>
@@ -1473,11 +1464,10 @@ export default function ManagerDashboard() {
                     PHIẾU BẢO HÀNH CẦN XỬ LÝ
                   </h2>
                   <span
-                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider tabular-nums shadow-[1px_1px_0_0_#000] ${
-                      kpi.pendingWarrantyClaimsCount > 0
+                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider tabular-nums shadow-[1px_1px_0_0_#000] ${kpi.pendingWarrantyClaimsCount > 0
                         ? "bg-[#fecaca] text-black"
                         : "bg-primary text-black"
-                    }`}
+                      }`}
                   >
                     {kpi.pendingWarrantyClaimsCount} chờ tiếp nhận
                   </span>
@@ -1547,13 +1537,12 @@ export default function ManagerDashboard() {
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5">
                         <span
-                          className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${
-                            ticket.status === "PENDING"
+                          className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${ticket.status === "PENDING"
                               ? "bg-[#fef08a]"
                               : ticket.status === "APPROVED"
                                 ? "bg-primary/60"
                                 : "bg-gray-100"
-                          }`}
+                            }`}
                         >
                           {ticket.status === "PENDING"
                             ? "Chờ tiếp nhận"
@@ -1598,7 +1587,7 @@ export default function ManagerDashboard() {
               href={ROUTES.manager.warranty}
               className="font-black uppercase tracking-wide text-primary-ink hover:underline"
             >
-              Mở trang quản lý Bảo hành →
+              Mở trang ghi nhận Bảo hành →
             </Link>
           </div>
         </section>

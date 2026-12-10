@@ -20,6 +20,7 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import type { ProductType } from "@/features/cart/types";
 import { getApiBaseUrl, OpenAPI } from "./client";
 import { getSessionToken } from "../auth/session";
+import { notifyManagerCountsChanged } from "./dashboard";
 
 export function mapBackendProductType(type?: string): ProductType {
   if (type === "LED" || type === "LED_MODEL") return "LED_MODEL";
@@ -290,6 +291,7 @@ export async function apiDeleteStoreTag(id: number): Promise<void> {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   markStoreChanged();
+  notifyManagerCountsChanged();
 }
 
 export type BackendProductStatus =
@@ -438,6 +440,7 @@ export async function apiUpdateProductStatus(
     },
   );
   markStoreChanged();
+  notifyManagerCountsChanged();
 }
 
 export async function apiCreateStoreProduct(
@@ -492,6 +495,7 @@ export async function apiDeleteStoreProduct(productId: number): Promise<void> {
     throw err;
   }
   markStoreChanged();
+  notifyManagerCountsChanged();
 }
 
 export interface AdminCharacterSummary {

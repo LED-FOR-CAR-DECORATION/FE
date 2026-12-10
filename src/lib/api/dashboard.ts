@@ -165,3 +165,11 @@ export async function fetchManagerOrderAuditDetail(
   );
   return data.data;
 }
+
+export const MANAGER_COUNTS_CHANGED_EVENT = "lumintra-manager-counts-changed";
+
+export function notifyManagerCountsChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(MANAGER_COUNTS_CHANGED_EVENT));
+  }
+}

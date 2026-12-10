@@ -45,6 +45,12 @@ import {
 import type { TagItem } from "@/api_client";
 import { ROUTES, studioPath } from "@/config/routes";
 
+/** CSS aspect-ratio for a matrix size like "64x32"; square when unknown. */
+function matrixAspectRatio(size: string): string {
+  const match = /^(\d+)\s*x\s*(\d+)$/i.exec(size.trim());
+  return match && Number(match[1]) > 0 && Number(match[2]) > 0 ? `${match[1]} / ${match[2]}` : "1 / 1";
+}
+
 function getVersionArtwork(
   version: CharacterVersionItem | null,
   characterId: number,
@@ -512,7 +518,10 @@ function DesignerPublishWorkspace() {
                         : "border-black/25 bg-white hover:border-black"
                     }`}
                   >
-                    <div className="h-11 w-11 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]">
+                    <div
+                      className="h-11 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]"
+                      style={{ aspectRatio: matrixAspectRatio(matrix) }}
+                    >
                       {thumb ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -693,8 +702,8 @@ function DesignerPublishWorkspace() {
                         <img
                           src={selectedArtwork}
                           alt={`${selectedCharacter.characterName} v${selectedVersion?.versionNumber}`}
-                          className="min-h-0 w-full max-w-[200px] flex-1 object-contain"
-                          style={{ imageRendering: "pixelated" }}
+                          className="min-h-0 w-full max-h-[360px] flex-1 object-contain"
+                          style={{ imageRendering: "pixelated", aspectRatio: matrixAspectRatio(selectedMatrixSize) }}
                         />
                       ) : (
                         <div className="flex flex-col items-center gap-1.5 py-4 text-slate-400">
@@ -928,7 +937,10 @@ function DesignerPublishWorkspace() {
                                   : "border-black/25 bg-white hover:border-black"
                             }`}
                           >
-                            <div className="h-10 w-10 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]">
+                            <div
+                              className="h-10 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]"
+                              style={{ aspectRatio: matrixAspectRatio(selectedMatrixSize) }}
+                            >
                               {thumb ? (
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img

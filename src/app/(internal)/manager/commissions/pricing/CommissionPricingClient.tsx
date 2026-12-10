@@ -257,7 +257,8 @@ function EditCriterion({
     (option): option is PricingOption & { optionId: number } =>
       option.optionId !== undefined && option.isActive !== false,
   );
-  const canRemoveOptions = rule.configCode !== "FORMAT_TYPE" && rule.selectionType !== "QUANTITY";
+  // Seeded options of system criteria can be removed too; the backend still refuses options a preset or rule uses.
+  const canRemoveOptions = rule.selectionType !== "QUANTITY";
   const isMatrixSize = rule.configCode === "MATRIX_SIZE";
   const canAddOptions =
     rule.configCode !== "FORMAT_TYPE" &&
@@ -503,29 +504,32 @@ function EditCriterion({
             Hủy
           </button>
         </div>
-        {!rule.isSystem && (
-          <div className="border-t-2 border-dashed border-gray-200 pt-4">
-            {confirmDelete ? (
-              <div className="space-y-3 border-2 border-black bg-[#fee2e2] p-4 shadow-[4px_4px_0_0_#000]">
-                <p className="text-xs font-bold text-black">Xóa tiêu chí “{rule.configName}” khỏi form khách hàng?</p>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <button type="button" className={dangerButton} onClick={() => void deleteRule()}>
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Xác nhận xóa tiêu chí
-                  </button>
-                  <button type="button" className={secondaryButton} onClick={() => setConfirmDelete(false)}>
-                    Quay lại
-                  </button>
-                </div>
+        <div className="border-t-2 border-dashed border-gray-200 pt-4">
+          {confirmDelete ? (
+            <div className="space-y-3 border-2 border-black bg-[#fee2e2] p-4 shadow-[4px_4px_0_0_#000]">
+              <p className="text-xs font-bold text-black">Xóa tiêu chí “{rule.configName}” khỏi form khách hàng?</p>
+              {rule.isSystem && (
+                <p className="text-xs font-medium text-black">
+                  Đây là tiêu chí mặc định của hệ thống. Khách sẽ không chọn được tiêu chí này nữa.
+                </p>
+              )}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button type="button" className={dangerButton} onClick={() => void deleteRule()}>
+                  <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Xác nhận xóa tiêu chí
+                </button>
+                <button type="button" className={secondaryButton} onClick={() => setConfirmDelete(false)}>
+                  Quay lại
+                </button>
               </div>
-            ) : (
-              <button type="button" className={dangerButton} onClick={() => setConfirmDelete(true)}>
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Xóa tiêu chí
-              </button>
-            )}
-          </div>
-        )}
+            </div>
+          ) : (
+            <button type="button" className={dangerButton} onClick={() => setConfirmDelete(true)}>
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Xóa tiêu chí
+            </button>
+          )}
+        </div>
       </fieldset>
     </form>
   );

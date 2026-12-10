@@ -160,6 +160,8 @@ export default function CustomerSubscriptionBenefitsPage() {
               <MemberHero
                 tier={memberTier}
                 name={user?.fullName ?? "Khách hàng"}
+                avatarSrc={user?.avatarUrl}
+                coverSrc={user?.coverUrl}
                 title={pageTitle}
                 description={pageDescription}
                 actions={headerActions}

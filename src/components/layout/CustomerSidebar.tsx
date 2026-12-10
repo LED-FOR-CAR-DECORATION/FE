@@ -94,9 +94,9 @@ export default function CustomerSidebar() {
       >
         {memberTier && <TierBackdrop tier={memberTier} />}
         {memberTier ? (
-          <MemberAvatar initial={avatarInitial} tier={memberTier} size={44} />
+          <MemberAvatar initial={avatarInitial} tier={memberTier} size={44} src={user?.avatarUrl} />
         ) : (
-          <MemberAvatar initial={avatarInitial} tier={null} size={44} className="shadow-[2px_2px_0_0_#000]" />
+          <MemberAvatar initial={avatarInitial} tier={null} size={44} className="shadow-[2px_2px_0_0_#000]" src={user?.avatarUrl} />
         )}
         <div className={`min-w-0 ${memberTier ? "mt-on-backdrop" : ""}`}>
           <p className={`truncate text-xs font-black uppercase ${memberTier ? "" : "text-black"}`}>

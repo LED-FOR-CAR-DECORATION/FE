@@ -34,6 +34,9 @@ import {
   planDurationSeconds,
   splitDuration,
 } from "@/lib/subscriptionDuration";
+import MemberTierPicker from "./MemberTierPicker";
+import { benefitTier, type MemberTier } from "@/features/membership/tier";
+import { fromApiTier, toApiTier } from "@/features/membership/tierSettings";
 
 interface EditSubscriptionModalProps {
   plan: ManagedSubscriptionPlan;
@@ -65,6 +68,12 @@ export default function EditSubscriptionModal({
   const [maxDiyDesigns, setMaxDiyDesigns] = useState(
     String(plan.maxDiyDesigns ?? 3),
   );
+  const [memberTier, setMemberTier] = useState<MemberTier | null>(fromApiTier(plan.memberTier));
+  const autoTier = benefitTier({
+    maxMobileProfiles: Number(maxMobileProfiles) || 3,
+    maxDiyDesigns: Number(maxDiyDesigns) || 3,
+    maxCommissionRevisions: Number(maxCommissionRevisions) || 0,
+  });
 
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
@@ -206,6 +215,7 @@ export default function EditSubscriptionModal({
         maxCommissionRevisions: parsedBonusRevisions,
         maxMobileProfiles: parsedMobileProfiles,
         maxDiyDesigns: parsedDiyDesigns,
+        memberTier: memberTier ? toApiTier(memberTier) : null,
       });
       onSuccess(updated);
     } catch (err) {
@@ -380,6 +390,8 @@ export default function EditSubscriptionModal({
             />
           </div>
         </div>
+
+        <MemberTierPicker value={memberTier} onChange={setMemberTier} autoTier={autoTier} />
 
         {/* Mô tả */}
         <div>

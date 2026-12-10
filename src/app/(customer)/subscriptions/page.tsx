@@ -17,7 +17,8 @@ import {
 import Header from "@/components/layout/Header";
 import TierBadge from "@/features/membership/components/TierBadge";
 import TierPreviewDialog from "@/features/membership/components/TierPreviewDialog";
-import { TIER_LABEL, planTier, type MemberTier } from "@/features/membership/tier";
+import { planTier, type MemberTier } from "@/features/membership/tier";
+import { useTierLook } from "@/features/membership/useTierLook";
 import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
@@ -105,6 +106,7 @@ function useSubscriptionGridLayout(): {
 }
 
 export default function SubscriptionsStorePage() {
+  const tierLook = useTierLook();
   const router = useRouter();
   const { items: cartItems, addItem } = useCart();
   const { activeSubscriptions } = useGallery({ includeOwned: false });
@@ -341,7 +343,7 @@ export default function SubscriptionsStorePage() {
                             <button
                               type="button"
                               onClick={() => setPreview({ tier, planName: sub?.planName || plan.name })}
-                              aria-label={`Xem trang trí bậc ${TIER_LABEL[tier]}`}
+                              aria-label={`Xem trang trí bậc ${tierLook.label(tier)}`}
                               title="Xem trang trí"
                               className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap text-[11px] font-black uppercase text-primary-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                             >

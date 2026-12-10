@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
-import { TIER_LABEL, type MemberTier } from "../tier";
+import type { MemberTier } from "../tier";
+import { useTierLook } from "../useTierLook";
 import MemberAvatar from "./MemberAvatar";
 
 const CONFETTI_COLORS = ["var(--mt-b)", "var(--mt-c)", "var(--mt-a)", "#fff"];
@@ -27,6 +28,7 @@ export interface CelebrationScreenProps {
 /** Màn ăn mừng toàn màn hình khi một gói vừa được kích hoạt. */
 export default function CelebrationScreen({ tier, initial, planName, perks, keptTier, onClose }: CelebrationScreenProps) {
   const titleId = useId();
+  const look = useTierLook();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
 
@@ -56,7 +58,7 @@ export default function CelebrationScreen({ tier, initial, planName, perks, kept
   }, []);
 
   return createPortal(
-    <div className="mt-party" data-tier={tier} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+    <div className="mt-party" data-tier={look.frame(tier)} role="dialog" aria-modal="true" aria-labelledby={titleId}>
       <span className="mt-rays" aria-hidden="true" />
       <span className="mt-confetti" aria-hidden="true">
         {CONFETTI.map((style, index) => (
@@ -69,7 +71,7 @@ export default function CelebrationScreen({ tier, initial, planName, perks, kept
         </div>
         <div id={titleId} className="mt-rise flex flex-col items-center gap-2">
           <p className="text-xs font-extrabold uppercase tracking-[0.2em]">Đã kích hoạt {planName}</p>
-          <p className="mt-party-title">{TIER_LABEL[tier]}</p>
+          <p className="mt-party-title">{look.label(tier)}</p>
         </div>
         {perks.length > 0 && (
           <ul className="mt-rise space-y-1 text-sm font-semibold">
@@ -79,7 +81,7 @@ export default function CelebrationScreen({ tier, initial, planName, perks, kept
           </ul>
         )}
         {keptTier && (
-          <p className="mt-rise text-xs font-bold">Khung của bạn vẫn là bậc {TIER_LABEL[keptTier]}.</p>
+          <p className="mt-rise text-xs font-bold">Khung của bạn vẫn là bậc {look.label(keptTier)}.</p>
         )}
         <button
           ref={buttonRef}

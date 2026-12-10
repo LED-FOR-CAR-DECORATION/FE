@@ -2,7 +2,6 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -12,13 +11,11 @@ import {
   GitCompareArrows,
   ImageIcon,
   LayoutDashboard,
-  Package,
   PieChart,
   RefreshCw,
   ShieldAlert,
   Sparkles,
   TrendingUp,
-  Wallet,
   X,
 } from "lucide-react";
 import CharacterReviewModal from "./CharacterReviewModal";
@@ -51,113 +48,6 @@ const EMPTY_KPI: ManagerKpiSummary = {
   activePriceConfigsCount: 0,
 };
 
-interface MetricCardProps {
-  title: string;
-  subtitle: string;
-  value: string;
-  valueClassName?: string;
-  icon: LucideIcon;
-  iconBoxClass: string;
-  badge: {
-    label: string;
-    className: string;
-  };
-  growth?: {
-    value: string;
-    isPositive: boolean;
-  };
-  footerText: string;
-  footerAction?: React.ReactNode;
-  onValueClick?: () => void;
-}
-
-function MetricCard({
-  title,
-  subtitle,
-  value,
-  valueClassName = "text-black",
-  icon: Icon,
-  iconBoxClass,
-  badge,
-  growth,
-  footerText,
-  footerAction,
-  onValueClick,
-}: MetricCardProps) {
-  return (
-    <div className="flex h-full flex-col justify-between border-2 border-black bg-white p-5 shadow-[4px_4px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[6px_6px_0_0_#000]">
-      <div>
-        <div className="flex items-start justify-between gap-2.5">
-          <div className="flex min-w-0 items-start gap-2.5">
-            <div
-              className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${iconBoxClass}`}
-            >
-              <Icon className="h-4 w-4 text-black" strokeWidth={2.25} aria-hidden="true" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-xs font-black uppercase leading-snug tracking-wider text-black">
-                {title}
-              </p>
-              <p className="mt-0.5 text-[11px] font-medium leading-snug text-text-muted">
-                {subtitle}
-              </p>
-            </div>
-          </div>
-
-          <span
-            className={`inline-flex shrink-0 items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider whitespace-nowrap shadow-[1px_1px_0_0_#000] ${badge.className}`}
-          >
-            {badge.label}
-          </span>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-baseline gap-2.5">
-          {onValueClick ? (
-            <button
-              type="button"
-              onClick={onValueClick}
-              title="Nhấn để truy xuất danh sách đơn hàng đóng góp"
-              className={`cursor-pointer text-left text-xl font-black tracking-tight tabular-nums underline-offset-4 decoration-2 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black sm:text-2xl ${valueClassName}`}
-            >
-              {value}
-            </button>
-          ) : (
-            <span
-              className={`text-xl font-black tracking-tight tabular-nums sm:text-2xl ${valueClassName}`}
-            >
-              {value}
-            </span>
-          )}
-
-          {growth && (
-            <span
-              className={`inline-flex items-center gap-0.5 border border-black px-1.5 py-0.5 text-[11px] font-black tabular-nums shadow-[1px_1px_0_0_#000] ${
-                growth.isPositive
-                  ? "bg-primary/70 text-black"
-                  : "bg-[#fecaca] text-black"
-              }`}
-            >
-              {growth.isPositive ? (
-                <ArrowUpRight className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
-              ) : (
-                <ArrowDownRight className="h-3 w-3" strokeWidth={2.75} aria-hidden="true" />
-              )}
-              {growth.value}
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-gray-200 pt-3.5">
-        <span className="min-w-0 flex-1 text-xs font-medium leading-relaxed text-text-muted">
-          {footerText}
-        </span>
-        {footerAction}
-      </div>
-    </div>
-  );
-}
-
 const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
   HARDWARE: "Phần cứng",
   LED: "Phần cứng",
@@ -183,13 +73,6 @@ const CATEGORY_STORE_COLORS: Record<string, string> = {
 
 function resolveCategoryColor(category: string, fallbackColor: string): string {
   return CATEGORY_STORE_COLORS[category] ?? fallbackColor;
-}
-
-function formatRevenuePeriodVi(period?: string): string {
-  if (!period) return "So với tháng trước";
-  return period
-    .replace(/^vs\.\s*/i, "So với ")
-    .replace(/^vs\s+/i, "So với ");
 }
 
 function currentMonth(): string {
@@ -800,8 +683,6 @@ export default function ManagerDashboard() {
   };
 
   const pendingCount = overview ? kpi.pendingCharactersCount : drafts.length;
-  const lowStockCount = kpi.lowStockModelsCount;
-  const growthPositive = kpi.revenueGrowthPercent >= 0;
 
   return (
     <div className="manager-neo-dashboard w-full font-sans text-text-main">
@@ -980,145 +861,6 @@ export default function ManagerDashboard() {
             </button>
           </div>
         )}
-
-        {/* Second Row: 4 Equal-Width Key Metric Cards */}
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricCard
-            title="Tổng doanh thu"
-            subtitle={`Tháng ${month || "—"} (VND)`}
-            value={kpiLoading && !overview ? "…" : formatPrice(kpi.totalRevenue)}
-            valueClassName="text-primary-ink"
-            icon={Wallet}
-            iconBoxClass="bg-primary"
-            badge={{
-              label: growthPositive ? "Tăng trưởng" : "Giảm",
-              className: growthPositive ? "bg-primary text-black" : "bg-[#fecaca] text-black",
-            }}
-            growth={{
-              value: `${growthPositive ? "+" : ""}${kpi.revenueGrowthPercent}%`,
-              isPositive: growthPositive,
-            }}
-            footerText={formatRevenuePeriodVi(kpi.revenuePeriod)}
-            onValueClick={() =>
-              setDrilldownQuery({
-                month,
-                category: "ALL",
-                titleHint: "Tổng doanh thu",
-              })
-            }
-            footerAction={
-              <button
-                type="button"
-                onClick={() =>
-                  setDrilldownQuery({
-                    month,
-                    category: "ALL",
-                    titleHint: "Tổng doanh thu",
-                  })
-                }
-                className="inline-flex shrink-0 cursor-pointer items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-              >
-                Truy xuất đơn
-              </button>
-            }
-          />
-
-          <MetricCard
-            title="Nhân vật chờ duyệt"
-            subtitle="Chờ quản lý thẩm định"
-            value={`${pendingCount} Sản phẩm`}
-            icon={Sparkles}
-            iconBoxClass={pendingCount > 0 ? "bg-[#fef08a]" : "bg-primary/50"}
-            badge={
-              pendingCount === 0
-                ? {
-                    label: "Đã xử lý hết",
-                    className: "bg-primary text-black",
-                  }
-                : {
-                    label: "Cần duyệt",
-                    className: "bg-[#fef08a] text-black",
-                  }
-            }
-            footerText={
-              pendingCount > 0
-                ? "Đang chờ duyệt mở bán trên Store"
-                : "Không có nhân vật chờ duyệt trên Store"
-            }
-            footerAction={
-              <Link
-                href={ROUTES.manager.store}
-                className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-              >
-                Duyệt ngay
-              </Link>
-            }
-          />
-
-          <MetricCard
-            title="Mẫu LED sắp hết"
-            subtitle="Cần nhập thêm vào kho"
-            value={`${lowStockCount} Mẫu thiết bị`}
-            icon={Package}
-            iconBoxClass={lowStockCount > 0 ? "bg-[#fecaca]" : "bg-primary/50"}
-            badge={
-              lowStockCount === 0
-                ? {
-                    label: "Ổn định",
-                    className: "bg-primary text-black",
-                  }
-                : {
-                    label: "Cần nhập thêm",
-                    className: "bg-[#fecaca] text-black",
-                  }
-            }
-            footerText={
-              lowStockLeds[0]
-                ? `${lowStockLeds[0].name} còn ${lowStockLeds[0].currentStock} chiếc`
-                : "Tồn kho ổn định"
-            }
-            footerAction={
-              <Link
-                href={ROUTES.manager.inventory}
-                className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-              >
-                Xem chi tiết
-              </Link>
-            }
-          />
-
-          <MetricCard
-            title="Bảo hành cần xử lý"
-            subtitle="Phiếu bảo hành đang chờ duyệt"
-            value={`Còn ${kpi.pendingWarrantyClaimsCount} phiếu cần duyệt`}
-            icon={ShieldAlert}
-            iconBoxClass={kpi.pendingWarrantyClaimsCount > 0 ? "bg-[#fed7aa]" : "bg-primary/50"}
-            badge={
-              kpi.pendingWarrantyClaimsCount === 0
-                ? {
-                    label: "Đã xử lý hết",
-                    className: "bg-primary text-black",
-                  }
-                : {
-                    label: "Cần xử lý",
-                    className: "bg-[#fed7aa] text-black",
-                  }
-            }
-            footerText={
-              warrantyAlerts.length > 0
-                ? `Trên tổng số ${warrantyAlerts.length} phiếu chưa hoàn thành`
-                : "Không có phiếu bảo hành tồn đọng"
-            }
-            footerAction={
-              <Link
-                href={ROUTES.manager.warranty}
-                className="inline-flex shrink-0 items-center border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-black shadow-[2px_2px_0_0_#000] transition-all duration-150 hover:-translate-y-0.5 hover:bg-primary active:translate-y-0 active:shadow-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-              >
-                Xử lý ngay
-              </Link>
-            }
-          />
-        </div>
 
         {/* Third Row: Monthly Daily Revenue Chart & Side-by-Side Comparison */}
         {isComparing ? (

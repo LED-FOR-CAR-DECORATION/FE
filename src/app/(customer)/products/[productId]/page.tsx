@@ -22,7 +22,6 @@ import { AddToCartModal } from "@/features/storefront/components/AddToCartModal"
 import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
-import { ProductCompatibilityCard } from "@/features/storefront/components/ProductCompatibilityCard";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
@@ -266,7 +265,7 @@ export default function ProductDetailPage() {
           </nav>
 
           {/* Main Product Layout */}
-          <div className="grid gap-6 lg:grid-cols-[1.1fr_1.1fr_0.8fr]">
+          <div className="grid gap-6 lg:grid-cols-2">
 
             {/* ── Left Column: Media Gallery ── */}
             <div className="flex gap-3">
@@ -478,9 +477,6 @@ export default function ProductDetailPage() {
                 )}
               </div>
             </div>
-
-            {/* ── Right Column: Context-Aware Compatibility & Highlights ── */}
-            <ProductCompatibilityCard item={item} />
           </div>
 
           {/* ── Bundle Contents Showcase (for BUNDLE products) ── */}

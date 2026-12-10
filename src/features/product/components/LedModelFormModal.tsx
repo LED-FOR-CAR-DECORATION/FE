@@ -497,13 +497,13 @@ export default function LedModelFormModal({
         const productUpdatePayload: UpdateStoreProductRequest | undefined =
           shouldSyncProduct
             ? {
-                productName: resolvedProductName,
-                basePrice: resolvedPrice,
-                description: description.trim() || undefined,
-                thumbnailUrl: resolvedThumb,
-                galleryUrls: resolvedGallery,
-                tagIds: tagsInitialized ? selectedTagIds : undefined,
-              }
+              productName: resolvedProductName,
+              basePrice: resolvedPrice,
+              description: description.trim() || undefined,
+              thumbnailUrl: resolvedThumb,
+              galleryUrls: resolvedGallery,
+              tagIds: tagsInitialized ? selectedTagIds : undefined,
+            }
             : undefined;
 
         // DEV-03 + PUT /api/management/admin/store/products/{productId}
@@ -674,9 +674,8 @@ export default function LedModelFormModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className={`flex max-h-[92vh] w-full flex-col overflow-hidden border-2 border-black bg-white shadow-[8px_8px_0_0_#000] outline-none ${
-          showProductSection ? "max-w-5xl" : "max-w-3xl"
-        }`}
+        className={`flex max-h-[92vh] w-full flex-col overflow-hidden border-2 border-black bg-white shadow-[8px_8px_0_0_#000] outline-none ${showProductSection ? "max-w-5xl" : "max-w-3xl"
+          }`}
       >
         <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-black bg-[#e9f5ed] px-6 py-4">
           <div className="flex min-w-0 items-start gap-3">
@@ -690,11 +689,10 @@ export default function LedModelFormModal({
                 </span>
                 {!isEdit && (
                   <span
-                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${
-                      hasExcelStockIn
+                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${hasExcelStockIn
                         ? "bg-primary"
                         : "bg-[#fef08a]"
-                    }`}
+                      }`}
                   >
                     {hasExcelStockIn
                       ? `ĐÃ NẠP ${excelItems.length} THIẾT BỊ · ${publishImmediately ? "MỞ BÁN NGAY" : "CHƯA MỞ BÁN"}`
@@ -855,18 +853,16 @@ export default function LedModelFormModal({
                   {!isEdit && (
                     <section
                       aria-label="Nhập kho thiết bị bằng file Excel"
-                      className={`space-y-3 border-2 border-black border-l-8 p-4 shadow-[4px_4px_0_0_#000] transition-colors ${
-                        hasExcelStockIn
+                      className={`space-y-3 border-2 border-black border-l-8 p-4 shadow-[4px_4px_0_0_#000] transition-colors ${hasExcelStockIn
                           ? "border-l-primary bg-[#e9f5ed]"
                           : "border-l-[#f59e0b] bg-[#fffbeb]"
-                      }`}
+                        }`}
                     >
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex min-w-0 items-start gap-3">
                           <div
-                            className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${
-                              hasExcelStockIn ? "bg-primary" : "bg-[#fef08a]"
-                            }`}
+                            className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${hasExcelStockIn ? "bg-primary" : "bg-[#fef08a]"
+                              }`}
                           >
                             <FileSpreadsheet size={18} className="text-black" aria-hidden="true" />
                           </div>
@@ -876,19 +872,14 @@ export default function LedModelFormModal({
                                 Nhập kho thiết bị bằng file Excel (Tùy chọn)
                               </h3>
                               <span
-                                className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${
-                                  hasExcelStockIn ? "bg-primary" : "bg-[#fef08a]"
-                                }`}
+                                className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${hasExcelStockIn ? "bg-primary" : "bg-[#fef08a]"
+                                  }`}
                               >
                                 {hasExcelStockIn
                                   ? `Đã nạp ${excelItems.length} thiết bị`
                                   : "Khuyến nghị khi có hàng"}
                               </span>
                             </div>
-                            <p className="mt-1 text-xs font-medium leading-relaxed text-black/80">
-                              Có file Excel hợp lệ → hệ thống tự động nhập kho Serial/MAC và mặc định{" "}
-                              <strong className="font-black">Mở bán ngay</strong> trên Cửa hàng. Chưa có hàng → để trống để lưu mẫu chưa mở bán.
-                            </p>
                           </div>
                         </div>
                       </div>

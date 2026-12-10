@@ -26,6 +26,7 @@ import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
 
 /** Vietnamese labels for the LED spec keys the backend stores (seeders and the create-product form). */
 const LED_SPEC_LABELS: Record<string, string> = {
@@ -237,8 +238,8 @@ export default function ProductDetailPage() {
     specifications.push([
       "Thời hạn",
       item.subscriptionDetails.isLifetime
-        ? "Trọn đời (Lifetime)"
-        : `${item.subscriptionDetails.durationDays ?? 30} ngày`,
+        ? "Trọn đời"
+        : formatPlanDuration(item.subscriptionDetails as { durationSeconds?: number | null; durationDays?: number | null }, "30 ngày"),
     ]);
     const perks: string[] = [];
     if (subMobileProfiles > 3) perks.push(`Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`);

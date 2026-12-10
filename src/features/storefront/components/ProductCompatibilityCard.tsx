@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { formatPrice } from "@/lib/currency";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
 
 interface CompatibilityHighlight {
   icon: LucideIcon;
@@ -124,7 +125,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
     const isLifetime = Boolean(sub?.isLifetime);
     const durationText = isLifetime
       ? "Hiệu lực vĩnh viễn (Trọn đời)"
-      : `Thời hạn sử dụng ${sub?.durationDays ?? 30} ngày`;
+      : `Thời hạn sử dụng ${formatPlanDuration((sub ?? {}) as { durationSeconds?: number | null; durationDays?: number | null }, "30 ngày")}`;
 
     const checklist: string[] = [
       durationText,

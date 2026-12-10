@@ -21,6 +21,19 @@ import {
   type SubscriptionDetailResult,
 } from "@/lib/api/subscriptions";
 import MoneyInput from "@/components/ui/MoneyInput";
+import SubscriptionDurationFields, {
+  draftFromParts,
+  parseDurationDraft,
+  type DurationDraft,
+} from "./SubscriptionDurationFields";
+import {
+  MAX_DURATION_SECONDS,
+  SECONDS_PER_DAY,
+  durationToSeconds,
+  formatDuration,
+  planDurationSeconds,
+  splitDuration,
+} from "@/lib/subscriptionDuration";
 
 interface EditSubscriptionModalProps {
   plan: ManagedSubscriptionPlan;
@@ -38,9 +51,11 @@ export default function EditSubscriptionModal({
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState("");
-  const [durationDays, setDurationDays] = useState(
-    plan.durationDays != null ? String(plan.durationDays) : "",
+  const [durationDraft, setDurationDraft] = useState<DurationDraft>(() =>
+    draftFromParts(splitDuration(planDurationSeconds(plan) ?? 0)),
   );
+  const parsedDraft = parseDurationDraft(durationDraft);
+  const totalDraftSeconds = typeof parsedDraft === "string" ? null : durationToSeconds(parsedDraft);
   const [maxCommissionRevisions, setMaxCommissionRevisions] = useState(
     String(plan.maxCommissionRevisions ?? 0),
   );
@@ -121,18 +136,23 @@ export default function EditSubscriptionModal({
 
     let parsedDuration: number | null = null;
     if (!plan.isLifetime) {
-      const d = Number(durationDays);
-      if (!Number.isInteger(d) || d <= 0) {
-        setError("Số ngày hiệu lực phải là số nguyên dương > 0.");
+      const parts = parseDurationDraft(durationDraft);
+      if (typeof parts === "string") {
+        setError(parts);
         return;
       }
-      parsedDuration = d;
+      const totalSeconds = durationToSeconds(parts);
+      if (totalSeconds <= 0 || totalSeconds > MAX_DURATION_SECONDS) {
+        setError("Thời hạn gói phải lớn hơn 0 và không quá 10 năm.");
+        return;
+      }
+      parsedDuration = totalSeconds;
     }
 
     const trimmedThumb = thumbnailUrl.trim();
     if (trimmedThumb) {
       if (trimmedThumb.length > 500 || !/^https?:\/\/\S+$/i.test(trimmedThumb)) {
-        setError("Thumbnail URL phải bắt đầu bằng http:// hoặc https:// và tối đa 500 ký tự.");
+        setError("Đường dẫn ảnh đại diện phải bắt đầu bằng http:// hoặc https:// và tối đa 500 ký tự.");
         return;
       }
     }
@@ -177,7 +197,11 @@ export default function EditSubscriptionModal({
         basePrice: parsedPrice,
         description: description.trim() || undefined,
         thumbnailUrl: trimmedThumb || undefined,
-        durationDays: parsedDuration,
+        durationSeconds: parsedDuration,
+        durationDays:
+          parsedDuration != null && parsedDuration % SECONDS_PER_DAY === 0
+            ? parsedDuration / SECONDS_PER_DAY
+            : null,
         allAccessCharacters: false,
         maxCommissionRevisions: parsedBonusRevisions,
         maxMobileProfiles: parsedMobileProfiles,
@@ -249,14 +273,14 @@ export default function EditSubscriptionModal({
           <span className="ml-2 font-black uppercase text-black">Loại gói:</span>
           {plan.isLifetime ? (
             <span className="inline-flex items-center gap-1 border border-black bg-[#e9d5ff] px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000]">
-              <InfinityIcon size={12} aria-hidden="true" /> Vĩnh viễn (Lifetime)
+              <InfinityIcon size={12} aria-hidden="true" /> Vĩnh viễn
             </span>
           ) : (
             <span className="border border-black bg-[#bae6fd] px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000]">
-              Có thời hạn (Theo ngày)
+              Có thời hạn
             </span>
           )}
-          <span className="text-[11px] font-medium text-text-muted">(Không thể thay đổi planCode / loại gói)</span>
+          <span className="text-[11px] font-medium text-text-muted">(Không thể thay đổi mã gói / loại gói)</span>
         </div>
 
         {/* Tên gói & Giá bán */}
@@ -291,21 +315,23 @@ export default function EditSubscriptionModal({
         {/* Thời hạn */}
         <div>
           <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-            Số ngày hiệu lực {!plan.isLifetime && <span className="text-red-600">*</span>}
+            Thời hạn hiệu lực {!plan.isLifetime && <span className="text-red-600">*</span>}
           </label>
           {plan.isLifetime ? (
             <div className="border-2 border-black bg-gray-100 px-3 py-2 text-xs font-bold text-text-muted sm:w-64">
               Gói vĩnh viễn
             </div>
           ) : (
-            <input
-              type="number"
-              min={1}
-              required
-              value={durationDays}
-              onChange={(e) => setDurationDays(e.target.value)}
-              className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black sm:w-64"
-            />
+            <>
+              <SubscriptionDurationFields
+                idPrefix="edit-subscription-duration"
+                value={durationDraft}
+                onChange={setDurationDraft}
+              />
+              <p className="mt-1 text-[11px] font-medium text-text-muted">
+                Tổng thời hạn: {formatDuration(totalDraftSeconds, "chưa nhập")}
+              </p>
+            </>
           )}
         </div>
 
@@ -404,7 +430,7 @@ export default function EditSubscriptionModal({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={thumbnailPreviewUrl || thumbnailUrl}
-                alt="Thumbnail preview"
+                alt="Xem trước ảnh đại diện"
                 className="h-12 w-12 shrink-0 border-2 border-black bg-gray-50 object-contain [image-rendering:pixelated]"
               />
               <p className="min-w-0 flex-1 truncate text-xs font-bold text-black">{thumbnailUrl}</p>

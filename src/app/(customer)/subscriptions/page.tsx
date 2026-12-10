@@ -29,6 +29,7 @@ import { fetchPublicSubscriptionPlans } from "@/lib/api/subscriptions";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { formatProductPrice } from "@/lib/currency";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
 
 
 function useSubscriptionGridLayout(): {
@@ -293,7 +294,7 @@ export default function SubscriptionsStorePage() {
                   // Chưa tải được quyền lợi thì không đoán bậc.
                   const tier = sub ? planTier(sub) : null;
                   const isLifetime = Boolean(sub?.isLifetime);
-                  const durationDays = sub?.durationDays;
+                  const durationLabel = formatPlanDuration((sub ?? {}) as { durationSeconds?: number | null; durationDays?: number | null }, "30 ngày");
                   const planCommissionRevisions = Number(sub?.maxCommissionRevisions ?? 0);
                   const planMobileProfiles = Number(sub?.maxMobileProfiles ?? 3);
                   const planDiyDesigns = Number(sub?.maxDiyDesigns ?? 3);
@@ -332,7 +333,7 @@ export default function SubscriptionsStorePage() {
                               </>
                             ) : (
                               <>
-                                <Clock size={12} /> {durationDays ?? 30} ngày
+                                <Clock size={12} /> {durationLabel}
                               </>
                             )}
                           </span>
@@ -383,7 +384,7 @@ export default function SubscriptionsStorePage() {
                               {formatProductPrice(plan.price)}
                             </strong>
                             <span className="text-[11px] font-semibold text-text-muted">
-                              {isLifetime ? "/ vĩnh viễn" : `/ ${durationDays ?? 30} ngày`}
+                              {isLifetime ? "/ vĩnh viễn" : `/ ${durationLabel}`}
                             </span>
                           </div>
                         </div>

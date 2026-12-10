@@ -40,6 +40,7 @@ import {
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
 import { formatPrice } from "@/lib/currency";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
 
 interface EnrichedSubscriptionPlan extends ManagedSubscriptionPlan {
   thumbnailUrl?: string;
@@ -270,7 +271,7 @@ export default function SubscriptionListingTable({
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 border border-black bg-[#bae6fd] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] tabular-nums">
-                          <Clock size={11} aria-hidden="true" /> {plan.durationDays} ngày
+                          <Clock size={11} aria-hidden="true" /> {formatPlanDuration(plan)}
                         </span>
                       )}
                     </td>

@@ -489,8 +489,20 @@ export default function CustomerSubscriptionBenefitsPage() {
                         >
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="border border-black bg-gray-200 px-2 py-0.5 text-[10px] font-black uppercase text-gray-700">
-                                {item.status === "EXPIRED" ? "Đã hết hạn" : item.status}
+                              <span
+                                className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${
+                                  item.status === "REVOKED"
+                                    ? "bg-[#fecaca] text-black"
+                                    : "bg-gray-200 text-gray-700"
+                                }`}
+                              >
+                                {item.status === "EXPIRED"
+                                  ? "Đã hết hạn"
+                                  : item.status === "REVOKED"
+                                    ? "Đã thu hồi (Hoàn tiền)"
+                                    : item.status === "CANCELED" || item.status === "CANCELLED"
+                                      ? "Đã hủy"
+                                      : "Không hoạt động"}
                               </span>
                               {item.planCode && (
                                 <span className="font-mono text-[11px] font-bold text-text-muted">

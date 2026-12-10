@@ -664,10 +664,10 @@ const FULFILLMENT_DEVICE_ERROR_MESSAGES: Record<string, string> = {
   ORDER_ITEM_ALREADY_FULFILLED: "Mục sản phẩm này đã được gán đủ số lượng thiết bị LED.",
   DEVICE_ALREADY_ASSIGNED: "Thiết bị LED này đã được gán cho một đơn hàng khác.",
   DEVICE_NOT_FOUND: "Không tìm thấy thiết bị LED với Serial Number vừa nhập.",
-  DEVICE_NOT_IN_STOCK: "Thiết bị LED này hiện không ở trạng thái Trong kho (IN_STOCK).",
+  DEVICE_NOT_IN_STOCK: "Thiết bị LED này hiện không ở trạng thái Trong kho.",
   DEVICE_MODEL_MISMATCH: "Mẫu thiết bị LED không khớp với sản phẩm mà khách hàng đã đặt.",
   INVALID_ORDER_STATUS_TRANSITION:
-    "Chỉ có thể gán hoặc gỡ thiết bị khi đơn hàng ở trạng thái Chờ đóng hàng (PROCESSING / PARTIALLY_FULFILLED).",
+    "Chỉ có thể gán hoặc gỡ thiết bị khi đơn hàng ở trạng thái Chờ đóng hàng.",
 };
 
 export function getFulfillmentDeviceErrorMessage(error: unknown): string {

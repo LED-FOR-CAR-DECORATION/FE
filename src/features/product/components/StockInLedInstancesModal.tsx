@@ -385,7 +385,7 @@ export default function StockInLedInstancesModal({
 
             <div className="border-2 border-black bg-primary/15 px-3.5 py-2.5 text-xs font-medium text-black">
               Sau khi nhập kho, tất cả thiết bị sẽ ở trạng thái{" "}
-              <strong className="font-black">Trong kho (IN_STOCK)</strong>, tự động có mã QR nhà máy để in tem và cộng thẳng{" "}
+              <strong className="font-black">Trong kho</strong>, tự động có mã QR nhà máy để in tem và cộng thẳng{" "}
               <strong className="font-black tabular-nums">+{rows.length}</strong> vào tồn kho mẫu LED (mới:{" "}
               <strong className="font-black text-primary-ink tabular-nums">
                 {(model.stockQuantity ?? 0) + rows.length}

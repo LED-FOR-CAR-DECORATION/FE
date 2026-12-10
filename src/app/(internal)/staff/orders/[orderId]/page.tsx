@@ -1112,12 +1112,12 @@ export default function OrderDetailPage({
                     {totalLinkedLedUnits < totalRequiredLedUnits ? (
                       <p className="mt-1 font-bold text-red-700">
                         Có {totalRequiredLedUnits - totalLinkedLedUnits} thiết bị LED bị hư đã được chuyển sang{" "}
-                        <span className="font-mono">DECOMMISSIONED</span> và tự động gỡ khỏi đơn hàng. Khi bấm{" "}
-                        <strong>Chuẩn bị giao lại</strong>, bạn sẽ cần gắn thiết bị LED mới (IN_STOCK) thay thế.
+                        <strong>Ngừng lưu hành</strong> và tự động gỡ khỏi đơn hàng. Khi bấm{" "}
+                        <strong>Chuẩn bị giao lại</strong>, bạn sẽ cần gắn thiết bị LED mới trong kho thay thế.
                       </p>
                     ) : (
                       <p className="mt-1 font-bold text-primary-ink">
-                        Tất cả {totalLinkedLedUnits} thiết bị LED còn nguyên vẹn (trạng thái RETURNED), sẵn sàng giao lại hoặc nhập kho hoàn tiền.
+                        Tất cả {totalLinkedLedUnits} thiết bị LED còn nguyên vẹn (trạng thái Đã hoàn trả), sẵn sàng giao lại hoặc nhập kho hoàn tiền.
                       </p>
                     )}
                   </div>
@@ -1125,7 +1125,7 @@ export default function OrderDetailPage({
 
                 <p className="text-xs font-medium text-text-muted">
                   {requiresReturnInspection
-                    ? "Trước khi bấm \"Chuẩn bị giao lại\", nhân viên bắt buộc phải xác nhận tình trạng hàng hoàn (còn nguyên vẹn hay bị hư hỏng). Nếu thiết bị LED bị hư, hệ thống sẽ chuyển sang DECOMMISSIONED và tự động gỡ khỏi đơn để bạn gắn thiết bị mới."
+                    ? "Trước khi bấm \"Chuẩn bị giao lại\", nhân viên bắt buộc phải xác nhận tình trạng hàng hoàn (còn nguyên vẹn hay bị hư hỏng). Nếu thiết bị LED bị hư, hệ thống sẽ chuyển sang Ngừng lưu hành và tự động gỡ khỏi đơn để bạn gắn thiết bị mới."
                     : canRedeliver
                       ? "Bạn có thể sửa thông tin người nhận (nếu cần) rồi chọn \"Chuẩn bị giao lại\" để tạo vận đơn AhaMove mới, hoặc chọn \"Hoàn hàng & Cần hoàn tiền\" nếu khách không nhận nữa."
                       : `Đơn hàng đã đạt giới hạn tối đa ${maxRedeliveryAttempts} lần giao lại. Vui lòng thực hiện "Hoàn hàng & Cần hoàn tiền" để nhập lại kho thiết bị LED còn nguyên vẹn và thu hồi nhân vật số đi kèm.`}
@@ -1200,7 +1200,7 @@ export default function OrderDetailPage({
                   </span>
                 </div>
                 <p className="text-xs font-medium text-black">
-                  Tồn kho mẫu LED và trạng thái thiết bị LED đã được trả về <strong>Trong kho (IN_STOCK)</strong>.
+                  Tồn kho mẫu LED và trạng thái thiết bị LED đã được trả về <strong>Trong kho</strong>.
                   Vì SePay không hỗ trợ API hoàn tiền tự động, vui lòng liên hệ khách hàng để lấy số tài khoản ngân hàng,
                   tự chuyển khoản hoàn tiền ngoài hệ thống rồi bấm xác nhận bên dưới.
                 </p>
@@ -1418,15 +1418,6 @@ export default function OrderDetailPage({
               <h2 className="text-sm font-black uppercase tracking-wider text-black">
                 Thông tin giao hàng
               </h2>
-              {canEditDeliveryAddress && (
-                <button
-                  type="button"
-                  onClick={handleOpenEditAddressModal}
-                  className="btn-secondary inline-flex items-center gap-1.5 px-2.5! py-1! text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
-                >
-                  <Pencil size={12} /> Cập nhật địa chỉ
-                </button>
-              )}
             </div>
             <div className="flex flex-col gap-2 text-xs">
               <p>
@@ -1659,9 +1650,20 @@ export default function OrderDetailPage({
                 <div className="flex flex-col gap-5 lg:col-span-7">
                   {/* 1. Thông tin khách hàng & Địa chỉ giao hàng truy xuất từ đơn hàng */}
                   <section className="border-2 border-black bg-[#f7fbf8] p-4">
-                    <h4 className="mb-3 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                      <User size={14} /> Thông tin khách hàng nhận hàng
-                    </h4>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
+                        <User size={14} /> Thông tin khách hàng nhận hàng
+                      </h4>
+                      {canEditDeliveryAddress && (
+                        <button
+                          type="button"
+                          onClick={handleOpenEditAddressModal}
+                          className="btn-secondary inline-flex items-center gap-1.5 px-2.5! py-1! text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
+                        >
+                          <Pencil size={12} /> Cập nhật địa chỉ
+                        </button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
                       <div>
                         <span className="text-gray-500">Người nhận:</span>
@@ -1798,28 +1800,21 @@ export default function OrderDetailPage({
                       </select>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-                      <div>
-                        <label htmlFor="dispatch-weight" className="whitespace-nowrap text-xs font-black uppercase text-black">
-                          Khối lượng kiện hàng (kg)
-                        </label>
-                        <input
-                          id="dispatch-weight"
-                          type="number"
-                          step="0.1"
-                          min="0.1"
-                          max="10000"
-                          value={weight}
-                          onChange={(e) => setWeight(e.target.value)}
-                          placeholder="1.5"
-                          className="mt-1 w-full border-2 border-black bg-white px-3 py-2 font-mono text-xs font-bold text-black outline-none"
-                        />
-                      </div>
-                      <div>
-                        <p className="text-xs font-black uppercase text-black">Đơn vị giao vận</p>
-                        <p className="mt-1 border-2 border-black bg-gray-100 px-3 py-2 text-xs font-bold text-black">AhaMove</p>
-                        <p className="mt-1 text-[11px] text-text-muted">Hệ thống tự chọn đơn vị giao vận; bạn không cần nhập.</p>
-                      </div>
+                    <div>
+                      <label htmlFor="dispatch-weight" className="whitespace-nowrap text-xs font-black uppercase text-black">
+                        Khối lượng kiện hàng (kg)
+                      </label>
+                      <input
+                        id="dispatch-weight"
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        max="10000"
+                        value={weight}
+                        onChange={(e) => setWeight(e.target.value)}
+                        placeholder="1.5"
+                        className="mt-1 w-full border-2 border-black bg-white px-3 py-2 font-mono text-xs font-bold text-black outline-none"
+                      />
                     </div>
 
                     <div>
@@ -1884,7 +1879,7 @@ export default function OrderDetailPage({
             </div>
             <p className="mt-2 text-xs font-medium text-text-muted">
               Bạn có chắc chắn muốn hủy đơn hàng <strong className="text-black">#ORD-{order.id}</strong> không? Hành động này sẽ
-              đổi trạng thái đơn thành <strong className="font-mono text-black">CANCELED</strong>.
+              đổi trạng thái đơn thành <strong className="text-black">Đã hủy</strong>.
             </p>
 
             {errorMessage && (
@@ -1933,24 +1928,24 @@ export default function OrderDetailPage({
             </div>
             <p className="mt-2 text-xs font-medium text-text-muted">
               Đơn hàng <strong className="text-black">#ORD-{order.id}</strong> sẽ được chuyển sang trạng thái{" "}
-              <strong className="font-mono text-black">REFUND (Cần hoàn tiền)</strong> để nhân viên liên hệ khách chuyển khoản hoàn tiền. Hệ thống sẽ tự động thực hiện ngay:
+              <strong className="text-black">Cần hoàn tiền</strong> để nhân viên liên hệ khách chuyển khoản hoàn tiền. Hệ thống sẽ tự động thực hiện ngay:
             </p>
             <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs font-medium text-black">
               {isReturnInspected && totalLinkedLedUnits < totalRequiredLedUnits ? (
                 <>
                   <li>
-                    Chỉ cộng trả tồn kho và đưa về <strong>Trong kho (IN_STOCK)</strong> cho{" "}
-                    <strong>{totalLinkedLedUnits} thiết bị LED còn nguyên vẹn</strong> (không nhập kho lại các thiết bị đã đánh dấu <strong>DECOMMISSIONED</strong>).
+                    Chỉ cộng trả tồn kho và đưa về <strong>Trong kho</strong> cho{" "}
+                    <strong>{totalLinkedLedUnits} thiết bị LED còn nguyên vẹn</strong> (không nhập kho lại các thiết bị đã đánh dấu <strong>Ngừng lưu hành</strong>).
                   </li>
                 </>
               ) : (
                 <>
                   <li>Cộng trả lại tồn kho <strong>mẫu LED</strong> trong hệ thống.</li>
-                  <li>Gỡ liên kết serial thiết bị LED đã đóng gói và chuyển về <strong>Trong kho (IN_STOCK)</strong>.</li>
+                  <li>Gỡ liên kết serial thiết bị LED đã đóng gói và chuyển về <strong>Trong kho</strong>.</li>
                 </>
               )}
-              <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số</strong> đi kèm đơn hàng này (nếu là đơn kết hợp).</li>
-              <li>Chuyển trạng thái vận đơn sang <strong>Hoàn hàng (RETURNED)</strong>.</li>
+              <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số và gói hội viên</strong> đi kèm đơn hàng này (nếu có).</li>
+              <li>Chuyển trạng thái vận đơn sang <strong>Đã hoàn trả</strong>.</li>
             </ul>
             {hasPhysicalItem && !isReturnInspected && linkedInstancesForOrder.length > 0 && (
               <div className="mt-3 border-2 border-black bg-[#fef08a] px-3 py-2 text-xs font-bold text-black">
@@ -1965,7 +1960,7 @@ export default function OrderDetailPage({
                 >
                   Xác nhận tình trạng hàng hoàn
                 </button>{" "}
-                trước để đánh dấu DECOMMISSIONED thay vì trả về Trong kho (IN_STOCK).
+                trước để đánh dấu <strong>Ngừng lưu hành</strong> thay vì trả về <strong>Trong kho</strong>.
               </div>
             )}
 
@@ -2025,7 +2020,7 @@ export default function OrderDetailPage({
               Xác nhận bạn đã liên hệ khách hàng và chuyển khoản hoàn lại{" "}
               <strong className="font-mono text-black">{formatPrice(order.total)}</strong> cho đơn hàng{" "}
               <strong className="text-black">#ORD-{order.id}</strong>. Trạng thái đơn và giao dịch thanh toán sẽ được cập nhật thành{" "}
-              <strong className="font-mono text-black">REFUNDED (Đã hoàn tiền)</strong>.
+              <strong className="text-black">Đã hoàn tiền</strong>.
             </p>
 
             <div className="mt-4">
@@ -2275,7 +2270,7 @@ function FulfillmentDevicesPanel({
                                     ? "Đã kích hoạt"
                                     : inst.status === "IN_TRANSIT"
                                       ? "Đang vận chuyển"
-                                      : inst.status}
+                                      : "Chưa xác định"}
                           </span>
                         </div>
                         {canLink && (
@@ -2317,7 +2312,7 @@ function FulfillmentDevicesPanel({
                         className="w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black outline-none"
                       >
                         <option value="">
-                          -- Chọn nhanh thiết bị IN_STOCK của mẫu này ({matchingInStock.length}) --
+                          -- Chọn nhanh thiết bị trong kho của mẫu này ({matchingInStock.length}) --
                         </option>
                         {matchingInStock.map((inst) => (
                           <option key={inst.instanceId} value={inst.serialNumber}>
@@ -2328,7 +2323,7 @@ function FulfillmentDevicesPanel({
                     ) : (
                       !isLoading && (
                         <p className="border-2 border-dashed border-black/40 bg-[#fef08a] px-3 py-1.5 text-[11px] font-bold text-black">
-                          Không còn thiết bị IN_STOCK thuộc mẫu LED này trong kho.
+                          Không còn thiết bị thuộc mẫu LED này trong kho.
                         </p>
                       )
                     )}

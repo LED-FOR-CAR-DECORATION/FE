@@ -98,9 +98,7 @@ function UserDropdown() {
         aria-label="Trình đơn người dùng"
       >
         {memberTier ? (
-          <MemberAvatar initial={initialOf(user?.fullName ?? "")} tier={memberTier} size={24} crown={false} src={user?.avatarUrl} />
-        ) : user?.avatarUrl ? (
-          <MemberAvatar initial={initialOf(user.fullName ?? "")} tier={null} size={24} src={user.avatarUrl} />
+          <MemberAvatar initial={initialOf(user?.fullName ?? "")} tier={memberTier} size={24} crown={false} />
         ) : (
           <User size={18} />
         )}

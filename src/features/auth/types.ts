@@ -7,8 +7,6 @@ export interface AuthUser {
   phoneNumber?: string;
   dateOfBirth?: string;
   avatarUrl?: string;
-  /** Ảnh bìa hồ sơ (PUT /api/users/me/cover). */
-  coverUrl?: string;
   role: UserRole;
   /** Cách đăng nhập của phiên hiện tại. Phiên đăng nhập bằng Google không được đổi hoặc đặt mật khẩu. */
   loginMethod?: "password" | "google";

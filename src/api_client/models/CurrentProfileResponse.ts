@@ -27,10 +27,6 @@ export type CurrentProfileResponse = {
      */
     avatar?: string;
     /**
-     * Profile cover image URL; null when not set
-     */
-    cover?: string;
-    /**
      * Current database role names without ROLE_ prefix
      */
     roles: Array<string>;

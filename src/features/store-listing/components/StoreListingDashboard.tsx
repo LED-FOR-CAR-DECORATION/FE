@@ -6,17 +6,19 @@ import {
   apiUpdateProductStatus,
   fetchManagedStoreProducts,
 } from "@/lib/api/products";
-import { formatVnd } from "../format";
 import { useStoreCharacters } from "../hooks/useStoreCharacters";
-import type { PublishMode, StoreCharacterRow } from "../types";
+import type { StoreCharacterRow } from "../types";
 import CatalogListingTable, { type StoreCatalogItem } from "./CatalogListingTable";
 import CharacterListingTable from "./CharacterListingTable";
 import SelectProductTypeModal, { type CreatableStoreProductKind } from "./SelectProductTypeModal";
-import EditStoreProductModal, { type EditableProductData } from "./EditStoreProductModal";
-import PublishVersionModal from "./PublishVersionModal";
+import EditStoreProductModal, {
+  type CharacterReviewContext,
+  type EditableProductData,
+} from "./EditStoreProductModal";
 import UnlistConfirmModal from "./UnlistConfirmModal";
 import ArchiveProductConfirmModal from "./ArchiveProductConfirmModal";
 import DeleteProductConfirmModal from "./DeleteProductConfirmModal";
+import RejectCharacterModal from "./RejectCharacterModal";
 import ManagerProductListingTable from "./ManagerProductListingTable";
 import BundleListingTable from "./BundleListingTable";
 import CreateBundleModal from "./CreateBundleModal";
@@ -29,34 +31,75 @@ import StoreListingToolbar, {
   computeStatusCounts,
   type StoreStatusFilter,
 } from "./StoreListingToolbar";
-import { fetchManagedBundles, type ManagedBundleItem } from "@/lib/api/bundles";
+import { fetchManagedBundles, type ManagedBundleItem } from "@/lib/api/Bundles";
 import {
   fetchManagedSubscriptions,
   type ManagedSubscriptionPlan,
 } from "@/lib/api/subscriptions";
+import { formatPrice } from "@/lib/currency";
 
-type TabId = "characters" | "led-models" | "bundles" | "subscriptions";
+type TabId = "characters" | "led-models" | "Bundles" | "subscriptions";
 
 type ModalState =
-  | { kind: "select-product-type" }
-  | { kind: "edit"; product: EditableProductData; previewFallbackUrl?: string }
-  | { kind: "approve-character"; product: EditableProductData; creatorName?: string; previewFallbackUrl?: string }
-  | { kind: "publish"; character: StoreCharacterRow; mode: PublishMode }
+  | {
+    kind: "select-product-type";
+  }
+  | {
+    kind: "edit";
+    product: EditableProductData;
+    reviewInfo?: CharacterReviewContext;
+    previewFallbackUrl?: string;
+  }
+  | {
+    kind: "approve-character";
+    mode: "approve" | "republish";
+    product: EditableProductData;
+    creatorName?: string;
+    reviewInfo?: CharacterReviewContext;
+    previewFallbackUrl?: string;
+  }
   | { kind: "unlist"; character: StoreCharacterRow }
   | { kind: "archive"; productId: string | number; productName: string }
+  | { kind: "reject"; productId: string | number; productName: string }
   | { kind: "delete"; productId: string | number; productName: string }
-  | { kind: "create-bundle" }
-  | { kind: "edit-bundle"; bundle: ManagedBundleItem }
-  | { kind: "delete-bundle"; bundle: ManagedBundleItem }
+  | { kind: "create-Bundle" }
+  | { kind: "edit-Bundle"; Bundle: ManagedBundleItem }
+  | { kind: "delete-Bundle"; Bundle: ManagedBundleItem }
   | { kind: "create-subscription" }
   | { kind: "edit-subscription"; plan: ManagedSubscriptionPlan }
   | null;
+
+function buildEditableCharacter(character: StoreCharacterRow): EditableProductData {
+  return {
+    id: character.characterId,
+    productType: "CHARACTER",
+    productName: character.name,
+    basePrice: character.draft?.basePrice ?? character.basePrice ?? 0,
+    description: character.description,
+    thumbnailUrl: character.draft?.thumbnailUrl ?? character.thumbnailUrl ?? undefined,
+    galleryUrls: character.draft?.galleryUrls ?? character.galleryUrls ?? [],
+    tags: character.tags ?? [],
+  };
+}
+
+function buildCharacterReviewInfo(character: StoreCharacterRow): CharacterReviewContext {
+  return {
+    creatorName: character.creatorName,
+    creatorEmail: character.creatorEmail ?? character.characterInfo?.creatorEmail ?? null,
+    previewGifUrl: character.characterInfo?.previewGifUrl ?? character.thumbnailUrl,
+    frameCount: character.characterInfo?.frameCount ?? null,
+    frameDelayMs: character.characterInfo?.frameDelayMs ?? null,
+    createdAt: character.createdAt,
+    updatedAt: character.updatedAt,
+    status: character.status,
+  };
+}
 
 const NOTICE_DURATION_MS = 6000;
 
 /** Quản lý Store Listing — Dashboard dành riêng cho Manager với các user stories CRUD sản phẩm. */
 export default function StoreListingDashboard() {
-  const { rows, isLoading, error, retry, canManage, publish, unlist } = useStoreCharacters();
+  const { rows, isLoading, error, retry, canManage, unlist } = useStoreCharacters();
   const [catalogProducts, setCatalogProducts] = useState<StoreCatalogItem[]>([]);
   const [ledLoading, setLedLoading] = useState(true);
   const [ledError, setLedError] = useState<string | null>(null);
@@ -65,14 +108,14 @@ export default function StoreListingDashboard() {
   const [characterQuery, setCharacterQuery] = useState("");
   const [modal, setModal] = useState<ModalState>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [bundleRefreshTrigger, setBundleRefreshTrigger] = useState(0);
-  const [bundleCount, setBundleCount] = useState<number | null>(null);
+  const [BundleRefreshTrigger, setBundleRefreshTrigger] = useState(0);
+  const [BundleCount, setBundleCount] = useState<number | null>(null);
   const [subscriptionRefreshTrigger, setSubscriptionRefreshTrigger] = useState(0);
   const [subscriptionCount, setSubscriptionCount] = useState<number | null>(null);
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({
     characters: null,
     "led-models": null,
-    bundles: null,
+    Bundles: null,
     subscriptions: null,
   });
 
@@ -80,7 +123,7 @@ export default function StoreListingDashboard() {
     fetchManagedBundles({ size: 1 })
       .then((res) => setBundleCount(res.totalElements))
       .catch(() => { });
-  }, [bundleRefreshTrigger]);
+  }, [BundleRefreshTrigger]);
 
   useEffect(() => {
     fetchManagedSubscriptions()
@@ -146,13 +189,13 @@ export default function StoreListingDashboard() {
       count: ledLoading ? null : catalogProducts.length,
     },
     {
-      id: "bundles",
-      label: "Gói sản phẩm",
-      count: bundleCount,
+      id: "Bundles",
+      label: "Bundle",
+      count: BundleCount,
     },
     {
       id: "subscriptions",
-      label: "Gói hội viên",
+      label: "Bundle",
       count: subscriptionCount,
     },
   ];
@@ -164,19 +207,6 @@ export default function StoreListingDashboard() {
     const next = tabs[(index + offset + tabs.length) % tabs.length];
     setActiveTab(next.id);
     tabRefs.current[next.id]?.focus();
-  };
-
-  const handlePublish = async (versionId: string) => {
-    if (modal?.kind !== "publish") return;
-    const { character, mode } = modal;
-    const updated = await publish(character.characterId, versionId);
-    setModal(null);
-    setNotice(
-      mode === "change"
-        ? `${character.name} đã được chuyển sang phiên bản ${updated.activeVersion?.versionNumber} trên cửa hàng.`
-        : `${character.name} đã được mở bán trên cửa hàng với phiên bản ${updated.activeVersion?.versionNumber}.`,
-    );
-    refreshCatalog();
   };
 
   const handleUnlist = async () => {
@@ -208,7 +238,7 @@ export default function StoreListingDashboard() {
               className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black"
             >
               <Plus size={14} strokeWidth={2.75} aria-hidden="true" />
-              Tạo sản phẩm
+              Tạo gói
             </button>
           </div>
         )}
@@ -266,18 +296,16 @@ export default function StoreListingDashboard() {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActiveTab(tab.id)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wider transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                  selected
-                    ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                    : "bg-white text-black hover:bg-primary/20"
-                }`}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wider transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${selected
+                  ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
+                  : "bg-white text-black hover:bg-primary/20"
+                  }`}
               >
                 {tab.label}
                 {tab.count !== null && (
                   <span
-                    className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
-                      selected ? "bg-white text-black" : "bg-gray-100 text-black"
-                    }`}
+                    className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${selected ? "bg-white text-black" : "bg-gray-100 text-black"
+                      }`}
                   >
                     {tab.count}
                   </span>
@@ -327,33 +355,25 @@ export default function StoreListingDashboard() {
                     setModal({
                       kind: "edit",
                       previewFallbackUrl: character.thumbnailUrl,
-                      product: {
-                        id: character.characterId,
-                        productType: "CHARACTER",
-                        productName: character.name,
-                        basePrice: character.draft?.basePrice ?? character.basePrice ?? 0,
-                        description: character.description,
-                        thumbnailUrl: character.draft?.thumbnailUrl ?? undefined,
-                        galleryUrls: character.draft?.galleryUrls ?? character.galleryUrls ?? [],
-                        tags: character.tags ?? [],
-                      },
+                      reviewInfo: buildCharacterReviewInfo(character),
+                      product: buildEditableCharacter(character),
                     })
                   }
                   onOpenApprove={(character) =>
                     setModal({
                       kind: "approve-character",
+                      mode: "approve",
                       creatorName: character.creatorName,
                       previewFallbackUrl: character.thumbnailUrl,
-                      product: {
-                        id: character.characterId,
-                        productType: "CHARACTER",
-                        productName: character.name,
-                        basePrice: character.draft?.basePrice ?? character.basePrice ?? 0,
-                        description: character.description,
-                        thumbnailUrl: character.draft?.thumbnailUrl ?? undefined,
-                        galleryUrls: character.draft?.galleryUrls ?? character.galleryUrls ?? [],
-                        tags: character.tags ?? [],
-                      },
+                      reviewInfo: buildCharacterReviewInfo(character),
+                      product: buildEditableCharacter(character),
+                    })
+                  }
+                  onReject={(character) =>
+                    setModal({
+                      kind: "reject",
+                      productId: character.characterId,
+                      productName: character.name,
                     })
                   }
                   onRefresh={refreshCatalog}
@@ -372,21 +392,30 @@ export default function StoreListingDashboard() {
                     setCharacterQuery("");
                   }}
                   hideControls
-                  onPublish={(character, mode) => setModal({ kind: "publish", character, mode })}
+                  onPublish={(character, mode) =>
+                    setModal({
+                      kind: "approve-character",
+                      mode: mode === "republish" ? "republish" : "approve",
+                      creatorName: character.creatorName,
+                      previewFallbackUrl: character.thumbnailUrl,
+                      reviewInfo: buildCharacterReviewInfo(character),
+                      product: buildEditableCharacter(character),
+                    })
+                  }
                   onUnlist={(character) => setModal({ kind: "unlist", character })}
                   onEdit={(character) =>
                     setModal({
                       kind: "edit",
-                      product: {
-                        id: character.characterId,
-                        productType: "CHARACTER",
-                        productName: character.name,
-                        basePrice: character.basePrice ?? character.draft?.basePrice ?? 0,
-                        description: character.description,
-                        thumbnailUrl: character.thumbnailUrl,
-                        galleryUrls: character.galleryUrls ?? [],
-                        tags: character.tags ?? [],
-                      },
+                      previewFallbackUrl: character.thumbnailUrl,
+                      reviewInfo: buildCharacterReviewInfo(character),
+                      product: buildEditableCharacter(character),
+                    })
+                  }
+                  onReject={(character) =>
+                    setModal({
+                      kind: "reject",
+                      productId: character.characterId,
+                      productName: character.name,
                     })
                   }
                   onArchive={(character) =>
@@ -442,7 +471,7 @@ export default function StoreListingDashboard() {
               onUnlist={async (product) => {
                 try {
                   await apiUpdateProductStatus(Number(product.id), "UNPUBLISHED");
-                  setNotice(`Đã chuyển sản phẩm "${product.name}" sang Chờ duyệt.`);
+                  setNotice(`Đã chuyển sản phẩm "${product.name}" sang Chờ mở bán.`);
                   refreshCatalog();
                 } catch {
                   setNotice(`Cập nhật trạng thái thất bại.`);
@@ -464,37 +493,37 @@ export default function StoreListingDashboard() {
               }
             />
           )}
-          {activeTab === "bundles" && (
+          {activeTab === "Bundles" && (
             <BundleListingTable
               canManage={canManage}
-              refreshTrigger={bundleRefreshTrigger}
+              refreshTrigger={BundleRefreshTrigger}
               onCountChange={setBundleCount}
-              onCreate={() => setModal({ kind: "create-bundle" })}
-              onEdit={(bundle) => setModal({ kind: "edit-bundle", bundle })}
-              onArchive={(bundle) =>
+              onCreate={() => setModal({ kind: "create-Bundle" })}
+              onEdit={(Bundle) => setModal({ kind: "edit-Bundle", Bundle })}
+              onArchive={(Bundle) =>
                 setModal({
                   kind: "archive",
-                  productId: bundle.productId,
-                  productName: bundle.bundleName,
+                  productId: Bundle.productId,
+                  productName: Bundle.BundleName,
                 })
               }
-              onDelete={(bundle) => setModal({ kind: "delete-bundle", bundle })}
-              onPublish={async (bundle) => {
+              onDelete={(Bundle) => setModal({ kind: "delete-Bundle", Bundle })}
+              onPublish={async (Bundle) => {
                 try {
-                  await apiUpdateProductStatus(bundle.productId, "PUBLISHED");
-                  setNotice(`Đã chuyển gói sản phẩm "${bundle.bundleName}" sang Đang bán.`);
+                  await apiUpdateProductStatus(Bundle.productId, "PUBLISHED");
+                  setNotice(`Đã chuyển Bundle "${Bundle.BundleName}" sang Đang bán.`);
                   setBundleRefreshTrigger((prev) => prev + 1);
                 } catch {
-                  setNotice(`Mở bán gói sản phẩm thất bại.`);
+                  setNotice(`Mở bán Bundle thất bại.`);
                 }
               }}
-              onUnlist={async (bundle) => {
+              onUnlist={async (Bundle) => {
                 try {
-                  await apiUpdateProductStatus(bundle.productId, "UNPUBLISHED");
-                  setNotice(`Đã chuyển gói sản phẩm "${bundle.bundleName}" sang Chờ duyệt.`);
+                  await apiUpdateProductStatus(Bundle.productId, "UNPUBLISHED");
+                  setNotice(`Đã chuyển Bundle "${Bundle.BundleName}" sang Chờ duyệt.`);
                   setBundleRefreshTrigger((prev) => prev + 1);
                 } catch {
-                  setNotice(`Cập nhật trạng thái gói sản phẩm thất bại.`);
+                  setNotice(`Cập nhật trạng thái Bundle thất bại.`);
                 }
               }}
             />
@@ -509,19 +538,19 @@ export default function StoreListingDashboard() {
               onPublish={async (plan) => {
                 try {
                   await apiUpdateProductStatus(plan.productId, "PUBLISHED");
-                  setNotice(`Đã chuyển gói hội viên "${plan.planName}" sang Đang bán.`);
+                  setNotice(`Đã chuyển Bundle "${plan.planName}" sang Đang bán.`);
                   setSubscriptionRefreshTrigger((prev) => prev + 1);
                 } catch {
-                  setNotice(`Mở bán gói hội viên thất bại.`);
+                  setNotice(`Mở bán Bundle thất bại.`);
                 }
               }}
               onUnlist={async (plan) => {
                 try {
                   await apiUpdateProductStatus(plan.productId, "UNPUBLISHED");
-                  setNotice(`Đã chuyển gói hội viên "${plan.planName}" sang Chờ duyệt.`);
+                  setNotice(`Đã chuyển Bundle "${plan.planName}" sang Chờ duyệt.`);
                   setSubscriptionRefreshTrigger((prev) => prev + 1);
                 } catch {
-                  setNotice(`Cập nhật trạng thái gói hội viên thất bại.`);
+                  setNotice(`Cập nhật trạng thái Bundle thất bại.`);
                 }
               }}
               onArchive={(plan) =>
@@ -547,8 +576,8 @@ export default function StoreListingDashboard() {
         <SelectProductTypeModal
           onClose={() => setModal(null)}
           onSelectType={(selectedType: CreatableStoreProductKind) => {
-            if (selectedType === "BUNDLE") {
-              setModal({ kind: "create-bundle" });
+            if (selectedType === "Bundle") {
+              setModal({ kind: "create-Bundle" });
             } else {
               setModal({ kind: "create-subscription" });
             }
@@ -559,6 +588,7 @@ export default function StoreListingDashboard() {
       {modal?.kind === "edit" && (
         <EditStoreProductModal
           product={modal.product}
+          reviewInfo={modal.reviewInfo}
           previewFallbackUrl={modal.previewFallbackUrl}
           onClose={() => setModal(null)}
           onSuccess={(productName) => {
@@ -570,26 +600,21 @@ export default function StoreListingDashboard() {
 
       {modal?.kind === "approve-character" && (
         <EditStoreProductModal
-          mode="approve"
+          mode={modal.mode}
           product={modal.product}
           creatorName={modal.creatorName}
+          reviewInfo={modal.reviewInfo}
           previewFallbackUrl={modal.previewFallbackUrl}
           onClose={() => setModal(null)}
           onSuccess={(productName, savedPrice) => {
-            const priceLabel = savedPrice !== undefined ? ` với giá ${formatVnd(savedPrice)}` : "";
-            setNotice(`Đã xét duyệt nhân vật "${productName}"${priceLabel} sang trạng thái Đang bán!`);
+            const priceLabel = savedPrice !== undefined ? ` với giá ${formatPrice(savedPrice)}` : "";
+            setNotice(
+              modal.mode === "republish"
+                ? `Đã mở bán lại nhân vật "${productName}"${priceLabel} trên cửa hàng!`
+                : `Đã duyệt mở bán nhân vật "${productName}"${priceLabel} trên cửa hàng!`,
+            );
             refreshCatalog();
           }}
-        />
-      )}
-
-      {modal?.kind === "publish" && (
-        <PublishVersionModal
-          key={modal.character.characterId}
-          character={modal.character}
-          mode={modal.mode}
-          onClose={() => setModal(null)}
-          onConfirm={handlePublish}
         />
       )}
 
@@ -615,6 +640,18 @@ export default function StoreListingDashboard() {
         />
       )}
 
+      {modal?.kind === "reject" && (
+        <RejectCharacterModal
+          productId={modal.productId}
+          productName={modal.productName}
+          onClose={() => setModal(null)}
+          onSuccess={(productName) => {
+            setNotice(`Đã từ chối nhân vật "${productName}" và mở khóa phiên bản cho Designer.`);
+            refreshCatalog();
+          }}
+        />
+      )}
+
       {modal?.kind === "delete" && (
         <DeleteProductConfirmModal
           productId={modal.productId}
@@ -629,43 +666,44 @@ export default function StoreListingDashboard() {
         />
       )}
 
-      {modal?.kind === "create-bundle" && (
+      {modal?.kind === "create-Bundle" && (
         <CreateBundleModal
           onClose={() => setModal(null)}
           onBackToTypeSelect={() => setModal({ kind: "select-product-type" })}
           onSuccess={(created) => {
             setModal(null);
+            refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setActiveTab("bundles");
+            setActiveTab("Bundles");
             setNotice(
-              `Tạo gói sản phẩm "${created.bundleName}" (#${created.bundleId}) thành công ở trạng thái ${
-                created.status === "PUBLISHED" ? "Đang mở bán" : "Chưa mở bán"
-              }.`,
+              `Đã tạo và mở bán Bundle "${created.BundleName}" (#${created.BundleId}) thành công.`,
             );
           }}
         />
       )}
 
-      {modal?.kind === "edit-bundle" && (
+      {modal?.kind === "edit-Bundle" && (
         <EditBundleModal
-          bundle={modal.bundle}
+          Bundle={modal.Bundle}
           onClose={() => setModal(null)}
           onSuccess={(updated) => {
             setModal(null);
+            refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setNotice(`Cập nhật gói sản phẩm "${updated.bundleName}" thành công.`);
+            setNotice(`Cập nhật Bundle "${updated.BundleName}" thành công.`);
           }}
         />
       )}
 
-      {modal?.kind === "delete-bundle" && (
+      {modal?.kind === "delete-Bundle" && (
         <DeleteBundleConfirmModal
-          bundle={modal.bundle}
+          Bundle={modal.Bundle}
           onClose={() => setModal(null)}
           onSuccess={() => {
             setModal(null);
+            refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setNotice(`Đã xóa hoặc lưu trữ gói sản phẩm thành công.`);
+            setNotice(`Đã xóa hoặc lưu trữ Bundle thành công.`);
           }}
         />
       )}
@@ -676,12 +714,11 @@ export default function StoreListingDashboard() {
           onBackToTypeSelect={() => setModal({ kind: "select-product-type" })}
           onSuccess={(created) => {
             setModal(null);
+            refreshCatalog();
             setSubscriptionRefreshTrigger((prev) => prev + 1);
             setActiveTab("subscriptions");
             setNotice(
-              `Tạo gói hội viên "${created.planName}" (${created.planCode}) thành công ở trạng thái ${
-                created.status === "PUBLISHED" ? "Đang mở bán" : "Chưa mở bán"
-              }.`,
+              `Đã tạo và mở bán Bundle "${created.planName}" (${created.planCode}) thành công.`,
             );
           }}
         />
@@ -694,7 +731,7 @@ export default function StoreListingDashboard() {
           onSuccess={(updated) => {
             setModal(null);
             setSubscriptionRefreshTrigger((prev) => prev + 1);
-            setNotice(`Cập nhật gói hội viên "${updated.planName}" thành công.`);
+            setNotice(`Cập nhật Bundle "${updated.planName}" thành công.`);
           }}
         />
       )}

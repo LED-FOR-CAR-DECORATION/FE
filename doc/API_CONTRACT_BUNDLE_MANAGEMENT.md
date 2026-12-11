@@ -1,4 +1,4 @@
-# API Contract: Quản lý Gói Sản phẩm (Store Bundle Management)
+# API Contract: Quản lý Bundle (Store Bundle Management)
 
 Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Frontend và Backend phục vụ việc tích hợp tính năng **Quản lý Bundle (Gói Combo)** cho quyền **MANAGER** (hoặc **ADMIN**).
 
@@ -27,7 +27,7 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 ## 2. Quy trình tải ảnh sản phẩm (Media Upload Flow)
 
 > [!IMPORTANT]
-> Bundle yêu cầu URL ảnh công khai (`thumbnailUrl`, `galleryUrls`). Frontend **không gửi file nhị phân (binary/multipart)** trực tiếp lên endpoint tạo bundle, mà tái sử dụng **Media Service** theo chuẩn Cloud V4 Pre-signed URL:
+> Bundle yêu cầu URL ảnh công khai (`thumbnailUrl`, `galleryUrls`). Frontend **không gửi file nhị phân (binary/multipart)** trực tiếp lên endpoint tạo Bundle, mà tái sử dụng **Media Service** theo chuẩn Cloud V4 Pre-signed URL:
 
 ### Bước 1: Xin Signed Upload URL
 - **Endpoint**: `POST /api/media/upload-url`
@@ -37,7 +37,7 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 - **Request Body**:
   ```json
   {
-    "fileName": "bundle_summer_deal.png",
+    "fileName": "Bundle_summer_deal.png",
     "contentType": "image/png",
     "fileSize": 1048576,
     "purpose": "STORE_PRODUCT"
@@ -50,7 +50,7 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
     "message": "Tạo URL tải lên thành công",
     "data": {
       "signedUploadUrl": "https://storage.googleapis.com/...X-Goog-Signature=...",
-      "publicUrl": "https://cdn.lumintra.com/store-products/2026/11/bundle_summer_deal.png"
+      "publicUrl": "https://cdn.lumintra.com/store-products/2026/11/Bundle_summer_deal.png"
     }
   }
   ```
@@ -71,7 +71,7 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 ### 3.1. Tạo mới Gói Combo Bundle (Create Bundle)
 
 - **Mã chức năng**: `STR-15`
-- **Endpoint**: `POST /api/management/admin/store/bundles`
+- **Endpoint**: `POST /api/management/admin/store/Bundles`
 - **Controller**: `CreateBundleController.java`
 - **Use Case**: `CreateBundleUseCase.java`
 - **Phân quyền**: Role `MANAGER`
@@ -85,13 +85,13 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 #### B. Request Body Schema (`CreateBundleRequest`)
 | Thuộc tính | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Validation | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
-| `bundleName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)` | Tên hiển thị của gói combo bundle |
-| `description` | `String` | Không | Văn bản tùy ý | Mô tả chi tiết nội dung, ưu đãi gói bundle |
-| `thumbnailUrl` | `String` | Không | `@Size(max = 500)`, `@URL` | Ảnh đại diện gói sản phẩm (từ Media Service) |
+| `BundleName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)` | Tên hiển thị của gói combo Bundle |
+| `description` | `String` | Không | Văn bản tùy ý | Mô tả chi tiết nội dung, ưu đãi Bundle |
+| `thumbnailUrl` | `String` | Không | `@Size(max = 500)`, `@URL` | Ảnh đại diện Bundle (từ Media Service) |
 | `galleryUrls` | `List<String>`| Không | Mảng URL hợp lệ, mỗi URL max 500 ký tự | Danh sách ảnh bổ sung cho slider sản phẩm |
-| `bundlePrice` | `BigDecimal` | **Có** | `@NotNull`, `@DecimalMin("0")`, max 2 số thập phân | Giá bán ưu đãi của combo (VND). **Phải <= `originalPrice`** |
+| `BundlePrice` | `BigDecimal` | **Có** | `@NotNull`, `@DecimalMin("0")`, max 2 số thập phân | Giá bán ưu đãi của combo (VND). **Phải <= `originalPrice`** |
 | `tagIds` | `List<Long>` | Không | Danh sách ID tag nguyên dương | ID danh mục tag gán cho sản phẩm |
-| `items` | `List<Item>` | **Có** | `@NotEmpty`, tối thiểu 1 phần tử | Danh sách linh kiện/animation cấu thành bundle |
+| `items` | `List<Item>` | **Có** | `@NotEmpty`, tối thiểu 1 phần tử | Danh sách linh kiện/animation cấu thành Bundle |
 
 ##### Ràng buộc đối với từng phần tử `items[i]`:
 - Mỗi phần tử có cấu trúc:
@@ -110,25 +110,25 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
    - Hệ thống tự động tra cứu đơn giá gốc (`basePrice`) của từng item cấu thành từ cơ sở dữ liệu (`productType = LED` hoặc `productType = CHARACTER`).
    - `originalPrice = ∑ (basePrice * quantity)`.
 2. **Kiểm tra giá hợp lệ**:
-   - `bundlePrice` **bắt buộc phải nhỏ hơn hoặc bằng** `originalPrice`. Nếu vi phạm sẽ trả về lỗi `400 INVALID_BUNDLE_PRICE`.
+   - `BundlePrice` **bắt buộc phải nhỏ hơn hoặc bằng** `originalPrice`. Nếu vi phạm sẽ trả về lỗi `400 INVALID_Bundle_PRICE`.
    - `originalPrice` không vượt quá `9,999,999,999.99 VND`.
 3. **Khởi tạo trạng thái**:
-   - Tự động tạo bản ghi `PRODUCT` với `productType = BUNDLE` và trạng thái ban đầu là `UNPUBLISHED`.
-   - Tự động tạo bản ghi `BUNDLE` và các liên kết `BUNDLE_ITEM` tương ứng.
+   - Tự động tạo bản ghi `PRODUCT` với `productType = Bundle` và trạng thái ban đầu là `UNPUBLISHED`.
+   - Tự động tạo bản ghi `Bundle` và các liên kết `Bundle_ITEM` tương ứng.
 
 #### D. Ví dụ Request (cURL)
 ```bash
-curl -X POST "http://localhost:8080/api/management/admin/store/bundles" \
+curl -X POST "http://localhost:8080/api/management/admin/store/Bundles" \
   -H "Authorization: Bearer YOUR_MANAGER_JWT_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "bundleName": "Combo Khởi Đầu: Bảng LED Matrix 64x64 + Animation Pixel Rồng",
+    "BundleName": "Combo Khởi Đầu: Bảng LED Matrix 64x64 + Animation Pixel Rồng",
     "description": "Gói combo siêu tiết kiệm bao gồm 1 bảng LED Matrix 64x64 Pro và 1 animation Rồng Cyber độc quyền.",
-    "thumbnailUrl": "https://cdn.lumintra.com/store-products/2026/11/bundle_combo1.png",
+    "thumbnailUrl": "https://cdn.lumintra.com/store-products/2026/11/Bundle_combo1.png",
     "galleryUrls": [
-      "https://cdn.lumintra.com/store-products/2026/11/bundle_combo1_preview1.png"
+      "https://cdn.lumintra.com/store-products/2026/11/Bundle_combo1_preview1.png"
     ],
-    "bundlePrice": 380000.00,
+    "BundlePrice": 380000.00,
     "tagIds": [1, 3],
     "items": [
       {
@@ -149,16 +149,16 @@ curl -X POST "http://localhost:8080/api/management/admin/store/bundles" \
   "code": "SUCCESS",
   "message": "Thành công",
   "data": {
-    "bundleId": 10,
+    "BundleId": 10,
     "productId": 42,
-    "bundleName": "Combo Khởi Đầu: Bảng LED Matrix 64x64 + Animation Pixel Rồng",
+    "BundleName": "Combo Khởi Đầu: Bảng LED Matrix 64x64 + Animation Pixel Rồng",
     "description": "Gói combo siêu tiết kiệm bao gồm 1 bảng LED Matrix 64x64 Pro và 1 animation Rồng Cyber độc quyền.",
-    "thumbnailUrl": "https://cdn.lumintra.com/store-products/2026/11/bundle_combo1.png",
+    "thumbnailUrl": "https://cdn.lumintra.com/store-products/2026/11/Bundle_combo1.png",
     "galleryUrls": [
-      "https://cdn.lumintra.com/store-products/2026/11/bundle_combo1_preview1.png"
+      "https://cdn.lumintra.com/store-products/2026/11/Bundle_combo1_preview1.png"
     ],
     "originalPrice": 450000.00,
-    "bundlePrice": 380000.00,
+    "BundlePrice": 380000.00,
     "status": "UNPUBLISHED",
     "tagIds": [1, 3],
     "items": [
@@ -182,7 +182,7 @@ curl -X POST "http://localhost:8080/api/management/admin/store/bundles" \
 | HTTP Status | Error Code | Mô tả |
 | :--- | :--- | :--- |
 | `400 Bad Request` | `VALIDATION_FAILED` | Tên trống, URL sai định dạng, `items` rỗng, hoặc một item có cả 2 hoặc không có ID nào |
-| `400 Bad Request` | `INVALID_BUNDLE_PRICE` | `bundlePrice` lớn hơn `originalPrice` của tổng các thành phần cấu thành |
+| `400 Bad Request` | `INVALID_Bundle_PRICE` | `BundlePrice` lớn hơn `originalPrice` của tổng các thành phần cấu thành |
 | `401 Unauthorized` | `AUTHENTICATION_REQUIRED` | Chưa đăng nhập hoặc token đã hết hạn |
 | `403 Forbidden` | `ACCESS_DENIED` | Người dùng không có vai trò `MANAGER` |
 | `404 Not Found` | `TAG_NOT_FOUND` | Một trong các `tagIds` được gửi không tồn tại trong hệ thống |
@@ -193,7 +193,7 @@ curl -X POST "http://localhost:8080/api/management/admin/store/bundles" \
 ### 3.2. Cập nhật Gói Combo Bundle (Update Bundle)
 
 - **Mã chức năng**: `STR-16`
-- **Endpoint**: `PUT /api/management/admin/store/bundles/{id}`
+- **Endpoint**: `PUT /api/management/admin/store/Bundles/{id}`
 - **Controller**: `UpdateBundleController.java`
 - **Use Case**: `UpdateBundleUseCase.java`
 - **Phân quyền**: Role `MANAGER`
@@ -201,22 +201,22 @@ curl -X POST "http://localhost:8080/api/management/admin/store/bundles" \
 #### A. Path Parameters
 | Tham số | Kiểu dữ liệu | Bắt buộc | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `id` | `Long` | **Có** | ID của gói bundle (`bundleId`) cần chỉnh sửa (phải `> 0`) |
+| `id` | `Long` | **Có** | ID của Bundle (`BundleId`) cần chỉnh sửa (phải `> 0`) |
 
 #### B. Request Body Schema (`UpdateBundleRequest`)
 | Thuộc tính | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Validation | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
-| `bundleName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)` | Tên mới của gói bundle |
+| `BundleName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)` | Tên mới của Bundle |
 | `description` | `String` | Không | Văn bản | Mô tả chi tiết cập nhật |
 | `thumbnailUrl` | `String` | Không | `@Size(max = 500)`, `@URL` | URL ảnh đại diện mới |
-| `bundlePrice` | `BigDecimal` | **Có** | `@NotNull`, `@DecimalMin("0")` | Giá bán cập nhật. Phải `<= originalPrice` |
+| `BundlePrice` | `BigDecimal` | **Có** | `@NotNull`, `@DecimalMin("0")` | Giá bán cập nhật. Phải `<= originalPrice` |
 | `items` | `List<Item>` | Không | Nếu truyền: `@Size(min = 1)` | Danh sách linh kiện thay thế toàn bộ danh sách cũ |
 
 #### C. Quy tắc nghiệp vụ (Business Rules)
 1. **Kiểm tra sự tồn tại**:
-   - Nếu `id` không tồn tại, trả về `404 BUNDLE_NOT_FOUND`.
+   - Nếu `id` không tồn tại, trả về `404 Bundle_NOT_FOUND`.
 2. **Cập nhật linh kiện (`items`)**:
-   - Nếu client truyền mảng `items`: Toàn bộ các phần tử `BUNDLE_ITEM` cũ của bundle sẽ bị xóa và thay thế bằng danh sách mới.
+   - Nếu client truyền mảng `items`: Toàn bộ các phần tử `Bundle_ITEM` cũ của Bundle sẽ bị xóa và thay thế bằng danh sách mới.
    - Giá gốc `originalPrice` được tính toán lại theo danh sách `items` mới.
    - Nếu client **không truyền `items`**: Giữ nguyên danh sách linh kiện và giá gốc hiện tại.
 3. **Bảo toàn lịch sử mua hàng (Historical Price Preservation)**:
@@ -226,14 +226,14 @@ curl -X POST "http://localhost:8080/api/management/admin/store/bundles" \
 
 #### D. Ví dụ Request (cURL)
 ```bash
-curl -X PUT "http://localhost:8080/api/management/admin/store/bundles/10" \
+curl -X PUT "http://localhost:8080/api/management/admin/store/Bundles/10" \
   -H "Authorization: Bearer YOUR_MANAGER_JWT_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "bundleName": "Combo Khởi Đầu Nâng Cấp: LED 64x64 + 2 Animation",
+    "BundleName": "Combo Khởi Đầu Nâng Cấp: LED 64x64 + 2 Animation",
     "description": "Bản combo cập nhật bổ sung thêm 1 animation pixel cao cấp.",
-    "thumbnailUrl": "https://cdn.lumintra.com/store-products/2026/11/bundle_combo1_v2.png",
-    "bundlePrice": 420000.00,
+    "thumbnailUrl": "https://cdn.lumintra.com/store-products/2026/11/Bundle_combo1_v2.png",
+    "BundlePrice": 420000.00,
     "items": [
       {
         "modelId": 5,
@@ -257,16 +257,16 @@ curl -X PUT "http://localhost:8080/api/management/admin/store/bundles/10" \
   "code": "SUCCESS",
   "message": "Thành công",
   "data": {
-    "bundleId": 10,
+    "BundleId": 10,
     "productId": 42,
-    "bundleName": "Combo Khởi Đầu Nâng Cấp: LED 64x64 + 2 Animation",
+    "BundleName": "Combo Khởi Đầu Nâng Cấp: LED 64x64 + 2 Animation",
     "description": "Bản combo cập nhật bổ sung thêm 1 animation pixel cao cấp.",
-    "thumbnailUrl": "https://cdn.lumintra.com/store-products/2026/11/bundle_combo1_v2.png",
+    "thumbnailUrl": "https://cdn.lumintra.com/store-products/2026/11/Bundle_combo1_v2.png",
     "galleryUrls": [
-      "https://cdn.lumintra.com/store-products/2026/11/bundle_combo1_preview1.png"
+      "https://cdn.lumintra.com/store-products/2026/11/Bundle_combo1_preview1.png"
     ],
     "originalPrice": 520000.00,
-    "bundlePrice": 420000.00,
+    "BundlePrice": 420000.00,
     "status": "UNPUBLISHED",
     "tagIds": [1, 3],
     "items": [
@@ -295,17 +295,17 @@ curl -X PUT "http://localhost:8080/api/management/admin/store/bundles/10" \
 | HTTP Status | Error Code | Mô tả |
 | :--- | :--- | :--- |
 | `400 Bad Request` | `VALIDATION_FAILED` | `id` không hợp lệ hoặc dữ liệu body vi phạm ràng buộc |
-| `400 Bad Request` | `INVALID_BUNDLE_PRICE` | `bundlePrice` lớn hơn `originalPrice` |
+| `400 Bad Request` | `INVALID_Bundle_PRICE` | `BundlePrice` lớn hơn `originalPrice` |
 | `401 Unauthorized` | `AUTHENTICATION_REQUIRED` | Chưa xác thực |
 | `403 Forbidden` | `ACCESS_DENIED` | Không có quyền `MANAGER` |
-| `404 Not Found` | `BUNDLE_NOT_FOUND` | Không tìm thấy bundle theo ID cung cấp |
+| `404 Not Found` | `Bundle_NOT_FOUND` | Không tìm thấy Bundle theo ID cung cấp |
 
 ---
 
 ### 3.3. Xóa hoặc Lưu trữ Gói Combo Bundle (Delete/Archive Bundle)
 
 - **Mã chức năng**: `STR-17`
-- **Endpoint**: `DELETE /api/management/admin/store/bundles/{id}`
+- **Endpoint**: `DELETE /api/management/admin/store/Bundles/{id}`
 - **Controller**: `DeleteBundleController.java`
 - **Use Case**: `DeleteBundleUseCase.java`
 - **Phân quyền**: Role `MANAGER`
@@ -313,21 +313,21 @@ curl -X PUT "http://localhost:8080/api/management/admin/store/bundles/10" \
 #### A. Path Parameters
 | Tham số | Kiểu dữ liệu | Bắt buộc | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `id` | `Long` | **Có** | ID gói bundle (`bundleId`) cần xóa/ngưng phát hành |
+| `id` | `Long` | **Có** | ID Bundle (`BundleId`) cần xóa/ngưng phát hành |
 
 #### B. Quy tắc nghiệp vụ (Business Rules)
 1. **Kiểm tra sự tồn tại**:
-   - Nếu `id` không tồn tại, trả về `404 BUNDLE_NOT_FOUND`.
+   - Nếu `id` không tồn tại, trả về `404 Bundle_NOT_FOUND`.
 2. **Bảo toàn dữ liệu đơn hàng (Order History Preservation)**:
-   - Hệ thống tự động kiểm tra xem `productId` của bundle này đã từng có khách hàng đặt mua trong quá khứ hay chưa (`OrderItemRepository.existsByProductId`).
-   - **Trường hợp đã phát sinh đơn hàng**: Hệ thống thực hiện Soft-delete an toàn: chuyển `status` của `BUNDLE` và `PRODUCT` sang `DELETED` (hoặc `ARCHIVED`), ẩn khỏi cửa hàng nhưng giữ nguyên tính toàn vẹn dữ liệu đơn hàng cũ.
+   - Hệ thống tự động kiểm tra xem `productId` của Bundle này đã từng có khách hàng đặt mua trong quá khứ hay chưa (`OrderItemRepository.existsByProductId`).
+   - **Trường hợp đã phát sinh đơn hàng**: Hệ thống thực hiện Soft-delete an toàn: chuyển `status` của `Bundle` và `PRODUCT` sang `DELETED` (hoặc `ARCHIVED`), ẩn khỏi cửa hàng nhưng giữ nguyên tính toàn vẹn dữ liệu đơn hàng cũ.
    - **Trường hợp chưa từng có đơn hàng**: Thực hiện cascade soft-delete làm sạch danh mục.
 3. **Xóa Cache (Redis Eviction)**:
-   - Xóa ngay lập tức cache `store:product:{productId}` trên Redis để bundle biến mất khỏi kết quả tìm kiếm của khách hàng.
+   - Xóa ngay lập tức cache `store:product:{productId}` trên Redis để Bundle biến mất khỏi kết quả tìm kiếm của khách hàng.
 
 #### C. Ví dụ Request (cURL)
 ```bash
-curl -X DELETE "http://localhost:8080/api/management/admin/store/bundles/10" \
+curl -X DELETE "http://localhost:8080/api/management/admin/store/Bundles/10" \
   -H "Authorization: Bearer YOUR_MANAGER_JWT_TOKEN"
 ```
 
@@ -341,7 +341,7 @@ curl -X DELETE "http://localhost:8080/api/management/admin/store/bundles/10" \
 | `400 Bad Request` | `INVALID_PARAMETER` | `id` không phải số nguyên dương |
 | `401 Unauthorized` | `AUTHENTICATION_REQUIRED` | Chưa xác thực |
 | `403 Forbidden` | `ACCESS_DENIED` | Không có quyền `MANAGER` |
-| `404 Not Found` | `BUNDLE_NOT_FOUND` | Bundle không tồn tại trong hệ thống |
+| `404 Not Found` | `Bundle_NOT_FOUND` | Bundle không tồn tại trong hệ thống |
 
 ---
 
@@ -351,11 +351,11 @@ curl -X DELETE "http://localhost:8080/api/management/admin/store/bundles/10" \
 
 | Thao tác | Method & Endpoint | Mô tả |
 | :--- | :--- | :--- |
-| **Xem danh sách Bundle** | `GET /api/management/admin/store/bundles?page=0&size=10&status=UNPUBLISHED` | Lấy danh sách bundle có phân trang, lọc theo status (`UNPUBLISHED`, `PUBLISHED`, `ARCHIVED`, `DELETED`). Trả về cả `originalPrice`, `bundlePrice`, và `itemCount`. |
-| **Đổi trạng thái Publish/Unpublish** | `PATCH /api/management/admin/store/products/{productId}/status` | Chuyển trạng thái phát hành của bundle (`UNPUBLISHED` ↔ `PUBLISHED` / `ARCHIVED`). |
+| **Xem danh sách Bundle** | `GET /api/management/admin/store/Bundles?page=0&size=10&status=UNPUBLISHED` | Lấy danh sách Bundle có phân trang, lọc theo status (`UNPUBLISHED`, `PUBLISHED`, `ARCHIVED`, `DELETED`). Trả về cả `originalPrice`, `BundlePrice`, và `itemCount`. |
+| **Đổi trạng thái Publish/Unpublish** | `PATCH /api/management/admin/store/products/{productId}/status` | Chuyển trạng thái phát hành của Bundle (`UNPUBLISHED` ↔ `PUBLISHED` / `ARCHIVED`). |
 | **Lấy danh sách LED Hardware** | `GET /api/management/admin/led-models` | Lấy danh sách LED models có sẵn trong kho để chọn vào dropdown cấu thành (`modelId`). |
 | **Lấy danh sách Character Version** | `GET /api/management/admin/characters` & `GET /api/management/characters/{id}/versions` | Lấy danh sách phiên bản animation có sẵn để chọn vào dropdown cấu thành (`versionId`). |
-| **Lấy danh mục Tags** | `GET /api/store/tags` | Lấy danh sách nhãn danh mục để gán vào bundle (`tagIds`). |
+| **Lấy danh mục Tags** | `GET /api/store/tags` | Lấy danh sách nhãn danh mục để gán vào Bundle (`tagIds`). |
 
 ---
 
@@ -369,30 +369,30 @@ export interface BundleConstituentItem {
 }
 
 export interface CreateBundlePayload {
-  bundleName: string;
+  BundleName: string;
   description?: string;
   thumbnailUrl?: string;
   galleryUrls?: string[];
-  bundlePrice: number;
+  BundlePrice: number;
   tagIds?: number[];
   items: BundleConstituentItem[];
 }
 
 export interface UpdateBundlePayload {
-  bundleName: string;
+  BundleName: string;
   description?: string;
   thumbnailUrl?: string;
-  bundlePrice: number;
+  BundlePrice: number;
   items?: BundleConstituentItem[];
 }
 
 export interface ManagedBundleItem {
-  bundleId: number;
+  BundleId: number;
   productId: number;
-  bundleName: string;
+  BundleName: string;
   description: string | null;
   originalPrice: number;
-  bundlePrice: number;
+  BundlePrice: number;
   status: 'UNPUBLISHED' | 'PUBLISHED' | 'ARCHIVED' | 'DELETED';
   itemCount: number;
 }

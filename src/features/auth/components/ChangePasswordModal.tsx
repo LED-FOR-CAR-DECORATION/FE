@@ -4,23 +4,25 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Eye, EyeOff, Lock, X } from "lucide-react";
 import { clearSession, clearTokens } from "@/lib/auth/session";
+import { PASSWORD_HINT, isStrongPassword } from "../passwordRules";
 import { authService } from "../services/auth.service";
+import PasswordChecklist from "./PasswordChecklist";
 import { ROUTES } from "@/config/routes";
 
-const passwordPattern =
-  /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,72}$/;
-const passwordHint =
-  "8–72 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt (@$!%*?&); không có khoảng trắng.";
 const inputClass =
   "mt-2 w-full rounded-lg border border-[#cbd7d0] px-4 py-3 text-sm outline-none focus:border-[#28664f] focus:ring-2 focus:ring-[#b8d9c8]";
 
 export default function ChangePasswordModal({
   email,
+  hasPassword = true,
   onClose,
 }: {
   email: string;
+  /** false với tài khoản tạo bằng Google: đây là lần đặt mật khẩu đầu tiên. */
+  hasPassword?: boolean;
   onClose: () => void;
 }) {
+  const title = hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu";
   const [step, setStep] = useState<1 | 2>(1);
   const [otp, setOtp] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -102,8 +104,8 @@ export default function ChangePasswordModal({
       otpInput.current?.focus();
       return;
     }
-    if (!passwordPattern.test(newPassword)) {
-      setMessage({ text: `Mật khẩu mới phải có ${passwordHint}`, error: true });
+    if (!isStrongPassword(newPassword)) {
+      setMessage({ text: `Mật khẩu mới phải có ${PASSWORD_HINT}`, error: true });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -177,7 +179,7 @@ export default function ChangePasswordModal({
               id="password-change-title"
               className="text-xl font-black text-[#244638]"
             >
-              Đổi mật khẩu
+              {title}
             </h3>
             <p className="mt-1 text-sm text-text-muted">
               Xác nhận bằng mã OTP gửi đến email tài khoản của bạn.
@@ -286,12 +288,9 @@ export default function ChangePasswordModal({
                   </button>
                 </span>
               </label>
-              <p
-                id="change-password-policy"
-                className="text-xs text-text-muted"
-              >
-                {passwordHint}
-              </p>
+              <div id="change-password-policy">
+                <PasswordChecklist password={newPassword} />
+              </div>
               <label
                 className="block text-sm font-bold text-[#294b3d]"
                 htmlFor="change-password-confirm"
@@ -332,7 +331,7 @@ export default function ChangePasswordModal({
             </button>
           )}
           <p className="mt-3 text-center text-xs text-text-muted">
-            Sau khi đổi mật khẩu thành công, bạn cần đăng nhập lại.
+            Sau khi lưu mật khẩu thành công, bạn cần đăng nhập lại.
           </p>
         </form>
       </div>

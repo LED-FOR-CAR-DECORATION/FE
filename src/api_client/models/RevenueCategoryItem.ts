@@ -7,7 +7,7 @@
  */
 export type RevenueCategoryItem = {
     /**
-     * Business category code (HARDWARE, COMMISSION, BUNDLE, CHARACTER, SUBSCRIPTION)
+     * Business category code (HARDWARE, COMMISSION, Bundle, CHARACTER, SUBSCRIPTION)
      */
     category?: string;
     /**

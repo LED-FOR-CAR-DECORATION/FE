@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { ImageIcon, X } from "lucide-react";
 import type { StoreDraftItem } from "@/lib/api/dashboard";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 export interface CharacterReviewModalProps {
   draft: StoreDraftItem | null;
@@ -58,7 +59,7 @@ export default function CharacterReviewModal({
   const handleApprove = async () => {
     const parsedPrice = Number(priceInput);
     if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(priceInput.trim()) || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      setSubmitError("Vui lòng nhập giá bán hợp lệ (>= 0 VNĐ).");
+      setSubmitError("Vui lòng nhập giá bán hợp lệ (>= 0 VND).");
       return;
     }
     setIsSubmitting(true);
@@ -172,16 +173,13 @@ export default function CharacterReviewModal({
                 htmlFor="review-base-price"
                 className="block text-[10px] font-black uppercase tracking-wider text-text-muted"
               >
-                Giá bán trên cửa hàng (VNĐ)
+                Giá bán trên cửa hàng (VND)
               </label>
-              <input
+              <MoneyInput
                 id="review-base-price"
-                type="number"
-                min={0}
                 max={9999999999.99}
-                step={1000}
                 value={priceInput}
-                onChange={(e) => setPriceInput(e.target.value)}
+                onValueChange={setPriceInput}
                 disabled={isSubmitting}
                 className="mt-2 w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-black text-primary-ink tabular-nums focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:opacity-50"
                 placeholder="Nhập giá bán (0 = Miễn phí)"

@@ -36,6 +36,8 @@ import { uploadMediaFile } from "@/lib/api/media";
 import type { CreatedStoreProductResponse, TagItem } from "@/api_client";
 import { CreateStoreProductRequest } from "@/api_client/models/CreateStoreProductRequest";
 import { saveCreatedStoreProduct } from "../services/store-listing.service";
+import { formatPrice } from "@/lib/currency";
+import MoneyInput from "@/components/ui/MoneyInput";
 
 interface CreateCharacterProductModalProps {
   onClose: () => void;
@@ -245,7 +247,7 @@ export default function CreateCharacterProductModal({
 
     const priceNum = Number(basePrice);
     if (!Number.isFinite(priceNum) || priceNum < 0) {
-      setError("Giá bán cơ bản phải là số hợp lệ và lớn hơn hoặc bằng 0 VNĐ.");
+      setError("Giá bán cơ bản phải là số hợp lệ và lớn hơn hoặc bằng 0 VND.");
       return;
     }
 
@@ -579,15 +581,13 @@ export default function CreateCharacterProductModal({
                 {/* Base Price */}
                 <div>
                   <label className="block text-xs font-black uppercase tracking-wide text-black">
-                    Giá bán ưu đãi (VNĐ) <span className="text-red-600">*</span>
+                    Giá bán ưu đãi (VND) <span className="text-red-600">*</span>
                   </label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="1000"
+                  <MoneyInput
                     required
+                    max={9999999999.99}
                     value={basePrice}
-                    onChange={(e) => setBasePrice(e.target.value)}
+                    onValueChange={setBasePrice}
                     className="mt-1 w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-black text-primary-ink tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
                   />
                   {/* Price Presets */}
@@ -603,7 +603,7 @@ export default function CreateCharacterProductModal({
                             : "bg-gray-50 text-black hover:bg-primary/20"
                         }`}
                       >
-                        {preset.toLocaleString("vi-VN")} VNĐ
+                        {formatPrice(preset)}
                       </button>
                     ))}
                   </div>

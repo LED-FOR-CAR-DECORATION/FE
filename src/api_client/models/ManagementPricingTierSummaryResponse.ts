@@ -51,7 +51,7 @@ export type ManagementPricingTierSummaryResponse = {
      */
     triggerOptionIds?: Array<number>;
     /**
-     * Number of rule options bundled in this tier
+     * Number of rule options Bundled in this tier
      */
     includedOptionCount?: number;
 };

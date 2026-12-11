@@ -8,6 +8,8 @@ export interface ManagedUserQuery {
 
 export interface ManagedUser {
   accountId: number;
+  /** Mã hồ sơ nhân viên dùng để phân công, khác mã tài khoản. */
+  employeeId?: number;
   name: string | null;
   email: string;
   phone: string | null;

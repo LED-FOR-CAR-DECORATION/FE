@@ -9,11 +9,21 @@ import type { UserRole } from "@/features/auth/types";
 import { SITE } from "@/config/site";
 import { menuItems, roleLabels, type MenuItem } from "@/components/layout/internal-nav";
 import { ROUTES, getRoleHomePath } from "@/config/routes";
+import { fetchManagerKpiOverview, MANAGER_COUNTS_CHANGED_EVENT } from "@/lib/api/dashboard";
+import { WARRANTY_CHANGED_EVENT } from "@/lib/api/warranty";
 
 const COLLAPSE_KEY = "internal_rail_collapsed";
+const AVATAR_CLASS =
+  "flex h-10 w-10 shrink-0 items-center justify-center border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]";
 
-/** Paths that belong to another menu entry (e.g. the studio lives under "Danh sách nhân vật"). */
-const PATH_ALIASES: Array<[prefix: string, owner: string]> = [[ROUTES.designer.studio, ROUTES.designer.characters]];
+const RAIL_BUTTON_CLASS =
+  "flex cursor-pointer items-center gap-2 border-2 border-black bg-white text-xs font-black uppercase tracking-wider text-black transition-all hover:bg-gray-50 hover:shadow-[2px_2px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-50";
+
+/** Paths that belong to another menu entry (e.g. publish & studio live under Store Characters). */
+const PATH_ALIASES: Array<[prefix: string, owner: string]> = [
+  [ROUTES.designer.publish, ROUTES.designer.characters],
+  [ROUTES.designer.studio, ROUTES.designer.characters],
+];
 
 function buildNav(role: UserRole | undefined) {
   const visible = menuItems.filter((item) => role && item.roles.includes(role));
@@ -35,12 +45,31 @@ function findActive(pathname: string, items: MenuItem[]) {
     .find(({ href }) => path === href || (href !== "/" && path.startsWith(`${href}/`)));
 }
 
-function NavLink({ item, active, collapsed }: { item: MenuItem; active: boolean; collapsed: boolean }) {
+function NavLink({
+  item,
+  active,
+  collapsed,
+  badgeCount,
+}: {
+  item: MenuItem;
+  active: boolean;
+  collapsed: boolean;
+  badgeCount?: number;
+}) {
   const Icon = item.icon;
+  const hasBadge = typeof badgeCount === "number" && badgeCount > 0;
+  const badgeText = hasBadge ? (badgeCount > 99 ? "99+" : String(badgeCount)) : "";
+
   return (
     <Link
       href={item.href}
-      aria-label={collapsed ? item.label : undefined}
+      aria-label={
+        collapsed
+          ? hasBadge
+            ? `${item.label} (${badgeText} việc cần xử lý)`
+            : item.label
+          : undefined
+      }
       aria-current={active ? "page" : undefined}
       title={collapsed ? undefined : item.description}
       className={`group relative flex shrink-0 items-center gap-2.5 border-2 text-xs font-black uppercase tracking-wider transition-all ${
@@ -53,33 +82,45 @@ function NavLink({ item, active, collapsed }: { item: MenuItem; active: boolean;
     >
       <Icon size={16} className={`shrink-0 ${active ? "text-black" : "text-primary-ink"}`} />
       {collapsed ? (
-        <span
-          role="tooltip"
-          className="pointer-events-none absolute left-full z-50 ml-2.5 whitespace-nowrap border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-black opacity-0 shadow-[2px_2px_0_0_#000] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-        >
-          {item.label}
-        </span>
+        <>
+          {hasBadge && (
+            <span
+              aria-hidden="true"
+              className="absolute -right-1.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center border border-black bg-[#fef08a] px-0.5 text-[9px] font-black leading-none text-black tabular-nums shadow-[1px_1px_0_0_#000]"
+            >
+              {badgeText}
+            </span>
+          )}
+          <span
+            role="tooltip"
+            className="pointer-events-none absolute left-full z-50 ml-2.5 whitespace-nowrap border-2 border-black bg-white px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-black opacity-0 shadow-[2px_2px_0_0_#000] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+          >
+            {item.label}
+            {hasBadge ? ` (${badgeText})` : ""}
+          </span>
+        </>
       ) : (
-        <span className="min-w-0 leading-snug">{item.label}</span>
+        <>
+          <span className="min-w-0 flex-1 leading-snug">{item.label}</span>
+          {hasBadge && (
+            <span
+              aria-label={`${badgeCount} việc cần xử lý`}
+              className={`ml-auto inline-flex min-w-[22px] shrink-0 items-center justify-center border border-black px-1.5 py-0.5 text-[10px] font-black leading-none tabular-nums shadow-[1px_1px_0_0_#000] ${
+                active ? "bg-white text-black" : "bg-[#fef08a] text-black"
+              }`}
+            >
+              {badgeText}
+            </span>
+          )}
+        </>
       )}
     </Link>
   );
 }
 
-function ProfileBadge({ name }: { name?: string }) {
-  return (
-    <>
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#2d6a4f] text-[10px] font-black text-white">
-        {name?.charAt(0)?.toUpperCase() ?? "M"}
-      </span>
-      <span className="hidden max-w-44 truncate text-[12px] font-medium sm:inline">{name ?? "Người dùng"}</span>
-    </>
-  );
-}
-
 /**
  * Shared chrome for every internal role (designer, staff, manager, admin):
- * thin menu bar, collapsible icon rail, light workspace and a status bar.
+ * collapsible icon rail (with the account and logout), light workspace and a status bar.
  */
 export default function InternalShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -88,9 +129,52 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
   const [collapsed, setCollapsed] = useState(false);
+  const [sidebarBadges, setSidebarBadges] = useState<Record<string, number>>({});
   const { main, account } = buildNav(role);
   const active = findActive(pathname, [...main, ...account]);
   const isStudio = pathname.startsWith(ROUTES.designer.studio);
+  const initial = user?.fullName?.trim().charAt(0)?.toUpperCase() || "L";
+
+  useEffect(() => {
+    if (role !== "MANAGER") {
+      setSidebarBadges({});
+      return;
+    }
+
+    let cancelled = false;
+    const loadBadges = (forceRefresh: boolean) => {
+      fetchManagerKpiOverview({ refresh: forceRefresh })
+        .then((res) => {
+          if (cancelled || !res?.kpiSummary) return;
+          const kpi = res.kpiSummary;
+          setSidebarBadges({
+            [ROUTES.manager.inventory]: kpi.lowStockModelsCount ?? 0,
+            [ROUTES.manager.store]: kpi.pendingCharactersCount ?? 0,
+            [ROUTES.manager.warranty]: kpi.pendingWarrantyClaimsCount ?? 0,
+            [ROUTES.manager.commissions]: kpi.pendingCommissionsCount ?? 0,
+          });
+        })
+        .catch(() => {
+          // Ignore background badge refresh errors
+        });
+    };
+
+    loadBadges(false);
+
+    const handleRefreshEvent = () => loadBadges(true);
+    window.addEventListener(WARRANTY_CHANGED_EVENT, handleRefreshEvent);
+    window.addEventListener(MANAGER_COUNTS_CHANGED_EVENT, handleRefreshEvent);
+    window.addEventListener("focus", handleRefreshEvent);
+    const intervalId = window.setInterval(() => loadBadges(true), 60_000);
+
+    return () => {
+      cancelled = true;
+      window.removeEventListener(WARRANTY_CHANGED_EVENT, handleRefreshEvent);
+      window.removeEventListener(MANAGER_COUNTS_CHANGED_EVENT, handleRefreshEvent);
+      window.removeEventListener("focus", handleRefreshEvent);
+      window.clearInterval(intervalId);
+    };
+  }, [role, pathname]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -129,48 +213,6 @@ export default function InternalShell({ children }: { children: React.ReactNode 
 
   return (
     <div className="manager-shell flex h-dvh flex-col overflow-hidden text-[var(--ps-text)]">
-      <header className="ps-menubar relative flex h-10 shrink-0 items-center gap-2 px-2 text-[12px]">
-        <Link
-          href={getRoleHomePath(role)}
-          aria-label={`${SITE.name} — trang chủ nội bộ`}
-          className="flex items-center gap-2 rounded-[4px] px-1 py-0.5"
-        >
-          <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#2d6a4f] text-[11px] font-black text-white">{SITE.name[0]}</span>
-          <span className="hidden text-[13px] font-black tracking-tight sm:inline">{SITE.name}</span>
-        </Link>
-        <span className="rounded-[3px] bg-[var(--ps-active)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#2d6a4f]">
-          {role ? roleLabels[role] : "Nội bộ"}
-        </span>
-        <span className="mx-1 hidden h-4 w-px bg-[var(--ps-edge)] md:block" aria-hidden="true" />
-        <span className="hidden truncate text-[12px] text-[var(--ps-text-dim)] md:inline">{active?.label ?? ""}</span>
-
-        <div className="ml-auto flex items-center gap-1.5">
-          {role === "STAFF" ? (
-            <Link href={ROUTES.staff.profile} title="Hồ sơ của tôi" className="ps-menu-item flex items-center gap-1.5 rounded-[3px] px-1.5 py-0.5">
-              <ProfileBadge name={user?.fullName} />
-            </Link>
-          ) : (
-            <span className="flex items-center gap-1.5 px-1.5 py-0.5">
-              <ProfileBadge name={user?.fullName} />
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            className="ps-menu-item flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-[12px] disabled:opacity-50"
-          >
-            <LogOut size={14} />
-            <span className="hidden sm:inline">{loggingOut ? "Đang thoát..." : "Đăng xuất"}</span>
-          </button>
-        </div>
-        {logoutError && (
-          <p role="alert" className="absolute right-2 top-11 z-50 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-            {logoutError}
-          </p>
-        )}
-      </header>
-
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label="Menu nội bộ"
@@ -184,9 +226,13 @@ export default function InternalShell({ children }: { children: React.ReactNode 
               collapsed ? "justify-center" : "gap-2.5"
             }`}
           >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]">
-              {user?.fullName?.trim().charAt(0)?.toUpperCase() || "L"}
-            </div>
+            {collapsed && role === "STAFF" ? (
+              <Link href={ROUTES.staff.profile} aria-label="Hồ sơ của tôi" title="Hồ sơ của tôi" className={AVATAR_CLASS}>
+                {initial}
+              </Link>
+            ) : (
+              <div className={AVATAR_CLASS}>{initial}</div>
+            )}
             {!collapsed && (
               <div className="min-w-0">
                 <p className="truncate text-xs font-black uppercase text-black">
@@ -214,8 +260,47 @@ export default function InternalShell({ children }: { children: React.ReactNode 
             }`}
           >
             {main.map((item) => (
-              <NavLink key={item.href} item={item} active={item === active} collapsed={collapsed} />
+              <NavLink
+                key={item.href}
+                item={item}
+                active={item === active}
+                collapsed={collapsed}
+                badgeCount={sidebarBadges[item.href]}
+              />
             ))}
+            <div className="relative mt-1">
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label={collapsed ? "Đăng xuất" : undefined}
+                className={`group relative flex shrink-0 cursor-pointer items-center gap-2.5 border-2 border-red-600 bg-red-50 text-xs font-black uppercase tracking-wider text-red-700 transition-all hover:bg-red-600 hover:text-white hover:shadow-[2px_2px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-60 ${
+                  collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"
+                }`}
+              >
+                <LogOut size={16} className="shrink-0 text-red-600 transition-colors group-hover:text-white" />
+                {collapsed ? (
+                  <span
+                    role="tooltip"
+                    className="pointer-events-none absolute left-full z-50 ml-2.5 whitespace-nowrap border-2 border-red-600 bg-red-600 px-2.5 py-1 text-[11px] font-black uppercase tracking-wider text-white opacity-0 shadow-[2px_2px_0_0_#000] transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+                  >
+                    {loggingOut ? "Đang thoát..." : "Đăng xuất"}
+                  </span>
+                ) : (
+                  <span className="min-w-0 leading-snug">
+                    {loggingOut ? "Đang thoát..." : "Đăng xuất"}
+                  </span>
+                )}
+              </button>
+              {logoutError && (
+                <p
+                  role="alert"
+                  className="mt-1.5 border-2 border-red-500 bg-red-50 px-3 py-2 text-xs font-bold text-red-700"
+                >
+                  {logoutError}
+                </p>
+              )}
+            </div>
           </div>
           {account.length > 0 && (
             <div
@@ -228,15 +313,13 @@ export default function InternalShell({ children }: { children: React.ReactNode 
               ))}
             </div>
           )}
-          <div className={`mt-2.5 shrink-0 border-t-2 border-black pt-2.5 ${collapsed ? "flex justify-center" : ""}`}>
+          <div className={`mt-2.5 flex shrink-0 flex-col gap-1.5 border-t-2 border-black pt-2.5 ${collapsed ? "items-center" : ""}`}>
             <button
               type="button"
               onClick={toggleCollapsed}
               aria-label={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
               title={collapsed ? "Mở rộng menu" : "Thu gọn menu"}
-              className={`flex cursor-pointer items-center gap-2 border-2 border-black bg-white text-xs font-black uppercase tracking-wider text-black transition-all hover:bg-gray-50 hover:shadow-[2px_2px_0_0_#000] ${
-                collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"
-              }`}
+              className={`${RAIL_BUTTON_CLASS} ${collapsed ? "h-9 w-9 justify-center" : "w-full px-3 py-2"}`}
             >
               {collapsed ? (
                 <PanelLeftOpen size={16} className="text-primary-ink" />

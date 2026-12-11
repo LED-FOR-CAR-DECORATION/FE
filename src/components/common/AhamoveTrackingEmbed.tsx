@@ -58,7 +58,6 @@ interface AhamoveTrackingEmbedProps {
 export default function AhamoveTrackingEmbed({
   trackingUrl,
   trackingNumber,
-  variant = "customer",
   defaultExpanded = true,
   sectionId = "ahamove-tracking-map",
 }: AhamoveTrackingEmbedProps) {
@@ -85,8 +84,6 @@ export default function AhamoveTrackingEmbed({
 
   if (!resolved) return null;
 
-  const isStaff = variant === "staff";
-
   const handleReload = () => {
     setIsLoading(true);
     setReloadKey((prev) => prev + 1);
@@ -96,42 +93,17 @@ export default function AhamoveTrackingEmbed({
     <>
       <section
         id={sectionId}
-        className={
-          isStaff
-            ? "neo-box-no-hover overflow-hidden bg-white"
-            : "overflow-hidden rounded-xl border border-gray-200 bg-white shadow-xs"
-        }
+        className="neo-box-no-hover overflow-hidden bg-white"
       >
         {/* Header Bar */}
-        <div
-          className={
-            isStaff
-              ? "flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#f7fbf8] px-5 py-3.5"
-              : "flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 px-5 py-3.5"
-          }
-        >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
           <div className="flex flex-wrap items-center gap-2">
-            <MapPin
-              size={17}
-              className={isStaff ? "shrink-0 text-primary-ink" : "shrink-0 text-[#155e59]"}
-            />
-            <h2
-              className={
-                isStaff
-                  ? "text-sm font-black uppercase tracking-wider text-black"
-                  : "text-sm font-black uppercase tracking-wide text-gray-900"
-              }
-            >
+            <MapPin size={16} className="shrink-0 text-primary-ink" />
+            <h2 className="text-xs font-black uppercase tracking-wider text-black sm:text-sm">
               Bản đồ theo dõi AhaMove
             </h2>
             {trackingNumber && (
-              <span
-                className={
-                  isStaff
-                    ? "border border-black bg-white px-2 py-0.5 font-mono text-[11px] font-black text-primary-ink"
-                    : "rounded-md border border-[#155e59]/25 bg-[#155e59]/5 px-2 py-0.5 font-mono text-[11px] font-bold text-[#155e59]"
-                }
-              >
+              <span className="border border-black bg-white px-2 py-0.5 font-mono text-[11px] font-black text-primary-ink">
                 {trackingNumber}
               </span>
             )}
@@ -143,11 +115,7 @@ export default function AhamoveTrackingEmbed({
                 <button
                   type="button"
                   onClick={handleReload}
-                  className={
-                    isStaff
-                      ? "btn-secondary inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase"
-                      : "inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
-                  }
+                  className="btn-secondary inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase"
                   title="Tải lại bản đồ"
                 >
                   <RefreshCw size={12} /> Tải lại
@@ -155,11 +123,7 @@ export default function AhamoveTrackingEmbed({
                 <button
                   type="button"
                   onClick={() => setModalOpen(true)}
-                  className={
-                    isStaff
-                      ? "btn-secondary inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase"
-                      : "inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
-                  }
+                  className="btn-secondary inline-flex cursor-pointer items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase"
                   title="Mở bản đồ lớn"
                 >
                   <Maximize2 size={12} /> Mở rộng
@@ -171,11 +135,7 @@ export default function AhamoveTrackingEmbed({
               href={resolved.url}
               target="_blank"
               rel="noopener noreferrer"
-              className={
-                isStaff
-                  ? "btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase"
-                  : "inline-flex items-center gap-1 rounded-md border border-[#155e59]/30 bg-white px-2.5 py-1 text-xs font-bold text-[#155e59] transition hover:bg-[#155e59]/5"
-              }
+              className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-black uppercase"
             >
               <ExternalLink size={12} /> Mở trên AhaMove
             </a>
@@ -184,11 +144,7 @@ export default function AhamoveTrackingEmbed({
               <button
                 type="button"
                 onClick={() => setExpanded((prev) => !prev)}
-                className={
-                  isStaff
-                    ? "btn-secondary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px] font-black uppercase"
-                    : "inline-flex cursor-pointer items-center gap-1 rounded-md border border-gray-200 bg-white px-2 py-1 text-xs font-semibold text-gray-600 transition hover:bg-gray-50"
-                }
+                className="btn-secondary inline-flex cursor-pointer items-center gap-1 px-2 py-1 text-[11px] font-black uppercase"
                 aria-expanded={expanded}
               >
                 {expanded ? (
@@ -210,8 +166,8 @@ export default function AhamoveTrackingEmbed({
           <div>
             <div className="relative h-[460px] w-full bg-gray-50 sm:h-[520px]">
               {isLoading && (
-                <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-white/85 text-xs font-semibold text-gray-600">
-                  <Loader2 size={22} className="animate-spin text-[#155e59]" />
+                <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-white/85 text-xs font-black uppercase text-black">
+                  <Loader2 size={22} className="animate-spin text-primary-ink" />
                   <span>Đang tải bản đồ theo dõi AhaMove...</span>
                 </div>
               )}
@@ -226,13 +182,7 @@ export default function AhamoveTrackingEmbed({
                 onLoad={() => setIsLoading(false)}
               />
             </div>
-            <div
-              className={
-                isStaff
-                  ? "flex flex-wrap items-center justify-between gap-2 border-t-2 border-black bg-[#f7fbf8] px-4 py-2 text-[11px] font-medium text-text-muted"
-                  : "flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 bg-gray-50/70 px-4 py-2 text-[11px] text-gray-500"
-              }
-            >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-black bg-[#f7fbf8] px-4 py-2 text-[11px] font-semibold text-text-muted">
               <span>
                 Bản đồ hành trình trực tiếp từ AhaMove. Nếu không hiển thị, vui lòng bấm &ldquo;Mở trên AhaMove&rdquo;.
               </span>
@@ -252,27 +202,17 @@ export default function AhamoveTrackingEmbed({
           onClick={() => setModalOpen(false)}
         >
           <div
-            className={
-              isStaff
-                ? "flex h-[88vh] w-full max-w-6xl flex-col overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]"
-                : "flex h-[88vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl"
-            }
+            className="flex h-[88vh] w-full max-w-6xl flex-col overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]"
             onClick={(event) => event.stopPropagation()}
           >
-            <div
-              className={
-                isStaff
-                  ? "flex items-center justify-between gap-3 border-b-2 border-black bg-[#f7fbf8] px-4 py-3"
-                  : "flex items-center justify-between gap-3 border-b border-gray-200 px-5 py-3.5"
-              }
-            >
+            <div className="flex items-center justify-between gap-3 border-b-2 border-black bg-[#f7fbf8] px-4 py-3">
               <div className="flex items-center gap-2">
-                <MapPin size={17} className="text-[#155e59]" />
-                <span className="text-sm font-black uppercase text-gray-900">
+                <MapPin size={17} className="text-primary-ink" />
+                <span className="text-sm font-black uppercase text-black">
                   Theo dõi hành trình AhaMove
                 </span>
                 {trackingNumber && (
-                  <span className="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 font-mono text-xs font-bold text-[#155e59]">
+                  <span className="border border-black bg-white px-2 py-0.5 font-mono text-xs font-black text-primary-ink">
                     {trackingNumber}
                   </span>
                 )}
@@ -282,22 +222,14 @@ export default function AhamoveTrackingEmbed({
                   href={resolved.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={
-                    isStaff
-                      ? "btn-primary inline-flex items-center gap-1 px-3 py-1.5 text-xs font-black uppercase"
-                      : "inline-flex items-center gap-1.5 rounded-md border border-[#155e59]/30 bg-white px-3 py-1.5 text-xs font-bold text-[#155e59] hover:bg-[#155e59]/5"
-                  }
+                  className="btn-primary inline-flex items-center gap-1 px-3 py-1.5 text-xs font-black uppercase"
                 >
                   <ExternalLink size={13} /> Mở tab mới
                 </a>
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className={
-                    isStaff
-                      ? "btn-secondary cursor-pointer p-1.5!"
-                      : "cursor-pointer rounded-md border border-gray-200 p-1.5 text-gray-600 hover:bg-gray-100"
-                  }
+                  className="btn-secondary cursor-pointer p-1.5!"
                   aria-label="Đóng bản đồ"
                 >
                   <X size={16} />

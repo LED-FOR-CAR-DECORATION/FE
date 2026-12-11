@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test": "node --experimental-transform-types --no-warnings --import ./tests/register.mjs --test \"tests/**/*.test.mjs\""
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",
@@ -20,7 +21,8 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-icons": "^5.7.0",
-    "swiper": "^14.4.0"
+    "swiper": "^14.4.0",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",

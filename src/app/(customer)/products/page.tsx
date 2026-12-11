@@ -26,7 +26,8 @@ import Header from "@/components/layout/Header";
 import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
-import type { TagItem } from "@/api_client";
+import { ApiError, type TagItem } from "@/api_client";
+import { queryKeys } from "@/lib/query/keys";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import type { ProductType } from "@/features/cart/types";
 import { useCart } from "@/features/cart/context/CartContext";
@@ -39,13 +40,16 @@ import {
   StoreCartToast,
   isProductOwned,
 } from "@/features/storefront/components/ProductCard";
+import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { ROUTES, getRoleHomePath } from "@/config/routes";
+import { formatAmount, formatPrice } from "@/lib/currency";
+import MoneyInput from "@/components/ui/MoneyInput";
 
-const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "BUNDLE", "SUBSCRIPTION"];
+const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "Bundle", "SUBSCRIPTION"];
 const PRICE_PRESETS: ReadonlyArray<{ label: string; min: number | null; max: number | null }> = [
-  { label: "< 100k", min: null, max: 100_000 },
-  { label: "100k–300k", min: 100_000, max: 300_000 },
-  { label: "> 300k", min: 300_000, max: null },
+  { label: `< ${formatPrice(100_000)}`, min: null, max: 100_000 },
+  { label: `${formatAmount(100_000)} – ${formatPrice(300_000)}`, min: 100_000, max: 300_000 },
+  { label: `> ${formatPrice(300_000)}`, min: 300_000, max: null },
 ];
 
 function useStoreGridLayout(): {
@@ -120,10 +124,11 @@ function StorefrontContent() {
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const activeSearchQuery = searchParams.get("search")?.trim() ?? "";
+  const [searchInput, setSearchInput] = useState(activeSearchQuery);
   const urlType = parseTypeParam(searchParams.get("type"));
 
   const { items: cartItems, addItem } = useCart();
-  const { ownedCharacters, activeSubscription } = useGallery();
+  const { ownedCharacters, activeSubscriptions } = useGallery();
   const { user, isAuthenticated, isLoading } = useAuth();
   const isInternalUser = isAuthenticated && Boolean(user?.role) && user?.role !== "CUSTOMER";
 
@@ -138,6 +143,7 @@ function StorefrontContent() {
   const [activeCategory, setActiveCategory] = useState<"all" | ProductType>(urlType ?? "all");
   const [sort, setSort] = useState("Phổ biến");
   const [toastNotice, setToastNotice] = useState<{ title: string; desc: string } | null>(null);
+  const [modalProduct, setModalProduct] = useState<CatalogProduct | null>(null);
 
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [tagPopoverOpen, setTagPopoverOpen] = useState(false);
@@ -308,6 +314,32 @@ function StorefrontContent() {
     const qs = nextParams.toString();
     router.replace(qs ? `${ROUTES.products}?${qs}` : ROUTES.products, { scroll: false });
   };
+
+  // Keep the box in sync when the URL search changes elsewhere (header search, breadcrumb "x", clear filters).
+  useEffect(() => {
+    setSearchInput(activeSearchQuery);
+  }, [activeSearchQuery]);
+
+  const applySearch = (raw: string) => {
+    const value = raw.trim();
+    if (value === activeSearchQuery) return;
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (value) {
+      nextParams.set("search", value);
+    } else {
+      nextParams.delete("search");
+    }
+    nextParams.delete("page");
+    const qs = nextParams.toString();
+    router.replace(qs ? `${ROUTES.products}?${qs}` : ROUTES.products, { scroll: false });
+  };
+
+  // Live search: apply 300 ms after the shopper stops typing.
+  useEffect(() => {
+    const timer = window.setTimeout(() => applySearch(searchInput), 300);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchInput]);
 
   const availableTags = useMemo(() => {
     const scopedProducts =
@@ -495,20 +527,34 @@ function StorefrontContent() {
     }
   };
 
+  const showCartToast = (title: string, desc: string) => {
+    setToastNotice({ title, desc });
+    window.setTimeout(() => setToastNotice(null), 3500);
+  };
+
   const addProduct = async (product: CatalogProduct) => {
+    if (product.productType === "LED_MODEL" || product.productType === "Bundle") {
+      setModalProduct(product);
+      return;
+    }
     try {
       await addItem(product);
-      setToastNotice({
-        title: "Đã thêm vào giỏ hàng",
-        desc: product.name,
-      });
+      showCartToast("Đã thêm vào giỏ hàng", product.name);
     } catch (err) {
-      setToastNotice({
-        title: "Không thể thêm",
-        desc: getApiErrorMessage(err, "Vui lòng thử lại."),
-      });
+      const msg = getApiErrorMessage(err, "Vui lòng thử lại.");
+      const isAlreadyOwned =
+        (err instanceof ApiError &&
+          (err.status === 409 ||
+            (typeof err.body === "object" &&
+              err.body !== null &&
+              "code" in err.body &&
+              (err.body as { code?: unknown }).code === "PRODUCT_ALREADY_OWNED"))) ||
+        msg.toLowerCase().includes("đã sở hữu");
+      if (isAlreadyOwned) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.gallery.all });
+      }
+      showCartToast("Không thể thêm", msg);
     }
-    window.setTimeout(() => setToastNotice(null), 3500);
   };
 
   if (isInternalUser) {
@@ -527,36 +573,72 @@ function StorefrontContent() {
           aria-label="Cửa hàng sản phẩm"
           className="viewport-lock-lg mx-auto flex w-full max-w-[1320px] flex-col px-4 py-4 lg:px-8 lg:py-3"
         >
-            {/* Breadcrumb */}
-            <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-muted lg:mb-2.5">
-              <Link href="/" className="cursor-pointer hover:text-primary-ink hover:underline">
-                Trang chủ
-              </Link>
-              <span>›</span>
-              <Link href={ROUTES.products} className="cursor-pointer text-black hover:underline">
-                Cửa hàng sản phẩm
-              </Link>
-              {activeSearchQuery && (
-                <>
-                  <span>›</span>
-                  <span className="flex items-center gap-1 border border-black bg-primary px-2 py-0.5 text-[10px] font-black text-black">
-                    Tìm: &ldquo;{activeSearchQuery}&rdquo;
+          {/* Breadcrumb */}
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-muted lg:mb-2.5">
+            <Link href="/" className="cursor-pointer hover:text-primary-ink hover:underline">
+              Trang chủ
+            </Link>
+            <span>›</span>
+            <Link href={ROUTES.products} className="cursor-pointer text-black hover:underline">
+              Cửa hàng sản phẩm
+            </Link>
+            {activeSearchQuery && (
+              <>
+                <span>›</span>
+                <span className="flex items-center gap-1 border border-black bg-primary px-2 py-0.5 text-[10px] font-black text-black">
+                  Tìm: &ldquo;{activeSearchQuery}&rdquo;
+                  <button
+                    type="button"
+                    onClick={() => router.push(ROUTES.products)}
+                    className="ml-1 cursor-pointer text-black hover:text-red-700"
+                    aria-label="Hủy tìm kiếm"
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              </>
+            )}
+          </div>
+
+          <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[250px_minmax(0,1fr)]">
+            {/* ── Sidebar (Zero-Scroll Compact Filter & Categories) ── */}
+            <aside className="neo-box-no-hover relative z-30 h-fit bg-white p-3.5 lg:sticky lg:top-[118px]">
+              {/* Search section */}
+              <form
+                role="search"
+                className="mb-3.5"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  applySearch(searchInput);
+                }}
+              >
+                <label className="flex items-center gap-2 border-2 border-black bg-white px-2.5 py-2 focus-within:shadow-[2px_2px_0_0_#000]">
+                  <Search size={14} className="shrink-0 text-black" aria-hidden="true" />
+                  <input
+                    type="search"
+                    value={searchInput}
+                    onChange={(event) => setSearchInput(event.target.value)}
+                    placeholder="Tìm sản phẩm…"
+                    aria-label="Tìm sản phẩm theo tên, mô tả hoặc thẻ"
+                    maxLength={100}
+                    className="min-w-0 flex-1 bg-transparent text-xs font-bold text-black outline-none placeholder:font-medium placeholder:text-text-muted [&::-webkit-search-cancel-button]:hidden"
+                  />
+                  {searchInput && (
                     <button
                       type="button"
-                      onClick={() => router.push(ROUTES.products)}
-                      className="ml-1 cursor-pointer text-black hover:text-red-700"
-                      aria-label="Hủy tìm kiếm"
+                      onClick={() => {
+                        setSearchInput("");
+                        applySearch("");
+                      }}
+                      className="shrink-0 cursor-pointer text-black hover:text-red-700"
+                      aria-label="Xóa từ khóa tìm kiếm"
                     >
                       <X size={12} />
                     </button>
-                  </span>
-                </>
-              )}
-            </div>
+                  )}
+                </label>
+              </form>
 
-            <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[250px_minmax(0,1fr)]">
-              {/* ── Sidebar (Zero-Scroll Compact Filter & Categories) ── */}
-              <aside className="neo-box-no-hover h-fit bg-white p-3.5 lg:sticky lg:top-[118px]">
               {/* Category section */}
               <div className="mb-3.5">
                 <h2 className="mb-2 flex items-center gap-2 border-b-2 border-black pb-1.5 text-xs font-black uppercase tracking-wider text-black">
@@ -576,9 +658,9 @@ function StorefrontContent() {
                       value: "CHARACTER" as const,
                     },
                     {
-                      label: "Gói sản phẩm",
-                      count: products.filter((p) => p.productType === "BUNDLE").length,
-                      value: "BUNDLE" as const,
+                      label: "Bundle",
+                      count: products.filter((p) => p.productType === "Bundle").length,
+                      value: "Bundle" as const,
                     },
                     {
                       label: "Gói thành viên",
@@ -592,19 +674,17 @@ function StorefrontContent() {
                         key={category.value}
                         type="button"
                         onClick={() => selectCategory(category.value)}
-                        className={`flex w-full cursor-pointer items-center justify-between border-2 px-2.5 py-1.5 text-xs font-bold uppercase transition-all ${
-                          isActive
-                            ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                            : "border-transparent text-text-main hover:border-black hover:bg-gray-50"
-                        }`}
+                        className={`flex w-full cursor-pointer items-center justify-between border-2 px-2.5 py-1.5 text-xs font-bold uppercase transition-all ${isActive
+                          ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
+                          : "border-transparent text-text-main hover:border-black hover:bg-gray-50"
+                          }`}
                       >
                         <span className="truncate">{category.label}</span>
                         <span
-                          className={`ml-2 px-1.5 py-0.5 text-[10px] font-black tabular-nums ${
-                            isActive
-                              ? "border border-black bg-white text-black"
-                              : "border border-gray-200 bg-gray-100 text-text-muted"
-                          }`}
+                          className={`ml-2 px-1.5 py-0.5 text-[10px] font-black tabular-nums ${isActive
+                            ? "border border-black bg-white text-black"
+                            : "border border-gray-200 bg-gray-100 text-text-muted"
+                            }`}
                         >
                           {category.count}
                         </span>
@@ -623,29 +703,25 @@ function StorefrontContent() {
                 </h2>
 
                 {/* Price range (auto-apply + quick presets) */}
-                <p className="mb-1.5 text-[11px] font-bold uppercase text-text-main">Khoảng giá (VNĐ)</p>
+                <p className="mb-1.5 text-[11px] font-bold uppercase text-text-main">Khoảng giá (VND)</p>
                 <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    min="0"
+                  <MoneyInput
                     value={minPriceInput}
-                    onChange={(e) => setMinPriceInput(e.target.value)}
+                    onValueChange={setMinPriceInput}
                     aria-label="Giá tối thiểu"
                     placeholder="Từ"
                     className="w-1/2 border-2 border-black bg-gray-50 px-2 py-1.5 text-xs font-bold text-text-main focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   />
                   <span className="font-bold text-black">-</span>
-                  <input
-                    type="number"
-                    min="0"
+                  <MoneyInput
                     value={maxPriceInput}
-                    onChange={(e) => setMaxPriceInput(e.target.value)}
+                    onValueChange={setMaxPriceInput}
                     aria-label="Giá tối đa"
                     placeholder="Đến"
                     className="w-1/2 border-2 border-black bg-gray-50 px-2 py-1.5 text-xs font-bold text-text-main focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                   />
                 </div>
-                <div className="mt-1.5 grid grid-cols-3 gap-1">
+                <div className="mt-1.5 flex flex-wrap gap-1">
                   {PRICE_PRESETS.map((preset) => {
                     const isPresetActive = minPrice === preset.min && maxPrice === preset.max;
                     return (
@@ -654,11 +730,10 @@ function StorefrontContent() {
                         type="button"
                         aria-pressed={isPresetActive}
                         onClick={() => togglePricePreset(preset.min, preset.max)}
-                        className={`cursor-pointer border-2 border-black px-1 py-1 text-[10px] font-black transition-colors ${
-                          isPresetActive
-                            ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
-                            : "bg-gray-50 text-text-main hover:bg-primary/20"
-                        }`}
+                        className={`flex-1 cursor-pointer whitespace-nowrap border-2 border-black px-1 py-1 text-[10px] font-black tabular-nums transition-colors ${isPresetActive
+                          ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
+                          : "bg-gray-50 text-text-main hover:bg-primary/20"
+                          }`}
                       >
                         {preset.label}
                       </button>
@@ -695,11 +770,10 @@ function StorefrontContent() {
                       aria-expanded={tagPopoverOpen}
                       aria-haspopup="listbox"
                       onClick={() => setTagPopoverOpen((prev) => !prev)}
-                      className={`flex w-full cursor-pointer items-center justify-between border-2 border-black px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                        selectedTags.length > 0
-                          ? "bg-primary/20 text-black"
-                          : "bg-gray-50 text-text-main hover:bg-white"
-                      }`}
+                      className={`flex w-full cursor-pointer items-center justify-between border-2 border-black px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${selectedTags.length > 0
+                        ? "bg-primary/20 text-black"
+                        : "bg-gray-50 text-text-main hover:bg-white"
+                        }`}
                     >
                       <span className="truncate">
                         {selectedTags.length > 0
@@ -718,7 +792,7 @@ function StorefrontContent() {
                     </button>
 
                     {tagPopoverOpen && (
-                      <div className="absolute left-0 top-full z-40 mt-1.5 flex w-full flex-col border-2 border-black bg-white shadow-[4px_4px_0_0_#000] lg:bottom-0 lg:left-full lg:top-auto lg:ml-3 lg:mt-0 lg:w-72">
+                      <div className="absolute left-0 top-full z-40 mt-1.5 flex w-full flex-col border-2 border-black bg-white shadow-[4px_4px_0_0_#000] lg:bottom-0 lg:left-full lg:top-auto lg:ml-5 lg:mt-0 lg:w-72">
                         <div className="border-b-2 border-black bg-gray-50 p-2">
                           <div className="relative flex items-center">
                             <Search
@@ -764,17 +838,15 @@ function StorefrontContent() {
                                   role="option"
                                   aria-selected={isTagSelected}
                                   onClick={() => toggleTag(tag.name)}
-                                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left text-xs font-bold transition-colors ${
-                                    isTagSelected
-                                      ? "bg-primary/30 text-black"
-                                      : "text-text-main hover:bg-gray-100"
-                                  }`}
+                                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left text-xs font-bold transition-colors ${isTagSelected
+                                    ? "bg-primary/30 text-black"
+                                    : "text-text-main hover:bg-gray-100"
+                                    }`}
                                 >
                                   <span className="flex min-w-0 items-center gap-2">
                                     <span
-                                      className={`grid h-4 w-4 shrink-0 place-items-center border-2 border-black ${
-                                        isTagSelected ? "bg-primary text-black" : "bg-white"
-                                      }`}
+                                      className={`grid h-4 w-4 shrink-0 place-items-center border-2 border-black ${isTagSelected ? "bg-primary text-black" : "bg-white"
+                                        }`}
                                     >
                                       {isTagSelected && <Check size={11} strokeWidth={3} aria-hidden="true" />}
                                     </span>
@@ -886,10 +958,10 @@ function StorefrontContent() {
                       <span>
                         Giá:{" "}
                         {minPrice !== null && maxPrice !== null
-                          ? `${minPrice.toLocaleString("vi-VN")}đ – ${maxPrice.toLocaleString("vi-VN")}đ`
+                          ? `${formatPrice(minPrice)} – ${formatPrice(maxPrice)}`
                           : minPrice !== null
-                            ? `từ ${minPrice.toLocaleString("vi-VN")}đ`
-                            : `đến ${(maxPrice ?? 0).toLocaleString("vi-VN")}đ`}
+                            ? `từ ${formatPrice(minPrice)}`
+                            : `đến ${formatPrice(maxPrice)}`}
                       </span>
                       <X size={11} />
                     </button>
@@ -926,9 +998,8 @@ function StorefrontContent() {
                       aria-label="Đang tải sản phẩm"
                     >
                       <div
-                        className={`border-b-2 border-black bg-gray-100 ${
-                          isViewportLocked ? "min-h-[112px] flex-1" : "aspect-square"
-                        }`}
+                        className={`border-b-2 border-black bg-gray-100 ${isViewportLocked ? "min-h-[112px] flex-1" : "aspect-square"
+                          }`}
                       />
                       <div className={isViewportLocked ? "shrink-0 space-y-2 p-2.5" : "space-y-2.5 p-3.5"}>
                         <div className="h-3 w-16 bg-gray-200" />
@@ -977,7 +1048,7 @@ function StorefrontContent() {
                         product={product}
                         onAdd={addProduct}
                         canBuy={isAuthenticated}
-                        isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
+                        isOwned={isProductOwned(product, ownedCharacters, activeSubscriptions)}
                         isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
                         cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
                         compact={isViewportLocked}
@@ -1026,6 +1097,11 @@ function StorefrontContent() {
           </div>
         </section>
 
+        <AddToCartModal
+          product={modalProduct}
+          onClose={() => setModalProduct(null)}
+          onAdded={(added, qty) => showCartToast("Đã thêm vào giỏ hàng", `${added.name} (×${qty})`)}
+        />
         <StoreCartToast notice={toastNotice} />
       </main>
     </>

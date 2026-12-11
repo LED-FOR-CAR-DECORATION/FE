@@ -305,7 +305,7 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
           setDetailClaim(found);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
   }, [claims, ready, isLoading, isStaffMode]);
 
   // Sync with global change events
@@ -427,7 +427,7 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
         <header className="flex shrink-0 flex-col gap-2.5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <h1 className="text-xl font-black uppercase tracking-tight text-black sm:text-2xl">
-              {isStaffMode ? "Xử lý bảo hành tại quầy" : "Quản lý bảo hành"}
+              {isStaffMode ? "Xử lý bảo hành tại quầy" : "Ghi nhận bảo hành"}
             </h1>
             <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
               {isStaffMode
@@ -508,15 +508,13 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
           <div
             role={feedbackMessage.type === "error" ? "alert" : "status"}
             aria-live="polite"
-            className={`flex shrink-0 items-start justify-between gap-3 border-2 border-black p-3.5 text-xs font-bold text-black shadow-[4px_4px_0_0_#000] sm:text-sm ${
-              feedbackMessage.type === "success" ? "bg-primary/25" : "bg-[#fee2e2]"
-            }`}
+            className={`flex shrink-0 items-start justify-between gap-3 border-2 border-black p-3.5 text-xs font-bold text-black shadow-[4px_4px_0_0_#000] sm:text-sm ${feedbackMessage.type === "success" ? "bg-primary/25" : "bg-[#fee2e2]"
+              }`}
           >
             <div className="flex items-start gap-2.5">
               <span
-                className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center border border-black ${
-                  feedbackMessage.type === "success" ? "bg-primary" : "bg-[#fecaca]"
-                }`}
+                className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center border border-black ${feedbackMessage.type === "success" ? "bg-primary" : "bg-[#fecaca]"
+                  }`}
               >
                 {feedbackMessage.type === "success" ? (
                   <CheckCircle2 size={14} className="text-black" aria-hidden="true" />
@@ -761,9 +759,8 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
                   Phiếu #{detailClaim.ticketId}
                 </h2>
                 <span
-                  className={`inline-flex items-center gap-1 border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${
-                    STATUS_CONFIG[detailClaim.status]?.badgeClass
-                  }`}
+                  className={`inline-flex items-center gap-1 border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${STATUS_CONFIG[detailClaim.status]?.badgeClass
+                    }`}
                 >
                   {STATUS_CONFIG[detailClaim.status]?.label}
                 </span>
@@ -860,13 +857,12 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
 
               {detailClaim.resolutionNotes && (
                 <div
-                  className={`border-2 border-black p-3.5 text-xs text-black ${
-                    detailClaim.status === "APPROVED"
-                      ? "bg-[#e0f2fe]"
-                      : detailClaim.status === "COMPLETED"
-                        ? "bg-primary/25"
-                        : "bg-[#fee2e2]"
-                  }`}
+                  className={`border-2 border-black p-3.5 text-xs text-black ${detailClaim.status === "APPROVED"
+                    ? "bg-[#e0f2fe]"
+                    : detailClaim.status === "COMPLETED"
+                      ? "bg-primary/25"
+                      : "bg-[#fee2e2]"
+                    }`}
                 >
                   <p className="flex items-center gap-1.5 font-black uppercase tracking-wider text-black">
                     <FileText size={14} aria-hidden="true" />
@@ -1072,9 +1068,8 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
                 type="button"
                 onClick={handleConfirmAction}
                 disabled={isProcessing}
-                className={`inline-flex items-center gap-1.5 px-5 py-2 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000] ${
-                  actionType === "REJECT" ? "btn-danger" : "btn-primary"
-                }`}
+                className={`inline-flex items-center gap-1.5 px-5 py-2 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000] ${actionType === "REJECT" ? "btn-danger" : "btn-primary"
+                  }`}
               >
                 {isProcessing && (
                   <Loader2 size={14} className="animate-spin" aria-hidden="true" />

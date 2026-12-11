@@ -49,7 +49,7 @@ export const INFO_LINKS = [
 
 export const SHOP_LINKS = [
   { href: ROUTES.products, label: "Cửa hàng" },
-  { href: ROUTES.subscriptions, label: "Gói hội viên" },
+  { href: ROUTES.subscriptions, label: "Bundle" },
   { href: ROUTES.newCommission, label: "Thiết kế nhân vật theo yêu cầu" },
   { href: ROUTES.messages, label: "Tin nhắn" },
 ] as const;

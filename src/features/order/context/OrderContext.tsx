@@ -40,6 +40,7 @@ import {
 import { getQueryClient } from "@/lib/query/client";
 import { queryKeys } from "@/lib/query/keys";
 import { createLimiter } from "@/lib/query/limit";
+import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 
 const runDetail = createLimiter(6);
 const TERMINAL_STATUSES = new Set(["COMPLETED", "CANCELED", "REFUNDED"]);
@@ -68,7 +69,7 @@ export type StaffDetailNeed = "delivery" | "character";
 function staffNeedsDetail(summary: BackendStaffOrderSummary, needs: readonly StaffDetailNeed[]): boolean {
   // Bundle/Mixed đã thanh toán và chưa kết thúc: trạng thái hiển thị phụ thuộc vào item thật (có LED hay không).
   const isPaid = mapBackendPaymentStatus(summary.status, summary.paymentStatus) === "Paid";
-  if ((summary.orderType === "BUNDLE" || summary.orderType === "MIXED") && isPaid && AMBIGUOUS_STATUSES.has(summary.status)) {
+  if ((summary.orderType === "Bundle" || summary.orderType === "MIXED") && isPaid && AMBIGUOUS_STATUSES.has(summary.status)) {
     return true;
   }
   if (needs.includes("delivery") && summary.deliveryStatus) return true;
@@ -308,8 +309,12 @@ export function useOrderActions() {
   }, []);
 
   const cancelCustomerOrder = useCallback(
-    async (orderId: string | number, reason?: string): Promise<CancelOrderResponse> =>
-      orderService.cancelCustomerOrder(orderId, reason),
+    async (orderId: string | number, reason?: string): Promise<CancelOrderResponse> => {
+      const response = await orderService.cancelCustomerOrder(orderId, reason);
+      // Hủy đơn đã thanh toán có nhân vật thì backend thu hồi nhân vật: làm mới Thư viện.
+      window.dispatchEvent(new CustomEvent(ENTITLEMENTS_CHANGED_EVENT));
+      return response;
+    },
     [],
   );
 

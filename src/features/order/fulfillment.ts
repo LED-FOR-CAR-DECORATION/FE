@@ -28,11 +28,11 @@ function classifyItem(item: ProductDefinition, result: OrderFulfillment): void {
     result.requiresSubscriptionActivation = true;
     return;
   }
-  if (item.productType === "BUNDLE") {
+  if (item.productType === "Bundle") {
     if (item.components?.length) {
       item.components.forEach((component) => classifyItem(component, result));
-    } else if (item.bundleDetails?.items?.length) {
-      item.bundleDetails.items.forEach((bItem) => {
+    } else if (item.BundleDetails?.items?.length) {
+      item.BundleDetails.items.forEach((bItem) => {
         const itemType = String(bItem.itemType ?? "").toUpperCase();
         if (itemType === "LED" || itemType === "LED_MODEL") {
           result.hasLED = true;
@@ -84,7 +84,7 @@ export function getOrderKind(order: {
   if (fulfillment.hasLED && hasDigital) {
     return "MIXED";
   }
-  if (order.orderType === "MIXED" || order.orderType === "BUNDLE") {
+  if (order.orderType === "MIXED" || order.orderType === "Bundle") {
     if (order.items.length > 0 && !fulfillment.hasLED && hasDigital) {
       return "DIGITAL";
     }

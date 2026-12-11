@@ -14,13 +14,19 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ROUTES } from "@/config/routes";
+import MemberAvatar from "@/features/membership/components/MemberAvatar";
+import { initialOf } from "@/features/membership/components/MemberHero";
+import TierBackdrop from "@/features/membership/components/TierBackdrop";
+import TierBadge from "@/features/membership/components/TierBadge";
+import { useMemberTier } from "@/features/membership/useMemberTier";
 
 export default function CustomerSidebar() {
   const { user } = useAuth();
   const pathname = usePathname() ?? "";
+  const memberTier = useMemberTier();
 
   const displayName = user?.fullName ?? "Khách hàng";
-  const avatarInitial = displayName.trim().charAt(0).toUpperCase() || "K";
+  const avatarInitial = initialOf(displayName);
 
   const isAccountActive = pathname === ROUTES.profile.root;
   const isOrdersActive = pathname.startsWith(ROUTES.profile.orders);
@@ -46,7 +52,7 @@ export default function CustomerSidebar() {
     },
     {
       href: ROUTES.profile.subscriptions,
-      label: "Gói hội viên",
+      label: "Bundle",
       active: isSubscriptionActive,
       icon: <Crown size={16} className={isSubscriptionActive ? "text-black" : "text-primary-ink"} />,
     },
@@ -79,17 +85,28 @@ export default function CustomerSidebar() {
   return (
     <aside className="neo-box-no-hover w-full shrink-0 bg-white p-4 lg:w-60">
       {/* User Info */}
-      <div className="flex items-center gap-3 border-b-2 border-black pb-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center border-2 border-black bg-primary text-base font-black text-black shadow-[2px_2px_0_0_#000]">
-          {avatarInitial}
-        </div>
-        <div className="min-w-0">
-          <p className="truncate text-xs font-black uppercase text-black">
+      <div
+        className={
+          memberTier
+            ? "mt-scene flex items-center gap-3 border-2 border-black px-3 pb-3 pt-6"
+            : "flex items-center gap-3 border-b-2 border-black pb-4"
+        }
+      >
+        {memberTier && <TierBackdrop tier={memberTier} />}
+        {memberTier ? (
+          <MemberAvatar initial={avatarInitial} tier={memberTier} size={44} />
+        ) : (
+          <MemberAvatar initial={avatarInitial} tier={null} size={44} className="shadow-[2px_2px_0_0_#000]" />
+        )}
+        <div className={`min-w-0 ${memberTier ? "mt-on-backdrop" : ""}`}>
+          <p className={`truncate text-xs font-black uppercase ${memberTier ? "" : "text-black"}`}>
             {displayName}
           </p>
+          {memberTier && <TierBadge tier={memberTier} />}
           <Link
             href={ROUTES.profile.root}
-            className="cursor-pointer mt-0.5 inline-flex items-center gap-1 text-[11px] font-bold text-text-muted hover:text-primary-ink hover:underline"
+            className={`cursor-pointer mt-0.5 flex w-fit items-center gap-1 text-[11px] font-bold hover:underline ${memberTier ? "" : "text-text-muted hover:text-primary-ink"
+              }`}
           >
             <Edit2 size={11} /> Sửa hồ sơ
           </Link>
@@ -102,11 +119,10 @@ export default function CustomerSidebar() {
           <Link
             key={item.href}
             href={item.href}
-            className={`cursor-pointer flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-xs font-black uppercase tracking-wider transition-all ${
-              item.active
+            className={`cursor-pointer flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-xs font-black uppercase tracking-wider transition-all ${item.active
                 ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
                 : "border-transparent text-text-main hover:border-black hover:bg-gray-50"
-            }`}
+              }`}
           >
             {item.icon}
             <span className="truncate">{item.label}</span>

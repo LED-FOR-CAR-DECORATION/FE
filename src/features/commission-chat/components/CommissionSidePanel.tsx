@@ -15,8 +15,8 @@ import { DeliverableCard, RevisionCard, type CardContext } from "./CommissionCar
 
 /** Bản designer nộp nhưng chưa giao cho khách (chỉ staff thấy). */
 const UNRELEASED_LABELS: Record<string, string> = {
-  PENDING_STAFF_REVIEW: "Chờ staff duyệt",
-  STAFF_REJECTED: "Staff từ chối",
+  PENDING_STAFF_REVIEW: "Chờ nhân viên duyệt",
+  STAFF_REJECTED: "Nhân viên từ chối",
 };
 
 type Sheet = "request" | "price" | "references";
@@ -152,8 +152,8 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
               ["Khách hàng", viewer === "STAFF" ? info.customerName : undefined],
               ["Điện thoại", viewer === "STAFF" ? info.customerPhone : undefined],
               ["Kích thước LED", info.targetMatrixDimensions],
-              ["Staff phụ trách", info.assignedStaffName],
-              ["Designer", viewer === "STAFF" ? info.assignedDesignerName : undefined],
+              ["Nhân viên phụ trách", info.assignedStaffName],
+              ["Họa sĩ", viewer === "STAFF" ? info.assignedDesignerName : undefined],
               ["Ngày tạo", formatDateTime(info.createdAt)],
             ]} />
             <div>

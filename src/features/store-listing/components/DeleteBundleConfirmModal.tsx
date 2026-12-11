@@ -2,17 +2,17 @@
 
 import { useState } from "react";
 import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
-import { apiDeleteBundle, type ManagedBundleItem } from "@/lib/api/bundles";
+import { apiDeleteBundle, type ManagedBundleItem } from "@/lib/api/Bundles";
 import StoreModal from "./StoreModal";
 
 interface DeleteBundleConfirmModalProps {
-  bundle: ManagedBundleItem;
+  Bundle: ManagedBundleItem;
   onClose: () => void;
   onSuccess: () => void;
 }
 
 export default function DeleteBundleConfirmModal({
-  bundle,
+  Bundle,
   onClose,
   onSuccess,
 }: DeleteBundleConfirmModalProps) {
@@ -23,13 +23,13 @@ export default function DeleteBundleConfirmModal({
     setIsDeleting(true);
     setErrorMessage(null);
     try {
-      await apiDeleteBundle(bundle.bundleId);
+      await apiDeleteBundle(Bundle.BundleId);
       onSuccess();
       onClose();
     } catch (err: any) {
-      console.error("Delete bundle failed:", err);
+      console.error("Delete Bundle failed:", err);
       const msg =
-        err?.response?.data?.message || err?.message || "Xóa gói combo thất bại.";
+        err?.response?.data?.message || err?.message || "Xóa Bundle thất bại.";
       setErrorMessage(msg);
       setIsDeleting(false);
     }
@@ -37,9 +37,9 @@ export default function DeleteBundleConfirmModal({
 
   return (
     <StoreModal
-      title="Xóa / Ngưng gói Combo?"
-      description={`Bạn có chắc chắn muốn xóa gói "${bundle.bundleName}" (Mã #${bundle.bundleId})?`}
-      icon={<AlertTriangle size={18} />}
+      title="Xóa / Ngưng Bundle?"
+      description={`Bạn có chắc chắn muốn xóa gói "${Bundle.BundleName} " (Mã #${Bundle.BundleId})?`}
+      icon={< AlertTriangle size={18} />}
       iconBoxClassName="bg-[#fecaca]"
       onClose={onClose}
       busy={isDeleting}
@@ -75,31 +75,15 @@ export default function DeleteBundleConfirmModal({
         </>
       }
     >
-      <div className="space-y-3">
-        <div className="border-2 border-black bg-[#fef08a]/70 p-3.5 text-xs font-medium text-black shadow-[2px_2px_0_0_#000]">
-          <p className="mb-1.5 font-black uppercase tracking-wide">
-            Quy tắc bảo toàn dữ liệu (BR-FL5-03):
-          </p>
-          <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed">
-            <li>
-              Nếu gói combo đã từng được khách hàng đặt mua, hệ thống sẽ thực hiện{" "}
-              <strong className="font-black">Soft-delete</strong> (chuyển sang trạng thái{" "}
-              <em>Đã lưu trữ / Đã xóa</em>) để giữ nguyên lịch sử đơn hàng.
-            </li>
-            <li>Nếu chưa từng có đơn hàng nào, hệ thống sẽ tự động gỡ bỏ gói.</li>
-          </ul>
+      {errorMessage && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 border-2 border-black bg-[#fee2e2] p-3 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]"
+        >
+          <AlertTriangle size={15} className="mt-0.5 shrink-0 text-red-700" aria-hidden="true" />
+          <span>{errorMessage}</span>
         </div>
-
-        {errorMessage && (
-          <div
-            role="alert"
-            className="flex items-start gap-2 border-2 border-black bg-[#fee2e2] p-3 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]"
-          >
-            <AlertTriangle size={15} className="mt-0.5 shrink-0 text-red-700" aria-hidden="true" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
-      </div>
-    </StoreModal>
+      )}
+    </StoreModal >
   );
 }

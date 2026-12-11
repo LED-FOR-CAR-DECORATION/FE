@@ -356,7 +356,7 @@ export default function MyCharactersPage() {
           </button>
 
           <Link
-            href={ROUTES.designer.characters}
+            href={ROUTES.designer.publish}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#3f9660] bg-[#eefaf1] px-3.5 py-2 text-xs font-black text-[#198653] shadow-sm transition hover:bg-[#d9f5df]"
           >
             <Store size={15} />
@@ -364,7 +364,7 @@ export default function MyCharactersPage() {
           </Link>
 
           <Link
-            href={ROUTES.designer.characters}
+            href={ROUTES.designer.root}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[#3f9660] bg-gradient-to-br from-[#8bd49f] to-[#5fb97d] px-4 py-2 text-xs font-black text-[#10351f] shadow-[2px_2px_0_#c6e8cd] transition hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#c6e8cd]"
           >
             <Palette size={15} />
@@ -608,7 +608,7 @@ export default function MyCharactersPage() {
               </button>
             ) : (
               <Link
-                href={ROUTES.designer.characters}
+                href={ROUTES.designer.root}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#198653] px-4 py-2.5 text-xs font-black text-white shadow-sm transition hover:bg-[#12633f]"
               >
                 <Plus size={15} />
@@ -1133,7 +1133,7 @@ export default function MyCharactersPage() {
                   {uploadingVersion ? "Đang tải lên..." : "Chọn tệp tải lên"}
                 </button>
                 <Link
-                  href={ROUTES.designer.characters}
+                  href={ROUTES.designer.root}
                   className="mt-2.5 ml-2 inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-3.5 py-1.5 text-xs font-black text-white shadow-sm transition hover:from-emerald-700 hover:to-teal-700"
                 >
                   <Plus size={13} />

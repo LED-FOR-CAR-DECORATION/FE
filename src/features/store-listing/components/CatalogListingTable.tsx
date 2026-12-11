@@ -5,7 +5,7 @@ import { Archive, CheckCircle2, Cpu, Edit, Trash2, Undo2 } from "lucide-react";
 import { fetchManagedStoreProducts, type BackendProductStatus } from "@/lib/api/products";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import type { ProductType } from "@/features/cart/types";
-import { formatDateTime, formatVnd } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreListingToolbar, {
   computeStatusCounts,
@@ -25,8 +25,9 @@ import {
   storeRowClass,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
 
-type CatalogKind = Extract<ProductType, "LED_MODEL" | "BUNDLE">;
+type CatalogKind = Extract<ProductType, "LED_MODEL" | "Bundle">;
 
 export interface StoreCatalogItem extends CatalogProduct {
   status?: BackendProductStatus;
@@ -39,10 +40,10 @@ const COPY: Record<CatalogKind, { label: string; unitLabel: string; nameHeading:
     unitLabel: "mẫu LED",
     nameHeading: "Tên mẫu LED",
   },
-  BUNDLE: {
-    label: "Gói sản phẩm",
-    unitLabel: "gói sản phẩm",
-    nameHeading: "Tên gói sản phẩm",
+  Bundle: {
+    label: "Bundle",
+    unitLabel: "Bundle",
+    nameHeading: "Tên Bundle",
   },
 };
 
@@ -89,7 +90,7 @@ export default function CatalogListingTable({
     setInternalLoading(true);
     setInternalError(null);
     fetchManagedStoreProducts({
-      productType: kind === "LED_MODEL" ? "LED" : "BUNDLE",
+      productType: kind === "LED_MODEL" ? "LED" : "Bundle",
       size: 200,
     })
       .then((res) => {
@@ -164,7 +165,7 @@ export default function CatalogListingTable({
     setSearchQuery("");
   };
 
-  const isBundle = kind === "BUNDLE";
+  const isBundle = kind === "Bundle";
   const headings: { label: string; className?: string }[] = [
     { label: "Mã sản phẩm", className: "w-[108px]" },
     { label: "Ảnh đại diện", className: "w-[88px]" },
@@ -190,6 +191,8 @@ export default function CatalogListingTable({
         onRefresh={onRefresh}
         onReset={resetFilters}
         canReset={hasFilters}
+        hiddenStatuses={["REJECTED"]}
+        statusLabels={{ UNPUBLISHED: "Chờ mở bán" }}
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
@@ -274,16 +277,16 @@ export default function CatalogListingTable({
                       >
                         {isBundle
                           ? `${item.components?.length ?? 0} sản phẩm: ${(item.components ?? [])
-                              .map((component) => component.name)
-                              .join(", ")}`
+                            .map((component) => component.name)
+                            .join(", ")}`
                           : item.description || "—"}
                       </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-sm font-black text-primary-ink tabular-nums">
-                      {formatVnd(item.price)}
+                      {formatPrice(item.price)}
                     </td>
                     <td className="px-4 py-2.5">
-                      <StatusBadge status={status} />
+                      <StatusBadge status={status} labels={{ UNPUBLISHED: "Chờ mở bán" }} />
                     </td>
                     {!isBundle && (
                       <td className="whitespace-nowrap px-4 py-2.5 text-right">

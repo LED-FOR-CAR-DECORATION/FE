@@ -19,9 +19,9 @@ import {
   fetchManagedBundles,
   type BundleConstituentItem,
   type ManagedBundleItem,
-} from "@/lib/api/bundles";
+} from "@/lib/api/Bundles";
 import { fetchManagedStoreProducts, fetchStoreProductDetail } from "@/lib/api/products";
-import { formatDateTime, formatVnd } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreListingToolbar, {
   computeStatusCounts,
@@ -43,6 +43,7 @@ import {
   storeRowClass,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
 
 interface EnrichedBundleItem extends ManagedBundleItem {
   thumbnailUrl?: string;
@@ -51,11 +52,11 @@ interface EnrichedBundleItem extends ManagedBundleItem {
 
 interface BundleListingTableProps {
   canManage?: boolean;
-  onEdit?: (bundle: ManagedBundleItem) => void;
-  onPublish?: (bundle: ManagedBundleItem) => void;
-  onArchive?: (bundle: ManagedBundleItem) => void;
-  onUnlist?: (bundle: ManagedBundleItem) => void;
-  onDelete?: (bundle: ManagedBundleItem) => void;
+  onEdit?: (Bundle: ManagedBundleItem) => void;
+  onPublish?: (Bundle: ManagedBundleItem) => void;
+  onArchive?: (Bundle: ManagedBundleItem) => void;
+  onUnlist?: (Bundle: ManagedBundleItem) => void;
+  onDelete?: (Bundle: ManagedBundleItem) => void;
   onCreate?: () => void;
   onCountChange?: (count: number) => void;
   refreshTrigger?: number;
@@ -64,7 +65,7 @@ interface BundleListingTableProps {
 const HEADINGS: { label: string; className?: string }[] = [
   { label: "Mã sản phẩm", className: "w-[108px]" },
   { label: "Ảnh đại diện", className: "w-[88px]" },
-  { label: "Tên gói sản phẩm" },
+  { label: "Tên Bundle" },
   { label: "Thành phần", className: "w-[132px]" },
   { label: "Giá bán", className: "w-[160px]" },
   { label: "Trạng thái", className: "w-[132px]" },
@@ -81,7 +82,7 @@ export default function BundleListingTable({
   onCountChange,
   refreshTrigger = 0,
 }: BundleListingTableProps) {
-  const [bundles, setBundles] = useState<EnrichedBundleItem[]>([]);
+  const [Bundles, setBundles] = useState<EnrichedBundleItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState<StoreStatusFilter>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -91,19 +92,19 @@ export default function BundleListingTable({
   const [inspectLoading, setInspectLoading] = useState(false);
   const [inspectError, setInspectError] = useState<string | null>(null);
 
-  const openInspectModal = async (bundle: EnrichedBundleItem) => {
-    setInspectBundle(bundle);
+  const openInspectModal = async (Bundle: EnrichedBundleItem) => {
+    setInspectBundle(Bundle);
     setInspectItems([]);
     setInspectError(null);
     setInspectLoading(true);
     try {
-      const detail = await fetchManagedBundleDetail(bundle.bundleId);
+      const detail = await fetchManagedBundleDetail(Bundle.BundleId);
       setInspectItems(detail.items ?? []);
     } catch {
       try {
-        const publicDetail = await fetchStoreProductDetail(bundle.productId);
+        const publicDetail = await fetchStoreProductDetail(Bundle.productId);
         setInspectItems(
-          (publicDetail?.bundleDetails?.items ?? []).map((bi) => ({
+          (publicDetail?.BundleDetails?.items ?? []).map((bi) => ({
             itemType: bi.itemType,
             productId: bi.productId,
             modelId: bi.modelId,
@@ -121,7 +122,7 @@ export default function BundleListingTable({
           })),
         );
       } catch {
-        setInspectError("Không thể tải danh sách sản phẩm trong gói Combo.");
+        setInspectError("Không thể tải danh sách sản phẩm trong Bundle.");
       }
     } finally {
       setInspectLoading(false);
@@ -132,33 +133,33 @@ export default function BundleListingTable({
     setIsLoading(true);
     setError(null);
     try {
-      const bundlesRes = await fetchManagedBundles({ size: 100 });
+      const BundlesRes = await fetchManagedBundles({ size: 100 });
       // BE mới trả sẵn thumbnailUrl/updatedAt (API #15); BE cũ thì ghép với danh sách sản phẩm như trước.
-      const hasEmbeddedProductInfo = bundlesRes.items.every((bundle) => "thumbnailUrl" in bundle);
+      const hasEmbeddedProductInfo = BundlesRes.items.every((Bundle) => "thumbnailUrl" in Bundle);
       const productsRes = hasEmbeddedProductInfo
         ? { items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"] }
-        : await fetchManagedStoreProducts({ productType: "BUNDLE", size: 200 }).catch(() => ({
-            items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
-          }));
+        : await fetchManagedStoreProducts({ productType: "Bundle", size: 200 }).catch(() => ({
+          items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
+        }));
 
       const productById = new Map(
         productsRes.items.map((product) => [product.productId, product]),
       );
 
-      const enriched: EnrichedBundleItem[] = bundlesRes.items.map((bundle) => {
-        const linked = productById.get(bundle.productId);
+      const enriched: EnrichedBundleItem[] = BundlesRes.items.map((Bundle) => {
+        const linked = productById.get(Bundle.productId);
         return {
-          ...bundle,
-          thumbnailUrl: bundle.thumbnailUrl || linked?.thumbnailUrl || linked?.galleryUrls?.[0] || undefined,
-          updatedAt: bundle.updatedAt ?? linked?.updatedAt ?? linked?.createdAt ?? undefined,
+          ...Bundle,
+          thumbnailUrl: Bundle.thumbnailUrl || linked?.thumbnailUrl || linked?.galleryUrls?.[0] || undefined,
+          updatedAt: Bundle.updatedAt ?? linked?.updatedAt ?? linked?.createdAt ?? undefined,
         };
       });
 
       setBundles(enriched);
-      onCountChange?.(bundlesRes.totalElements);
+      onCountChange?.(BundlesRes.totalElements);
     } catch (err) {
-      console.error("Failed to load managed bundles:", err);
-      setError("Không thể tải danh sách gói sản phẩm. Vui lòng thử lại.");
+      console.error("Failed to load managed Bundles:", err);
+      setError("Không thể tải danh sách Bundle. Vui lòng thử lại.");
     } finally {
       setIsLoading(false);
     }
@@ -170,25 +171,25 @@ export default function BundleListingTable({
   }, [refreshTrigger]);
 
   const statusCounts = useMemo(
-    () => computeStatusCounts(bundles, (b) => b.status),
-    [bundles],
+    () => computeStatusCounts(Bundles, (b) => b.status),
+    [Bundles],
   );
 
   const filteredBundles = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return bundles.filter((b) => {
+    return Bundles.filter((b) => {
       if (statusFilter !== "ALL" && b.status !== statusFilter) {
         return false;
       }
       if (!q) return true;
       return (
-        b.bundleName.toLowerCase().includes(q) ||
-        String(b.bundleId).includes(q) ||
+        b.BundleName.toLowerCase().includes(q) ||
+        String(b.BundleId).includes(q) ||
         String(b.productId).includes(q) ||
         (b.description && b.description.toLowerCase().includes(q))
       );
     });
-  }, [bundles, searchQuery, statusFilter]);
+  }, [Bundles, searchQuery, statusFilter]);
 
   const hasFilters = statusFilter !== "ALL" || searchQuery !== "";
   const {
@@ -217,16 +218,17 @@ export default function BundleListingTable({
         isLoading={isLoading}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Tìm kiếm gói sản phẩm theo tên hoặc mã…"
+        searchPlaceholder="Tìm kiếm Bundle theo tên hoặc mã…"
         onRefresh={loadBundles}
         onReset={resetFilters}
         canReset={hasFilters}
+        hiddenStatuses={["REJECTED", "UNPUBLISHED"]}
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
         <table className={STORE_TABLE_CLASS}>
           <caption className="sr-only">
-            Danh sách gói sản phẩm đang quản lý trên cửa hàng
+            Danh sách Bundle đang quản lý trên cửa hàng
           </caption>
           <thead className={STORE_THEAD_CLASS}>
             <tr>
@@ -254,11 +256,11 @@ export default function BundleListingTable({
               <StoreEmptyRow
                 colSpan={HEADINGS.length}
                 message={
-                  bundles.length === 0
-                    ? "Chưa có gói sản phẩm nào được niêm yết trên cửa hàng."
-                    : "Không tìm thấy gói sản phẩm phù hợp với bộ lọc."
+                  Bundles.length === 0
+                    ? "Chưa có Bundle nào được niêm yết trên cửa hàng."
+                    : "Không tìm thấy Bundle phù hợp với bộ lọc."
                 }
-                hasActiveFilters={bundles.length > 0 && hasFilters}
+                hasActiveFilters={Bundles.length > 0 && hasFilters}
                 onResetFilters={resetFilters}
                 action={
                   canManage && onCreate ? (
@@ -267,7 +269,7 @@ export default function BundleListingTable({
                       onClick={onCreate}
                       icon={<Plus size={13} />}
                     >
-                      Tạo gói sản phẩm
+                      Tạo Bundle
                     </StoreActionButton>
                   ) : undefined
                 }
@@ -277,60 +279,60 @@ export default function BundleListingTable({
             {!isLoading &&
               ready &&
               !error &&
-              pagedItems.map((bundle) => {
+              pagedItems.map((Bundle) => {
                 const discount =
-                  bundle.originalPrice && bundle.originalPrice > bundle.bundlePrice
-                    ? Math.round((1 - bundle.bundlePrice / bundle.originalPrice) * 100)
+                  Bundle.originalPrice && Bundle.originalPrice > Bundle.BundlePrice
+                    ? Math.round((1 - Bundle.BundlePrice / Bundle.originalPrice) * 100)
                     : 0;
-                const isDeleted = bundle.status === "DELETED";
+                const isDeleted = Bundle.status === "DELETED";
 
                 return (
-                  <tr key={bundle.bundleId} className={storeRowClass(isDeleted)}>
+                  <tr key={Bundle.BundleId} className={storeRowClass(isDeleted)}>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <span className="inline-flex items-center border border-black bg-gray-100 px-1.5 py-0.5 font-mono text-[11px] font-black text-black tabular-nums">
-                        #{bundle.productId}
+                        #{Bundle.productId}
                       </span>
                     </td>
                     <td className="px-4 py-2.5">
                       <StoreThumbnail
-                        src={bundle.thumbnailUrl}
-                        alt={`Ảnh đại diện của ${bundle.bundleName}`}
+                        src={Bundle.thumbnailUrl}
+                        alt={`Ảnh đại diện của ${Bundle.BundleName}`}
                         fallback={<Boxes size={18} aria-hidden="true" />}
                         pixelated
                       />
                     </td>
                     <td className="px-4 py-2.5">
                       <p
-                        title={bundle.bundleName}
+                        title={Bundle.BundleName}
                         className={`truncate text-xs font-black uppercase sm:text-sm ${isDeleted ? "line-through text-text-muted" : "text-black"}`}
                       >
-                        {bundle.bundleName}
+                        {Bundle.BundleName}
                       </p>
                       <p className="truncate text-[11px] font-medium text-text-muted tabular-nums">
-                        {bundle.updatedAt
-                          ? `Cập nhật lúc ${formatDateTime(bundle.updatedAt)}`
-                          : bundle.description || "Chưa có mô tả"}
+                        {Bundle.updatedAt
+                          ? `Cập nhật lúc ${formatDateTime(Bundle.updatedAt)}`
+                          : Bundle.description || "Chưa có mô tả"}
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <button
                         type="button"
-                        onClick={() => void openInspectModal(bundle)}
-                        title="Xem các sản phẩm có trong gói Combo"
+                        onClick={() => void openInspectModal(Bundle)}
+                        title="Xem các sản phẩm có trong Bundle"
                         className="inline-flex cursor-pointer items-center gap-1.5 border border-black bg-primary/35 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] transition-colors hover:bg-primary tabular-nums"
                       >
                         <Eye size={12} className="text-black" aria-hidden="true" />
-                        {bundle.itemCount} mục · Xem
+                        {Bundle.itemCount} mục · Xem
                       </button>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <p className="text-sm font-black text-primary-ink tabular-nums">
-                        {formatVnd(bundle.bundlePrice)}
+                        {formatPrice(Bundle.BundlePrice)}
                       </p>
                       {discount > 0 && (
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <span className="text-[11px] font-medium text-text-muted line-through tabular-nums">
-                            {formatVnd(bundle.originalPrice)}
+                            {formatPrice(Bundle.originalPrice)}
                           </span>
                           <span className="border border-black bg-[#fecaca] px-1.5 py-0.2 text-[10px] font-black text-black tabular-nums">
                             -{discount}%
@@ -339,7 +341,7 @@ export default function BundleListingTable({
                       )}
                     </td>
                     <td className="px-4 py-2.5">
-                      <StatusBadge status={bundle.status} />
+                      <StatusBadge status={Bundle.status} />
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-right">
                       {isDeleted ? null : (
@@ -348,45 +350,45 @@ export default function BundleListingTable({
                             <StoreHoverActionButton
                               tone="primary"
                               label="Sửa"
-                              aria-label={`Sửa ${bundle.bundleName}`}
+                              aria-label={`Sửa ${Bundle.BundleName}`}
                               disabled={!canManage}
                               title={actionTitle ?? "Sửa"}
-                              onClick={() => onEdit(bundle)}
+                              onClick={() => onEdit(Bundle)}
                               icon={<Edit className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                             />
                           )}
-                          {bundle.status === "UNPUBLISHED" && onPublish && (
+                          {Bundle.status === "UNPUBLISHED" && onPublish && (
                             <StoreHoverActionButton
                               tone="approve"
                               label="Mở bán"
-                              aria-label={`Mở bán ${bundle.bundleName}`}
+                              aria-label={`Mở bán ${Bundle.BundleName}`}
                               disabled={!canManage}
                               title={actionTitle ?? "Mở bán"}
-                              onClick={() => onPublish(bundle)}
+                              onClick={() => onPublish(Bundle)}
                               icon={<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                             />
                           )}
-                          {bundle.status === "ARCHIVED" && onPublish && (
+                          {Bundle.status === "ARCHIVED" && onPublish && (
                             <StoreHoverActionButton
                               tone="approve"
                               labelSize="medium"
                               label="Mở bán lại"
-                              aria-label={`Mở bán lại ${bundle.bundleName}`}
+                              aria-label={`Mở bán lại ${Bundle.BundleName}`}
                               disabled={!canManage}
                               title={actionTitle ?? "Mở bán lại"}
-                              onClick={() => onPublish(bundle)}
+                              onClick={() => onPublish(Bundle)}
                               icon={<Undo2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                             />
                           )}
-                          {bundle.status !== "ARCHIVED" && onArchive && (
+                          {Bundle.status !== "ARCHIVED" && onArchive && (
                             <StoreHoverActionButton
                               tone="neutral"
                               labelSize="medium"
                               label="Ngừng bán"
-                              aria-label={`Ngừng bán ${bundle.bundleName}`}
+                              aria-label={`Ngừng bán ${Bundle.BundleName}`}
                               disabled={!canManage}
                               title={actionTitle ?? "Ngừng bán"}
-                              onClick={() => onArchive(bundle)}
+                              onClick={() => onArchive(Bundle)}
                               icon={<Archive className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                             />
                           )}
@@ -394,10 +396,10 @@ export default function BundleListingTable({
                             <StoreHoverActionButton
                               tone="danger"
                               label="Xóa"
-                              aria-label={`Xóa ${bundle.bundleName}`}
+                              aria-label={`Xóa ${Bundle.BundleName}`}
                               disabled={!canManage}
                               title={actionTitle ?? "Xóa"}
-                              onClick={() => onDelete(bundle)}
+                              onClick={() => onDelete(Bundle)}
                               icon={<Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                             />
                           )}
@@ -408,8 +410,8 @@ export default function BundleListingTable({
                 );
               })}
           </tbody>
-        </table>
-      </div>
+        </table >
+      </div >
 
       {!error && (
         <StoreTablePagination
@@ -417,19 +419,19 @@ export default function BundleListingTable({
           size={pageSize}
           totalElements={totalElements}
           totalPages={totalPages}
-          totalUnfilteredCount={bundles.length}
-          unitLabel="gói sản phẩm"
+          totalUnfilteredCount={Bundles.length}
+          unitLabel="Bundle"
           onPageChange={setPage}
           disabled={isLoading || !ready}
-          ariaLabel="Phân trang danh sách gói sản phẩm"
+          ariaLabel="Phân trang danh sách Bundle"
         />
       )}
 
       {inspectBundle && (
         <StoreModal
-          title={inspectBundle.bundleName}
-          badge={`THÀNH PHẦN GÓI COMBO #${inspectBundle.bundleId}`}
-          description={inspectBundle.description || "Danh sách các sản phẩm cấu thành gói Combo."}
+          title={inspectBundle.BundleName}
+          badge={`THÀNH PHẦN Bundle #${inspectBundle.BundleId}`}
+          description={inspectBundle.description || "Danh sách các sản phẩm cấu thành Bundle."}
           icon={<Boxes size={18} />}
           iconBoxClassName="bg-primary/35"
           onClose={() => setInspectBundle(null)}
@@ -455,7 +457,7 @@ export default function BundleListingTable({
             </div>
           ) : inspectItems.length === 0 ? (
             <div className="border-2 border-dashed border-black/30 bg-gray-50 p-6 text-center text-xs font-bold text-text-muted">
-              Gói Combo này hiện chưa có thành phần nào.
+              Bundle này hiện chưa có thành phần nào.
             </div>
           ) : (
             <div className="space-y-4">
@@ -463,8 +465,8 @@ export default function BundleListingTable({
                 {inspectItems.map((it, idx) => {
                   const isLed = it.itemType === "LED" || it.modelId != null;
                   const name = isLed
-                    ? it.modelName || `Tấm LED #${it.modelId ?? idx + 1}`
-                    : it.characterName || `Nhân vật #${it.characterId ?? it.versionId ?? idx + 1}`;
+                    ? it.modelName || `Tấm LED #${it.modelId ?? idx + 1} `
+                    : it.characterName || `Nhân vật #${it.characterId ?? it.versionId ?? idx + 1} `;
                   const thumb = isLed ? it.thumbnailUrl : it.previewGifUrl || it.thumbnailUrl;
                   const resolution =
                     isLed && it.specifications && it.specifications.resolution
@@ -474,7 +476,7 @@ export default function BundleListingTable({
 
                   return (
                     <div
-                      key={`${isLed ? "LED" : "CHAR"}-${it.modelId ?? it.versionId ?? idx}`}
+                      key={`${isLed ? "LED" : "CHAR"} -${it.modelId ?? it.versionId ?? idx} `}
                       className="flex items-center justify-between gap-3 p-3"
                     >
                       <div className="flex min-w-0 items-center gap-3">
@@ -484,9 +486,8 @@ export default function BundleListingTable({
                             <img
                               src={thumb}
                               alt={name}
-                              className={`h-full w-full object-contain p-1 ${
-                                isLed ? "" : "[image-rendering:pixelated]"
-                              }`}
+                              className={`h - full w - full object - contain p - 1 ${isLed ? "" : "[image-rendering:pixelated]"
+                                } `}
                             />
                           ) : isLed ? (
                             <Cpu size={20} className="text-primary-ink" aria-hidden="true" />
@@ -498,9 +499,8 @@ export default function BundleListingTable({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black ${
-                                isLed ? "bg-[#fef08a]" : "bg-[#bae6fd]"
-                              }`}
+                              className={`border border - black px - 1.5 py - 0.5 text - [10px] font - black uppercase text - black ${isLed ? "bg-[#fef08a]" : "bg-[#bae6fd]"
+                                } `}
                             >
                               {isLed ? "Tấm LED" : "Nhân vật"}
                             </span>
@@ -519,9 +519,9 @@ export default function BundleListingTable({
                             {name}
                           </p>
                           <p className="text-[11px] font-medium text-text-muted tabular-nums">
-                            {unitPrice != null ? `Giá lẻ: ${formatVnd(unitPrice)}` : "Đã bao gồm"}
+                            {unitPrice != null ? `Giá lẻ: ${formatPrice(unitPrice)} ` : "Đã bao gồm"}
                             {isLed && it.stockQuantity != null
-                              ? ` · Tồn kho: ${it.stockQuantity}`
+                              ? ` · Tồn kho: ${it.stockQuantity} `
                               : ""}
                           </p>
                         </div>
@@ -533,7 +533,7 @@ export default function BundleListingTable({
                         </span>
                         {unitPrice != null && (
                           <p className="mt-1 text-xs font-black text-primary-ink tabular-nums">
-                            {formatVnd(unitPrice * it.quantity)}
+                            {formatPrice(unitPrice * it.quantity)}
                           </p>
                         )}
                       </div>
@@ -546,13 +546,13 @@ export default function BundleListingTable({
                 <div>
                   <span className="font-bold text-text-muted">Giá gốc: </span>
                   <span className="font-black text-black line-through tabular-nums">
-                    {formatVnd(inspectBundle.originalPrice)}
+                    {formatPrice(inspectBundle.originalPrice)}
                   </span>
                 </div>
                 <div>
-                  <span className="font-bold text-text-muted">Giá bán Combo: </span>
+                  <span className="font-bold text-text-muted">Giá bán Bundle: </span>
                   <span className="text-sm font-black text-primary-ink tabular-nums">
-                    {formatVnd(inspectBundle.bundlePrice)}
+                    {formatPrice(inspectBundle.BundlePrice)}
                   </span>
                 </div>
               </div>

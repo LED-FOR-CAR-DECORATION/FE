@@ -10,13 +10,13 @@ export type BundleDetail = {
     /**
      * Bundle identifier
      */
-    bundleId: number;
+    BundleId: number;
     /**
      * Bundle promotional title
      */
-    bundleName: string;
+    BundleName: string;
     /**
-     * Detailed description of the bundle package
+     * Detailed description of the Bundle package
      */
     description?: string | null;
     /**
@@ -24,19 +24,19 @@ export type BundleDetail = {
      */
     originalPrice?: number | null;
     /**
-     * Promotional bundle selling price in VND
+     * Promotional Bundle selling price in VND
      */
-    bundlePrice?: number | null;
+    BundlePrice?: number | null;
     /**
-     * ISO-8601 UTC bundle campaign start timestamp
+     * ISO-8601 UTC Bundle campaign start timestamp
      */
     startAt?: string | null;
     /**
-     * ISO-8601 UTC bundle campaign end timestamp
+     * ISO-8601 UTC Bundle campaign end timestamp
      */
     endAt?: string | null;
     /**
-     * Itemized hardware and digital components included in this bundle
+     * Itemized hardware and digital components included in this Bundle
      */
     items: Array<BundleItemDetail>;
 };

@@ -16,7 +16,7 @@ import { request as __request } from '../core/request';
 export class CommissionPricingManagementService {
     /**
      * Configure commission presets and the CUSTOM base mode
-     * Creates or fully replaces each listed tier, keyed by tierCode (case-insensitive); tiers not listed are unchanged and an unknown code creates a new preset. maxRevisions: BASIC = 1, ADVANCED = 3, others 1..5. CUSTOM cannot be deactivated, bundle or trigger on options, or carry a discount. Presets may bundle options of active SINGLE_SELECT/MULTI_SELECT rules (one per single-select rule); every bundled option's prerequisite chain (max depth 5) must be bundled or listed in triggerOptionIds. No CUSTOM-over-preset price floor; changes only affect future commission requests. Returns every tier after the update.
+     * Creates or fully replaces each listed tier, keyed by tierCode (case-insensitive); tiers not listed are unchanged and an unknown code creates a new preset. maxRevisions: BASIC = 1, ADVANCED = 3, others 1..5. CUSTOM cannot be deactivated, Bundle or trigger on options, or carry a discount. Presets may Bundle options of active SINGLE_SELECT/MULTI_SELECT rules (one per single-select rule); every Bundled option's prerequisite chain (max depth 5) must be Bundled or listed in triggerOptionIds. No CUSTOM-over-preset price floor; changes only affect future commission requests. Returns every tier after the update.
      * @param requestBody
      * @returns ApiResponseListManagementPricingTierResponse Presets updated
      * @throws ApiError
@@ -150,7 +150,7 @@ export class CommissionPricingManagementService {
     }
     /**
      * View management pricing tier detail
-     * Retrieves full details of a specific commission pricing tier, including bundled rule options and discount breakdown.
+     * Retrieves full details of a specific commission pricing tier, including Bundled rule options and discount breakdown.
      * @param tierId Unique ID of the pricing tier
      * @returns ManagementPricingTierResponse Pricing tier detail retrieved successfully
      * @throws ApiError

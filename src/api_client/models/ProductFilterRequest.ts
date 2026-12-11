@@ -50,7 +50,7 @@ export namespace ProductFilterRequest {
     export enum productType {
         LED = 'LED',
         CHARACTER = 'CHARACTER',
-        BUNDLE = 'BUNDLE',
+        Bundle = 'Bundle',
         SUBSCRIPTION = 'SUBSCRIPTION',
     }
     /**

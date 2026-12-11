@@ -11,7 +11,7 @@ export type ManagerRevenueDrilldownRequest = {
      */
     month?: string;
     /**
-     * Optional revenue category filter: ALL, HARDWARE, COMMISSION, BUNDLE, CHARACTER, SUBSCRIPTION
+     * Optional revenue category filter: ALL, HARDWARE, COMMISSION, Bundle, CHARACTER, SUBSCRIPTION
      */
     category?: string;
     /**

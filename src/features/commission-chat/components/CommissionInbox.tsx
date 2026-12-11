@@ -317,7 +317,7 @@ export default function CommissionInbox({ viewer, loadItems, filters, className 
             <span className="sr-only">Tìm hội thoại</span>
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-primary-ink" />
             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
-              placeholder={viewer === "CUSTOMER" ? "Tìm theo tên yêu cầu hoặc #mã" : "Tìm theo tên commission, #mã hoặc khách"}
+              placeholder={viewer === "CUSTOMER" ? "Tìm theo tên yêu cầu hoặc #mã" : "Tìm theo tên yêu cầu thiết kế, #mã hoặc khách"}
               className="min-h-11 w-full border-2 border-black bg-gray-50 pl-9 pr-3 text-sm font-medium text-text-main transition-colors focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black" />
           </label>
           <div role="tablist" aria-label="Lọc hội thoại" className="flex gap-1.5 overflow-x-auto pb-1">
@@ -399,7 +399,7 @@ export default function CommissionInbox({ viewer, loadItems, filters, className 
             <p className="text-base font-black uppercase text-black">Chọn một cuộc trò chuyện</p>
             <p className="max-w-xs text-xs font-medium">{viewer === "CUSTOMER"
               ? "Trao đổi với nhân viên LUMINTRA, xem bản xem trước và xác nhận chỉnh sửa cho từng yêu cầu thiết kế riêng."
-              : "Tin nhắn với khách, bản nháp chờ duyệt và thẻ chỉnh sửa của từng commission nằm ở đây."}</p>
+              : "Tin nhắn với khách, bản nháp chờ duyệt và thẻ chỉnh sửa của từng yêu cầu thiết kế nằm ở đây."}</p>
           </div>
         )}
       </section>

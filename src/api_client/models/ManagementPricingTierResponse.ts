@@ -4,7 +4,7 @@
 /* eslint-disable */
 import type { BundledOptionResponse } from './BundledOptionResponse';
 /**
- * Management pricing preset/tier detail including configuration, active status, trigger options, and bundled options
+ * Management pricing preset/tier detail including configuration, active status, trigger options, and Bundled options
  */
 export type ManagementPricingTierResponse = {
     /**
@@ -36,7 +36,7 @@ export type ManagementPricingTierResponse = {
      */
     savingsAmount?: number;
     /**
-     * Discount percentage applied to bundled options
+     * Discount percentage applied to Bundled options
      */
     discountPercent?: number;
     /**
@@ -64,11 +64,11 @@ export type ManagementPricingTierResponse = {
      */
     triggerOptionIds?: Array<number>;
     /**
-     * List of bundled rule options included in this tier
+     * List of Bundled rule options included in this tier
      */
     includedOptions?: Array<BundledOptionResponse>;
     /**
-     * List of option IDs bundled in this tier for fast management lookup
+     * List of option IDs Bundled in this tier for fast management lookup
      */
     includedOptionIds?: Array<number>;
 };

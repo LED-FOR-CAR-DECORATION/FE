@@ -13,6 +13,7 @@ export type ManagedSubscriptionResponse = {
     allAccessCharacters?: boolean;
     maxCommissionRevisions?: number;
     maxMobileProfiles?: number;
+    maxDiyDesigns?: number;
     status?: ManagedSubscriptionResponse.status;
     createdAt?: string;
     /**

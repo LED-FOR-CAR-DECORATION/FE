@@ -50,6 +50,7 @@ export const ROUTES = {
     tags: "/manager/tags",
     warranty: "/manager/warranty",
     characterOrders: "/manager/character-orders",
+    commissions: "/manager/commissions",
     commissionPricing: "/manager/commissions/pricing",
   },
   designer: {
@@ -90,7 +91,8 @@ export const loginPath = (returnUrl: string) => `${ROUTES.login}?returnUrl=${enc
 export function getRoleHomePath(role?: UserRole): string {
   switch (role) {
     case "ADMIN":
-      return ROUTES.admin.root;
+      // Admins land on system monitoring; there is no separate admin overview page.
+      return ROUTES.admin.monitoring;
     case "MANAGER":
       return ROUTES.manager.root;
     case "STAFF":
@@ -115,8 +117,17 @@ const ROLE_SECTIONS: Record<Exclude<UserRole, "CUSTOMER" | "ADMIN">, string[]> =
     ROUTES.staff.warranty,
     ROUTES.staff.profile,
   ],
-  // Ngoại lệ có chủ đích: Manager dùng chung hàng chờ yêu cầu thiết kế và hộp thư của Staff.
-  MANAGER: [ROUTES.manager.root, ROUTES.staff.commissions, ROUTES.staff.messages],
+  // Liệt kê từng trang: "Đơn nhân vật" không thuộc quyền Manager.
+  MANAGER: [
+    ROUTES.manager.inventory,
+    ROUTES.manager.store,
+    ROUTES.manager.tags,
+    ROUTES.manager.warranty,
+    ROUTES.manager.commissions,
+    ROUTES.manager.commissionPricing,
+    // Ngoại lệ có chủ đích: Manager dùng chung hàng chờ yêu cầu thiết kế của Staff, nhưng không có quyền vào phòng chat.
+    ROUTES.staff.commissions,
+  ],
   DESIGNER: [ROUTES.designer.root],
 };
 

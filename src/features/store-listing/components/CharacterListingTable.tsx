@@ -10,11 +10,13 @@ import {
   Sparkles,
   Trash2,
   Undo2,
+  XCircle,
 } from "lucide-react";
 import { formatDateTime } from "../format";
 import type { PublishMode, StoreCharacterRow, StoreProductStatus } from "../types";
 import StatusBadge, { STATUS_LABEL } from "./StatusBadge";
 import type { StoreStatusFilter } from "./StoreListingToolbar";
+import { formatPrice } from "@/lib/currency";
 import {
   STORE_FORBIDDEN_HINT,
   STORE_TABLE_CLASS,
@@ -42,6 +44,7 @@ interface CharacterListingTableProps {
   onPublish: (character: StoreCharacterRow, mode: PublishMode) => void;
   onUnlist: (character: StoreCharacterRow) => void;
   onEdit?: (character: StoreCharacterRow) => void;
+  onReject?: (character: StoreCharacterRow) => void;
   onArchive?: (character: StoreCharacterRow) => void;
   onDelete?: (character: StoreCharacterRow) => void;
   onCreateCharacter?: () => void;
@@ -56,16 +59,18 @@ const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "UNPUBLISHED", label: STATUS_LABEL.UNPUBLISHED },
   { value: "PUBLISHED", label: STATUS_LABEL.PUBLISHED },
   { value: "ARCHIVED", label: STATUS_LABEL.ARCHIVED },
+  { value: "REJECTED", label: STATUS_LABEL.REJECTED },
   { value: "DELETED", label: STATUS_LABEL.DELETED },
 ];
 
 const HEADINGS: { label: string; className?: string }[] = [
-  { label: "Mã sản phẩm", className: "w-[108px]" },
-  { label: "Ảnh đại diện", className: "w-[88px]" },
+  { label: "Mã sản phẩm", className: "w-[104px]" },
+  { label: "Ảnh đại diện", className: "w-[84px]" },
   { label: "Tên nhân vật" },
-  { label: "Nhà thiết kế", className: "w-[170px]" },
-  { label: "Trạng thái", className: "w-[136px]" },
-  { label: "Thao tác", className: "w-[276px] text-right" },
+  { label: "Giá bán", className: "w-[132px]" },
+  { label: "Nhà thiết kế", className: "w-[158px]" },
+  { label: "Trạng thái", className: "w-[130px]" },
+  { label: "Thao tác", className: "w-[250px] text-right" },
 ];
 
 export default function CharacterListingTable({
@@ -77,6 +82,7 @@ export default function CharacterListingTable({
   onPublish,
   onUnlist,
   onEdit,
+  onReject,
   onArchive,
   onDelete,
   onCreateCharacter,
@@ -260,6 +266,23 @@ export default function CharacterListingTable({
                       <p className="truncate text-[11px] font-medium text-text-muted tabular-nums">
                         Cập nhật lúc {formatDateTime(row.updatedAt)}
                       </p>
+                      {row.status === "REJECTED" && row.rawProduct?.rejectionReason && (
+                        <p
+                          title={row.rawProduct.rejectionReason}
+                          className="mt-0.5 line-clamp-1 text-[11px] font-bold text-red-700"
+                        >
+                          Lý do từ chối: {row.rawProduct.rejectionReason}
+                        </p>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-xs font-black tabular-nums">
+                      {row.status === "UNPUBLISHED" && (!row.basePrice || row.basePrice <= 0) ? (
+                        <span className="inline-flex items-center border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                          Chưa đặt giá
+                        </span>
+                      ) : (
+                        <span className="text-primary-ink">{formatPrice(row.basePrice ?? 0)}</span>
+                      )}
                     </td>
                     <td className="truncate whitespace-nowrap px-4 py-2.5 text-xs font-bold text-black">{row.creatorName}</td>
                     <td className="px-4 py-2.5">
@@ -272,6 +295,7 @@ export default function CharacterListingTable({
                         onPublish={onPublish}
                         onUnlist={onUnlist}
                         onEdit={onEdit}
+                        onReject={onReject}
                         onArchive={onArchive}
                         onDelete={onDelete}
                       />
@@ -306,6 +330,7 @@ interface RowActionsProps {
   onPublish: CharacterListingTableProps["onPublish"];
   onUnlist: CharacterListingTableProps["onUnlist"];
   onEdit?: CharacterListingTableProps["onEdit"];
+  onReject?: CharacterListingTableProps["onReject"];
   onArchive?: CharacterListingTableProps["onArchive"];
   onDelete?: CharacterListingTableProps["onDelete"];
 }
@@ -316,6 +341,7 @@ function RowActions({
   canManage,
   onPublish,
   onEdit,
+  onReject,
   onArchive,
   onDelete,
 }: RowActionsProps) {
@@ -351,6 +377,18 @@ function RowActions({
             onClick={() => onPublish(row, "review")}
             icon={<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
           />
+          {onReject && (
+            <StoreHoverActionButton
+              tone="danger"
+              labelSize="medium"
+              label="Từ chối"
+              aria-label={`Từ chối ${row.name}`}
+              disabled={!canManage}
+              title={title ?? "Từ chối mở bán nhân vật"}
+              onClick={() => onReject(row)}
+              icon={<XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+            />
+          )}
           {onArchive && (
             <StoreHoverActionButton
               tone="neutral"
@@ -364,6 +402,19 @@ function RowActions({
             />
           )}
         </>
+      )}
+
+      {row.status === "REJECTED" && (
+        <StoreHoverActionButton
+          tone="approve"
+          labelSize="medium"
+          label="Duyệt mở bán"
+          aria-label={`Duyệt mở bán lại ${row.name}`}
+          disabled={!canManage}
+          title={title ?? "Duyệt mở bán lại nhân vật"}
+          onClick={() => onPublish(row, "review")}
+          icon={<CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+        />
       )}
 
       {row.status === "PUBLISHED" && onArchive && (

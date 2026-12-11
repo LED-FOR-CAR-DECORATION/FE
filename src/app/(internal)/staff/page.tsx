@@ -29,6 +29,7 @@ import {
   type ModalSortMode,
 } from "@/features/staff/components/StaffTodoModals";
 import { ROUTES, staffOrderPath } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "Chờ thanh toán",
@@ -85,10 +86,6 @@ const PENDING_ORDER_PRIORITY: Record<string, number> = {
 };
 
 type ActiveStaffTodoModal = "orders" | "commissions" | "warranty" | null;
-
-function formatMoney(value: number) {
-  return `${value.toLocaleString("vi-VN")} VNĐ`;
-}
 
 function formatDateTime(value: string) {
   const parsed = new Date(value);
@@ -315,10 +312,10 @@ export default function StaffDashboard() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate pt-0.5 text-xs font-black uppercase leading-normal text-black group-hover:underline">
-              Trao đổi khách hàng (Inbox)
+              Tin nhắn khách hàng
             </span>
             <span className="block truncate text-[11px] font-medium leading-snug text-black/65">
-              Mở phòng chat commission
+              Trao đổi về yêu cầu thiết kế
             </span>
           </span>
           <ArrowRight
@@ -413,7 +410,7 @@ export default function StaffDashboard() {
                       </p>
                     </td>
                     <td className="whitespace-nowrap px-3.5 py-2 text-right align-middle font-mono text-sm font-black text-primary-ink tabular-nums">
-                      {formatMoney(order.total)}
+                      {formatPrice(order.total)}
                     </td>
                     <td className="whitespace-nowrap px-3.5 py-2 align-middle">
                       <span
@@ -465,7 +462,6 @@ export default function StaffDashboard() {
           onClose={() => setActiveTodoModal(null)}
           statusLabel={STATUS_LABEL}
           statusClass={STATUS_CLASS}
-          formatMoney={formatMoney}
           formatDateTime={formatDateTime}
         />
       )}

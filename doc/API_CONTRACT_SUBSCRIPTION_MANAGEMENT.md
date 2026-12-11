@@ -1,6 +1,6 @@
-# API Contract: Quản lý Gói Hội viên (Subscription Management)
+# API Contract: Quản lý Bundle (Subscription Management)
 
-Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Frontend và Backend phục vụ tính năng **Quản lý các Gói Hội viên (Subscription Plans)** dành cho quyền **MANAGER**.
+Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Frontend và Backend phục vụ tính năng **Quản lý các Bundle (Subscription Plans)** dành cho quyền **MANAGER**.
 
 ---
 
@@ -35,9 +35,9 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 
 ---
 
-## 3. Danh sách các API Quản lý Gói Hội viên
+## 3. Danh sách các API Quản lý Bundle
 
-### 3.1. Tạo mới Gói Hội viên (Create Subscription)
+### 3.1. Tạo mới Bundle (Create Subscription)
 
 - **Endpoint**: `POST /api/management/admin/store/subscriptions`
 - **HTTP Status thành công**: `201 Created`
@@ -54,10 +54,10 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 #### B. Request Body Schema (`CreateSubscriptionRequest`)
 | Thuộc tính | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Validation | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
-| `planName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)`, tự động `.strip()` | Tên hiển thị của gói hội viên |
+| `planName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)`, tự động `.strip()` | Tên hiển thị của Bundle |
 | `planCode` | `String` | **Có** | `@NotBlank`, `@Size(max = 100)`, tự động `.strip()`, duy nhất | Mã định danh duy nhất của gói (ví dụ: `PRO_MONTHLY`) |
 | `basePrice` | `BigDecimal` | **Có** | `@NotNull`, `@DecimalMin("0")`, `@Digits(integer = 10, fraction = 2)` | Giá bán gói (VND) |
-| `description` | `String` | Không | Văn bản tùy ý | Mô tả quyền lợi gói hội viên |
+| `description` | `String` | Không | Văn bản tùy ý | Mô tả quyền lợi Bundle |
 | `thumbnailUrl` | `String` | Không | `@Size(max = 500)`, `@URL`, `@Pattern(regexp = "https?://\\S+")` | URL ảnh đại diện gói |
 | `isLifetime` | `Boolean` | **Có** | `@NotNull` | `true` nếu là gói vĩnh viễn, `false` nếu là gói có thời hạn |
 | `durationDays` | `Integer` | **Có điều kiện** | `@Positive`; **bắt buộc** khi `isLifetime = false`, **phải là `null` / bỏ trống** khi `isLifetime = true` | Số ngày hiệu lực của gói |
@@ -113,7 +113,7 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 
 ---
 
-### 3.2. Lấy danh sách các Gói Hội viên (List Managed Subscriptions)
+### 3.2. Lấy danh sách các Bundle (List Managed Subscriptions)
 
 - **Endpoint**: `GET /api/management/admin/store/subscriptions`
 - **HTTP Status thành công**: `200 OK`
@@ -129,7 +129,7 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 #### B. Response `200 OK` (`List<ManagedSubscriptionResponse>`)
 | Thuộc tính | Kiểu dữ liệu | Mô tả |
 | :--- | :--- | :--- |
-| `subscriptionDetailId` | `Long` | ID chi tiết gói hội viên (dùng làm `{id}` khi gọi API Update) |
+| `subscriptionDetailId` | `Long` | ID chi tiết Bundle (dùng làm `{id}` khi gọi API Update) |
 | `productId` | `Long` | ID sản phẩm tương ứng trong bảng `PRODUCT` |
 | `planCode` | `String` | Mã định danh gói |
 | `planName` | `String` | Tên hiển thị gói |
@@ -177,7 +177,7 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 
 ---
 
-### 3.3. Cập nhật Gói Hội viên (Update Subscription)
+### 3.3. Cập nhật Bundle (Update Subscription)
 
 - **Endpoint**: `PUT /api/management/admin/store/subscriptions/{id}`
 - **HTTP Status thành công**: `200 OK`
@@ -188,12 +188,12 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 #### A. Path Parameters
 | Tham số | Kiểu dữ liệu | Ràng buộc | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `id` | `long` | `@Positive` | `subscriptionDetailId` của gói hội viên cần cập nhật |
+| `id` | `long` | `@Positive` | `subscriptionDetailId` của Bundle cần cập nhật |
 
 #### B. Request Body Schema (`UpdateSubscriptionRequest`)
 | Thuộc tính | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Validation | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
-| `planName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)`, tự động `.strip()` | Tên mới của gói hội viên (đồng bộ cả `productName`) |
+| `planName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)`, tự động `.strip()` | Tên mới của Bundle (đồng bộ cả `productName`) |
 | `basePrice` | `BigDecimal` | **Có** | `@NotNull`, `@DecimalMin("0")`, `@Digits(integer = 10, fraction = 2)` | Giá bán mới (VND) |
 | `description` | `String` | Không | Văn bản tùy ý | Mô tả mới của gói |
 | `thumbnailUrl` | `String` | Không | `@Size(max = 500)`, `@URL`, `@Pattern(regexp = "https?://\\S+")` | URL ảnh đại diện mới |
@@ -254,14 +254,14 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 | `400 Bad Request` | `INVALID_SUBSCRIPTION_DURATION` | Khi cập nhật: truyền `durationDays` cho gói `isLifetime = true`, hoặc bỏ trống `durationDays` cho gói `isLifetime = false` |
 | `401 Unauthorized` | `UNAUTHORIZED` | Thiếu hoặc sai JWT Token |
 | `403 Forbidden` | `FORBIDDEN` | Tài khoản không có Role `MANAGER` |
-| `404 Not Found` | `SUBSCRIPTION_NOT_FOUND` | Không tìm thấy gói hội viên theo `id`, hoặc sản phẩm tương ứng đã bị xóa (`DELETED`) |
+| `404 Not Found` | `SUBSCRIPTION_NOT_FOUND` | Không tìm thấy Bundle theo `id`, hoặc sản phẩm tương ứng đã bị xóa (`DELETED`) |
 | `404 Not Found` | `STORE_PRODUCT_TAG_NOT_FOUND` | Một hoặc nhiều `tagIds` khi tạo mới không tồn tại trong hệ thống |
-| `409 Conflict` | `PLAN_CODE_ALREADY_EXISTS` | `planCode` đã tồn tại khi tạo gói hội viên mới |
+| `409 Conflict` | `PLAN_CODE_ALREADY_EXISTS` | `planCode` đã tồn tại khi tạo Bundle mới |
 
 ---
 
 ## 5. Lưu ý về vòng đời trạng thái (Publish / Ẩn gói)
 
-- Gói hội viên sau khi tạo mới luôn mang trạng thái `UNPUBLISHED`.
-- Để **Công khai (`PUBLISHED`)** hoặc **Ẩn (`HIDDEN`)** gói hội viên trên Store, sử dụng API quản lý trạng thái sản phẩm chung của Store (`PATCH /api/management/admin/store/products/{productId}/status`) với `productId` tương ứng.
+- Bundle sau khi tạo mới luôn mang trạng thái `UNPUBLISHED`.
+- Để **Công khai (`PUBLISHED`)** hoặc **Ẩn (`HIDDEN`)** Bundle trên Store, sử dụng API quản lý trạng thái sản phẩm chung của Store (`PATCH /api/management/admin/store/products/{productId}/status`) với `productId` tương ứng.
 

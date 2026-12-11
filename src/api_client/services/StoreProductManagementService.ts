@@ -85,7 +85,7 @@ export class StoreProductManagementService {
         });
     }
     /**
-     * Archive or soft-delete a bundle
+     * Archive or soft-delete a Bundle
      * @param id
      * @returns void
      * @throws ApiError
@@ -95,15 +95,15 @@ export class StoreProductManagementService {
     ): CancelablePromise<void> {
         return __request(OpenAPI, {
             method: 'DELETE',
-            url: '/api/management/admin/store/bundles/{id}',
+            url: '/api/management/admin/store/Bundles/{id}',
             path: {
                 'id': id,
             },
             errors: {
-                400: `Invalid bundle ID`,
+                400: `Invalid Bundle ID`,
                 401: `Authentication required`,
                 403: `MANAGER required`,
-                404: `BUNDLE_NOT_FOUND`,
+                404: `Bundle_NOT_FOUND`,
             },
         });
     }
@@ -118,7 +118,7 @@ export class StoreProductManagementService {
      * @throws ApiError
      */
     public static list2(
-        productType?: 'LED' | 'CHARACTER' | 'BUNDLE' | 'SUBSCRIPTION',
+        productType?: 'LED' | 'CHARACTER' | 'Bundle' | 'SUBSCRIPTION',
         status?: 'UNPUBLISHED' | 'PUBLISHED' | 'ARCHIVED' | 'DELETED',
         page?: number,
         size: number = 100,
@@ -193,7 +193,7 @@ export class StoreProductManagementService {
      * @throws ApiError
      */
     public static statusCounts(
-        productType?: 'LED' | 'CHARACTER' | 'BUNDLE' | 'SUBSCRIPTION',
+        productType?: 'LED' | 'CHARACTER' | 'Bundle' | 'SUBSCRIPTION',
     ): CancelablePromise<ApiResponseMapProductStatusLong> {
         return __request(OpenAPI, {
             method: 'GET',

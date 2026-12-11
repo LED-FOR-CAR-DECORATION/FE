@@ -12,6 +12,7 @@ export interface StatusCounts {
   PUBLISHED: number;
   UNPUBLISHED: number;
   ARCHIVED: number;
+  REJECTED: number;
   DELETED: number;
 }
 
@@ -24,6 +25,7 @@ export function computeStatusCounts<T>(
     PUBLISHED: 0,
     UNPUBLISHED: 0,
     ARCHIVED: 0,
+    REJECTED: 0,
     DELETED: 0,
   };
   for (const item of items) {
@@ -31,6 +33,7 @@ export function computeStatusCounts<T>(
     if (status === "PUBLISHED") counts.PUBLISHED += 1;
     else if (status === "UNPUBLISHED") counts.UNPUBLISHED += 1;
     else if (status === "ARCHIVED") counts.ARCHIVED += 1;
+    else if (status === "REJECTED") counts.REJECTED += 1;
     else if (status === "DELETED") counts.DELETED += 1;
   }
   return counts;
@@ -40,12 +43,13 @@ const STATUS_TABS: {
   id: StoreStatusFilter;
   label: string;
 }[] = [
-  { id: "ALL", label: "Tất cả" },
-  { id: "PUBLISHED", label: STATUS_LABEL.PUBLISHED },
-  { id: "UNPUBLISHED", label: STATUS_LABEL.UNPUBLISHED },
-  { id: "ARCHIVED", label: STATUS_LABEL.ARCHIVED },
-  { id: "DELETED", label: STATUS_LABEL.DELETED },
-];
+    { id: "ALL", label: "Tất cả" },
+    { id: "PUBLISHED", label: STATUS_LABEL.PUBLISHED },
+    { id: "UNPUBLISHED", label: STATUS_LABEL.UNPUBLISHED },
+    { id: "ARCHIVED", label: STATUS_LABEL.ARCHIVED },
+    { id: "REJECTED", label: STATUS_LABEL.REJECTED },
+    { id: "DELETED", label: STATUS_LABEL.DELETED },
+  ];
 
 interface StoreListingToolbarProps {
   statusFilter: StoreStatusFilter;
@@ -59,10 +63,13 @@ interface StoreListingToolbarProps {
   onReset?: () => void;
   canReset?: boolean;
   rightAction?: ReactNode;
+  hiddenStatuses?: StoreStatusFilter[];
+  /** Per-tab label overrides, e.g. LED models call UNPUBLISHED "Chờ mở bán". */
+  statusLabels?: Partial<Record<StoreStatusFilter, string>>;
 }
 
 /**
- * Thanh điều khiển 2 hàng thống nhất cho cả 4 tab quản lý (Nhân vật, Mẫu LED, Gói sản phẩm, Gói hội viên):
+ * Thanh điều khiển 2 hàng thống nhất cho cả 4 tab quản lý (Nhân vật, Mẫu LED, Bundle, Bundle):
  * - Hàng 1: Thanh tìm kiếm + nút làm mới / đặt lại / thao tác mở rộng
  * - Hàng 2: Bộ lọc theo 4 ProductStatus (+ Tất cả) kèm số lượng
  */
@@ -78,6 +85,8 @@ export default function StoreListingToolbar({
   onReset,
   canReset,
   rightAction,
+  hiddenStatuses,
+  statusLabels,
 }: StoreListingToolbarProps) {
   return (
     <div className="shrink-0">
@@ -132,7 +141,7 @@ export default function StoreListingToolbar({
         aria-label="Lọc theo trạng thái sản phẩm"
         className="flex flex-wrap items-center gap-2 border-b-2 border-black bg-[#f3faf5] px-4 py-2"
       >
-        {STATUS_TABS.map((tab) => {
+        {STATUS_TABS.filter((tab) => !hiddenStatuses?.includes(tab.id)).map((tab) => {
           const selected = statusFilter === tab.id;
           const count = counts[tab.id];
           return (
@@ -142,21 +151,19 @@ export default function StoreListingToolbar({
               role="tab"
               aria-selected={selected}
               onClick={() => onStatusFilterChange(tab.id)}
-              className={`inline-flex cursor-pointer items-center gap-2 border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                selected
-                  ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                  : "bg-white text-black hover:bg-primary/20"
-              }`}
-            >
-              {tab.label}
-              <span
-                className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
-                  selected
-                    ? "bg-white text-black"
-                    : tab.id === "UNPUBLISHED" && count > 0
-                      ? "bg-[#fef08a] text-black"
-                      : "bg-gray-100 text-black"
+              className={`inline-flex cursor-pointer items-center gap-2 border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${selected
+                ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
+                : "bg-white text-black hover:bg-primary/20"
                 }`}
+            >
+              {statusLabels?.[tab.id] ?? tab.label}
+              <span
+                className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${selected
+                  ? "bg-white text-black"
+                  : tab.id === "UNPUBLISHED" && count > 0
+                    ? "bg-[#fef08a] text-black"
+                    : "bg-gray-100 text-black"
+                  }`}
               >
                 {isLoading ? "…" : count}
               </span>

@@ -16,6 +16,7 @@ Mọi đường dẫn trang và quyền vào khu nội bộ nằm ở `src/confi
 ## Quyền
 - Admin vào được mọi trang nội bộ.
 - Ngoại lệ có chủ đích: Manager vào được `/staff/commissions` và `/staff/messages`.
+- `/manager/character-orders` chỉ dành cho Admin; Manager không vào được và không có trong menu.
 - Quyền nội bộ khai báo trong `ROLE_SECTIONS`, kiểm tra bằng `canAccess`. `ManagerRouteGuard` (layout của
   `app/(internal)`) và trang đăng nhập dùng chung hàm này, nên trang nội bộ mới phải đặt trong `app/(internal)`.
 - Trang khách cần đăng nhập khai báo trong `CustomerRouteGuard`.

@@ -27,10 +27,13 @@ export interface CustomerActiveSubscription {
   planName: string | null;
   isLifetime: boolean;
   durationDays: number | null;
+  durationSeconds: number | null;
+  memberTier: string | null;
   allAccessCharacters: boolean;
   maxCommissionRevisions: number;
   remainingCommissionRevisions: number;
   maxMobileProfiles: number;
+  maxDiyDesigns: number;
   activatedAt: string;
   expiresAt: string | null;
   paidPrice: number | null;
@@ -44,9 +47,12 @@ export interface CustomerSubscriptionHistoryItem {
   planName: string | null;
   isLifetime: boolean;
   durationDays: number | null;
+  durationSeconds: number | null;
+  memberTier: string | null;
   allAccessCharacters: boolean;
   maxCommissionRevisions: number;
   maxMobileProfiles: number;
+  maxDiyDesigns: number;
   status: string;
   activatedAt: string;
   expiresAt: string | null;
@@ -58,6 +64,8 @@ export interface CustomerSubscriptionBenefits {
   allAccessCharacters: boolean;
   defaultMobileProfiles: number;
   maxMobileProfiles: number;
+  defaultDiyDesigns: number;
+  maxDiyDesigns: number;
   defaultCommissionRevisions: number;
   maxCommissionRevisions: number;
   upgradeCreditAvailable: number;
@@ -202,7 +210,7 @@ export async function fetchCustomerGallery(
   const beSupportsCommissions = raw.length > 0 && raw.every((item) => typeof item.sourceType === "string");
   const commissions = beSupportsCommissions
     ? raw.filter((item) => item.sourceType === "COMMISSION").map(mapCommissionItem)
-    : await fetchAcceptedCommissionArtwork(options.loadCommissionDetail);
+    : await fetchAcceptedCommissionArtwork(options.loadCommissionDetail).catch(() => []);
   return [...purchases, ...commissions].sort((a, b) =>
     (Date.parse(b.purchasedAt) || 0) - (Date.parse(a.purchasedAt) || 0),
   );
@@ -238,12 +246,15 @@ function normalizeActiveSubscription(
     planName: raw.planName ?? null,
     isLifetime: Boolean(raw.isLifetime),
     durationDays: raw.durationDays ?? null,
-    allAccessCharacters: Boolean(raw.allAccessCharacters),
+    durationSeconds: raw.durationSeconds ?? null,
+    memberTier: raw.memberTier ?? null,
+    allAccessCharacters: false,
     maxCommissionRevisions: Number(raw.maxCommissionRevisions ?? 0),
     remainingCommissionRevisions: Number(
       raw.remainingCommissionRevisions ?? raw.maxCommissionRevisions ?? 0,
     ),
     maxMobileProfiles: Number(raw.maxMobileProfiles ?? 3),
+    maxDiyDesigns: Number(raw.maxDiyDesigns ?? 3),
     activatedAt: raw.activatedAt ?? "",
     expiresAt: raw.expiresAt ?? null,
     paidPrice: raw.paidPrice != null ? Number(raw.paidPrice) : null,
@@ -304,9 +315,12 @@ export async function fetchCustomerSubscriptionBenefits(): Promise<CustomerSubsc
         planName: item.planName ?? null,
         isLifetime: Boolean(item.isLifetime),
         durationDays: item.durationDays ?? null,
-        allAccessCharacters: Boolean(item.allAccessCharacters),
+        durationSeconds: item.durationSeconds ?? null,
+        memberTier: item.memberTier ?? null,
+        allAccessCharacters: false,
         maxCommissionRevisions: Number(item.maxCommissionRevisions ?? 0),
         maxMobileProfiles: Number(item.maxMobileProfiles ?? 3),
+        maxDiyDesigns: Number(item.maxDiyDesigns ?? 3),
         status: item.status ?? "EXPIRED",
         activatedAt: item.activatedAt ?? "",
         expiresAt: item.expiresAt ?? null,
@@ -316,12 +330,14 @@ export async function fetchCustomerSubscriptionBenefits(): Promise<CustomerSubsc
 
   return {
     hasActiveSubscription: Boolean(raw?.hasActiveSubscription),
-    allAccessCharacters: Boolean(raw?.allAccessCharacters),
+    allAccessCharacters: false,
     defaultMobileProfiles: Number(raw?.defaultMobileProfiles ?? 3),
     maxMobileProfiles: Number(raw?.maxMobileProfiles ?? 3),
+    defaultDiyDesigns: Number(raw?.defaultDiyDesigns ?? 3),
+    maxDiyDesigns: Number(raw?.maxDiyDesigns ?? 3),
     defaultCommissionRevisions: Number(raw?.defaultCommissionRevisions ?? 1),
     maxCommissionRevisions: Number(raw?.maxCommissionRevisions ?? 1),
-    upgradeCreditAvailable: Number(raw?.upgradeCreditAvailable ?? 0),
+    upgradeCreditAvailable: 0,
     activeSubscriptions,
     subscriptionHistory,
   };

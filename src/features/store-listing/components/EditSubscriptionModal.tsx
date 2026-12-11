@@ -8,7 +8,6 @@ import {
   Image as ImageIcon,
   Infinity as InfinityIcon,
   Loader2,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -21,6 +20,23 @@ import {
   type ManagedSubscriptionPlan,
   type SubscriptionDetailResult,
 } from "@/lib/api/subscriptions";
+import MoneyInput from "@/components/ui/MoneyInput";
+import SubscriptionDurationFields, {
+  draftFromParts,
+  parseDurationDraft,
+  type DurationDraft,
+} from "./SubscriptionDurationFields";
+import {
+  MAX_DURATION_SECONDS,
+  SECONDS_PER_DAY,
+  durationToSeconds,
+  formatDuration,
+  planDurationSeconds,
+  splitDuration,
+} from "@/lib/subscriptionDuration";
+import MemberTierPicker from "./MemberTierPicker";
+import { benefitTier, type MemberTier } from "@/features/membership/tier";
+import { fromApiTier, toApiTier } from "@/features/membership/tierSettings";
 
 interface EditSubscriptionModalProps {
   plan: ManagedSubscriptionPlan;
@@ -38,18 +54,26 @@ export default function EditSubscriptionModal({
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [thumbnailPreviewUrl, setThumbnailPreviewUrl] = useState("");
-  const [durationDays, setDurationDays] = useState(
-    plan.durationDays != null ? String(plan.durationDays) : "",
+  const [durationDraft, setDurationDraft] = useState<DurationDraft>(() =>
+    draftFromParts(splitDuration(planDurationSeconds(plan) ?? 0)),
   );
-  const [allAccessCharacters, setAllAccessCharacters] = useState(
-    Boolean(plan.allAccessCharacters),
-  );
+  const parsedDraft = parseDurationDraft(durationDraft);
+  const totalDraftSeconds = typeof parsedDraft === "string" ? null : durationToSeconds(parsedDraft);
   const [maxCommissionRevisions, setMaxCommissionRevisions] = useState(
     String(plan.maxCommissionRevisions ?? 0),
   );
   const [maxMobileProfiles, setMaxMobileProfiles] = useState(
     String(plan.maxMobileProfiles ?? 3),
   );
+  const [maxDiyDesigns, setMaxDiyDesigns] = useState(
+    String(plan.maxDiyDesigns ?? 3),
+  );
+  const [memberTier, setMemberTier] = useState<MemberTier | null>(fromApiTier(plan.memberTier));
+  const autoTier = benefitTier({
+    maxMobileProfiles: Number(maxMobileProfiles) || 3,
+    maxDiyDesigns: Number(maxDiyDesigns) || 3,
+    maxCommissionRevisions: Number(maxCommissionRevisions) || 0,
+  });
 
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(true);
@@ -72,6 +96,9 @@ export default function EditSubscriptionModal({
         }
         if (detail.subscriptionDetails?.maxMobileProfiles != null && plan.maxMobileProfiles == null) {
           setMaxMobileProfiles(String(detail.subscriptionDetails.maxMobileProfiles));
+        }
+        if (detail.subscriptionDetails?.maxDiyDesigns != null && plan.maxDiyDesigns == null) {
+          setMaxDiyDesigns(String(detail.subscriptionDetails.maxDiyDesigns));
         }
       })
       .catch(() => { })
@@ -106,30 +133,35 @@ export default function EditSubscriptionModal({
 
     const trimmedName = planName.trim();
     if (!trimmedName) {
-      setError("Vui lòng nhập tên gói hội viên.");
+      setError("Vui lòng nhập tên Bundle.");
       return;
     }
 
     const parsedPrice = Number(basePrice);
     if (basePrice.trim() === "" || !Number.isFinite(parsedPrice) || parsedPrice < 0) {
-      setError("Giá bán phải là số lớn hơn hoặc bằng 0 VNĐ.");
+      setError("Giá bán phải là số lớn hơn hoặc bằng 0 VND.");
       return;
     }
 
     let parsedDuration: number | null = null;
     if (!plan.isLifetime) {
-      const d = Number(durationDays);
-      if (!Number.isInteger(d) || d <= 0) {
-        setError("Số ngày hiệu lực phải là số nguyên dương > 0.");
+      const parts = parseDurationDraft(durationDraft);
+      if (typeof parts === "string") {
+        setError(parts);
         return;
       }
-      parsedDuration = d;
+      const totalSeconds = durationToSeconds(parts);
+      if (totalSeconds <= 0 || totalSeconds > MAX_DURATION_SECONDS) {
+        setError("Thời hạn gói phải lớn hơn 0 và không quá 10 năm.");
+        return;
+      }
+      parsedDuration = totalSeconds;
     }
 
     const trimmedThumb = thumbnailUrl.trim();
     if (trimmedThumb) {
       if (trimmedThumb.length > 500 || !/^https?:\/\/\S+$/i.test(trimmedThumb)) {
-        setError("Thumbnail URL phải bắt đầu bằng http:// hoặc https:// và tối đa 500 ký tự.");
+        setError("Đường dẫn ảnh đại diện phải bắt đầu bằng http:// hoặc https:// và tối đa 500 ký tự.");
         return;
       }
     }
@@ -141,7 +173,7 @@ export default function EditSubscriptionModal({
       parsedBonusRevisions < 0 ||
       parsedBonusRevisions > 100
     ) {
-      setError("Số lượt chỉnh sửa Commission miễn phí mỗi đơn phải là số nguyên từ 0 đến 100.");
+      setError("Số lượt chỉnh sửa miễn phí cộng thêm mỗi đơn thiết kế riêng phải là số nguyên từ 0 đến 100.");
       return;
     }
 
@@ -152,7 +184,18 @@ export default function EditSubscriptionModal({
       parsedMobileProfiles < 3 ||
       parsedMobileProfiles > 100
     ) {
-      setError("Số lượng profile Mobile tối đa phải là số nguyên từ 3 đến 100.");
+      setError("Số lượng mẫu chữ tối đa trên ứng dụng điện thoại phải là số nguyên từ 3 đến 100.");
+      return;
+    }
+
+    const parsedDiyDesigns =
+      maxDiyDesigns.trim() === "" ? 3 : Number(maxDiyDesigns);
+    if (
+      !Number.isInteger(parsedDiyDesigns) ||
+      parsedDiyDesigns < 3 ||
+      parsedDiyDesigns > 100
+    ) {
+      setError("Số bản DIY tự vẽ tối đa trên ứng dụng điện thoại phải là số nguyên từ 3 đến 100.");
       return;
     }
 
@@ -163,10 +206,16 @@ export default function EditSubscriptionModal({
         basePrice: parsedPrice,
         description: description.trim() || undefined,
         thumbnailUrl: trimmedThumb || undefined,
-        durationDays: parsedDuration,
-        allAccessCharacters,
+        durationSeconds: parsedDuration,
+        durationDays:
+          parsedDuration != null && parsedDuration % SECONDS_PER_DAY === 0
+            ? parsedDuration / SECONDS_PER_DAY
+            : null,
+        allAccessCharacters: false,
         maxCommissionRevisions: parsedBonusRevisions,
         maxMobileProfiles: parsedMobileProfiles,
+        maxDiyDesigns: parsedDiyDesigns,
+        memberTier: memberTier ? toApiTier(memberTier) : null,
       });
       onSuccess(updated);
     } catch (err) {
@@ -179,8 +228,8 @@ export default function EditSubscriptionModal({
   return (
     <StoreModal
       onClose={onClose}
-      title={`Cập nhật gói hội viên: ${plan.planCode}`}
-      badge="GÓI HỘI VIÊN"
+      title={`Cập nhật Bundle: ${plan.planCode}`}
+      badge="Bundle"
       icon={<Crown size={18} />}
       iconBoxClassName="bg-[#e9d5ff]"
       busy={isSubmitting}
@@ -234,21 +283,21 @@ export default function EditSubscriptionModal({
           <span className="ml-2 font-black uppercase text-black">Loại gói:</span>
           {plan.isLifetime ? (
             <span className="inline-flex items-center gap-1 border border-black bg-[#e9d5ff] px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000]">
-              <InfinityIcon size={12} aria-hidden="true" /> Vĩnh viễn (Lifetime)
+              <InfinityIcon size={12} aria-hidden="true" /> Vĩnh viễn
             </span>
           ) : (
             <span className="border border-black bg-[#bae6fd] px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000]">
-              Có thời hạn (Theo ngày)
+              Có thời hạn
             </span>
           )}
-          <span className="text-[11px] font-medium text-text-muted">(Không thể thay đổi planCode / loại gói)</span>
+          <span className="text-[11px] font-medium text-text-muted">(Không thể thay đổi mã gói / loại gói)</span>
         </div>
 
         {/* Tên gói & Giá bán */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              Tên gói hội viên <span className="text-red-600">*</span>
+              Tên Bundle <span className="text-red-600">*</span>
             </label>
             <input
               type="text"
@@ -261,64 +310,46 @@ export default function EditSubscriptionModal({
           </div>
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              Giá bán (VNĐ) <span className="text-red-600">*</span>
+              Giá bán (VND) <span className="text-red-600">*</span>
             </label>
-            <input
-              type="number"
-              min={0}
+            <MoneyInput
               required
+              max={9999999999.99}
               value={basePrice}
-              onChange={(e) => setBasePrice(e.target.value)}
+              onValueChange={setBasePrice}
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-black text-primary-ink tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
           </div>
         </div>
 
-        {/* Thời hạn & Quyền lợi */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              Số ngày hiệu lực {!plan.isLifetime && <span className="text-red-600">*</span>}
-            </label>
-            {plan.isLifetime ? (
-              <div className="border-2 border-black bg-gray-100 px-3 py-2 text-xs font-bold text-text-muted">
-                Gói vĩnh viễn
-              </div>
-            ) : (
-              <input
-                type="number"
-                min={1}
-                required
-                value={durationDays}
-                onChange={(e) => setDurationDays(e.target.value)}
-                className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
+        {/* Thời hạn */}
+        <div>
+          <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
+            Thời hạn hiệu lực {!plan.isLifetime && <span className="text-red-600">*</span>}
+          </label>
+          {plan.isLifetime ? (
+            <div className="border-2 border-black bg-gray-100 px-3 py-2 text-xs font-bold text-text-muted sm:w-64">
+              Gói vĩnh viễn
+            </div>
+          ) : (
+            <>
+              <SubscriptionDurationFields
+                idPrefix="edit-subscription-duration"
+                value={durationDraft}
+                onChange={setDurationDraft}
               />
-            )}
-          </div>
-
-          <div className="flex flex-col justify-end">
-            <label className="flex cursor-pointer items-center gap-2.5 border-2 border-black bg-primary/15 px-3 py-2">
-              <input
-                type="checkbox"
-                checked={allAccessCharacters}
-                onChange={(e) => setAllAccessCharacters(e.target.checked)}
-                className="h-4 w-4 accent-[#1f432b]"
-              />
-              <div>
-                <p className="flex items-center gap-1 text-xs font-black uppercase text-black">
-                  <Sparkles size={13} className="text-primary-ink" aria-hidden="true" /> Mở khóa toàn bộ Character
-                </p>
-                <p className="text-[11px] font-medium text-text-muted">allAccessCharacters</p>
-              </div>
-            </label>
-          </div>
+              <p className="mt-1 text-[11px] font-medium text-text-muted">
+                Tổng thời hạn: {formatDuration(totalDraftSeconds, "chưa nhập")}
+              </p>
+            </>
+          )}
         </div>
 
-        {/* Mẫu chữ trên ứng dụng điện thoại & Lượt sửa miễn phí mỗi đơn thiết kế */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* Mẫu chữ, Bản DIY tự vẽ & Lượt sửa miễn phí mỗi đơn thiết kế */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              Mẫu chữ trên ứng dụng điện thoại (tối đa)
+              Mẫu chữ trên điện thoại (tối đa)
             </label>
             <input
               type="number"
@@ -329,13 +360,24 @@ export default function EditSubscriptionModal({
               onChange={(e) => setMaxMobileProfiles(e.target.value)}
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
-            <p className="mt-1 text-[11px] font-medium text-text-muted">
-              Mặc định tài khoản thường là 3 mẫu chữ (nhập 5, 10, 20 để mở rộng).
-            </p>
           </div>
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              Lượt sửa cộng thêm / mỗi đơn thiết kế riêng
+              Bản DIY tự vẽ trên điện thoại (tối đa)
+            </label>
+            <input
+              type="number"
+              min={3}
+              max={100}
+              step={1}
+              value={maxDiyDesigns}
+              onChange={(e) => setMaxDiyDesigns(e.target.value)}
+              className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
+              Lượt sửa cộng thêm / đơn thiết kế riêng
             </label>
             <input
               type="number"
@@ -346,11 +388,10 @@ export default function EditSubscriptionModal({
               onChange={(e) => setMaxCommissionRevisions(e.target.value)}
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
-            <p className="mt-1 text-[11px] font-medium text-text-muted">
-              Số lượt chỉnh sửa miễn phí cộng thêm vào hạn mức gốc của từng đơn thiết kế riêng khi gói còn hiệu lực (nhập 0 nếu không áp dụng).
-            </p>
           </div>
         </div>
+
+        <MemberTierPicker value={memberTier} onChange={setMemberTier} autoTier={autoTier} />
 
         {/* Mô tả */}
         <div>
@@ -401,7 +442,7 @@ export default function EditSubscriptionModal({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={thumbnailPreviewUrl || thumbnailUrl}
-                alt="Thumbnail preview"
+                alt="Xem trước ảnh đại diện"
                 className="h-12 w-12 shrink-0 border-2 border-black bg-gray-50 object-contain [image-rendering:pixelated]"
               />
               <p className="min-w-0 flex-1 truncate text-xs font-bold text-black">{thumbnailUrl}</p>

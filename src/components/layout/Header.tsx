@@ -21,6 +21,10 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCart } from "@/features/cart/context/CartContext";
 import { SITE } from "@/config/site";
 import { ROUTES, getRoleHomePath } from "@/config/routes";
+import MemberAvatar from "@/features/membership/components/MemberAvatar";
+import { initialOf } from "@/features/membership/components/MemberHero";
+import TierBadge from "@/features/membership/components/TierBadge";
+import { useMemberTier } from "@/features/membership/useMemberTier";
 
 /* ── User dropdown (shown when logged in) ── */
 function UserDropdown() {
@@ -28,6 +32,7 @@ function UserDropdown() {
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const memberTier = useMemberTier();
   const isInternalRole = Boolean(user?.role) && user?.role !== "CUSTOMER";
 
   const customerMenuItems = [
@@ -45,7 +50,7 @@ function UserDropdown() {
     },
     {
       href: ROUTES.profile.subscriptions,
-      label: "Gói hội viên",
+      label: "Bundle",
       icon: Crown,
       active: pathname.startsWith(ROUTES.profile.subscriptions),
     },
@@ -92,8 +97,13 @@ function UserDropdown() {
         className="cursor-pointer flex items-center gap-2 border-2 border-black bg-white px-3 py-1.5 text-xs font-bold uppercase text-black shadow-[2px_2px_0_0_#000] transition-transform hover:-translate-y-0.5 hover:shadow-[3px_3px_0_0_#000] active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
         aria-label="Trình đơn người dùng"
       >
-        <User size={18} />
+        {memberTier ? (
+          <MemberAvatar initial={initialOf(user?.fullName ?? "")} tier={memberTier} size={24} crown={false} />
+        ) : (
+          <User size={18} />
+        )}
         <span className="hidden max-w-[120px] truncate md:inline">{user?.fullName}</span>
+        {memberTier && <TierBadge tier={memberTier} className="hidden lg:inline-block" />}
         <ChevronDown size={14} className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
       </button>
 
@@ -116,9 +126,8 @@ function UserDropdown() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setOpen(false)}
-                    className={`cursor-pointer flex items-center gap-2.5 border-b-2 border-black px-4 py-2.5 text-xs font-black uppercase tracking-wider text-black transition-colors ${
-                      item.active ? "bg-primary" : "hover:bg-primary/20"
-                    }`}
+                    className={`cursor-pointer flex items-center gap-2.5 border-b-2 border-black px-4 py-2.5 text-xs font-black uppercase tracking-wider text-black transition-colors ${item.active ? "bg-primary" : "hover:bg-primary/20"
+                      }`}
                   >
                     <Icon
                       size={15}
@@ -190,7 +199,7 @@ export default function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b-2 border-black bg-primary">
       <div className="mx-auto flex h-[72px] w-full max-w-[1320px] items-center justify-between px-4 lg:px-8">
-        
+
         {/* Logo + Nav */}
         <div className="flex items-center gap-7">
           <Link
@@ -203,33 +212,29 @@ export default function Header() {
           <nav className="hidden items-center gap-6 text-xs font-black uppercase tracking-wider text-black md:flex">
             <Link
               href={ROUTES.products}
-              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                pathname.startsWith(ROUTES.products) ? "border-b-2 border-black pb-0.5" : ""
-              }`}
+              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname.startsWith(ROUTES.products) ? "border-b-2 border-black pb-0.5" : ""
+                }`}
             >
               Cửa hàng
             </Link>
             <Link
               href={ROUTES.subscriptions}
-              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                pathname === ROUTES.subscriptions ? "border-b-2 border-black pb-0.5" : ""
-              }`}
+              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname === ROUTES.subscriptions ? "border-b-2 border-black pb-0.5" : ""
+                }`}
             >
-              Gói hội viên
+              Bundle
             </Link>
             <Link
               href={ROUTES.about}
-              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                pathname === ROUTES.about ? "border-b-2 border-black pb-0.5" : ""
-              }`}
+              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname === ROUTES.about ? "border-b-2 border-black pb-0.5" : ""
+                }`}
             >
               Giới thiệu
             </Link>
             <Link
               href={ROUTES.newCommission}
-              className={`cursor-pointer inline-flex items-center gap-1.5 transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                pathname.startsWith(ROUTES.commissionsArea) ? "border-b-2 border-black pb-0.5" : ""
-              }`}
+              className={`cursor-pointer inline-flex items-center gap-1.5 transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname.startsWith(ROUTES.commissionsArea) ? "border-b-2 border-black pb-0.5" : ""
+                }`}
             >
               <Sparkles size={14} aria-hidden="true" />
               Thiết kế riêng
@@ -294,7 +299,7 @@ export default function Header() {
             onClick={() => setMobileOpen(false)}
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
           >
-            Gói hội viên
+            Bundle
           </Link>
           <Link
             href={ROUTES.about}

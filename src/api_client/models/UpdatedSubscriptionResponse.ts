@@ -15,6 +15,7 @@ export type UpdatedSubscriptionResponse = {
     allAccessCharacters?: boolean;
     maxCommissionRevisions?: number;
     maxMobileProfiles?: number;
+    maxDiyDesigns?: number;
     status?: UpdatedSubscriptionResponse.status;
     createdAt?: string;
     tagIds?: Array<number>;

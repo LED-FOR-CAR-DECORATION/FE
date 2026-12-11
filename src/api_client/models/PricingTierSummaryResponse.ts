@@ -3,7 +3,7 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Summary of a commission pricing preset or CUSTOM mode with bundle comparison and revision quota
+ * Summary of a commission pricing preset or CUSTOM mode with Bundle comparison and revision quota
  */
 export type PricingTierSummaryResponse = {
     /**
@@ -51,8 +51,8 @@ export type PricingTierSummaryResponse = {
      */
     triggerOptionIds?: Array<number>;
     /**
-     * List of option IDs bundled in this tier for client lookup against the rules list
+     * List of option IDs Bundled in this tier for client lookup against the rules list
      */
-    bundledOptionIds?: Array<number>;
+    BundledOptionIds?: Array<number>;
 };
 

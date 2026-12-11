@@ -83,7 +83,7 @@ export namespace StaffOrderSummaryItem {
     export enum orderType {
         PHYSICAL = 'PHYSICAL',
         DIGITAL = 'DIGITAL',
-        BUNDLE = 'BUNDLE',
+        Bundle = 'Bundle',
         SUBSCRIPTION = 'SUBSCRIPTION',
         MIXED = 'MIXED',
     }

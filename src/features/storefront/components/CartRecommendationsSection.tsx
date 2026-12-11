@@ -11,6 +11,7 @@ import { fetchCartRecommendations, type RecommendedCatalogProduct } from "@/lib/
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { queryKeys } from "@/lib/query/keys";
 import { ProductCard, StoreCartToast, isProductOwned } from "./ProductCard";
+import { AddToCartModal } from "./AddToCartModal";
 import { ROUTES } from "@/config/routes";
 
 const PAGE_SIZE = 4;
@@ -22,9 +23,10 @@ interface CartRecommendationsSectionProps {
 export function CartRecommendationsSection({ cartProductIds }: CartRecommendationsSectionProps) {
   const { user, isAuthenticated } = useAuth();
   const { items: cartItems, addItem } = useCart();
-  const { ownedCharacters, activeSubscription } = useGallery();
+  const { ownedCharacters, activeSubscriptions } = useGallery();
   const [page, setPage] = useState(0);
   const [toastNotice, setToastNotice] = useState<{ title: string; desc: string } | null>(null);
+  const [modalProduct, setModalProduct] = useState<RecommendedCatalogProduct | null>(null);
 
   const sortedCartIds = useMemo(
     () => Array.from(new Set(cartProductIds.filter(Boolean))).sort(),
@@ -53,20 +55,22 @@ export function CartRecommendationsSection({ cartProductIds }: CartRecommendatio
     safePage * PAGE_SIZE + PAGE_SIZE,
   );
 
+  const showCartToast = (title: string, desc: string) => {
+    setToastNotice({ title, desc });
+    window.setTimeout(() => setToastNotice(null), 3500);
+  };
+
   const handleAdd = async (product: RecommendedCatalogProduct) => {
+    if (product.productType === "LED_MODEL" || product.productType === "Bundle") {
+      setModalProduct(product);
+      return;
+    }
     try {
       await addItem(product);
-      setToastNotice({
-        title: "Đã thêm vào giỏ hàng",
-        desc: product.name,
-      });
+      showCartToast("Đã thêm vào giỏ hàng", product.name);
     } catch (err) {
-      setToastNotice({
-        title: "Không thể thêm",
-        desc: getApiErrorMessage(err, "Vui lòng thử lại."),
-      });
+      showCartToast("Không thể thêm", getApiErrorMessage(err, "Vui lòng thử lại."));
     }
-    window.setTimeout(() => setToastNotice(null), 3500);
   };
 
   if (!isLoggedInCustomer || (!isLoading && recommendations.length === 0)) {
@@ -147,20 +151,20 @@ export function CartRecommendationsSection({ cartProductIds }: CartRecommendatio
               product={product}
               onAdd={(p) => void handleAdd(p as RecommendedCatalogProduct)}
               canBuy={isAuthenticated}
-              isOwned={isProductOwned(product, ownedCharacters, activeSubscription)}
+              isOwned={isProductOwned(product, ownedCharacters, activeSubscriptions)}
               isAlreadyInCart={cartItems.some((item) => item.id === String(product.id))}
               cartMaxQuantity={cartItems.find((item) => item.id === String(product.id))?.maxQuantity}
-              highlightBadge={
-                product.soldCount && product.soldCount > 0
-                  ? `Đã bán ${product.soldCount}`
-                  : undefined
-              }
               recommendationReason={product.reason}
             />
           ))}
         </div>
       )}
 
+      <AddToCartModal
+        product={modalProduct}
+        onClose={() => setModalProduct(null)}
+        onAdded={(added, qty) => showCartToast("Đã thêm vào giỏ hàng", `${added.name} (×${qty})`)}
+      />
       <StoreCartToast notice={toastNotice} />
     </section>
   );

@@ -9,7 +9,6 @@ import {
   Edit,
   Infinity as InfinityIcon,
   Plus,
-  Sparkles,
   Trash2,
   Undo2,
 } from "lucide-react";
@@ -19,7 +18,7 @@ import {
   type ManagedSubscriptionPlan,
 } from "@/lib/api/subscriptions";
 import { fetchManagedStoreProducts } from "@/lib/api/products";
-import { formatDateTime, formatVnd } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreListingToolbar, {
   computeStatusCounts,
@@ -40,6 +39,11 @@ import {
   storeRowClass,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
+import MembershipTierSettingsModal from "./MembershipTierSettingsModal";
+import TierBadge from "@/features/membership/components/TierBadge";
+import { planTier } from "@/features/membership/tier";
 
 interface EnrichedSubscriptionPlan extends ManagedSubscriptionPlan {
   thumbnailUrl?: string;
@@ -61,7 +65,7 @@ interface SubscriptionListingTableProps {
 const HEADINGS: { label: string; className?: string }[] = [
   { label: "Mã sản phẩm", className: "w-[108px]" },
   { label: "Ảnh đại diện", className: "w-[88px]" },
-  { label: "Tên gói hội viên", className: "w-[210px]" },
+  { label: "Tên Bundle", className: "w-[210px]" },
   { label: "Thời hạn", className: "w-[120px]" },
   { label: "Quyền lợi" },
   { label: "Giá bán", className: "w-[128px]" },
@@ -79,6 +83,7 @@ export default function SubscriptionListingTable({
   onDelete,
   onCountChange,
 }: SubscriptionListingTableProps) {
+  const [tierSettingsOpen, setTierSettingsOpen] = useState(false);
   const [plans, setPlans] = useState<EnrichedSubscriptionPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -95,8 +100,8 @@ export default function SubscriptionListingTable({
       const productsRes = hasEmbeddedProductInfo
         ? { items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"] }
         : await fetchManagedStoreProducts({ productType: "SUBSCRIPTION", size: 200 }).catch(() => ({
-            items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
-          }));
+          items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
+        }));
 
       const productById = new Map(
         productsRes.items.map((product) => [product.productId, product]),
@@ -173,16 +178,25 @@ export default function SubscriptionListingTable({
         isLoading={isLoading}
         searchQuery={searchTerm}
         onSearchChange={setSearchTerm}
-        searchPlaceholder="Tìm kiếm gói hội viên theo tên hoặc mã…"
+        searchPlaceholder="Tìm kiếm Bundle theo tên hoặc mã…"
         onRefresh={loadPlans}
         onReset={resetFilters}
         canReset={hasFilters}
+        hiddenStatuses={["REJECTED", "UNPUBLISHED"]}
+        rightAction={
+          canManage ? (
+            <StoreActionButton variant="secondary" onClick={() => setTierSettingsOpen(true)} icon={<Crown size={13} />}>
+              Cấu hình hạng
+            </StoreActionButton>
+          ) : undefined
+        }
       />
+      {tierSettingsOpen && <MembershipTierSettingsModal onClose={() => setTierSettingsOpen(false)} />}
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
         <table className={STORE_TABLE_CLASS}>
           <caption className="sr-only">
-            Danh sách gói hội viên đang quản lý trên cửa hàng
+            Danh sách Bundle đang quản lý trên cửa hàng
           </caption>
           <thead className={STORE_THEAD_CLASS}>
             <tr>
@@ -211,8 +225,8 @@ export default function SubscriptionListingTable({
                 colSpan={HEADINGS.length}
                 message={
                   plans.length === 0
-                    ? "Chưa có gói hội viên nào được niêm yết trên cửa hàng."
-                    : "Không tìm thấy gói hội viên phù hợp với bộ lọc."
+                    ? "Chưa có Bundle nào được niêm yết trên cửa hàng."
+                    : "Không tìm thấy Bundle phù hợp với bộ lọc."
                 }
                 hasActiveFilters={plans.length > 0 && hasFilters}
                 onResetFilters={resetFilters}
@@ -223,7 +237,7 @@ export default function SubscriptionListingTable({
                       onClick={onCreate}
                       icon={<Plus size={13} />}
                     >
-                      Tạo gói hội viên
+                      Tạo Bundle
                     </StoreActionButton>
                   ) : undefined
                 }
@@ -257,6 +271,12 @@ export default function SubscriptionListingTable({
                       >
                         {plan.planName}
                       </p>
+                      <div className="mt-0.5 flex items-center gap-1.5">
+                        <TierBadge tier={planTier(plan)} />
+                        {!plan.memberTier && (
+                          <span className="text-[10px] font-bold text-text-muted">(tự động)</span>
+                        )}
+                      </div>
                       <p className="truncate text-[11px] font-medium text-text-muted tabular-nums">
                         Mã gói: <span className="font-mono font-black text-black">{plan.planCode}</span>
                         {plan.updatedAt ? ` · Cập nhật lúc ${formatDateTime(plan.updatedAt)}` : ""}
@@ -269,20 +289,20 @@ export default function SubscriptionListingTable({
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1 border border-black bg-[#bae6fd] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] tabular-nums">
-                          <Clock size={11} aria-hidden="true" /> {plan.durationDays} ngày
+                          <Clock size={11} aria-hidden="true" /> {formatPlanDuration(plan)}
                         </span>
                       )}
                     </td>
                     <td className="px-4 py-2.5">
                       <div className="flex flex-col gap-1">
-                        {plan.allAccessCharacters && (
-                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-black">
-                            <Sparkles size={13} className="shrink-0 text-primary-ink" aria-hidden="true" /> Mở khóa toàn bộ thư viện nhân vật
-                          </span>
-                        )}
                         {(plan.maxMobileProfiles ?? 3) > 3 && (
                           <span className="inline-flex w-fit items-center gap-1 border border-black bg-[#e0e7ff] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
                             Tối đa {plan.maxMobileProfiles} mẫu chữ trên điện thoại
+                          </span>
+                        )}
+                        {(plan.maxDiyDesigns ?? 3) > 3 && (
+                          <span className="inline-flex w-fit items-center gap-1 border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
+                            Tối đa {plan.maxDiyDesigns} bản DIY tự vẽ trên điện thoại
                           </span>
                         )}
                         {(plan.maxCommissionRevisions ?? 0) > 0 && (
@@ -290,15 +310,15 @@ export default function SubscriptionListingTable({
                             +{plan.maxCommissionRevisions} lượt sửa miễn phí / đơn thiết kế riêng
                           </span>
                         )}
-                        {!plan.allAccessCharacters &&
-                          (plan.maxMobileProfiles ?? 3) <= 3 &&
+                        {(plan.maxMobileProfiles ?? 3) <= 3 &&
+                          (plan.maxDiyDesigns ?? 3) <= 3 &&
                           (plan.maxCommissionRevisions ?? 0) <= 0 && (
                             <span className="text-xs font-medium text-text-muted">Theo cấu hình gói</span>
                           )}
                       </div>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-sm font-black text-primary-ink tabular-nums">
-                      {formatVnd(plan.basePrice)}
+                      {formatPrice(plan.basePrice)}
                     </td>
                     <td className="px-4 py-2.5">
                       <StatusBadge status={plan.status} />
@@ -380,10 +400,10 @@ export default function SubscriptionListingTable({
           totalElements={totalElements}
           totalPages={totalPages}
           totalUnfilteredCount={plans.length}
-          unitLabel="gói hội viên"
+          unitLabel="Bundle"
           onPageChange={setPage}
           disabled={isLoading || !ready}
-          ariaLabel="Phân trang danh sách gói hội viên"
+          ariaLabel="Phân trang danh sách Bundle"
         />
       )}
     </>

@@ -23,11 +23,10 @@ interface GalleryContextValue {
   ownedCharacters: CustomerGalleryItem[];
   activeSubscription: CustomerActiveSubscription | null;
   activeSubscriptions: CustomerActiveSubscription[];
-  hasAllAccessCharacters: boolean;
   maxCommissionRevisions: number;
   extraCommissionRevisions: number;
   maxMobileProfiles: number;
-  ownedAllAccessOnlyPrice: number | null;
+  maxDiyDesigns: number;
   entitlements: UserEntitlement[];
   isLoading: boolean;
   error: string | null;
@@ -39,7 +38,7 @@ const GalleryContext = createContext<boolean>(false);
 
 const EMPTY_OWNED: CustomerGalleryItem[] = [];
 const EMPTY_SUBSCRIPTIONS: CustomerActiveSubscription[] = [];
-/** Gallery/gói hội viên ít khi đổi ngoài các sự kiện ORDERS/ENTITLEMENTS (đã invalidate thẳng) → giữ 60s. */
+/** Gallery/Bundle ít khi đổi ngoài các sự kiện ORDERS/ENTITLEMENTS (đã invalidate thẳng) → giữ 60s. */
 const GALLERY_STALE_MS = 60_000;
 
 /**
@@ -109,7 +108,7 @@ export function useGallery({ includeOwned = true }: {
   }, [queryClient]);
 
   const ownedCharacters = isCustomer && !ownedQuery.error ? ownedQuery.data ?? EMPTY_OWNED : EMPTY_OWNED;
-  const activeSubscriptions = isCustomer && !ownedQuery.error ? subscriptionsQuery.data ?? EMPTY_SUBSCRIPTIONS : EMPTY_SUBSCRIPTIONS;
+  const activeSubscriptions = isCustomer && !subscriptionsQuery.error ? subscriptionsQuery.data ?? EMPTY_SUBSCRIPTIONS : EMPTY_SUBSCRIPTIONS;
   const isLoading = isCustomer && ((includeOwned && ownedQuery.isPending) || subscriptionsQuery.isPending);
   const error = isCustomer && ownedQuery.error ? formatOwnedCharactersError(ownedQuery.error) : null;
 
@@ -134,7 +133,6 @@ export function useGallery({ includeOwned = true }: {
   }, [user, isCustomer, ownedCharacters]);
 
   const activeSubscription = activeSubscriptions[0] ?? null;
-  const hasAllAccessCharacters = activeSubscriptions.some((sub) => sub.allAccessCharacters);
   const maxCommissionRevisions = activeSubscriptions.reduce(
     (max, sub) => Math.max(max, sub.maxCommissionRevisions ?? 0),
     0,
@@ -144,34 +142,19 @@ export function useGallery({ includeOwned = true }: {
     (max, sub) => Math.max(max, sub.maxMobileProfiles ?? 3),
     3,
   );
-  const alreadyOwnsAllAccessUpgrade = activeSubscriptions.some(
-    (sub) =>
-      sub.allAccessCharacters &&
-      ((sub.maxMobileProfiles ?? 3) > 3 || (sub.maxCommissionRevisions ?? 0) > 0),
+  const maxDiyDesigns = activeSubscriptions.reduce(
+    (max, sub) => Math.max(max, sub.maxDiyDesigns ?? 3),
+    3,
   );
-  const ownedAllAccessOnlyPrices = alreadyOwnsAllAccessUpgrade
-    ? []
-    : activeSubscriptions
-        .filter(
-          (sub) =>
-            sub.allAccessCharacters &&
-            (sub.maxMobileProfiles ?? 3) <= 3 &&
-            (sub.maxCommissionRevisions ?? 0) <= 0 &&
-            (sub.paidPrice ?? 0) > 0,
-        )
-        .map((sub) => sub.paidPrice as number);
-  const ownedAllAccessOnlyPrice =
-    ownedAllAccessOnlyPrices.length > 0 ? Math.max(...ownedAllAccessOnlyPrices) : null;
 
   return {
     ownedCharacters,
     activeSubscription,
     activeSubscriptions,
-    hasAllAccessCharacters,
     maxCommissionRevisions,
     extraCommissionRevisions,
     maxMobileProfiles,
-    ownedAllAccessOnlyPrice,
+    maxDiyDesigns,
     entitlements,
     isLoading,
     error,

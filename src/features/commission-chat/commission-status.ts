@@ -1,3 +1,5 @@
+import { CURRENCY, formatPrice } from "@/lib/currency";
+
 export const COMMISSION_STATUS_LABELS: Record<string, string> = {
   PENDING_REVIEW: "Chờ duyệt",
   PENDING_PAYMENT: "Chờ thanh toán",
@@ -7,24 +9,35 @@ export const COMMISSION_STATUS_LABELS: Record<string, string> = {
   INTERNAL_REVISION_REQUIRED: "Đang chỉnh sửa nội bộ",
   PREVIEW_DELIVERED: "Đã gửi bản xem trước",
   AWAITING_EXTRA_PAYMENT: "Chờ thanh toán bổ sung",
-  AWAITING_ESTIMATE: "Chờ designer dự kiến thời gian sửa",
+  AWAITING_ESTIMATE: "Chờ họa sĩ dự kiến thời gian sửa",
   COMPLETED: "Hoàn thành",
   CANCELLED: "Đã hủy",
   EXPIRED: "Hết hạn",
 };
 
 export function commissionStatusLabel(status?: string | null) {
-  return status ? COMMISSION_STATUS_LABELS[status] ?? status : "—";
+  return status ? COMMISSION_STATUS_LABELS[status] ?? "Đang cập nhật" : "—";
 }
 
-function formatDepositVnd(rawAmount: string): string {
+/** Chỉ dịch mẫu thẻ tự động của hệ thống, không dịch lời nhắn tự do của người dùng. */
+export function formatCommissionDeliverableMessage(content?: string | null): string {
+  if (!content) return "";
+  const preview = content.trim().match(/^Preview version (\d+) is ready for your review\.$/i);
+  if (preview) return `Bản xem trước phiên bản ${preview[1]} đã sẵn sàng để bạn kiểm tra.`;
+  const reviewed = content.trim().match(/^Staff đã kiểm duyệt và gửi bản phác thảo v(\d+) tới quý khách\.$/);
+  if (reviewed) return `Nhân viên đã kiểm duyệt và gửi bản phác thảo phiên bản ${reviewed[1]} tới bạn.`;
+  return content;
+}
+
+/** Tin tiền tiền từ backend ghi số thô ("500000 VNĐ"), tiếng Anh cũ có dấu phẩy ("500,000 VND"). */
+function formatDeposit(rawAmount: string): string {
   const numeric = Number(rawAmount.replace(/,/g, ""));
-  return Number.isFinite(numeric) ? numeric.toLocaleString("vi-VN") : rawAmount;
+  return Number.isFinite(numeric) ? formatPrice(numeric) : `${rawAmount} ${CURRENCY}`;
 }
 
 const LEGACY_SYSTEM_MESSAGE_MAP: Record<string, string> = {
   "Payment confirmed. Initial deposit of the required deposit received. Commission workflow and chat room are now unlocked.":
-    "Đã xác nhận thanh toán. Đã nhận khoản cọc theo yêu cầu. Quy trình thiết kế và phòng trò chuyện hiện đã được mở khóa.",
+    "Đã xác nhận thanh toán. Đã nhận khoản tiền theo yêu cầu. Quy trình thiết kế và phòng trò chuyện hiện đã được mở khóa.",
   "This commission has been reassigned to a new staff member and designer.":
     "Yêu cầu thiết kế này đã được phân công lại cho nhân viên hỗ trợ và nhà thiết kế mới.",
   "This commission has been reassigned to a new designer.":
@@ -42,11 +55,14 @@ export function formatCommissionSystemMessage(content?: string | null): string {
   const directMatch = LEGACY_SYSTEM_MESSAGE_MAP[trimmed];
   if (directMatch) return directMatch;
 
+  const depositMatch = trimmed.match(/^(Đã xác nhận thanh toán\. Đã nhận khoản tiền ban đầu )(\d+(?:\.\d+)?) VNĐ(\..*)$/);
+  if (depositMatch) return `${depositMatch[1]}${formatDeposit(depositMatch[2])}${depositMatch[3]}`;
+
   const paymentMatch = trimmed.match(
     /^Payment confirmed\. Initial deposit of ([\d.,]+)\s*VND received\. Commission workflow and chat room are now unlocked\.$/i,
   );
   if (paymentMatch) {
-    return `Đã xác nhận thanh toán. Đã nhận khoản cọc ban đầu ${formatDepositVnd(paymentMatch[1])} VNĐ. Quy trình thiết kế và phòng trò chuyện hiện đã được mở khóa.`;
+    return `Đã xác nhận thanh toán. Đã nhận khoản tiền ban đầu ${formatDeposit(paymentMatch[1])}. Quy trình thiết kế và phòng trò chuyện hiện đã được mở khóa.`;
   }
 
   const autoCompleteMatch = trimmed.match(

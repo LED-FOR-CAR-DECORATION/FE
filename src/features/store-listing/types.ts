@@ -6,7 +6,11 @@
  * the existing frontend convention.
  */
 
-import type { BackendProductStatus, ManagedStoreProductItem } from "@/lib/api/products";
+import type {
+  BackendProductStatus,
+  ManagedCharacterReviewInfo,
+  ManagedStoreProductItem,
+} from "@/lib/api/products";
 import type { TagItem } from "@/api_client";
 
 /** Mirrors backend `com.lumintra.backend.store.domain.model.ProductStatus`. */
@@ -75,6 +79,8 @@ export interface StoreCharacterRow extends StoreCharacter {
   basePrice?: number;
   galleryUrls?: string[];
   tags?: TagItem[];
+  creatorEmail?: string | null;
+  characterInfo?: ManagedCharacterReviewInfo | null;
   activeVersion: ActiveVersionSummary | null;
   draft?: {
     basePrice: number;

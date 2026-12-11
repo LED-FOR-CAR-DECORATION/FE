@@ -15,26 +15,26 @@ export interface CharacterSaleItem {
   previewUrl?: string;
   characterId: string;
   fromBundle: boolean;
-  bundleId?: string;
+  BundleId?: string;
 }
 
-function collectCharacters(item: ProductDefinition, result: CharacterSaleItem[], multiplier = 1, bundleId?: string): void {
+function collectCharacters(item: ProductDefinition, result: CharacterSaleItem[], multiplier = 1, BundleId?: string): void {
   if (item.productType === "CHARACTER") {
     const quantity = (item.quantity ?? 1) * multiplier;
     result.push({
-      id: `${bundleId ?? item.id}-${item.id}`,
+      id: `${BundleId ?? item.id} -${item.id} `,
       name: item.name,
       quantity,
       unitPrice: item.price,
       subtotal: item.price * quantity,
       previewUrl: item.previewUrl,
       characterId: item.id,
-      fromBundle: Boolean(bundleId),
-      bundleId,
+      fromBundle: Boolean(BundleId),
+      BundleId,
     });
     return;
   }
-  if (item.productType === "BUNDLE") {
+  if (item.productType === "Bundle") {
     item.components?.forEach((component) => collectCharacters(component, result, multiplier * (item.quantity ?? 1), item.id));
   }
 }
@@ -46,7 +46,7 @@ export function getCharacterSaleItems(order: Pick<MockOrder, "items">): Characte
 }
 
 export function getCharacterOrderComposition(order: Pick<MockOrder, "items">): CharacterOrderComposition {
-  const hasBundle = order.items.some((item) => item.productType === "BUNDLE");
+  const hasBundle = order.items.some((item) => item.productType === "Bundle");
   const hasCharacter = getCharacterSaleItems(order).length > 0;
   const hasLED = getOrderFulfillment(order).hasLED;
   if (hasBundle) return "Bundle";
@@ -57,7 +57,7 @@ export function getCharacterRevenue(order: Pick<MockOrder, "items">): number | n
   const characterItems = getCharacterSaleItems(order);
   if (!characterItems.length) return 0;
   const hasMixedBundle = order.items.some((item) =>
-    item.productType === "BUNDLE" &&
+    item.productType === "Bundle" &&
     item.components?.some((component) => component.productType === "CHARACTER") &&
     item.components.some((component) => component.productType === "LED_MODEL"),
   );

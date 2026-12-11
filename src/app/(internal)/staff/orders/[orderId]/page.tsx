@@ -8,6 +8,7 @@ import {
   Check,
   CheckCircle2,
   Circle,
+  ClipboardCheck,
   Cpu,
   ExternalLink,
   Loader2,
@@ -15,10 +16,10 @@ import {
   Package,
   Pencil,
   Phone,
-  Printer,
   QrCode,
   RefreshCw,
   RotateCcw,
+  ShieldAlert,
   Trash2,
   Truck,
   User,
@@ -29,6 +30,7 @@ import AhamoveTrackingEmbed, { resolveAhamoveTrackingUrl } from "@/components/co
 import EditOrderDeliveryAddressModal from "@/components/ui/EditOrderDeliveryAddressModal";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useOrder } from "@/features/order/context/OrderContext";
+import { formatDeliveryFailureReason } from "@/features/order/deliveryLocalization";
 import { useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/query/keys";
 import { getOrderKind } from "@/features/order/fulfillment";
@@ -41,6 +43,7 @@ import {
 } from "@/lib/api/ledInstances";
 import { fetchStoreProductDetail } from "@/lib/api/products";
 import {
+  apiInspectReturnedOrder,
   apiLinkOrderFulfillmentDevice,
   apiUnlinkOrderFulfillmentDevice,
   fetchOrderFulfillmentOptions,
@@ -51,6 +54,9 @@ import {
 } from "@/lib/api/orders";
 import { fetchAllPages } from "@/lib/api/paging";
 import { ROUTES } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
+import OrderActionNotice, { type OrderActionResult } from "@/features/order/components/OrderActionNotice";
+import ReturnInspectionModal from "@/features/order/components/ReturnInspectionModal";
 
 function getOrderSteps(orderKind: OrderKind, status: string) {
   if (orderKind === "DIGITAL") {
@@ -62,8 +68,8 @@ function getOrderSteps(orderKind: OrderKind, status: string) {
 
   const packingStep =
     orderKind === "MIXED" ||
-    status === "PARTIALLY_FULFILLED" ||
-    status === "HandedOver"
+      status === "PARTIALLY_FULFILLED" ||
+      status === "HandedOver"
       ? { key: "PARTIALLY_FULFILLED", label: "Đã cấp nhân vật &\nchờ đóng hàng" }
       : { key: "PROCESSING", label: "Chờ đóng hàng" };
 
@@ -189,14 +195,10 @@ const BADGE_CONFIG: Record<
 };
 
 const ORDER_KIND_BADGE: Record<OrderKind, { label: string; className: string }> = {
-  PHYSICAL: { label: "Physical", className: "border border-black bg-[#e0f2fe] text-black" },
-  MIXED: { label: "Mixed", className: "border border-black bg-[#ede9fe] text-black" },
-  DIGITAL: { label: "Character", className: "border border-black bg-primary/40 text-black" },
+  PHYSICAL: { label: "Thiết bị", className: "border border-black bg-[#e0f2fe] text-black" },
+  MIXED: { label: "Kết hợp", className: "border border-black bg-[#ede9fe] text-black" },
+  DIGITAL: { label: "Sản phẩm số", className: "border border-black bg-primary/40 text-black" },
 };
-
-function formatMoney(value: number) {
-  return `${value.toLocaleString("vi-VN")} VNĐ`;
-}
 
 function formatDate(isoDate?: string) {
   if (!isoDate) return "";
@@ -256,12 +258,15 @@ export default function OrderDetailPage({
 
   const [isPrepareModalOpen, setIsPrepareModalOpen] = useState(false);
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
+  const [isInspectReturnModalOpen, setIsInspectReturnModalOpen] = useState(false);
+  const [damagedInstanceIds, setDamagedInstanceIds] = useState<number[]>([]);
+  const [inspectionNote, setInspectionNote] = useState("");
   const [isRefundModalOpen, setIsRefundModalOpen] = useState(false);
   const [refundReason, setRefundReason] = useState("");
   const [isCompleteRefundModalOpen, setIsCompleteRefundModalOpen] = useState(false);
   const [refundTransferNote, setRefundTransferNote] = useState("");
   const [isEditAddressModalOpen, setIsEditAddressModalOpen] = useState(false);
-  const [actionSuccessBanner, setActionSuccessBanner] = useState("");
+  const [actionSuccessBanner, setActionSuccessBanner] = useState<OrderActionResult | null>(null);
   const [serviceId, setServiceId] = useState("SGN-BIKE");
   const [weight, setWeight] = useState("1.5");
   const [remarks, setRemarks] = useState("Handle fragile LED package with care");
@@ -291,7 +296,7 @@ export default function OrderDetailPage({
 
     setLoadingFulfillment(true);
     try {
-      // BE PERF-05: một request thay cho models + bundle + instances theo từng model × số trang.
+      // BE PERF-05: một request thay cho models + Bundle + instances theo từng model × số trang.
       const numericOrderId = Number(staffDetail.orderId);
       const options = await queryClient
         .fetchQuery({
@@ -342,7 +347,7 @@ export default function OrderDetailPage({
       await Promise.all(
         physicalDetailItems.map(async (item) => {
           const typeUpper = (item.productType ?? "LED").toUpperCase();
-          if (typeUpper === "BUNDLE") {
+          if (typeUpper === "Bundle") {
             const productDetail = await queryClient
               .fetchQuery({
                 queryKey: queryKeys.store.productDetail(item.productId),
@@ -350,14 +355,14 @@ export default function OrderDetailPage({
                 staleTime: REFERENCE_STALE_MS,
               })
               .catch(() => null);
-            const bundleModelIds = Array.from(
+            const BundleModelIds = Array.from(
               new Set(
-                (productDetail?.bundleDetails?.items ?? [])
+                (productDetail?.BundleDetails?.items ?? [])
                   .filter((bi) => bi.itemType === "LED" && bi.modelId != null)
                   .map((bi) => Number(bi.modelId)),
               ),
             );
-            nextItemModelIds[item.orderItemId] = bundleModelIds;
+            nextItemModelIds[item.orderItemId] = BundleModelIds;
           } else {
             const resolvedModelId =
               modelIdByProductId.get(Number(item.productId)) ??
@@ -536,8 +541,14 @@ export default function OrderDetailPage({
   const maxRedeliveryAttempts = Math.max(0, maxDeliveryAttempts - 1);
   const remainingRedeliveries = Math.max(0, maxDeliveryAttempts - deliveryAttemptCount);
   const canRedeliver = isDeliveryFailedOrder && remainingRedeliveries > 0;
-  const deliveryFailureReason =
-    staffDetail?.delivery?.failureReason || order.delivery?.failureReason || null;
+  const returnInspectedAt = staffDetail?.delivery?.returnInspectedAt ?? null;
+  const returnInspectionNote = staffDetail?.delivery?.returnInspectionNote ?? null;
+  const isReturnInspected = Boolean(returnInspectedAt);
+  const requiresReturnInspection = isDeliveryFailedOrder && hasPhysicalItem && !isReturnInspected;
+  const canPrepareRedeliveryNow = canRedeliver && !requiresReturnInspection;
+  const deliveryFailureReason = formatDeliveryFailureReason(
+    staffDetail?.delivery?.failureReason || order.delivery?.failureReason,
+  ) || null;
   const canStaffCancelUnpaid =
     order.status === "PENDING_PAYMENT" ||
     order.status === "PendingPayment" ||
@@ -557,19 +568,19 @@ export default function OrderDetailPage({
   const physicalLineItems = (
     staffDetail?.items?.length
       ? staffDetail.items.map((item) => ({
-          orderItemId: item.orderItemId,
-          productName: item.productName,
-          productType: item.productType ?? "LED",
+        orderItemId: item.orderItemId,
+        productName: item.productName,
+        productType: item.productType ?? "LED",
+        quantity: item.quantity,
+      }))
+      : order.items
+        .filter((item) => typeof item.orderItemId === "number")
+        .map((item) => ({
+          orderItemId: item.orderItemId as number,
+          productName: item.name,
+          productType: item.productType,
           quantity: item.quantity,
         }))
-      : order.items
-          .filter((item) => typeof item.orderItemId === "number")
-          .map((item) => ({
-            orderItemId: item.orderItemId as number,
-            productName: item.name,
-            productType: item.productType,
-            quantity: item.quantity,
-          }))
   ).filter(
     (item) =>
       item.productType !== "CHARACTER" && item.productType !== "SUBSCRIPTION",
@@ -689,12 +700,6 @@ export default function OrderDetailPage({
     setIsPrepareModalOpen(true);
   };
 
-  const handlePrintInvoice = () => {
-    if (typeof window !== "undefined") {
-      window.print();
-    }
-  };
-
   const handleDispatchPackage = async (event: React.FormEvent) => {
     event.preventDefault();
     if (isSubmitting) return;
@@ -738,7 +743,7 @@ export default function OrderDetailPage({
       await updateOrderStatus(order.id, "CANCELED");
       await loadFulfillmentData();
       setIsCancelModalOpen(false);
-      setActionSuccessBanner("Đã hủy đơn hàng chưa thanh toán và hoàn lại tồn kho LED.");
+      setActionSuccessBanner({ title: "Đã hủy đơn và hoàn lại tồn kho LED." });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Hủy đơn hàng thất bại.");
     } finally {
@@ -746,17 +751,72 @@ export default function OrderDetailPage({
     }
   };
 
-  const handlePrepareRedelivery = async () => {
-    if (isSubmitting || !canRedeliver) return;
+  const handleOpenInspectReturnModal = () => {
+    setErrorMessage("");
+    setDamagedInstanceIds([]);
+    setInspectionNote(returnInspectionNote || "");
+    setIsInspectReturnModalOpen(true);
+  };
+
+  const toggleDamagedInstance = (instanceId: number, damaged: boolean) => {
+    setDamagedInstanceIds((prev) => {
+      if (damaged) {
+        return prev.includes(instanceId) ? prev : [...prev, instanceId];
+      }
+      return prev.filter((id) => id !== instanceId);
+    });
+  };
+
+  const handleConfirmReturnInspection = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setErrorMessage("");
-    setActionSuccessBanner("");
+    setActionSuccessBanner(null);
+    try {
+      const result = await apiInspectReturnedOrder(order.id, {
+        damagedInstanceIds,
+        note: inspectionNote.trim() || undefined,
+      });
+      setLastLinkResult(null);
+      await queryClient.invalidateQueries({ queryKey: ["led", "instances"] });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.orders.all });
+      await refreshOrders();
+      await loadFulfillmentData();
+      setIsInspectReturnModalOpen(false);
+      setDamagedInstanceIds([]);
+      setActionSuccessBanner({
+        title: "Đã xác nhận tình trạng hàng hoàn.",
+        detail: result.decommissionedInstanceIds.length > 0
+          ? `${result.decommissionedInstanceIds.length} thiết bị hư hỏng đã ngừng lưu hành và gỡ khỏi đơn; ${result.intactInstanceIds.length} thiết bị nguyên vẹn được giữ lại. Chọn “Chuẩn bị giao lại” để gắn thiết bị thay thế.`
+          : "Các thiết bị đều nguyên vẹn. Bạn có thể chọn “Chuẩn bị giao lại” hoặc “Hoàn hàng & Cần hoàn tiền”.",
+      });
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : "Không thể xác nhận tình trạng hàng hoàn.",
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePrepareRedelivery = async () => {
+    if (isSubmitting || !canPrepareRedeliveryNow) return;
+    setIsSubmitting(true);
+    setErrorMessage("");
+    setActionSuccessBanner(null);
+    const needsReplacementDevice = totalLinkedLedUnits < totalRequiredLedUnits;
     try {
       await updateOrderStatus(order.id, "PROCESSING");
+      setLastLinkResult(null);
+      await queryClient.invalidateQueries({ queryKey: ["led", "instances"] });
+      await refreshOrders();
       await loadFulfillmentData();
-      setActionSuccessBanner(
-        "Đã chuyển đơn sang Chờ đóng hàng để giao lại. Bạn có thể kiểm tra thiết bị LED và bấm \"Chuẩn bị hàng\" để tạo vận đơn AhaMove mới.",
-      );
+      setActionSuccessBanner({
+        title: "Đã chuyển đơn sang Chờ đóng hàng để giao lại.",
+        detail: needsReplacementDevice
+          ? "Thiết bị hư hỏng đã được gỡ khỏi đơn. Chọn “Chuẩn bị hàng” hoặc “Gán thiết bị” để gắn thiết bị trong kho thay thế trước khi bàn giao AhaMove."
+          : "Thiết bị nguyên vẹn đã sẵn sàng. Chọn “Chuẩn bị hàng” để tạo vận đơn AhaMove mới.",
+      });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Không thể chuyển đơn sang trạng thái giao lại.");
     } finally {
@@ -768,15 +828,22 @@ export default function OrderDetailPage({
     if (isSubmitting) return;
     setIsSubmitting(true);
     setErrorMessage("");
-    setActionSuccessBanner("");
+    setActionSuccessBanner(null);
     try {
       await updateOrderStatus(order.id, "REFUND", refundReason.trim() || undefined);
+      setLastLinkResult(null);
+      await queryClient.invalidateQueries({ queryKey: ["led", "instances"] });
+      await refreshOrders();
       await loadFulfillmentData();
       setIsRefundModalOpen(false);
       setRefundReason("");
-      setActionSuccessBanner(
-        "Đã nhập lại tồn kho & chuyển thiết bị LED về kho (IN_STOCK), thu hồi nhân vật đi kèm (nếu có) và chuyển đơn sang Cần hoàn tiền (REFUND). Vui lòng liên hệ khách hàng để chuyển khoản hoàn tiền ngoài hệ thống.",
-      );
+      setActionSuccessBanner({
+        title: "Đã hoàn hàng và chuyển đơn sang Cần hoàn tiền.",
+        detail: (isReturnInspected && totalLinkedLedUnits < totalRequiredLedUnits
+          ? "Đã nhập kho thiết bị nguyên vẹn; thiết bị hư hỏng vẫn ngừng lưu hành. "
+          : "Đã nhập lại tồn kho và đưa thiết bị về kho. ") +
+          "Quyền sở hữu nhân vật đi kèm đã được thu hồi nếu có. Liên hệ khách hàng để chuyển khoản hoàn tiền ngoài hệ thống.",
+      });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Chuyển đơn sang Cần hoàn tiền thất bại.");
     } finally {
@@ -788,15 +855,13 @@ export default function OrderDetailPage({
     if (isSubmitting) return;
     setIsSubmitting(true);
     setErrorMessage("");
-    setActionSuccessBanner("");
+    setActionSuccessBanner(null);
     try {
       await updateOrderStatus(order.id, "REFUNDED", refundTransferNote.trim() || undefined);
       await loadFulfillmentData();
       setIsCompleteRefundModalOpen(false);
       setRefundTransferNote("");
-      setActionSuccessBanner(
-        "Đã xác nhận chuyển khoản hoàn tiền thành công! Đơn hàng đã chuyển sang Đã hoàn tiền (REFUNDED).",
-      );
+      setActionSuccessBanner({ title: "Đã xác nhận chuyển khoản hoàn tiền. Đơn hàng đã hoàn tiền." });
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Xác nhận đã hoàn tiền thất bại.");
     } finally {
@@ -812,7 +877,7 @@ export default function OrderDetailPage({
   const handleSaveDeliveryAddress = async (payload: UpdateStaffDeliveryAddressRequest) => {
     await updateOrderDeliveryAddress(order.id, payload);
     await loadFulfillmentData();
-    setActionSuccessBanner("Đã cập nhật thông tin người nhận, địa chỉ và tọa độ giao hàng.");
+    setActionSuccessBanner({ title: "Đã cập nhật thông tin giao hàng." });
   };
 
   const getTimelineMilestones = () => {
@@ -976,64 +1041,26 @@ export default function OrderDetailPage({
 
       {/* Dispatch Success Notification Banner */}
       {dispatchSuccessBanner && (
-        <div
-          role="status"
-          className="neo-box-no-hover flex flex-wrap items-center justify-between gap-3 border-l-8 border-l-[#2d6a4f] bg-primary/25 px-4 py-3 text-xs font-bold text-black sm:text-sm"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 size={18} className="shrink-0 text-primary-ink" />
-            <span>
-              Đóng gói và bàn giao AhaMove thành công! Mã vận đơn:{" "}
-              <strong className="font-mono">#{dispatchSuccessBanner.trackingNumber}</strong>
-            </span>
-          </div>
-          <div className="flex items-center gap-3">
-            {dispatchSuccessBanner.trackingUrl && (() => {
-              const tracking = resolveAhamoveTrackingUrl(dispatchSuccessBanner.trackingUrl);
-              if (!tracking) return null;
-              return (
-                <a
-                  href={tracking.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
-                >
-                  <ExternalLink size={13} /> Theo dõi hành trình tài xế
-                </a>
-              );
-            })()}
-            <button
-              type="button"
-              onClick={() => setDispatchSuccessBanner(null)}
-              className="btn-secondary p-1!"
-              aria-label="Đóng thông báo"
-            >
-              <X size={14} />
-            </button>
-          </div>
-        </div>
+        <OrderActionNotice notice={{ title: `Đã bàn giao AhaMove · Mã vận đơn #${dispatchSuccessBanner.trackingNumber}` }} onClose={() => setDispatchSuccessBanner(null)}>
+          {dispatchSuccessBanner.trackingUrl && (() => {
+            const tracking = resolveAhamoveTrackingUrl(dispatchSuccessBanner.trackingUrl);
+            if (!tracking) return null;
+            return (
+              <a
+                href={tracking.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
+              >
+                <ExternalLink size={13} /> Theo dõi vận đơn
+              </a>
+            );
+          })()}
+        </OrderActionNotice>
       )}
 
       {/* Action Success Notification Banner */}
-      {actionSuccessBanner && (
-        <div
-          role="status"
-          className="neo-box-no-hover flex flex-wrap items-center justify-between gap-3 border-l-8 border-l-[#2d6a4f] bg-primary/25 px-4 py-3 text-xs font-bold text-black sm:text-sm"
-        >
-          <div className="flex items-center gap-2">
-            <CheckCircle2 size={18} className="shrink-0 text-primary-ink" />
-            <span>{actionSuccessBanner}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setActionSuccessBanner("")}
-            className="btn-secondary p-1!"
-            aria-label="Đóng thông báo"
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
+      {actionSuccessBanner && <OrderActionNotice notice={actionSuccessBanner} onClose={() => setActionSuccessBanner(null)} />}
 
       {/* Delivery Failed Alert & Action Panel */}
       {isDeliveryFailedOrder && (
@@ -1044,7 +1071,7 @@ export default function OrderDetailPage({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3">
               <AlertTriangle size={20} className="mt-0.5 shrink-0 text-orange-700" />
-              <div className="space-y-1 text-sm text-black">
+              <div className="space-y-1.5 text-sm text-black">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-black uppercase">Đơn hàng giao thất bại — Cần nhân viên xử lý</p>
                   <span className="border border-black bg-[#fed7aa] px-2 py-0.5 text-[11px] font-black text-black">
@@ -1053,34 +1080,86 @@ export default function OrderDetailPage({
                       ? ` (Còn ${remainingRedeliveries}/${maxRedeliveryAttempts} lần giao lại)`
                       : " (Đã hết lượt giao lại)"}
                   </span>
+                  {hasPhysicalItem && (
+                    <span
+                      className={`border border-black px-2 py-0.5 text-[11px] font-black uppercase text-black ${isReturnInspected ? "bg-primary" : "bg-[#fef08a]"
+                        }`}
+                    >
+                      {isReturnInspected ? "Đã kiểm tra hàng hoàn" : "Chưa kiểm tra hàng hoàn"}
+                    </span>
+                  )}
                 </div>
                 {deliveryFailureReason && (
                   <p className="text-xs font-medium text-black">
                     <strong>Lý do từ đơn vị vận chuyển:</strong> {deliveryFailureReason}
                   </p>
                 )}
+
+                {hasPhysicalItem && isReturnInspected && (
+                  <div className="border-2 border-black bg-white px-3 py-2 text-xs">
+                    <p className="font-black text-black">
+                      Đã xác nhận tình trạng hàng hoàn
+                      {returnInspectedAt
+                        ? ` lúc ${new Date(returnInspectedAt).toLocaleString("vi-VN")}`
+                        : ""}
+                    </p>
+                    {returnInspectionNote && (
+                      <p className="mt-0.5 font-medium text-text-muted">
+                        <strong>Ghi chú kiểm tra:</strong> {returnInspectionNote}
+                      </p>
+                    )}
+                    {totalLinkedLedUnits < totalRequiredLedUnits ? (
+                      <p className="mt-1 font-bold text-red-700">
+                        Có {totalRequiredLedUnits - totalLinkedLedUnits} thiết bị LED bị hư đã được chuyển sang{" "}
+                        <strong>Ngừng lưu hành</strong> và tự động gỡ khỏi đơn hàng. Khi bấm{" "}
+                        <strong>Chuẩn bị giao lại</strong>, bạn sẽ cần gắn thiết bị LED mới trong kho thay thế.
+                      </p>
+                    ) : (
+                      <p className="mt-1 font-bold text-primary-ink">
+                        Tất cả {totalLinkedLedUnits} thiết bị LED còn nguyên vẹn (trạng thái Đã hoàn trả), sẵn sàng giao lại hoặc nhập kho hoàn tiền.
+                      </p>
+                    )}
+                  </div>
+                )}
+
                 <p className="text-xs font-medium text-text-muted">
-                  {canRedeliver
-                    ? "Bạn có thể sửa thông tin người nhận (nếu cần) rồi chọn \"Chuẩn bị giao lại\" để tạo vận đơn AhaMove mới, hoặc chọn \"Hoàn hàng & Hoàn tiền\" nếu khách không nhận nữa."
-                    : `Đơn hàng đã đạt giới hạn tối đa ${maxRedeliveryAttempts} lần giao lại. Vui lòng thực hiện \"Hoàn hàng & Hoàn tiền\" để nhập lại kho thiết bị LED và thu hồi nhân vật số đi kèm.`}
+                  {requiresReturnInspection
+                    ? "Trước khi bấm \"Chuẩn bị giao lại\", nhân viên bắt buộc phải xác nhận tình trạng hàng hoàn (còn nguyên vẹn hay bị hư hỏng). Nếu thiết bị LED bị hư, hệ thống sẽ chuyển sang Ngừng lưu hành và tự động gỡ khỏi đơn để bạn gắn thiết bị mới."
+                    : canRedeliver
+                      ? "Bạn có thể sửa thông tin người nhận (nếu cần) rồi chọn \"Chuẩn bị giao lại\" để tạo vận đơn AhaMove mới, hoặc chọn \"Hoàn hàng & Cần hoàn tiền\" nếu khách không nhận nữa."
+                      : `Đơn hàng đã đạt giới hạn tối đa ${maxRedeliveryAttempts} lần giao lại. Vui lòng thực hiện "Hoàn hàng & Cần hoàn tiền" để nhập lại kho thiết bị LED còn nguyên vẹn và thu hồi nhân vật số đi kèm.`}
                 </p>
-                {errorMessage && !isRefundModalOpen && !isEditAddressModalOpen && (
+                {errorMessage && !isRefundModalOpen && !isEditAddressModalOpen && !isInspectReturnModalOpen && (
                   <p className="pt-1 text-xs font-bold text-red-700">{errorMessage}</p>
                 )}
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              {hasPhysicalItem && (!isReturnInspected || linkedInstancesForOrder.length > 0) && (
+                <button
+                  type="button"
+                  onClick={handleOpenInspectReturnModal}
+                  disabled={isSubmitting}
+                  className={`${isReturnInspected ? "btn-secondary" : "btn-primary"
+                    } inline-flex items-center gap-1.5 px-3.5! py-1.5! text-xs font-black uppercase`}
+                >
+                  <ClipboardCheck size={14} />
+                  {isReturnInspected ? "Kiểm tra lại hàng hoàn" : "Xác nhận tình trạng hàng hoàn"}
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void handlePrepareRedelivery()}
-                disabled={isSubmitting || !canRedeliver}
+                disabled={isSubmitting || !canPrepareRedeliveryNow}
                 title={
-                  canRedeliver
-                    ? "Chuyển đơn về Chờ đóng hàng để tạo vận đơn giao lại"
-                    : `Đã đạt tối đa ${maxRedeliveryAttempts} lần giao lại`
+                  !canRedeliver
+                    ? `Đã đạt tối đa ${maxRedeliveryAttempts} lần giao lại`
+                    : requiresReturnInspection
+                      ? "Vui lòng xác nhận tình trạng hàng hoàn trước khi chuẩn bị giao lại"
+                      : "Chuyển đơn về Chờ đóng hàng để tạo vận đơn giao lại"
                 }
-                className="btn-primary inline-flex items-center gap-1.5 px-3.5! py-1.5! text-xs font-black uppercase"
+                className="btn-primary inline-flex items-center gap-1.5 px-3.5! py-1.5! text-xs font-black uppercase disabled:opacity-50"
               >
                 <RefreshCw size={13} className={isSubmitting ? "animate-spin" : ""} />
                 Chuẩn bị giao lại
@@ -1115,11 +1194,11 @@ export default function OrderDetailPage({
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-black uppercase">Đơn hàng cần hoàn tiền — Chờ nhân viên chuyển khoản</p>
                   <span className="border border-black bg-[#fde047] px-2 py-0.5 font-mono text-[11px] font-black text-black">
-                    Số tiền hoàn: {formatMoney(order.total)}
+                    Số tiền hoàn: {formatPrice(order.total)}
                   </span>
                 </div>
                 <p className="text-xs font-medium text-black">
-                  Tồn kho mẫu LED và trạng thái thiết bị LED đã được trả về <strong>Trong kho (IN_STOCK)</strong>.
+                  Tồn kho mẫu LED và trạng thái thiết bị LED đã được trả về <strong>Trong kho</strong>.
                   Vì SePay không hỗ trợ API hoàn tiền tự động, vui lòng liên hệ khách hàng để lấy số tài khoản ngân hàng,
                   tự chuyển khoản hoàn tiền ngoài hệ thống rồi bấm xác nhận bên dưới.
                 </p>
@@ -1191,14 +1270,6 @@ export default function OrderDetailPage({
 
         {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={handlePrintInvoice}
-            className="btn-secondary inline-flex items-center gap-1.5 px-3.5! py-1.5! text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
-          >
-            <Printer size={14} /> In hóa đơn
-          </button>
-
           {canPrepareOrder && (
             <button
               type="button"
@@ -1228,113 +1299,113 @@ export default function OrderDetailPage({
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(360px,1fr)]">
         {/* Left Column: Danh sách sản phẩm & Quét/Gán thiết bị LED */}
         <div className="flex flex-col gap-5">
-        <div className="neo-box-no-hover bg-white p-5">
-          <h2 className="mb-4 border-b-2 border-black pb-2.5 text-sm font-black uppercase tracking-wider text-black">
-            Danh sách sản phẩm
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[550px] border-collapse text-left text-xs text-black">
-              <thead>
-                <tr className="border-b-2 border-black bg-[#e9f5ed] text-[11px] font-black uppercase tracking-wider text-black">
-                  <th className="px-3 py-2.5 text-left">Ảnh</th>
-                  <th className="px-3 py-2.5 text-left">Tên</th>
-                  <th className="px-3 py-2.5 text-left">Phân loại</th>
-                  <th className="px-3 py-2.5 text-right">Đơn giá</th>
-                  <th className="px-3 py-2.5 text-center">SL</th>
-                  <th className="px-3 py-2.5 text-right">Thành tiền</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y-2 divide-black/10">
-                {order.items.map((item, index) => {
-                  const isCharacter = item.productType === "CHARACTER";
-                  const isLed = item.productType === "LED_MODEL";
+          <div className="neo-box-no-hover bg-white p-5">
+            <h2 className="mb-4 border-b-2 border-black pb-2.5 text-sm font-black uppercase tracking-wider text-black">
+              Danh sách sản phẩm
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[550px] border-collapse text-left text-xs text-black">
+                <thead>
+                  <tr className="border-b-2 border-black bg-[#e9f5ed] text-[11px] font-black uppercase tracking-wider text-black">
+                    <th className="px-3 py-2.5 text-left">Ảnh</th>
+                    <th className="px-3 py-2.5 text-left">Tên</th>
+                    <th className="px-3 py-2.5 text-left">Phân loại</th>
+                    <th className="px-3 py-2.5 text-right">Đơn giá</th>
+                    <th className="px-3 py-2.5 text-center">SL</th>
+                    <th className="px-3 py-2.5 text-right">Thành tiền</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y-2 divide-black/10">
+                  {order.items.map((item, index) => {
+                    const isCharacter = item.productType === "CHARACTER";
+                    const isLed = item.productType === "LED_MODEL";
 
-                  return (
-                    <tr key={`${item.id}-${index}`} className="hover:bg-[#f3faf5]">
-                      <td className="px-3 py-3">
-                        <div className="flex h-12 w-12 items-center justify-center overflow-hidden border-2 border-black bg-gray-100">
-                          {item.previewUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={item.previewUrl}
-                              alt={item.name}
-                              className="h-full w-full object-cover"
-                            />
+                    return (
+                      <tr key={`${item.id}-${index}`} className="hover:bg-[#f3faf5]">
+                        <td className="px-3 py-3">
+                          <div className="flex h-12 w-12 items-center justify-center overflow-hidden border-2 border-black bg-gray-100">
+                            {item.previewUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={item.previewUrl}
+                                alt={item.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="text-lg">🦊</div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="text-xs font-black text-black">{item.name}</p>
+                          <p className="mt-0.5 text-[11px] font-medium text-text-muted">
+                            {isCharacter
+                              ? "Đã cấp trực tiếp"
+                              : isLed
+                                ? "Thiết bị phần cứng"
+                                : "Sản phẩm hệ thống"}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">
+                          {isCharacter ? (
+                            <span className="inline-block whitespace-nowrap border border-black bg-[#ede9fe] px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                              Vật phẩm ảo (Digital)
+                            </span>
+                          ) : isLed ? (
+                            <span className="inline-block whitespace-nowrap border border-black bg-[#e0f2fe] px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                              Bảng LED (Vật lý)
+                            </span>
                           ) : (
-                            <div className="text-lg">🦊</div>
+                            <span className="inline-block whitespace-nowrap border border-black bg-primary/40 px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                              Bundle
+                            </span>
                           )}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <p className="text-xs font-black text-black">{item.name}</p>
-                        <p className="mt-0.5 text-[11px] font-medium text-text-muted">
-                          {isCharacter
-                            ? "Đã cấp trực tiếp"
-                            : isLed
-                            ? "Thiết bị phần cứng"
-                            : "Sản phẩm hệ thống"}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3">
-                        {isCharacter ? (
-                          <span className="inline-block whitespace-nowrap border border-black bg-[#ede9fe] px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            Vật phẩm ảo (Digital)
-                          </span>
-                        ) : isLed ? (
-                          <span className="inline-block whitespace-nowrap border border-black bg-[#e0f2fe] px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            Bảng LED (Vật lý)
-                          </span>
-                        ) : (
-                          <span className="inline-block whitespace-nowrap border border-black bg-primary/40 px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            Gói combo (Bundle)
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono font-bold text-black">
-                        {formatMoney(item.price)}
-                      </td>
-                      <td className="px-3 py-3 text-center font-mono font-black text-black">
-                        {item.quantity}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono font-black text-black">
-                        {formatMoney(item.price * item.quantity)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pricing Summary Block */}
-          <div className="mt-5 flex flex-col items-end gap-1.5 border-t-2 border-black pt-4 text-xs">
-            <div className="flex w-64 justify-between font-semibold text-text-muted">
-              <span>Tạm tính:</span>
-              <span className="font-mono font-bold text-black">{formatMoney(order.subtotal)}</span>
-            </div>
-            <div className="flex w-64 justify-between font-semibold text-text-muted">
-              <span>Phí vận chuyển:</span>
-              <span className="font-mono font-bold text-black">{formatMoney(order.shipping)}</span>
-            </div>
-            <div className="flex w-64 justify-between font-semibold text-text-muted">
-              <span>Giảm giá:</span>
-              <span className="font-mono font-bold text-black">{formatMoney(0)}</span>
-            </div>
-            <div className="mt-1 flex w-64 justify-between border-t-2 border-dashed border-gray-300 pt-2 text-sm font-black uppercase text-black">
-              <span>Tổng cộng:</span>
-              <span className="font-mono">{formatMoney(order.total)}</span>
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono font-bold text-black">
+                          {formatPrice(item.price)}
+                        </td>
+                        <td className="px-3 py-3 text-center font-mono font-black text-black">
+                          {item.quantity}
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono font-black text-black">
+                          {formatPrice(item.price * item.quantity)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
 
-            <div className="mt-2.5 flex items-center gap-1.5 border border-black bg-[#e9f5ed] px-2.5 py-1 text-xs font-black text-primary-ink">
-              <CheckCircle2 size={14} />
-              <span>
-                {order.paymentStatus === "Paid"
-                  ? `Đã thanh toán (SePay - ${formatDate(order.paidAt || order.createdAt)})`
-                  : "Chờ thanh toán (SePay)"}
-              </span>
+            {/* Pricing Summary Block */}
+            <div className="mt-5 flex flex-col items-end gap-1.5 border-t-2 border-black pt-4 text-xs">
+              <div className="flex w-64 justify-between font-semibold text-text-muted">
+                <span>Tạm tính:</span>
+                <span className="font-mono font-bold text-black">{formatPrice(order.subtotal)}</span>
+              </div>
+              <div className="flex w-64 justify-between font-semibold text-text-muted">
+                <span>Phí vận chuyển:</span>
+                <span className="font-mono font-bold text-black">{formatPrice(order.shipping)}</span>
+              </div>
+              <div className="flex w-64 justify-between font-semibold text-text-muted">
+                <span>Giảm giá:</span>
+                <span className="font-mono font-bold text-black">{formatPrice(0)}</span>
+              </div>
+              <div className="mt-1 flex w-64 justify-between border-t-2 border-dashed border-gray-300 pt-2 text-sm font-black uppercase text-black">
+                <span>Tổng cộng:</span>
+                <span className="font-mono">{formatPrice(order.total)}</span>
+              </div>
+
+              <div className="mt-2.5 flex items-center gap-1.5 border border-black bg-[#e9f5ed] px-2.5 py-1 text-xs font-black text-primary-ink">
+                <CheckCircle2 size={14} />
+                <span>
+                  {order.paymentStatus === "Paid"
+                    ? `Đã thanh toán (SePay - ${formatDate(order.paidAt || order.createdAt)})`
+                    : "Chờ thanh toán (SePay)"}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
         </div>
 
         {/* Right Column: 2 Cards */}
@@ -1345,15 +1416,6 @@ export default function OrderDetailPage({
               <h2 className="text-sm font-black uppercase tracking-wider text-black">
                 Thông tin giao hàng
               </h2>
-              {canEditDeliveryAddress && (
-                <button
-                  type="button"
-                  onClick={handleOpenEditAddressModal}
-                  className="btn-secondary inline-flex items-center gap-1.5 px-2.5! py-1! text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
-                >
-                  <Pencil size={12} /> Cập nhật địa chỉ
-                </button>
-              )}
             </div>
             <div className="flex flex-col gap-2 text-xs">
               <p>
@@ -1409,7 +1471,7 @@ export default function OrderDetailPage({
                   <div className="mt-1.5 flex items-center justify-between">
                     <span className="text-[11px] font-black uppercase text-text-muted">Cước AhaMove:</span>
                     <span className="font-mono text-xs font-black text-black">
-                      {formatMoney(order.delivery.carrierFee)}
+                      {formatPrice(order.delivery.carrierFee)}
                     </span>
                   </div>
                 )}
@@ -1480,9 +1542,8 @@ export default function OrderDetailPage({
                   <div key={milestone.title} className="relative flex items-start gap-3">
                     {!isLast && (
                       <div
-                        className={`absolute left-[7px] top-[18px] bottom-[-14px] w-0.5 ${
-                          milestone.status === "done" ? "bg-black" : "bg-gray-200"
-                        }`}
+                        className={`absolute left-[7px] top-[18px] bottom-[-14px] w-0.5 ${milestone.status === "done" ? "bg-black" : "bg-gray-200"
+                          }`}
                       />
                     )}
 
@@ -1508,13 +1569,12 @@ export default function OrderDetailPage({
                           </span>
                         )}
                         <span
-                          className={`text-xs font-black ${
-                            milestone.status === "done"
-                              ? "text-primary-ink"
-                              : milestone.status === "current"
+                          className={`text-xs font-black ${milestone.status === "done"
+                            ? "text-primary-ink"
+                            : milestone.status === "current"
                               ? "text-black"
                               : "text-gray-400"
-                          }`}
+                            }`}
                         >
                           {milestone.title}
                         </span>
@@ -1551,7 +1611,7 @@ export default function OrderDetailPage({
         >
           <form
             onSubmit={handleDispatchPackage}
-            className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]"
+            className="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000]"
           >
             {/* Header Pop-up */}
             <div className="flex items-center justify-between border-b-2 border-black bg-[#f7fbf8] px-6 py-4">
@@ -1586,9 +1646,20 @@ export default function OrderDetailPage({
                 <div className="flex flex-col gap-5 lg:col-span-7">
                   {/* 1. Thông tin khách hàng & Địa chỉ giao hàng truy xuất từ đơn hàng */}
                   <section className="border-2 border-black bg-[#f7fbf8] p-4">
-                    <h4 className="mb-3 flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                      <User size={14} /> Thông tin khách hàng nhận hàng
-                    </h4>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
+                        <User size={14} /> Thông tin khách hàng nhận hàng
+                      </h4>
+                      {canEditDeliveryAddress && (
+                        <button
+                          type="button"
+                          onClick={handleOpenEditAddressModal}
+                          className="btn-secondary inline-flex items-center gap-1.5 px-2.5! py-1! text-[11px] font-black uppercase shadow-[2px_2px_0_0_#000]"
+                        >
+                          <Pencil size={12} /> Cập nhật địa chỉ
+                        </button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-1 gap-2.5 text-xs sm:grid-cols-2">
                       <div>
                         <span className="text-gray-500">Người nhận:</span>
@@ -1657,7 +1728,7 @@ export default function OrderDetailPage({
                         Sản phẩm cần đóng gói ({order.items.length} mặt hàng)
                       </h4>
                       <span className="font-mono text-xs font-black text-primary-ink">
-                        Tổng giá trị: {formatMoney(order.total)}
+                        Tổng giá trị: {formatPrice(order.total)}
                       </span>
                     </div>
                     <div className="divide-y-2 divide-black/10">
@@ -1685,15 +1756,15 @@ export default function OrderDetailPage({
                                 {item.productType === "CHARACTER"
                                   ? "Vật phẩm ảo (Đã cấp trực tiếp)"
                                   : item.productType === "LED_MODEL"
-                                  ? "Bảng LED (Cần đóng gói vật lý)"
-                                  : "Gói Combo"}
+                                    ? "Bảng LED (Cần đóng gói vật lý)"
+                                    : "Bundle"}
                               </p>
                             </div>
                           </div>
                           <div className="shrink-0 text-right">
                             <p className="font-mono font-black text-black">× {item.quantity}</p>
                             <p className="font-mono text-[11px] font-semibold text-text-muted">
-                              {formatMoney(item.price * item.quantity)}
+                              {formatPrice(item.price * item.quantity)}
                             </p>
                           </div>
                         </div>
@@ -1709,7 +1780,7 @@ export default function OrderDetailPage({
 
                     <div>
                       <label htmlFor="dispatch-service-id" className="text-xs font-black uppercase text-black">
-                        Gói dịch vụ vận chuyển (serviceId) <span className="text-red-600">*</span>
+                        Gói dịch vụ vận chuyển <span className="text-red-600">*</span>
                       </label>
                       <select
                         id="dispatch-service-id"
@@ -1725,36 +1796,26 @@ export default function OrderDetailPage({
                       </select>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div>
-                        <label htmlFor="dispatch-weight" className="text-xs font-black uppercase text-black">
-                          Khối lượng kiện hàng (kg)
-                        </label>
-                        <input
-                          id="dispatch-weight"
-                          type="number"
-                          step="0.1"
-                          min="0.1"
-                          max="10000"
-                          value={weight}
-                          onChange={(e) => setWeight(e.target.value)}
-                          placeholder="1.5"
-                          className="mt-1 w-full border-2 border-black bg-white px-3 py-2 font-mono text-xs font-bold text-black outline-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="text-xs font-black uppercase text-black">Đơn vị giao vận</label>
-                        <input
-                          readOnly
-                          value="AhaMove Partner v3"
-                          className="mt-1 w-full border-2 border-black bg-gray-100 px-3 py-2 text-xs font-bold text-text-muted"
-                        />
-                      </div>
+                    <div>
+                      <label htmlFor="dispatch-weight" className="whitespace-nowrap text-xs font-black uppercase text-black">
+                        Khối lượng kiện hàng (kg)
+                      </label>
+                      <input
+                        id="dispatch-weight"
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        max="10000"
+                        value={weight}
+                        onChange={(e) => setWeight(e.target.value)}
+                        placeholder="1.5"
+                        className="mt-1 w-full border-2 border-black bg-white px-3 py-2 font-mono text-xs font-bold text-black outline-none"
+                      />
                     </div>
 
                     <div>
                       <label htmlFor="dispatch-remarks" className="text-xs font-black uppercase text-black">
-                        Ghi chú dặn dò tài xế (remarks)
+                        Ghi chú dặn dò tài xế
                       </label>
                       <textarea
                         id="dispatch-remarks"
@@ -1814,7 +1875,7 @@ export default function OrderDetailPage({
             </div>
             <p className="mt-2 text-xs font-medium text-text-muted">
               Bạn có chắc chắn muốn hủy đơn hàng <strong className="text-black">#ORD-{order.id}</strong> không? Hành động này sẽ
-              đổi trạng thái đơn thành <strong className="font-mono text-black">CANCELED</strong>.
+              đổi trạng thái đơn thành <strong className="text-black">Đã hủy</strong>.
             </p>
 
             {errorMessage && (
@@ -1843,6 +1904,14 @@ export default function OrderDetailPage({
         </div>
       )}
 
+      {/* Modal Xác nhận tình trạng hàng hoàn trước khi giao lại / hoàn tiền */}
+      {isInspectReturnModalOpen && <ReturnInspectionModal
+        orderId={String(order.id)} devices={linkedInstancesForOrder} damagedIds={damagedInstanceIds}
+        onToggle={toggleDamagedInstance} note={inspectionNote} onNote={setInspectionNote}
+        busy={isSubmitting} error={errorMessage} onClose={() => setIsInspectReturnModalOpen(false)}
+        onConfirm={() => void handleConfirmReturnInspection()}
+      />}
+
       {/* Modal Xác nhận Hoàn hàng & Chuyển sang Cần hoàn tiền (DELIVERY_FAILED -> REFUND) */}
       {isRefundModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
@@ -1855,14 +1924,41 @@ export default function OrderDetailPage({
             </div>
             <p className="mt-2 text-xs font-medium text-text-muted">
               Đơn hàng <strong className="text-black">#ORD-{order.id}</strong> sẽ được chuyển sang trạng thái{" "}
-              <strong className="font-mono text-black">REFUND (Cần hoàn tiền)</strong> để nhân viên liên hệ khách chuyển khoản hoàn tiền. Hệ thống sẽ tự động thực hiện ngay:
+              <strong className="text-black">Cần hoàn tiền</strong> để nhân viên liên hệ khách chuyển khoản hoàn tiền. Hệ thống sẽ tự động thực hiện ngay:
             </p>
             <ul className="mt-2.5 list-disc space-y-1 pl-5 text-xs font-medium text-black">
-              <li>Cộng trả lại tồn kho <strong>mẫu LED</strong> trong hệ thống.</li>
-              <li>Gỡ liên kết serial thiết bị LED đã đóng gói và chuyển từ <strong>Đang vận chuyển</strong> về <strong>Trong kho (IN_STOCK)</strong>.</li>
-              <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số</strong> đi kèm đơn hàng này (nếu là đơn kết hợp).</li>
-              <li>Chuyển trạng thái vận đơn sang <strong>Hoàn hàng (RETURNED)</strong>.</li>
+              {isReturnInspected && totalLinkedLedUnits < totalRequiredLedUnits ? (
+                <>
+                  <li>
+                    Chỉ cộng trả tồn kho và đưa về <strong>Trong kho</strong> cho{" "}
+                    <strong>{totalLinkedLedUnits} thiết bị LED còn nguyên vẹn</strong> (không nhập kho lại các thiết bị đã đánh dấu <strong>Ngừng lưu hành</strong>).
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>Cộng trả lại tồn kho <strong>mẫu LED</strong> trong hệ thống.</li>
+                  <li>Gỡ liên kết serial thiết bị LED đã đóng gói và chuyển về <strong>Trong kho</strong>.</li>
+                </>
+              )}
+              <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số và Bundle</strong> đi kèm đơn hàng này (nếu có).</li>
+              <li>Chuyển trạng thái vận đơn sang <strong>Đã hoàn trả</strong>.</li>
             </ul>
+            {hasPhysicalItem && !isReturnInspected && linkedInstancesForOrder.length > 0 && (
+              <div className="mt-3 border-2 border-black bg-[#fef08a] px-3 py-2 text-xs font-bold text-black">
+                Lưu ý: Nếu thiết bị LED hoàn về bị hư hỏng, hãy bấm{" "}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsRefundModalOpen(false);
+                    handleOpenInspectReturnModal();
+                  }}
+                  className="underline hover:text-red-700"
+                >
+                  Xác nhận tình trạng hàng hoàn
+                </button>{" "}
+                trước để đánh dấu <strong>Ngừng lưu hành</strong> thay vì trả về <strong>Trong kho</strong>.
+              </div>
+            )}
 
             <div className="mt-4">
               <label htmlFor="refund-reason-input" className="text-xs font-black uppercase text-black">
@@ -1918,9 +2014,9 @@ export default function OrderDetailPage({
             </div>
             <p className="mt-2 text-xs font-medium text-text-muted">
               Xác nhận bạn đã liên hệ khách hàng và chuyển khoản hoàn lại{" "}
-              <strong className="font-mono text-black">{formatMoney(order.total)}</strong> cho đơn hàng{" "}
+              <strong className="font-mono text-black">{formatPrice(order.total)}</strong> cho đơn hàng{" "}
               <strong className="text-black">#ORD-{order.id}</strong>. Trạng thái đơn và giao dịch thanh toán sẽ được cập nhật thành{" "}
-              <strong className="font-mono text-black">REFUNDED (Đã hoàn tiền)</strong>.
+              <strong className="text-black">Đã hoàn tiền</strong>.
             </p>
 
             <div className="mt-4">
@@ -1933,7 +2029,7 @@ export default function OrderDetailPage({
                 maxLength={500}
                 value={refundTransferNote}
                 onChange={(e) => setRefundTransferNote(e.target.value)}
-                placeholder="Ví dụ: Đã chuyển khoản VCB 250.000đ tới STK 0123456789 - Chủ TK Nguyễn Văn A..."
+                placeholder="Ví dụ: Đã chuyển khoản VCB 250.000 VND tới STK 0123456789 - Chủ TK Nguyễn Văn A..."
                 className="mt-1 w-full border-2 border-black bg-white px-3 py-2 text-xs font-medium text-black outline-none"
               />
             </div>
@@ -2056,11 +2152,10 @@ function FulfillmentDevicesPanel({
 
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center border border-black px-2 py-0.5 font-mono text-[11px] font-black ${
-              isComplete
-                ? "bg-primary text-black"
-                : "bg-[#fef08a] text-black"
-            }`}
+            className={`inline-flex items-center border border-black px-2 py-0.5 font-mono text-[11px] font-black ${isComplete
+              ? "bg-primary text-black"
+              : "bg-[#fef08a] text-black"
+              }`}
           >
             Đã gán {totalLinked} / {totalRequired} thiết bị LED
           </span>
@@ -2147,8 +2242,29 @@ function FulfillmentDevicesPanel({
                           <span className="font-mono text-[11px] font-semibold text-text-muted">
                             MAC: {inst.macAddress}
                           </span>
-                          <span className="border border-black bg-[#e0f2fe] px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                            {inst.status}
+                          <span
+                            className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black ${inst.status === "RETURNED"
+                              ? "bg-[#fef08a]"
+                              : inst.status === "DECOMMISSIONED"
+                                ? "bg-[#fecaca]"
+                                : inst.status === "IN_STOCK"
+                                  ? "bg-primary"
+                                  : inst.status === "BOUND"
+                                    ? "bg-[#ede9fe]"
+                                    : "bg-[#e0f2fe]"
+                              }`}
+                          >
+                            {inst.status === "RETURNED"
+                              ? "Đã hoàn trả"
+                              : inst.status === "DECOMMISSIONED"
+                                ? "Bị hư / Ngừng lưu hành"
+                                : inst.status === "IN_STOCK"
+                                  ? "Trong kho"
+                                  : inst.status === "BOUND"
+                                    ? "Đã kích hoạt"
+                                    : inst.status === "IN_TRANSIT"
+                                      ? "Đang vận chuyển"
+                                      : "Chưa xác định"}
                           </span>
                         </div>
                         {canLink && (
@@ -2190,7 +2306,7 @@ function FulfillmentDevicesPanel({
                         className="w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-black outline-none"
                       >
                         <option value="">
-                          -- Chọn nhanh thiết bị IN_STOCK của mẫu này ({matchingInStock.length}) --
+                          -- Chọn nhanh thiết bị trong kho của mẫu này ({matchingInStock.length}) --
                         </option>
                         {matchingInStock.map((inst) => (
                           <option key={inst.instanceId} value={inst.serialNumber}>
@@ -2201,7 +2317,7 @@ function FulfillmentDevicesPanel({
                     ) : (
                       !isLoading && (
                         <p className="border-2 border-dashed border-black/40 bg-[#fef08a] px-3 py-1.5 text-[11px] font-bold text-black">
-                          Không còn thiết bị IN_STOCK thuộc mẫu LED này trong kho.
+                          Không còn thiết bị thuộc mẫu LED này trong kho.
                         </p>
                       )
                     )}

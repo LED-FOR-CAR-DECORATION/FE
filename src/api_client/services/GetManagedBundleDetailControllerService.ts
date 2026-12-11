@@ -8,8 +8,8 @@ import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
 export class GetManagedBundleDetailControllerService {
     /**
-     * Get managed bundle detail
-     * Returns full bundle metadata and resolved LED/Character items for store management.
+     * Get managed Bundle detail
+     * Returns full Bundle metadata and resolved LED/Character items for store management.
      * @param id
      * @returns ApiResponseManagedBundleDetailResponse OK
      * @throws ApiError
@@ -19,7 +19,7 @@ export class GetManagedBundleDetailControllerService {
     ): CancelablePromise<ApiResponseManagedBundleDetailResponse> {
         return __request(OpenAPI, {
             method: 'GET',
-            url: '/api/management/admin/store/bundles/{id}',
+            url: '/api/management/admin/store/Bundles/{id}',
             path: {
                 'id': id,
             },

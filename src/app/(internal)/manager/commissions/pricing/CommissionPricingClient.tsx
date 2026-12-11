@@ -48,7 +48,14 @@ function optionPrice(option: PricingOption, rule: PricingRule) {
   if (option.modifierType === "BASE_PERCENT") return `${option.basePrice.toLocaleString("vi-VN")}% giá cơ bản`;
   if (option.modifierType === "SUBTOTAL_PERCENT") return `${option.basePrice.toLocaleString("vi-VN")}% tạm tính`;
   const price = formatPrice(option.basePrice);
-  return rule.selectionType === "QUANTITY" ? price + " / đơn vị" : price;
+  return rule.selectionType === "QUANTITY" ? `${price} / ${quantityUnit(rule)}` : price;
+}
+
+/** Rule key of the per-frame QUANTITY rule: the customer types a frame count, priced per frame. */
+const FRAME_COUNT_RULE_KEY = "FRAME_RANGE";
+
+function quantityUnit(rule: PricingRule) {
+  return rule.configCode === FRAME_COUNT_RULE_KEY ? "khung hình" : "đơn vị";
 }
 
 async function loadPricing(): Promise<Pricing> {
@@ -258,7 +265,8 @@ function EditCriterion({
       option.optionId !== undefined && option.isActive !== false,
   );
   // Seeded options of system criteria can be removed too; the backend still refuses options a preset or rule uses.
-  const canRemoveOptions = rule.selectionType !== "QUANTITY";
+  const isQuantity = rule.selectionType === "QUANTITY";
+  const canRemoveOptions = !isQuantity;
   const isMatrixSize = rule.configCode === "MATRIX_SIZE";
   const canAddOptions =
     rule.configCode !== "FORMAT_TYPE" &&
@@ -300,6 +308,16 @@ function EditCriterion({
       setError("Tiêu chí phải còn ít nhất một phương án.");
       return;
     }
+    const minQuantity = isQuantity ? Number(value("min-quantity")) : undefined;
+    const maxQuantity = isQuantity ? Number(value("max-quantity")) : undefined;
+    if (
+      isQuantity &&
+      (!Number.isInteger(minQuantity) || !Number.isInteger(maxQuantity) ||
+        minQuantity! < 0 || maxQuantity! < 1 || maxQuantity! < minQuantity!)
+    ) {
+      setError("Số lượng tối thiểu phải từ 0 trở lên và số lượng tối đa phải từ 1 trở lên, không nhỏ hơn tối thiểu.");
+      return;
+    }
 
     setBusy(true);
     setError("");
@@ -313,6 +331,7 @@ function EditCriterion({
           configName,
           description: value("description"),
           isRequired: rule.isSystem ? Boolean(rule.isRequired) : fields.has("required"),
+          ...(isQuantity && { minQuantity, maxQuantity }),
           options: updatedOptions,
           newOptions,
           removedOptionIds,
@@ -362,6 +381,34 @@ function EditCriterion({
           Hướng dẫn cho khách
           <textarea name="description" rows={2} className={input} defaultValue={rule.description} />
         </label>
+        {isQuantity && (
+          <div className="grid gap-3 border-2 border-black bg-gray-50 p-3.5 sm:grid-cols-2">
+            <label className={fieldLabel}>
+              {`Số ${quantityUnit(rule)} tối thiểu`}
+              <input
+                name="min-quantity"
+                type="number"
+                required
+                min={0}
+                step={1}
+                className={`${input} tabular-nums`}
+                defaultValue={rule.minQuantity ?? 0}
+              />
+            </label>
+            <label className={fieldLabel}>
+              {`Số ${quantityUnit(rule)} tối đa`}
+              <input
+                name="max-quantity"
+                type="number"
+                required
+                min={1}
+                step={1}
+                className={`${input} tabular-nums`}
+                defaultValue={rule.maxQuantity ?? undefined}
+              />
+            </label>
+          </div>
+        )}
         {options.map((option, index) => {
           const isPercent = option.modifierType === "BASE_PERCENT" || option.modifierType === "SUBTOTAL_PERCENT";
           const id = option.optionId;
@@ -385,7 +432,7 @@ function EditCriterion({
                 />
               </label>
               <label className={fieldLabel}>
-                {isPercent ? "Phụ phí (%)" : rule.selectionType === "QUANTITY" ? "Đơn giá (VND)" : "Phụ phí (VND)"}
+                {isPercent ? "Phụ phí (%)" : isQuantity ? `Đơn giá mỗi ${quantityUnit(rule)} (VND)` : "Phụ phí (VND)"}
                 {isPercent ? (
                   <input
                     name={"price-" + id}
@@ -862,7 +909,7 @@ export default function CommissionPricingConfigPage() {
                         </p>
                         {rule.selectionType === "QUANTITY" && (
                           <p className="font-bold text-text-muted tabular-nums">
-                            Số lượng từ {rule.minQuantity ?? 0}
+                            {`Số ${quantityUnit(rule)} từ`} {rule.minQuantity ?? 0}
                             {rule.maxQuantity != null && ` đến ${rule.maxQuantity}`}
                           </p>
                         )}

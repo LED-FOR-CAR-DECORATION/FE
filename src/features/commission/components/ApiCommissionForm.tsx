@@ -48,6 +48,33 @@ function optionLabel(option: PricingOptionResponse): string {
   return commissionPricingLabel((option.optionLabel ?? "").replace(/\s*\(\+\d+(?:[.,]\d+)?%\s+(?:Base|Subtotal)\)\s*$/i, ""));
 }
 
+/** Rule key of the per-frame QUANTITY rule (frame count of an animated design). */
+const FRAME_COUNT_RULE_KEY = "FRAME_RANGE";
+
+function quantityUnitLabel(rule: Rule): string {
+  return rule.ruleKey === FRAME_COUNT_RULE_KEY ? "khung hình" : "đơn vị";
+}
+
+/** The frame count shows its whole range; other quantities keep their "minimum" hint. */
+function quantityRangeText(rule: Rule): string | undefined {
+  if (rule.ruleKey === FRAME_COUNT_RULE_KEY && rule.minQuantity != null && rule.maxQuantity != null) {
+    return `Từ ${rule.minQuantity} đến ${rule.maxQuantity}`;
+  }
+  return rule.minQuantity != null ? `Tối thiểu ${rule.minQuantity}` : undefined;
+}
+
+/** Why a typed quantity is not accepted, or undefined when it is empty or within the rule's bounds. */
+function quantityError(rule: Rule, raw: string): string | undefined {
+  if (!raw.trim()) return undefined;
+  const qty = Number(raw);
+  const min = rule.minQuantity ?? 0;
+  const max = rule.maxQuantity ?? Number.MAX_SAFE_INTEGER;
+  if (Number.isInteger(qty) && qty >= min && qty <= max) return undefined;
+  return rule.maxQuantity != null
+    ? `${rule.configName} phải là số nguyên từ ${min} đến ${rule.maxQuantity}.`
+    : `${rule.configName} phải là số nguyên từ ${min} trở lên.`;
+}
+
 function optionPriceTag(option: PricingOptionResponse, isBundled = false): string {
   if (isBundled) return "Đã gồm gói";
   const rate = option.basePrice ?? 0;
@@ -318,11 +345,16 @@ export default function ApiCommissionForm() {
     setValues({});
   }
 
+  /** A required quantity (the frame count) starts at its minimum so the estimate is complete from the start. */
+  function quantityInput(rule: Rule): string {
+    return values[rule.configId] ?? (rule.isRequired && rule.minQuantity != null ? String(rule.minQuantity) : "");
+  }
+
   const basePrice = tier?.basePrice ?? 0;
   const baseCents = Math.round(basePrice * 100);
   const selectedLines = enabledVisible.flatMap((rule) => {
     const selected = optionsByRule.get(rule.configId) ?? [];
-    const quantity = rule.selectionType === "QUANTITY" ? Number(values[rule.configId] || 0) : 1;
+    const quantity = rule.selectionType === "QUANTITY" ? Number(quantityInput(rule) || 0) : 1;
     const options =
       rule.selectionType === "QUANTITY"
         ? (rule.options ?? []).slice(0, 1)
@@ -380,7 +412,8 @@ export default function ApiCommissionForm() {
       return text ? [{ configId, textValue: text }] : [];
     }
     if (rule.selectionType === "QUANTITY") {
-      const qty = values[configId]?.trim() ? Number(values[configId]) : undefined;
+      const raw = quantityInput(rule).trim();
+      const qty = raw ? Number(raw) : undefined;
       return qty !== undefined && qty !== null ? [{ configId, quantity: qty }] : [];
     }
     const optionIds = optionsByRule.get(configId) ?? [];
@@ -392,7 +425,10 @@ export default function ApiCommissionForm() {
     return !selectedOptions.some(({ configId }) => configId === rule.configId);
   });
   const step1Complete = Boolean(tier?.tierCode);
-  const step2Complete = !missingRequiredRule;
+  const invalidQuantityRule = enabledVisible.find(
+    (rule) => rule.selectionType === "QUANTITY" && quantityError(rule, quantityInput(rule)) !== undefined,
+  );
+  const step2Complete = !missingRequiredRule && !invalidQuantityRule;
   const step3Complete = Boolean(title.trim() && note.trim());
 
   function addReferences(files: File[]) {
@@ -417,13 +453,18 @@ export default function ApiCommissionForm() {
       return;
     }
 
-    if (missingRequiredRule) {
+    const blockingRule = missingRequiredRule ?? invalidQuantityRule;
+    if (blockingRule) {
       const targetSubPage = rulePages.findIndex((group) =>
-        group.some((rule) => rule.configId === missingRequiredRule.configId),
+        group.some((rule) => rule.configId === blockingRule.configId),
       );
       setStep(2);
       if (targetSubPage >= 0) setRuleSubPage(targetSubPage);
-      setError(`Vui lòng hoàn thành thông số bắt buộc: ${missingRequiredRule.configName}.`);
+      setError(
+        missingRequiredRule
+          ? `Vui lòng hoàn thành thông số bắt buộc: ${missingRequiredRule.configName}.`
+          : quantityError(blockingRule, quantityInput(blockingRule)) ?? "",
+      );
       return;
     }
 
@@ -848,9 +889,10 @@ export default function ApiCommissionForm() {
 
                     const isQuantity = rule.selectionType === "QUANTITY";
                     const isText = rule.selectionType === "TEXT_INPUT";
-                    const isLockedChoiceByPreset = !isQuantity && !isText && ruleEnabled && selected.some((optionId) => BundledIds.has(optionId));
-                    const BundledSingleOption = isLockedChoiceByPreset
-                      ? validOptions.find((opt) => BundledIds.has(opt.optionId!))
+                    const quantityErrorText = isQuantity && ruleEnabled ? quantityError(rule, quantityInput(rule)) : undefined;
+                    const isLockedChoiceByPreset = !isQuantity && !isText && ruleEnabled && selected.some((optionId) => bundledIds.has(optionId));
+                    const bundledSingleOption = isLockedChoiceByPreset
+                      ? validOptions.find((opt) => bundledIds.has(opt.optionId!))
                       : undefined;
 
                     return (
@@ -883,14 +925,16 @@ export default function ApiCommissionForm() {
                               min={rule.minQuantity ?? undefined}
                               max={rule.maxQuantity ?? undefined}
                               maxLength={500}
+                              step={isQuantity ? 1 : undefined}
+                              aria-invalid={isQuantity && quantityErrorText ? true : undefined}
                               placeholder={
                                 ruleDimmed
                                   ? "Không áp dụng cho gói đang chọn"
-                                  : isQuantity && rule.minQuantity != null
-                                    ? `Tối thiểu ${rule.minQuantity}`
+                                  : isQuantity && quantityRangeText(rule)
+                                    ? quantityRangeText(rule)
                                     : rule.description || undefined
                               }
-                              value={values[id] ?? ""}
+                              value={isQuantity ? quantityInput(rule) : values[id] ?? ""}
                               onChange={(event) => {
                                 if (!ruleDimmed) {
                                   setValues({ ...values, [id]: event.target.value });
@@ -947,10 +991,16 @@ export default function ApiCommissionForm() {
                           )}
                         </div>
 
-                        {isQuantity && ruleEnabled && rule.options?.[0] && (
-                          <p className="mt-1 text-[10px] font-semibold tabular-nums text-primary-ink">
-                            {`Đơn giá: ${optionPriceTag(rule.options[0])} / đơn vị · Tạm tính: ${formatPrice(selectedPrice / 100)}`}
+                        {quantityErrorText ? (
+                          <p role="alert" className="mt-1 text-[10px] font-semibold text-red-600">
+                            {quantityErrorText}
                           </p>
+                        ) : (
+                          isQuantity && ruleEnabled && rule.options?.[0] && (
+                            <p className="mt-1 text-[10px] font-semibold tabular-nums text-primary-ink">
+                              {`${rule.ruleKey === FRAME_COUNT_RULE_KEY && quantityRangeText(rule) ? `${quantityRangeText(rule)} · ` : ""}Đơn giá: ${optionPriceTag(rule.options[0])} / ${quantityUnitLabel(rule)} · Tạm tính: ${formatPrice(selectedPrice / 100)}`}
+                            </p>
+                          )
                         )}
                       </div>
                     );

@@ -509,16 +509,12 @@ export default function EditStoreProductModal({
           </div>
         )}
 
-        {isPublishFlow ? (
+        {isPublishFlow && (
           <div className="border-2 border-black bg-[#eef8f0] p-3 text-xs font-medium text-black">
             <span className="font-black uppercase">
               {isRepublishMode ? "Mở bán lại:" : "Duyệt mở bán:"}
             </span>{" "}
             Kiểm tra bản vẽ, xét giá niêm yết và tinh chỉnh tên, mô tả hoặc thẻ phân loại nếu cần. Khi xác nhận, sản phẩm sẽ chuyển ngay sang trạng thái <strong className="font-black">Đang bán</strong>.
-          </div>
-        ) : (
-          <div className="border-2 border-black bg-[#fef08a]/60 p-3 text-xs font-medium text-black">
-            <span className="font-black uppercase">Lưu ý BR-FL5-03:</span> Việc thay đổi giá bán cơ bản chỉ áp dụng cho các đơn hàng tương lai, hoàn toàn không làm thay đổi giá trên các đơn hàng lịch sử của khách hàng.
           </div>
         )}
 

@@ -81,15 +81,15 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
     const checklist: string[] =
       bundleItems.length > 0
         ? bundleItems.map((bi) => {
-            const name = bi.modelName ?? bi.characterName ?? "Sản phẩm trong gói";
-            const kind = bi.itemType === "LED" ? "Tấm LED" : "Nhân vật GIF";
-            return `${name} (${kind} ×${bi.quantity})`;
-          })
+          const name = bi.modelName ?? bi.characterName ?? "Sản phẩm trong gói";
+          const kind = bi.itemType === "LED" ? "Tấm LED" : "Nhân vật GIF";
+          return `${name} (${kind} ×${bi.quantity})`;
+        })
         : [
-            "Bao gồm trọn bộ sản phẩm đồng bộ trong gói Bundle",
-            "Tương thích đầy đủ trên hệ sinh thái tấm LED Lumintra",
-            "Điều khiển đồng bộ qua ứng dụng điện thoại Lumintra",
-          ];
+          "Bao gồm trọn bộ sản phẩm đồng bộ trong Bundle",
+          "Tương thích đầy đủ trên hệ sinh thái tấm LED Lumintra",
+          "Điều khiển đồng bộ qua ứng dụng điện thoại Lumintra",
+        ];
 
     const summary =
       hasLed && hasCharacter

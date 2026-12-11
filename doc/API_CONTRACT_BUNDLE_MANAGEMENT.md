@@ -1,4 +1,4 @@
-# API Contract: Quản lý Gói Sản phẩm (Store Bundle Management)
+# API Contract: Quản lý Bundle (Store Bundle Management)
 
 Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Frontend và Backend phục vụ việc tích hợp tính năng **Quản lý Bundle (Gói Combo)** cho quyền **MANAGER** (hoặc **ADMIN**).
 
@@ -86,8 +86,8 @@ Tài liệu đặc tả hợp đồng API dành cho đội ngũ phát triển Fr
 | Thuộc tính | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Validation | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
 | `bundleName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)` | Tên hiển thị của gói combo bundle |
-| `description` | `String` | Không | Văn bản tùy ý | Mô tả chi tiết nội dung, ưu đãi gói bundle |
-| `thumbnailUrl` | `String` | Không | `@Size(max = 500)`, `@URL` | Ảnh đại diện gói sản phẩm (từ Media Service) |
+| `description` | `String` | Không | Văn bản tùy ý | Mô tả chi tiết nội dung, ưu đãi Bundle |
+| `thumbnailUrl` | `String` | Không | `@Size(max = 500)`, `@URL` | Ảnh đại diện Bundle (từ Media Service) |
 | `galleryUrls` | `List<String>`| Không | Mảng URL hợp lệ, mỗi URL max 500 ký tự | Danh sách ảnh bổ sung cho slider sản phẩm |
 | `bundlePrice` | `BigDecimal` | **Có** | `@NotNull`, `@DecimalMin("0")`, max 2 số thập phân | Giá bán ưu đãi của combo (VND). **Phải <= `originalPrice`** |
 | `tagIds` | `List<Long>` | Không | Danh sách ID tag nguyên dương | ID danh mục tag gán cho sản phẩm |
@@ -201,12 +201,12 @@ curl -X POST "http://localhost:8080/api/management/admin/store/bundles" \
 #### A. Path Parameters
 | Tham số | Kiểu dữ liệu | Bắt buộc | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `id` | `Long` | **Có** | ID của gói bundle (`bundleId`) cần chỉnh sửa (phải `> 0`) |
+| `id` | `Long` | **Có** | ID của Bundle (`bundleId`) cần chỉnh sửa (phải `> 0`) |
 
 #### B. Request Body Schema (`UpdateBundleRequest`)
 | Thuộc tính | Kiểu dữ liệu | Bắt buộc | Ràng buộc / Validation | Mô tả |
 | :--- | :--- | :--- | :--- | :--- |
-| `bundleName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)` | Tên mới của gói bundle |
+| `bundleName` | `String` | **Có** | `@NotBlank`, `@Size(max = 255)` | Tên mới của Bundle |
 | `description` | `String` | Không | Văn bản | Mô tả chi tiết cập nhật |
 | `thumbnailUrl` | `String` | Không | `@Size(max = 500)`, `@URL` | URL ảnh đại diện mới |
 | `bundlePrice` | `BigDecimal` | **Có** | `@NotNull`, `@DecimalMin("0")` | Giá bán cập nhật. Phải `<= originalPrice` |
@@ -313,7 +313,7 @@ curl -X PUT "http://localhost:8080/api/management/admin/store/bundles/10" \
 #### A. Path Parameters
 | Tham số | Kiểu dữ liệu | Bắt buộc | Mô tả |
 | :--- | :--- | :--- | :--- |
-| `id` | `Long` | **Có** | ID gói bundle (`bundleId`) cần xóa/ngưng phát hành |
+| `id` | `Long` | **Có** | ID Bundle (`bundleId`) cần xóa/ngưng phát hành |
 
 #### B. Quy tắc nghiệp vụ (Business Rules)
 1. **Kiểm tra sự tồn tại**:

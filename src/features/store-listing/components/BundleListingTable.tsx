@@ -65,7 +65,7 @@ interface BundleListingTableProps {
 const HEADINGS: { label: string; className?: string }[] = [
   { label: "Mã sản phẩm", className: "w-[108px]" },
   { label: "Ảnh đại diện", className: "w-[88px]" },
-  { label: "Tên gói sản phẩm" },
+  { label: "Tên Bundle" },
   { label: "Thành phần", className: "w-[132px]" },
   { label: "Giá bán", className: "w-[160px]" },
   { label: "Trạng thái", className: "w-[132px]" },
@@ -122,7 +122,7 @@ export default function BundleListingTable({
           })),
         );
       } catch {
-        setInspectError("Không thể tải danh sách sản phẩm trong gói Bundle.");
+        setInspectError("Không thể tải danh sách sản phẩm trong Bundle.");
       }
     } finally {
       setInspectLoading(false);
@@ -139,8 +139,8 @@ export default function BundleListingTable({
       const productsRes = hasEmbeddedProductInfo
         ? { items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"] }
         : await fetchManagedStoreProducts({ productType: "BUNDLE", size: 200 }).catch(() => ({
-            items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
-          }));
+          items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
+        }));
 
       const productById = new Map(
         productsRes.items.map((product) => [product.productId, product]),
@@ -159,7 +159,7 @@ export default function BundleListingTable({
       onCountChange?.(bundlesRes.totalElements);
     } catch (err) {
       console.error("Failed to load managed bundles:", err);
-      setError("Không thể tải danh sách gói sản phẩm. Vui lòng thử lại.");
+      setError("Không thể tải danh sách Bundle. Vui lòng thử lại.");
     } finally {
       setIsLoading(false);
     }
@@ -218,7 +218,7 @@ export default function BundleListingTable({
         isLoading={isLoading}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Tìm kiếm gói sản phẩm theo tên hoặc mã…"
+        searchPlaceholder="Tìm kiếm Bundle theo tên hoặc mã…"
         onRefresh={loadBundles}
         onReset={resetFilters}
         canReset={hasFilters}
@@ -228,7 +228,7 @@ export default function BundleListingTable({
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
         <table className={STORE_TABLE_CLASS}>
           <caption className="sr-only">
-            Danh sách gói sản phẩm đang quản lý trên cửa hàng
+            Danh sách Bundle đang quản lý trên cửa hàng
           </caption>
           <thead className={STORE_THEAD_CLASS}>
             <tr>
@@ -257,8 +257,8 @@ export default function BundleListingTable({
                 colSpan={HEADINGS.length}
                 message={
                   bundles.length === 0
-                    ? "Chưa có gói sản phẩm nào được niêm yết trên cửa hàng."
-                    : "Không tìm thấy gói sản phẩm phù hợp với bộ lọc."
+                    ? "Chưa có Bundle nào được niêm yết trên cửa hàng."
+                    : "Không tìm thấy Bundle phù hợp với bộ lọc."
                 }
                 hasActiveFilters={bundles.length > 0 && hasFilters}
                 onResetFilters={resetFilters}
@@ -269,7 +269,7 @@ export default function BundleListingTable({
                       onClick={onCreate}
                       icon={<Plus size={13} />}
                     >
-                      Tạo gói sản phẩm
+                      Tạo Bundle
                     </StoreActionButton>
                   ) : undefined
                 }
@@ -318,7 +318,7 @@ export default function BundleListingTable({
                       <button
                         type="button"
                         onClick={() => void openInspectModal(bundle)}
-                        title="Xem các sản phẩm có trong gói Bundle"
+                        title="Xem các sản phẩm có trong Bundle"
                         className="inline-flex cursor-pointer items-center gap-1.5 border border-black bg-primary/35 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] transition-colors hover:bg-primary tabular-nums"
                       >
                         <Eye size={12} className="text-black" aria-hidden="true" />
@@ -420,18 +420,18 @@ export default function BundleListingTable({
           totalElements={totalElements}
           totalPages={totalPages}
           totalUnfilteredCount={bundles.length}
-          unitLabel="gói sản phẩm"
+          unitLabel="Bundle"
           onPageChange={setPage}
           disabled={isLoading || !ready}
-          ariaLabel="Phân trang danh sách gói sản phẩm"
+          ariaLabel="Phân trang danh sách Bundle"
         />
       )}
 
       {inspectBundle && (
         <StoreModal
           title={inspectBundle.bundleName}
-          badge={`THÀNH PHẦN GÓI BUNDLE #${inspectBundle.bundleId}`}
-          description={inspectBundle.description || "Danh sách các sản phẩm cấu thành gói Bundle."}
+          badge={`THÀNH PHẦN Bundle #${inspectBundle.bundleId}`}
+          description={inspectBundle.description || "Danh sách các sản phẩm cấu thành Bundle."}
           icon={<Boxes size={18} />}
           iconBoxClassName="bg-primary/35"
           onClose={() => setInspectBundle(null)}
@@ -457,7 +457,7 @@ export default function BundleListingTable({
             </div>
           ) : inspectItems.length === 0 ? (
             <div className="border-2 border-dashed border-black/30 bg-gray-50 p-6 text-center text-xs font-bold text-text-muted">
-              Gói Bundle này hiện chưa có thành phần nào.
+              Bundle này hiện chưa có thành phần nào.
             </div>
           ) : (
             <div className="space-y-4">
@@ -486,9 +486,8 @@ export default function BundleListingTable({
                             <img
                               src={thumb}
                               alt={name}
-                              className={`h-full w-full object-contain p-1 ${
-                                isLed ? "" : "[image-rendering:pixelated]"
-                              }`}
+                              className={`h-full w-full object-contain p-1 ${isLed ? "" : "[image-rendering:pixelated]"
+                                }`}
                             />
                           ) : isLed ? (
                             <Cpu size={20} className="text-primary-ink" aria-hidden="true" />
@@ -500,9 +499,8 @@ export default function BundleListingTable({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black ${
-                                isLed ? "bg-[#fef08a]" : "bg-[#bae6fd]"
-                              }`}
+                              className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black ${isLed ? "bg-[#fef08a]" : "bg-[#bae6fd]"
+                                }`}
                             >
                               {isLed ? "Tấm LED" : "Nhân vật"}
                             </span>

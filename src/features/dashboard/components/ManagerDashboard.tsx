@@ -48,7 +48,7 @@ const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
   COMMISSION: "Yêu cầu thiết kế",
   CHARACTER: "Nhân vật",
   DIGITAL: "Nhân vật",
-  BUNDLE: "Gói sản phẩm",
+  BUNDLE: "Bundle",
   SUBSCRIPTION: "Gói hội viên",
 };
 
@@ -213,8 +213,8 @@ function RevenueDonutChart({
               onClick={() => onSelectCategory(item.category)}
               title={`Xem các đơn hàng đóng góp cho ${PRODUCT_CATEGORY_LABELS[item.category] ?? item.category}`}
               className={`group flex w-full cursor-pointer items-center justify-between gap-2 border-2 px-3 py-2 text-left text-xs transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isHovered
-                  ? "border-black bg-primary/25 shadow-[2px_2px_0_0_#000]"
-                  : "border-black/15 bg-gray-50 hover:border-black hover:bg-primary/15 hover:shadow-[2px_2px_0_0_#000]"
+                ? "border-black bg-primary/25 shadow-[2px_2px_0_0_#000]"
+                : "border-black/15 bg-gray-50 hover:border-black hover:bg-primary/15 hover:shadow-[2px_2px_0_0_#000]"
                 }`}
             >
               <div className="flex min-w-0 items-center gap-2.5">
@@ -690,8 +690,8 @@ export default function ManagerDashboard() {
                       }
                     }}
                     className={`cursor-pointer border-2 border-black px-2.5 py-1 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${active
-                        ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                        : "bg-white text-black hover:bg-primary/20"
+                      ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
+                      : "bg-white text-black hover:bg-primary/20"
                       }`}
                   >
                     {formatMonthPillLabel(ym)}
@@ -820,8 +820,8 @@ export default function ManagerDashboard() {
                 </div>
                 <span
                   className={`inline-flex items-center gap-1 border-2 border-black px-2.5 py-1 font-black shadow-[2px_2px_0_0_#000] ${compareDeltaVnd >= 0
-                      ? "bg-primary text-black"
-                      : "bg-[#fecaca] text-black"
+                    ? "bg-primary text-black"
+                    : "bg-[#fecaca] text-black"
                     }`}
                 >
                   {compareDeltaVnd >= 0 ? (
@@ -845,11 +845,14 @@ export default function ManagerDashboard() {
                 loading={kpiLoading && !overview}
                 accent="primary"
                 sharedMaxRevenue={sharedMaxDailyRevenue}
-                onDrilldown={() =>
+                onDrilldown={(date) =>
                   setDrilldownQuery({
                     month,
                     category: "ALL",
-                    titleHint: `Tổng doanh thu ${formatMonthTitle(month)}`,
+                    date,
+                    titleHint: date
+                      ? `Doanh thu ngày ${date.split("-").reverse().slice(0, 2).join("/")}`
+                      : `Tổng doanh thu ${formatMonthTitle(month)}`,
                   })
                 }
               />
@@ -860,11 +863,14 @@ export default function ManagerDashboard() {
                 loading={kpiLoading && !compareOverview}
                 accent="compare"
                 sharedMaxRevenue={sharedMaxDailyRevenue}
-                onDrilldown={() =>
+                onDrilldown={(date) =>
                   setDrilldownQuery({
                     month: compareWith,
                     category: "ALL",
-                    titleHint: `Tổng doanh thu ${formatMonthTitle(compareWith)}`,
+                    date,
+                    titleHint: date
+                      ? `Doanh thu ngày ${date.split("-").reverse().slice(0, 2).join("/")}`
+                      : `Tổng doanh thu ${formatMonthTitle(compareWith)}`,
                   })
                 }
               />
@@ -951,11 +957,14 @@ export default function ManagerDashboard() {
               totalRevenue={kpi.totalRevenue}
               loading={kpiLoading && !overview}
               accent="primary"
-              onDrilldown={() =>
+              onDrilldown={(date) =>
                 setDrilldownQuery({
                   month,
                   category: "ALL",
-                  titleHint: `Tổng doanh thu ${formatMonthTitle(month)}`,
+                  date,
+                  titleHint: date
+                    ? `Doanh thu ngày ${date.split("-").reverse().slice(0, 2).join("/")}`
+                    : `Tổng doanh thu ${formatMonthTitle(month)}`,
                 })
               }
             />
@@ -1003,6 +1012,11 @@ export default function ManagerDashboard() {
       {/* Revenue Traceability Drill-down Drawer */}
       <RevenueDrilldownDrawer
         query={drilldownQuery}
+        monthTotalRevenue={
+          drilldownQuery?.month === compareWith
+            ? compareKpi.totalRevenue
+            : kpi.totalRevenue
+        }
         onClose={() => setDrilldownQuery(null)}
         onChangeQuery={setDrilldownQuery}
       />

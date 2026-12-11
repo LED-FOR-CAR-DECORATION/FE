@@ -123,7 +123,7 @@ export function AddToCartModal({
 
   const overStockMessage = (): string => {
     if (isFullyOwnedBundle) {
-      return "Bạn đã sở hữu toàn bộ nhân vật trong gói Bundle này.";
+      return "Bạn đã sở hữu toàn bộ nhân vật trong Bundle này.";
     }
     if (singleUnit && inCartQty >= 1) {
       return "Gói có nhân vật này đã có trong giỏ hàng (tối đa 1 sản phẩm).";
@@ -290,9 +290,8 @@ export function AddToCartModal({
       <div className="flex flex-col items-center text-center">
         {/* Product Artwork */}
         <div
-          className={`relative h-40 w-40 overflow-hidden border-2 border-black bg-gray-50 shadow-[3px_3px_0_0_#000] ${
-            outOfStock ? "opacity-55 grayscale-[40%]" : ""
-          }`}
+          className={`relative h-40 w-40 overflow-hidden border-2 border-black bg-gray-50 shadow-[3px_3px_0_0_#000] ${outOfStock ? "opacity-55 grayscale-[40%]" : ""
+            }`}
         >
           {activeProduct.previewUrl && !imgError ? (
             <Image
@@ -401,9 +400,8 @@ export function AddToCartModal({
               type="button"
               onClick={handleIncrement}
               disabled={submitting || outOfStock || isFullyOwnedBundle}
-              className={`flex h-full w-11 cursor-pointer items-center justify-center border-l-2 border-black font-black transition-colors hover:bg-gray-100 active:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40 ${
-                maxAddable !== null && validQty >= maxAddable ? "bg-gray-50 text-text-muted" : ""
-              }`}
+              className={`flex h-full w-11 cursor-pointer items-center justify-center border-l-2 border-black font-black transition-colors hover:bg-gray-100 active:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40 ${maxAddable !== null && validQty >= maxAddable ? "bg-gray-50 text-text-muted" : ""
+                }`}
               aria-label="Tăng số lượng"
             >
               <Plus size={15} />

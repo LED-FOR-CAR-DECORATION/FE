@@ -200,7 +200,7 @@ function getFooterHint(order: MockOrder): string {
     case "PARTIALLY_FULFILLED":
     case "Preparing":
     case "Confirmed":
-      return "Cửa hàng đang kiểm tra và đóng gói sản phẩm để bàn giao đơn vị vận chuyển.";
+      return "Cửa hàng đang kiểm tra và đóng Bundle để bàn giao đơn vị vận chuyển.";
     case "SHIPPING":
     case "Shipping":
       return "Theo dõi hành trình giao hàng trong trang chi tiết đơn hàng.";
@@ -400,18 +400,16 @@ export default function OrderHistoryPage() {
                       role="tab"
                       aria-selected={isActive}
                       onClick={() => setActiveTab(tab.key)}
-                      className={`inline-flex h-9 cursor-pointer items-center gap-1.5 border-2 border-black px-2.5 text-[11px] uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                        isActive
+                      className={`inline-flex h-9 cursor-pointer items-center gap-1.5 border-2 border-black px-2.5 text-[11px] uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isActive
                           ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
                           : "bg-white font-bold text-black hover:bg-gray-50"
-                      }`}
+                        }`}
                     >
                       <span>{tab.label}</span>
                       {count > 0 && (
                         <span
-                          className={`border border-black px-1.5 py-0 text-[10px] font-black tabular-nums ${
-                            isActive ? "bg-white text-black" : "bg-gray-100 text-black"
-                          }`}
+                          className={`border border-black px-1.5 py-0 text-[10px] font-black tabular-nums ${isActive ? "bg-white text-black" : "bg-gray-100 text-black"
+                            }`}
                         >
                           {count}
                         </span>

@@ -573,36 +573,36 @@ function StorefrontContent() {
           aria-label="Cửa hàng sản phẩm"
           className="viewport-lock-lg mx-auto flex w-full max-w-[1320px] flex-col px-4 py-4 lg:px-8 lg:py-3"
         >
-            {/* Breadcrumb */}
-            <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-muted lg:mb-2.5">
-              <Link href="/" className="cursor-pointer hover:text-primary-ink hover:underline">
-                Trang chủ
-              </Link>
-              <span>›</span>
-              <Link href={ROUTES.products} className="cursor-pointer text-black hover:underline">
-                Cửa hàng sản phẩm
-              </Link>
-              {activeSearchQuery && (
-                <>
-                  <span>›</span>
-                  <span className="flex items-center gap-1 border border-black bg-primary px-2 py-0.5 text-[10px] font-black text-black">
-                    Tìm: &ldquo;{activeSearchQuery}&rdquo;
-                    <button
-                      type="button"
-                      onClick={() => router.push(ROUTES.products)}
-                      className="ml-1 cursor-pointer text-black hover:text-red-700"
-                      aria-label="Hủy tìm kiếm"
-                    >
-                      <X size={12} />
-                    </button>
-                  </span>
-                </>
-              )}
-            </div>
+          {/* Breadcrumb */}
+          <div className="mb-3 flex shrink-0 flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-text-muted lg:mb-2.5">
+            <Link href="/" className="cursor-pointer hover:text-primary-ink hover:underline">
+              Trang chủ
+            </Link>
+            <span>›</span>
+            <Link href={ROUTES.products} className="cursor-pointer text-black hover:underline">
+              Cửa hàng sản phẩm
+            </Link>
+            {activeSearchQuery && (
+              <>
+                <span>›</span>
+                <span className="flex items-center gap-1 border border-black bg-primary px-2 py-0.5 text-[10px] font-black text-black">
+                  Tìm: &ldquo;{activeSearchQuery}&rdquo;
+                  <button
+                    type="button"
+                    onClick={() => router.push(ROUTES.products)}
+                    className="ml-1 cursor-pointer text-black hover:text-red-700"
+                    aria-label="Hủy tìm kiếm"
+                  >
+                    <X size={12} />
+                  </button>
+                </span>
+              </>
+            )}
+          </div>
 
-            <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[250px_minmax(0,1fr)]">
-              {/* ── Sidebar (Zero-Scroll Compact Filter & Categories) ── */}
-              <aside className="neo-box-no-hover relative z-30 h-fit bg-white p-3.5 lg:sticky lg:top-[118px]">
+          <div className="grid gap-5 lg:min-h-0 lg:flex-1 lg:grid-cols-[250px_minmax(0,1fr)]">
+            {/* ── Sidebar (Zero-Scroll Compact Filter & Categories) ── */}
+            <aside className="neo-box-no-hover relative z-30 h-fit bg-white p-3.5 lg:sticky lg:top-[118px]">
               {/* Search section */}
               <form
                 role="search"
@@ -658,7 +658,7 @@ function StorefrontContent() {
                       value: "CHARACTER" as const,
                     },
                     {
-                      label: "Gói sản phẩm",
+                      label: "Bundle",
                       count: products.filter((p) => p.productType === "BUNDLE").length,
                       value: "BUNDLE" as const,
                     },
@@ -674,19 +674,17 @@ function StorefrontContent() {
                         key={category.value}
                         type="button"
                         onClick={() => selectCategory(category.value)}
-                        className={`flex w-full cursor-pointer items-center justify-between border-2 px-2.5 py-1.5 text-xs font-bold uppercase transition-all ${
-                          isActive
+                        className={`flex w-full cursor-pointer items-center justify-between border-2 px-2.5 py-1.5 text-xs font-bold uppercase transition-all ${isActive
                             ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
                             : "border-transparent text-text-main hover:border-black hover:bg-gray-50"
-                        }`}
+                          }`}
                       >
                         <span className="truncate">{category.label}</span>
                         <span
-                          className={`ml-2 px-1.5 py-0.5 text-[10px] font-black tabular-nums ${
-                            isActive
+                          className={`ml-2 px-1.5 py-0.5 text-[10px] font-black tabular-nums ${isActive
                               ? "border border-black bg-white text-black"
                               : "border border-gray-200 bg-gray-100 text-text-muted"
-                          }`}
+                            }`}
                         >
                           {category.count}
                         </span>
@@ -732,11 +730,10 @@ function StorefrontContent() {
                         type="button"
                         aria-pressed={isPresetActive}
                         onClick={() => togglePricePreset(preset.min, preset.max)}
-                        className={`flex-1 cursor-pointer whitespace-nowrap border-2 border-black px-1 py-1 text-[10px] font-black tabular-nums transition-colors ${
-                          isPresetActive
+                        className={`flex-1 cursor-pointer whitespace-nowrap border-2 border-black px-1 py-1 text-[10px] font-black tabular-nums transition-colors ${isPresetActive
                             ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
                             : "bg-gray-50 text-text-main hover:bg-primary/20"
-                        }`}
+                          }`}
                       >
                         {preset.label}
                       </button>
@@ -773,11 +770,10 @@ function StorefrontContent() {
                       aria-expanded={tagPopoverOpen}
                       aria-haspopup="listbox"
                       onClick={() => setTagPopoverOpen((prev) => !prev)}
-                      className={`flex w-full cursor-pointer items-center justify-between border-2 border-black px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                        selectedTags.length > 0
+                      className={`flex w-full cursor-pointer items-center justify-between border-2 border-black px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${selectedTags.length > 0
                           ? "bg-primary/20 text-black"
                           : "bg-gray-50 text-text-main hover:bg-white"
-                      }`}
+                        }`}
                     >
                       <span className="truncate">
                         {selectedTags.length > 0
@@ -842,17 +838,15 @@ function StorefrontContent() {
                                   role="option"
                                   aria-selected={isTagSelected}
                                   onClick={() => toggleTag(tag.name)}
-                                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left text-xs font-bold transition-colors ${
-                                    isTagSelected
+                                  className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left text-xs font-bold transition-colors ${isTagSelected
                                       ? "bg-primary/30 text-black"
                                       : "text-text-main hover:bg-gray-100"
-                                  }`}
+                                    }`}
                                 >
                                   <span className="flex min-w-0 items-center gap-2">
                                     <span
-                                      className={`grid h-4 w-4 shrink-0 place-items-center border-2 border-black ${
-                                        isTagSelected ? "bg-primary text-black" : "bg-white"
-                                      }`}
+                                      className={`grid h-4 w-4 shrink-0 place-items-center border-2 border-black ${isTagSelected ? "bg-primary text-black" : "bg-white"
+                                        }`}
                                     >
                                       {isTagSelected && <Check size={11} strokeWidth={3} aria-hidden="true" />}
                                     </span>
@@ -1004,9 +998,8 @@ function StorefrontContent() {
                       aria-label="Đang tải sản phẩm"
                     >
                       <div
-                        className={`border-b-2 border-black bg-gray-100 ${
-                          isViewportLocked ? "min-h-[112px] flex-1" : "aspect-square"
-                        }`}
+                        className={`border-b-2 border-black bg-gray-100 ${isViewportLocked ? "min-h-[112px] flex-1" : "aspect-square"
+                          }`}
                       />
                       <div className={isViewportLocked ? "shrink-0 space-y-2 p-2.5" : "space-y-2.5 p-3.5"}>
                         <div className="h-3 w-16 bg-gray-200" />

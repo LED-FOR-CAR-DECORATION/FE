@@ -200,7 +200,7 @@ export default function ProductDetailPage() {
   const productTypeLabel = isSubscription
     ? "Gói thành viên"
     : item.productType === "BUNDLE"
-      ? "Gói Bundle"
+      ? "Gói Bund"
       : isCharacter
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
@@ -320,11 +320,10 @@ export default function ProductDetailPage() {
                       key={index}
                       type="button"
                       onClick={() => setActiveMedia(index)}
-                      className={`cursor-pointer relative aspect-square border-2 transition-all ${
-                        activeMedia === index
-                          ? "border-black bg-primary/20 shadow-[2px_2px_0_0_#000]"
-                          : "border-black bg-white hover:bg-gray-100"
-                      }`}
+                      className={`cursor-pointer relative aspect-square border-2 transition-all ${activeMedia === index
+                        ? "border-black bg-primary/20 shadow-[2px_2px_0_0_#000]"
+                        : "border-black bg-white hover:bg-gray-100"
+                        }`}
                       aria-label={`Xem ảnh ${index + 1}`}
                     >
                       {image ? (
@@ -338,9 +337,8 @@ export default function ProductDetailPage() {
               )}
 
               <div
-                className={`neo-box-no-hover relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden bg-white p-6 ${
-                  outOfStock ? "opacity-60 grayscale-[35%]" : ""
-                }`}
+                className={`neo-box-no-hover relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden bg-white p-6 ${outOfStock ? "opacity-60 grayscale-[35%]" : ""
+                  }`}
               >
                 {currentPreview ? (
                   <Image
@@ -393,9 +391,9 @@ export default function ProductDetailPage() {
                 <div className="mt-4 border-b-2 border-dashed border-gray-300 pb-4">
                   <span className="block text-xs font-bold uppercase text-text-muted">
                     {bundleOwnedDeduction > 0
-                      ? "Giá hoàn tất gói Bundle dành riêng cho bạn"
+                      ? "Giá hoàn tất Bundle dành riêng cho bạn"
                       : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
-                        ? "Giá ưu đãi gói Bundle"
+                        ? "Giá ưu đãi Bundle"
                         : "Giá niêm yết"}
                   </span>
                   {bundleOwnedDeduction > 0 && bundlePricing && (
@@ -434,18 +432,18 @@ export default function ProductDetailPage() {
                 <p className="mt-4 text-sm font-medium leading-relaxed text-text-muted">
                   {isSubscription
                     ? [
-                        subMobileProfiles > 3
-                          ? `Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`
-                          : null,
-                        subDiyDesigns > 3
-                          ? `Tối đa ${subDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại`
-                          : null,
-                        subCommissionRevisions > 0
-                          ? `Cộng thêm +${subCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") || item.description || "Chưa có mô tả chi tiết cho sản phẩm này."
+                      subMobileProfiles > 3
+                        ? `Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`
+                        : null,
+                      subDiyDesigns > 3
+                        ? `Tối đa ${subDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại`
+                        : null,
+                      subCommissionRevisions > 0
+                        ? `Cộng thêm +${subCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || item.description || "Chưa có mô tả chi tiết cho sản phẩm này."
                     : item.description || "Chưa có mô tả chi tiết cho sản phẩm này."}
                 </p>
 
@@ -577,9 +575,8 @@ export default function ProductDetailPage() {
                       key={p.id}
                       href={productPath(p.id)}
                       prefetch={false}
-                      className={`cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${
-                        relatedOutOfStock ? "opacity-60 grayscale-[35%]" : ""
-                      }`}
+                      className={`cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${relatedOutOfStock ? "opacity-60 grayscale-[35%]" : ""
+                        }`}
                     >
                       <div className="relative aspect-square border-2 border-black bg-gray-50 flex items-center justify-center overflow-hidden">
                         {p.previewUrl ? (

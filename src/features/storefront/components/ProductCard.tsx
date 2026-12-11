@@ -102,23 +102,21 @@ export function ProductCard({
   const typeLabel = isSubscription
     ? "Gói thành viên"
     : isBundle
-      ? "Gói sản phẩm"
+      ? "Bundle"
       : isCharacter
         ? "Nhân vật"
         : "Thiết bị LED";
 
   return (
     <article
-      className={`neo-box group relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white transition-all ${
-        outOfStock ? "opacity-60 grayscale-[35%]" : ""
-      }`}
+      className={`neo-box group relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white transition-all ${outOfStock ? "opacity-60 grayscale-[35%]" : ""
+        }`}
     >
       <Link href={productPath(product.id)} prefetch={false} className="flex min-h-0 flex-1 cursor-pointer flex-col">
         {/* Image Area */}
         <div
-          className={`relative overflow-hidden border-b-2 border-black bg-gray-50 ${
-            compact ? "min-h-[112px] flex-1" : "aspect-square"
-          }`}
+          className={`relative overflow-hidden border-b-2 border-black bg-gray-50 ${compact ? "min-h-[112px] flex-1" : "aspect-square"
+            }`}
         >
           <ProductArtwork product={product} />
           <span className="absolute left-2 top-2 border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
@@ -158,11 +156,10 @@ export function ProductCard({
               {typeLabel}
             </p>
             <h3
-              className={`font-black uppercase leading-snug text-black transition-colors group-hover:text-primary-ink ${
-                compact
+              className={`font-black uppercase leading-snug text-black transition-colors group-hover:text-primary-ink ${compact
                   ? "mt-0.5 line-clamp-1 text-xs sm:text-sm"
                   : "mt-1 line-clamp-2 min-h-10 text-sm"
-              }`}
+                }`}
             >
               {product.name}
             </h3>
@@ -207,9 +204,8 @@ export function ProductCard({
           </div>
 
           <div
-            className={`flex items-end justify-between gap-2 border-t-2 border-dashed border-gray-200 ${
-              compact ? "mt-2 pr-10 pt-2" : "mt-3 pr-12 pt-3"
-            }`}
+            className={`flex items-end justify-between gap-2 border-t-2 border-dashed border-gray-200 ${compact ? "mt-2 pr-10 pt-2" : "mt-3 pr-12 pt-3"
+              }`}
           >
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
@@ -221,9 +217,8 @@ export function ProductCard({
                 )}
                 {stockQty !== null && (
                   <span
-                    className={`text-[10px] font-black tabular-nums ${
-                      outOfStock ? "text-red-600" : "text-primary-ink"
-                    }`}
+                    className={`text-[10px] font-black tabular-nums ${outOfStock ? "text-red-600" : "text-primary-ink"
+                      }`}
                   >
                     · {outOfStock ? "Hết hàng" : `Còn ${stockQty.toLocaleString("vi-VN")}`}
                   </span>
@@ -242,15 +237,13 @@ export function ProductCard({
         disabled={isBlockedFromAdd}
         title={buttonTitle}
         onClick={() => onAdd(product)}
-        className={`absolute grid place-items-center p-0! shadow-[2px_2px_0_0_#000] ${
-          compact ? "bottom-2.5 right-2.5 size-8" : "bottom-3.5 right-3.5 size-9"
-        } ${
-          outOfStock
+        className={`absolute grid place-items-center p-0! shadow-[2px_2px_0_0_#000] ${compact ? "bottom-2.5 right-2.5 size-8" : "bottom-3.5 right-3.5 size-9"
+          } ${outOfStock
             ? "cursor-not-allowed border-2 border-black bg-gray-200 text-gray-500"
             : isOwned || isDigitalSingle
               ? "cursor-not-allowed border-2 border-black bg-emerald-200 text-black"
               : "btn-primary"
-        }`}
+          }`}
         aria-label={
           outOfStock
             ? `${product.name} đã hết hàng`

@@ -18,23 +18,23 @@ const PRODUCT_TYPE_OPTIONS: Array<{
   icon: typeof Boxes;
   iconBgClass: string;
 }> = [
-  {
-    type: "BUNDLE",
-    title: "Gói Bundle",
-    subtitle: "Kết hợp các mẫu LED và nhân vật có sẵn thành gói ưu đãi trên Cửa hàng.",
-    sourceHint: "Tạo và mở bán ngay gói Bundle trên Cửa hàng",
-    icon: Boxes,
-    iconBgClass: "bg-[#fef08a] text-black",
-  },
-  {
-    type: "SUBSCRIPTION",
-    title: "Gói hội viên",
-    subtitle: "Thiết lập quyền lợi, chu kỳ, giá bán và hình ảnh gói hội viên trên Cửa hàng.",
-    sourceHint: "Tạo và mở bán ngay gói hội viên trên Cửa hàng",
-    icon: Crown,
-    iconBgClass: "bg-[#e9d5ff] text-black",
-  },
-];
+    {
+      type: "BUNDLE",
+      title: "Bundle",
+      subtitle: "Kết hợp các mẫu LED và nhân vật có sẵn thành gói ưu đãi trên Cửa hàng.",
+      sourceHint: "Tạo và mở bán ngay Bundle trên Cửa hàng",
+      icon: Boxes,
+      iconBgClass: "bg-[#fef08a] text-black",
+    },
+    {
+      type: "SUBSCRIPTION",
+      title: "Gói hội viên",
+      subtitle: "Thiết lập quyền lợi, chu kỳ, giá bán và hình ảnh gói hội viên trên Cửa hàng.",
+      sourceHint: "Tạo và mở bán ngay gói hội viên trên Cửa hàng",
+      icon: Crown,
+      iconBgClass: "bg-[#e9d5ff] text-black",
+    },
+  ];
 
 export default function SelectProductTypeModal({
   onClose,

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import Image from "next/image";
-import { AlertTriangle, History, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
+import { AlertTriangle, History, Loader2, RotateCcw } from "lucide-react";
 import StoreModal from "./StoreModal";
 import { formatBytes, formatDate } from "../format";
 import { getCharacterVersions } from "../services/store-listing.service";
@@ -130,15 +130,6 @@ export default function PublishVersionModal({ character, mode, onClose, onConfir
         </div>
         <StatusBadge status={character.status} />
       </div>
-
-      <p className="mb-4 flex items-start gap-2.5 border-2 border-black bg-primary/15 px-3.5 py-2.5 text-xs font-medium text-black">
-        <ShieldCheck size={15} className="mt-0.5 shrink-0 text-primary-ink" aria-hidden="true" />
-        <span>
-          <strong className="font-black">Quy tắc BR-10 &amp; BR-14:</strong> Chỉ Manager mới có quyền publish. Hệ thống không tự động chọn
-          version cho bạn — bản upload mới nhất chưa hẳn đã phù hợp. Vui lòng kiểm tra changelog và thông số kỹ thuật
-          trước khi kích hoạt.
-        </span>
-      </p>
 
       {!versions && !loadError && <VersionListSkeleton />}
 

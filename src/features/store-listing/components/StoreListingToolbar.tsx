@@ -43,13 +43,13 @@ const STATUS_TABS: {
   id: StoreStatusFilter;
   label: string;
 }[] = [
-  { id: "ALL", label: "Tất cả" },
-  { id: "PUBLISHED", label: STATUS_LABEL.PUBLISHED },
-  { id: "UNPUBLISHED", label: STATUS_LABEL.UNPUBLISHED },
-  { id: "ARCHIVED", label: STATUS_LABEL.ARCHIVED },
-  { id: "REJECTED", label: STATUS_LABEL.REJECTED },
-  { id: "DELETED", label: STATUS_LABEL.DELETED },
-];
+    { id: "ALL", label: "Tất cả" },
+    { id: "PUBLISHED", label: STATUS_LABEL.PUBLISHED },
+    { id: "UNPUBLISHED", label: STATUS_LABEL.UNPUBLISHED },
+    { id: "ARCHIVED", label: STATUS_LABEL.ARCHIVED },
+    { id: "REJECTED", label: STATUS_LABEL.REJECTED },
+    { id: "DELETED", label: STATUS_LABEL.DELETED },
+  ];
 
 interface StoreListingToolbarProps {
   statusFilter: StoreStatusFilter;
@@ -69,7 +69,7 @@ interface StoreListingToolbarProps {
 }
 
 /**
- * Thanh điều khiển 2 hàng thống nhất cho cả 4 tab quản lý (Nhân vật, Mẫu LED, Gói sản phẩm, Gói hội viên):
+ * Thanh điều khiển 2 hàng thống nhất cho cả 4 tab quản lý (Nhân vật, Mẫu LED, Bundle, Gói hội viên):
  * - Hàng 1: Thanh tìm kiếm + nút làm mới / đặt lại / thao tác mở rộng
  * - Hàng 2: Bộ lọc theo 4 ProductStatus (+ Tất cả) kèm số lượng
  */
@@ -151,21 +151,19 @@ export default function StoreListingToolbar({
               role="tab"
               aria-selected={selected}
               onClick={() => onStatusFilterChange(tab.id)}
-              className={`inline-flex cursor-pointer items-center gap-2 border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                selected
+              className={`inline-flex cursor-pointer items-center gap-2 border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${selected
                   ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
                   : "bg-white text-black hover:bg-primary/20"
-              }`}
+                }`}
             >
               {statusLabels?.[tab.id] ?? tab.label}
               <span
-                className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
-                  selected
+                className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${selected
                     ? "bg-white text-black"
                     : tab.id === "UNPUBLISHED" && count > 0
                       ? "bg-[#fef08a] text-black"
                       : "bg-gray-100 text-black"
-                }`}
+                  }`}
               >
                 {isLoading ? "…" : count}
               </span>

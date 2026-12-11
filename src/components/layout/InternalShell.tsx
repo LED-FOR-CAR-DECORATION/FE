@@ -11,11 +11,10 @@ import { menuItems, roleLabels, type MenuItem } from "@/components/layout/intern
 import { ROUTES, getRoleHomePath } from "@/config/routes";
 import { fetchManagerKpiOverview, MANAGER_COUNTS_CHANGED_EVENT } from "@/lib/api/dashboard";
 import { WARRANTY_CHANGED_EVENT } from "@/lib/api/warranty";
-import AvatarContent from "@/features/profile/components/AvatarContent";
 
 const COLLAPSE_KEY = "internal_rail_collapsed";
 const AVATAR_CLASS =
-  "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]";
+  "flex h-10 w-10 shrink-0 items-center justify-center border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]";
 
 const RAIL_BUTTON_CLASS =
   "flex cursor-pointer items-center gap-2 border-2 border-black bg-white text-xs font-black uppercase tracking-wider text-black transition-all hover:bg-gray-50 hover:shadow-[2px_2px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-50";
@@ -229,12 +228,10 @@ export default function InternalShell({ children }: { children: React.ReactNode 
           >
             {collapsed && role === "STAFF" ? (
               <Link href={ROUTES.staff.profile} aria-label="Hồ sơ của tôi" title="Hồ sơ của tôi" className={AVATAR_CLASS}>
-                <AvatarContent src={user?.avatarUrl} initial={initial} />
+                {initial}
               </Link>
             ) : (
-              <div className={AVATAR_CLASS}>
-                <AvatarContent src={user?.avatarUrl} initial={initial} />
-              </div>
+              <div className={AVATAR_CLASS}>{initial}</div>
             )}
             {!collapsed && (
               <div className="min-w-0">

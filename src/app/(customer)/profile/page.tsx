@@ -202,7 +202,7 @@ export default function ProfilePage() {
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3 lg:h-full lg:min-h-0">
             {memberTier ? (
-              <MemberHero tier={memberTier} name={displayName} title={title} description={description} avatarSrc={user?.avatarUrl} coverSrc={user?.coverUrl} />
+              <MemberHero tier={memberTier} name={displayName} title={title} description={description} />
             ) : (
               <div className="flex shrink-0 flex-wrap items-end justify-between gap-2 border-b-2 border-black pb-2">
                 <div className="min-w-0">

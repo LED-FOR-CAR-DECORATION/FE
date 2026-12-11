@@ -11,9 +11,7 @@ export type MediaPurposeType =
   | "COMMISSION_REFERENCE"
   | "COMMISSION_CHAT"
   | "COMMISSION_DRAFT"
-  | "WARRANTY_EVIDENCE"
-  | "PROFILE_AVATAR"
-  | "PROFILE_COVER";
+  | "WARRANTY_EVIDENCE";
 
 export interface SignedUploadUrlResult {
   signedUploadUrl: string;

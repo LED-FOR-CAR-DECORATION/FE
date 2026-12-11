@@ -52,7 +52,7 @@ export default function CustomerSidebar() {
     },
     {
       href: ROUTES.profile.subscriptions,
-      label: "Gói hội viên",
+      label: "Bundle",
       active: isSubscriptionActive,
       icon: <Crown size={16} className={isSubscriptionActive ? "text-black" : "text-primary-ink"} />,
     },
@@ -105,9 +105,8 @@ export default function CustomerSidebar() {
           {memberTier && <TierBadge tier={memberTier} />}
           <Link
             href={ROUTES.profile.root}
-            className={`cursor-pointer mt-0.5 flex w-fit items-center gap-1 text-[11px] font-bold hover:underline ${
-              memberTier ? "" : "text-text-muted hover:text-primary-ink"
-            }`}
+            className={`cursor-pointer mt-0.5 flex w-fit items-center gap-1 text-[11px] font-bold hover:underline ${memberTier ? "" : "text-text-muted hover:text-primary-ink"
+              }`}
           >
             <Edit2 size={11} /> Sửa hồ sơ
           </Link>
@@ -120,11 +119,10 @@ export default function CustomerSidebar() {
           <Link
             key={item.href}
             href={item.href}
-            className={`cursor-pointer flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-xs font-black uppercase tracking-wider transition-all ${
-              item.active
+            className={`cursor-pointer flex shrink-0 items-center gap-2.5 border-2 px-3 py-2 text-xs font-black uppercase tracking-wider transition-all ${item.active
                 ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
                 : "border-transparent text-text-main hover:border-black hover:bg-gray-50"
-            }`}
+              }`}
           >
             {item.icon}
             <span className="truncate">{item.label}</span>

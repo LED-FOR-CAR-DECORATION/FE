@@ -46,7 +46,7 @@ export async function fetchBundleSelectableItems(): Promise<{
         productType: (p.productType === "LED_MODEL" ? "LED" : p.productType) as
           | "LED"
           | "CHARACTER"
-          | "BUNDLE"
+          | "Bundle"
           | "SUBSCRIPTION",
         status: "PUBLISHED" as const,
         basePrice: p.price,
@@ -150,30 +150,30 @@ export interface BundleConstituentItem {
 }
 
 export interface CreateBundlePayload {
-  bundleName: string;
+  BundleName: string;
   description?: string;
   thumbnailUrl?: string;
   galleryUrls?: string[];
-  bundlePrice: number;
+  BundlePrice: number;
   tagIds?: number[];
   items: BundleConstituentItem[];
 }
 
 export interface UpdateBundlePayload {
-  bundleName: string;
+  BundleName: string;
   description?: string;
   thumbnailUrl?: string;
-  bundlePrice: number;
+  BundlePrice: number;
   items?: BundleConstituentItem[];
 }
 
 export interface ManagedBundleItem {
-  bundleId: number;
+  BundleId: number;
   productId: number;
-  bundleName: string;
+  BundleName: string;
   description: string | null;
   originalPrice: number;
-  bundlePrice: number;
+  BundlePrice: number;
   status: "UNPUBLISHED" | "PUBLISHED" | "ARCHIVED" | "DELETED";
   itemCount: number;
   /** API #15: có khi BE đã deploy (ảnh và lần sửa cuối của sản phẩm liên kết). */
@@ -182,14 +182,14 @@ export interface ManagedBundleItem {
 }
 
 export interface ManagedBundleDetail {
-  bundleId: number;
+  BundleId: number;
   productId: number;
-  bundleName: string;
+  BundleName: string;
   description: string;
   thumbnailUrl: string;
   galleryUrls: string[];
   originalPrice: number;
-  bundlePrice: number;
+  BundlePrice: number;
   status: string;
   tagIds: number[];
   items: BundleConstituentItem[];
@@ -203,8 +203,8 @@ export interface ManagedBundleListResponse {
 }
 
 /**
- * Lấy danh sách bundles cho Manager quản lý
- * GET /api/management/admin/store/bundles
+ * Lấy danh sách Bundles cho Manager quản lý
+ * GET /api/management/admin/store/Bundles
  */
 async function fetchManagedBundlesUncached(params?: {
   page?: number;
@@ -228,7 +228,7 @@ async function fetchManagedBundlesUncached(params?: {
       totalElements?: number;
       totalPages?: number;
     };
-  }>("/api/management/admin/store/bundles", {
+  }>("/api/management/admin/store/Bundles", {
     baseURL: getApiBaseUrl(),
     withCredentials: OpenAPI.WITH_CREDENTIALS,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
@@ -246,17 +246,17 @@ async function fetchManagedBundlesUncached(params?: {
 
 /** Có cache ngắn hạn dùng chung (lib/query/manager-store.ts). */
 export function fetchManagedBundles(params?: Parameters<typeof fetchManagedBundlesUncached>[0]) {
-  return cachedManagerStore("bundles", params, () => fetchManagedBundlesUncached(params));
+  return cachedManagerStore("Bundles", params, () => fetchManagedBundlesUncached(params));
 }
 
 /**
- * Lấy chi tiết bundle và các item cấu thành
- * GET /api/management/admin/store/bundles/{id}
+ * Lấy chi tiết Bundle và các item cấu thành
+ * GET /api/management/admin/store/Bundles/{id}
  */
 export async function fetchManagedBundleDetail(id: number): Promise<ManagedBundleDetail> {
   const token = await getSessionToken();
   const { data } = await axios.get<{ data: ManagedBundleDetail }>(
-    `/api/management/admin/store/bundles/${id}`,
+    `/api/management/admin/store/Bundles/${id}`,
     {
       baseURL: getApiBaseUrl(),
       withCredentials: OpenAPI.WITH_CREDENTIALS,
@@ -268,12 +268,12 @@ export async function fetchManagedBundleDetail(id: number): Promise<ManagedBundl
 
 /**
  * Tạo mới Bundle
- * POST /api/management/admin/store/bundles
+ * POST /api/management/admin/store/Bundles
  */
 export async function apiCreateBundle(payload: CreateBundlePayload): Promise<ManagedBundleDetail> {
   const token = await getSessionToken();
   const { data } = await axios.post<{ data: ManagedBundleDetail }>(
-    "/api/management/admin/store/bundles",
+    "/api/management/admin/store/Bundles",
     payload,
     {
       baseURL: getApiBaseUrl(),
@@ -287,7 +287,7 @@ export async function apiCreateBundle(payload: CreateBundlePayload): Promise<Man
 
 /**
  * Cập nhật Bundle
- * PUT /api/management/admin/store/bundles/{id}
+ * PUT /api/management/admin/store/Bundles/{id}
  */
 export async function apiUpdateBundle(
   id: number,
@@ -295,7 +295,7 @@ export async function apiUpdateBundle(
 ): Promise<ManagedBundleDetail> {
   const token = await getSessionToken();
   const { data } = await axios.put<{ data: ManagedBundleDetail }>(
-    `/api/management/admin/store/bundles/${id}`,
+    `/api/management/admin/store/Bundles/${id}`,
     payload,
     {
       baseURL: getApiBaseUrl(),
@@ -309,11 +309,11 @@ export async function apiUpdateBundle(
 
 /**
  * Xóa hoặc lưu trữ Bundle
- * DELETE /api/management/admin/store/bundles/{id}
+ * DELETE /api/management/admin/store/Bundles/{id}
  */
 export async function apiDeleteBundle(id: number): Promise<void> {
   const token = await getSessionToken();
-  await axios.delete(`/api/management/admin/store/bundles/${id}`, {
+  await axios.delete(`/api/management/admin/store/Bundles/${id}`, {
     baseURL: getApiBaseUrl(),
     withCredentials: OpenAPI.WITH_CREDENTIALS,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,

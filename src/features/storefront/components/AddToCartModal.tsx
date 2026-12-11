@@ -9,7 +9,7 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import { useCart } from "@/features/cart/context/CartContext";
 import { useGallery } from "@/features/character/context/GalleryContext";
 import { isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
-import { computeBundlePricing } from "@/features/storefront/bundlePricing";
+import { computeBundlePricing } from "@/features/storefront/BundlePricing";
 import { fetchStoreProductDetail } from "@/lib/api/products";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { queryKeys } from "@/lib/query/keys";
@@ -80,18 +80,18 @@ export function AddToCartModal({
   if (!product) return null;
 
   const activeProduct = detail ?? product;
-  const bundlePricing =
-    activeProduct.productType === "BUNDLE" && activeProduct.bundleDetails
-      ? computeBundlePricing(activeProduct.bundleDetails, activeProduct.price, ownedCharacters)
+  const BundlePricing =
+    activeProduct.productType === "Bundle" && activeProduct.BundleDetails
+      ? computeBundlePricing(activeProduct.BundleDetails, activeProduct.price, ownedCharacters)
       : null;
-  const isFullyOwnedBundle = Boolean(bundlePricing?.isFullyOwned);
-  const bundleOwnedDeduction =
-    bundlePricing && !isFullyOwnedBundle ? bundlePricing.ownedDeduction : 0;
+  const isFullyOwnedBundle = Boolean(BundlePricing?.isFullyOwned);
+  const BundleOwnedDeduction =
+    BundlePricing && !isFullyOwnedBundle ? BundlePricing.ownedDeduction : 0;
   const unitPrice =
     effectivePrice !== undefined
       ? effectivePrice
-      : bundlePricing && !isFullyOwnedBundle
-        ? bundlePricing.effectivePrice
+      : BundlePricing && !isFullyOwnedBundle
+        ? BundlePricing.effectivePrice
         : activeProduct.price;
   const existingCartLine = cartItems.find((entry) => entry.id === String(activeProduct.id));
   const inCartQty = existingCartLine ? Math.max(0, existingCartLine.quantity) : 0;
@@ -318,13 +318,13 @@ export function AddToCartModal({
         <h3 className="mt-4 text-base font-black uppercase leading-snug text-black">
           {activeProduct.name}
         </h3>
-        {bundleOwnedDeduction > 0 && bundlePricing && (
+        {BundleOwnedDeduction > 0 && BundlePricing && (
           <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1.5">
             <span className="text-xs font-bold text-text-muted line-through tabular-nums">
               {formatPrice(activeProduct.price)}
             </span>
             <span className="border border-black bg-emerald-200 px-2 py-0.5 text-[10px] font-black text-black tabular-nums">
-              Đã trừ {bundlePricing.ownedCharacterCount}/{bundlePricing.totalCharacterCount} nhân vật sở hữu (-{formatPrice(bundleOwnedDeduction)})
+              Đã trừ {BundlePricing.ownedCharacterCount}/{BundlePricing.totalCharacterCount} nhân vật sở hữu (-{formatPrice(BundleOwnedDeduction)})
             </span>
           </div>
         )}
@@ -434,6 +434,6 @@ export function AddToCartModal({
           )}
         </div>
       </div>
-    </NeoDialog>
+    </NeoDialog >
   );
 }

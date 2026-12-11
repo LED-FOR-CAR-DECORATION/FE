@@ -17,9 +17,9 @@ export const CATEGORY_TABS: Array<{ key: string; label: string }> = [
   { key: "ALL", label: "Tất cả" },
   { key: "HARDWARE", label: "Phần cứng" },
   { key: "COMMISSION", label: "Yêu cầu thiết kế" },
-  { key: "BUNDLE", label: "Bundle" },
+  { key: "Bundle", label: "Bundle" },
   { key: "CHARACTER", label: "Nhân vật" },
-  { key: "SUBSCRIPTION", label: "Gói hội viên" },
+  { key: "SUBSCRIPTION", label: "Bundle" },
 ];
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -28,10 +28,10 @@ export const CATEGORY_LABELS: Record<string, string> = {
   LED: "Phần cứng",
   PHYSICAL: "Phần cứng",
   COMMISSION: "Yêu cầu thiết kế",
-  BUNDLE: "Bundle",
+  Bundle: "Bundle",
   CHARACTER: "Nhân vật",
   DIGITAL: "Nhân vật",
-  SUBSCRIPTION: "Gói hội viên",
+  SUBSCRIPTION: "Bundle",
   MIXED: "Đa danh mục",
 };
 
@@ -42,7 +42,7 @@ export const CATEGORY_ACCENT_BAR: Record<string, string> = {
   COMMISSION: "#f4a261",
   CHARACTER: "#7c6ee6",
   DIGITAL: "#7c6ee6",
-  BUNDLE: "#d99b1e",
+  Bundle: "#d99b1e",
   SUBSCRIPTION: "#0284c7",
   MIXED: "#525252",
 };

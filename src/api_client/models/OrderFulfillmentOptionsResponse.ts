@@ -28,7 +28,7 @@ export type OrderFulfillmentOptionsResponse = {
      */
     orderLinkedCount?: number;
     /**
-     * One entry per line that carries LED hardware (LED products and bundles with LED items)
+     * One entry per line that carries LED hardware (LED products and Bundles with LED items)
      */
     items?: Array<ItemOptions>;
 };

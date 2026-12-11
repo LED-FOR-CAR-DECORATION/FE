@@ -71,16 +71,16 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
     };
   }
 
-  if (item.productType === "BUNDLE") {
-    const bundleItems = item.bundleDetails?.items ?? [];
-    const hasLed = bundleItems.some((bi) => bi.itemType === "LED");
-    const hasCharacter = bundleItems.some((bi) => bi.itemType === "CHARACTER");
-    const originalPrice = Number(item.bundleDetails?.originalPrice ?? 0);
+  if (item.productType === "Bundle") {
+    const BundleItems = item.BundleDetails?.items ?? [];
+    const hasLed = BundleItems.some((bi) => bi.itemType === "LED");
+    const hasCharacter = BundleItems.some((bi) => bi.itemType === "CHARACTER");
+    const originalPrice = Number(item.BundleDetails?.originalPrice ?? 0);
     const savedAmount = originalPrice > item.price ? originalPrice - item.price : 0;
 
     const checklist: string[] =
-      bundleItems.length > 0
-        ? bundleItems.map((bi) => {
+      BundleItems.length > 0
+        ? BundleItems.map((bi) => {
           const name = bi.modelName ?? bi.characterName ?? "Sản phẩm trong gói";
           const kind = bi.itemType === "LED" ? "Tấm LED" : "Nhân vật GIF";
           return `${name} (${kind} ×${bi.quantity})`;
@@ -197,7 +197,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
 
 /**
  * Context-aware compatibility & highlights panel on the product detail page,
- * tailored to LED hardware, Pixel Art characters, bundles, and subscriptions.
+ * tailored to LED hardware, Pixel Art characters, Bundles, and subscriptions.
  */
 export function ProductCompatibilityCard({ item }: { item: CatalogProduct }) {
   const view = buildCompatibilityViewModel(item);

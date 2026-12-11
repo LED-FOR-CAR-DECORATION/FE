@@ -27,7 +27,7 @@ import {
   type BundleConstituentItem,
   type BundleSelectableItem,
   type ManagedBundleDetail,
-} from "@/lib/api/bundles";
+} from "@/lib/api/Bundles";
 import { uploadMediaFile } from "@/lib/api/media";
 import type { TagItem } from "@/api_client";
 import { formatPrice } from "@/lib/currency";
@@ -35,7 +35,7 @@ import MoneyInput from "@/components/ui/MoneyInput";
 
 interface CreateBundleModalProps {
   onClose: () => void;
-  onSuccess: (bundle: ManagedBundleDetail) => void;
+  onSuccess: (Bundle: ManagedBundleDetail) => void;
   onBackToTypeSelect?: () => void;
 }
 
@@ -57,9 +57,9 @@ export default function CreateBundleModal({
   onBackToTypeSelect,
 }: CreateBundleModalProps) {
   // Form states
-  const [bundleName, setBundleName] = useState("");
+  const [BundleName, setBundleName] = useState("");
   const [description, setDescription] = useState("");
-  const [bundlePrice, setBundlePrice] = useState<number>(0);
+  const [BundlePrice, setBundlePrice] = useState<number>(0);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [previewThumbUrl, setPreviewThumbUrl] = useState("");
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
@@ -98,7 +98,7 @@ export default function CreateBundleModal({
           setAvailableLedProducts(selectableRes.value.ledOptions);
           setAvailableCharacterProducts(selectableRes.value.characterOptions);
         } else {
-          console.error("Failed to load selectable items for bundle:", selectableRes.reason);
+          console.error("Failed to load selectable items for Bundle:", selectableRes.reason);
         }
       })
       .finally(() => {
@@ -114,10 +114,10 @@ export default function CreateBundleModal({
     return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   }, [items]);
 
-  const isPriceInvalid = originalPrice > 0 && bundlePrice > originalPrice;
+  const isPriceInvalid = originalPrice > 0 && BundlePrice > originalPrice;
   const discountPercent =
-    originalPrice > 0 && bundlePrice <= originalPrice
-      ? Math.round((1 - bundlePrice / originalPrice) * 100)
+    originalPrice > 0 && BundlePrice <= originalPrice
+      ? Math.round((1 - BundlePrice / originalPrice) * 100)
       : 0;
 
   // Handle Thumbnail File Upload via Media Service
@@ -127,7 +127,7 @@ export default function CreateBundleModal({
     setIsUploadingThumb(true);
     setErrorMessage(null);
     try {
-      const res = await uploadMediaFile(file, "PRODUCT_BUNDLE");
+      const res = await uploadMediaFile(file, "PRODUCT_Bundle");
       setThumbnailUrl(res.publicUrl);
       setPreviewThumbUrl(res.localPreviewUrl || res.publicUrl);
     } catch (err: any) {
@@ -146,7 +146,7 @@ export default function CreateBundleModal({
     setErrorMessage(null);
     try {
       const uploadPromises = Array.from(files).map((f) =>
-        uploadMediaFile(f, "PRODUCT_BUNDLE"),
+        uploadMediaFile(f, "PRODUCT_Bundle"),
       );
       const results = await Promise.all(uploadPromises);
       const newUrls = results.map((r) => r.publicUrl);
@@ -180,7 +180,7 @@ export default function CreateBundleModal({
     }
   };
 
-  // Add Item to bundle
+  // Add Item to Bundle
   const handleAddItem = (option: BundleSelectableItem) => {
     const existing = items.find(
       (it) =>
@@ -232,7 +232,7 @@ export default function CreateBundleModal({
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!bundleName.trim()) {
+    if (!BundleName.trim()) {
       setErrorMessage("Vui lòng nhập tên Bundle.");
       return;
     }
@@ -240,13 +240,13 @@ export default function CreateBundleModal({
       setErrorMessage("Bundle phải chứa ít nhất 1 linh kiện hoặc hoạt ảnh.");
       return;
     }
-    if (bundlePrice < 0) {
+    if (BundlePrice < 0) {
       setErrorMessage("Giá Bundle không được âm.");
       return;
     }
-    if (bundlePrice > originalPrice) {
+    if (BundlePrice > originalPrice) {
       setErrorMessage(
-        `Giá Bundle (${formatPrice(bundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
+        `Giá Bundle (${formatPrice(BundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
       );
       return;
     }
@@ -264,18 +264,18 @@ export default function CreateBundleModal({
         .filter((url): url is string => Boolean(url));
 
       const created = await apiCreateBundle({
-        bundleName: bundleName.trim(),
+        BundleName: BundleName.trim(),
         description: description.trim() || undefined,
         thumbnailUrl: normalizeBundleHttpUrl(thumbnailUrl),
         galleryUrls: normalizedGalleryUrls.length > 0 ? normalizedGalleryUrls : undefined,
-        bundlePrice,
+        BundlePrice,
         tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
         items: payloadItems,
       });
 
       onSuccess(created);
     } catch (err: any) {
-      console.error("Create bundle failed:", err);
+      console.error("Create Bundle failed:", err);
       const backendMsg =
         err?.response?.data?.message || err?.message || "Tạo Bundle thất bại.";
       setErrorMessage(backendMsg);
@@ -318,7 +318,7 @@ export default function CreateBundleModal({
 
           <button
             type="submit"
-            form="create-bundle-form"
+            form="create-Bundle-form"
             disabled={isSubmitting || isPriceInvalid || items.length === 0}
             className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
           >
@@ -337,7 +337,7 @@ export default function CreateBundleModal({
         </>
       }
     >
-      <form id="create-bundle-form" onSubmit={handleSubmit} className="space-y-5">
+      <form id="create-Bundle-form" onSubmit={handleSubmit} className="space-y-5">
         {errorMessage && (
           <div
             role="alert"
@@ -359,7 +359,7 @@ export default function CreateBundleModal({
               required
               maxLength={255}
               placeholder="VD: Bundle Khởi Đầu: Bảng LED Matrix 64x64 + Animation Rồng Cyber"
-              value={bundleName}
+              value={BundleName}
               onChange={(e) => setBundleName(e.target.value)}
               className="mt-1 w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black placeholder:font-medium placeholder:text-text-muted focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
@@ -735,7 +735,7 @@ export default function CreateBundleModal({
               <MoneyInput
                 required
                 max={9999999999.99}
-                value={bundlePrice}
+                value={BundlePrice}
                 onValueChange={(next) => setBundlePrice(Number(next))}
                 className={`mt-1 w-full border-2 border-black px-3 py-2 text-sm font-black tabular-nums focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black ${isPriceInvalid
                   ? "bg-[#fee2e2] text-red-700"
@@ -756,7 +756,7 @@ export default function CreateBundleModal({
                     Mức giảm giá cho khách hàng:
                   </span>
                   <div className="text-base font-black text-primary-ink tabular-nums">
-                    Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - bundlePrice))})
+                    Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - BundlePrice))})
                   </div>
                 </div>
               )}

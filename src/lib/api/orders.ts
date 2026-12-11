@@ -790,7 +790,7 @@ let fulfillmentOptionsUnsupported = false;
 
 /**
  * Mọi dữ liệu màn gán thiết bị trong 1 request (BE PERF-05). Trả `null` khi BE chưa có endpoint này → trang dùng
- * cách cũ (models + bundle + instances theo từng model).
+ * cách cũ (models + Bundle + instances theo từng model).
  */
 export async function fetchOrderFulfillmentOptions(orderId: number | string): Promise<OrderFulfillmentOptions | null> {
   const numericId = Number(orderId);

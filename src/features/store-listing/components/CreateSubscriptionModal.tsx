@@ -173,11 +173,11 @@ export default function CreateSubscriptionModal({
     const trimmedName = planName.trim();
     const trimmedCode = planCode.trim();
     if (!trimmedName) {
-      setError("Vui lòng nhập tên gói hội viên (planName).");
+      setError("Vui lòng nhập tên Bundle (planName).");
       return;
     }
     if (!trimmedCode) {
-      setError("Vui lòng nhập mã gói hội viên (planCode).");
+      setError("Vui lòng nhập mã Bundle (planCode).");
       return;
     }
 
@@ -222,7 +222,7 @@ export default function CreateSubscriptionModal({
 
     if (parsedBonusRevisions <= 0 && parsedMobileProfiles <= 3 && parsedDiyDesigns <= 3) {
       setError(
-        "Gói hội viên cần mở rộng trên 3 mẫu chữ, trên 3 bản DIY tự vẽ trên ứng dụng điện thoại, hoặc cộng thêm lượt chỉnh sửa miễn phí > 0.",
+        "Bundle cần mở rộng trên 3 mẫu chữ, trên 3 bản DIY tự vẽ trên ứng dụng điện thoại, hoặc cộng thêm lượt chỉnh sửa miễn phí > 0.",
       );
       return;
     }
@@ -305,9 +305,9 @@ export default function CreateSubscriptionModal({
   return (
     <StoreModal
       onClose={onClose}
-      title="Tạo Gói hội viên"
-      badge="TẠO GÓI HỘI VIÊN"
-      description="Gói hội viên mới sẽ được tự động mở bán ngay trên Cửa hàng sau khi tạo."
+      title="Tạo Bundle"
+      badge="TẠO Bundle"
+      description="Bundle mới sẽ được tự động mở bán ngay trên Cửa hàng sau khi tạo."
       icon={<Crown size={18} />}
       iconBoxClassName="bg-[#e9d5ff]"
       busy={isSubmitting}
@@ -345,7 +345,7 @@ export default function CreateSubscriptionModal({
               </>
             ) : (
               <>
-                <Crown size={15} aria-hidden="true" /> Tạo &amp; Mở bán gói hội viên
+                <Crown size={15} aria-hidden="true" /> Tạo &amp; Mở bán Bundle
               </>
             )}
           </button>
@@ -363,11 +363,11 @@ export default function CreateSubscriptionModal({
           </div>
         )}
 
-        {/* Cấu hình quyền lợi gói hội viên */}
+        {/* Cấu hình quyền lợi Bundle */}
         <div className="border-2 border-black bg-white p-4 shadow-[2px_2px_0_0_#000]">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <label className="block text-xs font-black uppercase tracking-wider text-black">
-              Quyền lợi gói hội viên
+              Quyền lợi Bundle
             </label>
           </div>
 
@@ -428,7 +428,7 @@ export default function CreateSubscriptionModal({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              Tên gói hội viên <span className="text-red-600">*</span>
+              Tên Bundle <span className="text-red-600">*</span>
             </label>
             <input
               type="text"
@@ -436,7 +436,7 @@ export default function CreateSubscriptionModal({
               maxLength={255}
               value={planName}
               onChange={(e) => setPlanName(e.target.value)}
-              placeholder="Ví dụ: Gói Hội Viên Pro 30 Ngày"
+              placeholder="Ví dụ: Bundle Pro 30 Ngày"
               className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black placeholder:font-medium placeholder:text-text-muted focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
           </div>
@@ -480,11 +480,10 @@ export default function CreateSubscriptionModal({
               type="button"
               aria-pressed={!isLifetime}
               onClick={() => setIsLifetime(false)}
-              className={`flex cursor-pointer items-center justify-between border-2 border-black p-2.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                !isLifetime
+              className={`flex cursor-pointer items-center justify-between border-2 border-black p-2.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${!isLifetime
                   ? "bg-primary/30 text-black shadow-[2px_2px_0_0_#000]"
                   : "bg-gray-50 text-black hover:bg-primary/15"
-              }`}
+                }`}
             >
               <div>
                 <p className="text-xs font-black uppercase">Gói có thời hạn</p>
@@ -497,11 +496,10 @@ export default function CreateSubscriptionModal({
               type="button"
               aria-pressed={isLifetime}
               onClick={() => setIsLifetime(true)}
-              className={`flex cursor-pointer items-center justify-between border-2 border-black p-2.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                isLifetime
+              className={`flex cursor-pointer items-center justify-between border-2 border-black p-2.5 text-left transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isLifetime
                   ? "bg-primary/30 text-black shadow-[2px_2px_0_0_#000]"
                   : "bg-gray-50 text-black hover:bg-primary/15"
-              }`}
+                }`}
             >
               <div>
                 <p className="flex items-center gap-1 text-xs font-black uppercase">

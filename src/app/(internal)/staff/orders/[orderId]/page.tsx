@@ -296,7 +296,7 @@ export default function OrderDetailPage({
 
     setLoadingFulfillment(true);
     try {
-      // BE PERF-05: một request thay cho models + bundle + instances theo từng model × số trang.
+      // BE PERF-05: một request thay cho models + Bundle + instances theo từng model × số trang.
       const numericOrderId = Number(staffDetail.orderId);
       const options = await queryClient
         .fetchQuery({
@@ -347,7 +347,7 @@ export default function OrderDetailPage({
       await Promise.all(
         physicalDetailItems.map(async (item) => {
           const typeUpper = (item.productType ?? "LED").toUpperCase();
-          if (typeUpper === "BUNDLE") {
+          if (typeUpper === "Bundle") {
             const productDetail = await queryClient
               .fetchQuery({
                 queryKey: queryKeys.store.productDetail(item.productId),
@@ -355,14 +355,14 @@ export default function OrderDetailPage({
                 staleTime: REFERENCE_STALE_MS,
               })
               .catch(() => null);
-            const bundleModelIds = Array.from(
+            const BundleModelIds = Array.from(
               new Set(
-                (productDetail?.bundleDetails?.items ?? [])
+                (productDetail?.BundleDetails?.items ?? [])
                   .filter((bi) => bi.itemType === "LED" && bi.modelId != null)
                   .map((bi) => Number(bi.modelId)),
               ),
             );
-            nextItemModelIds[item.orderItemId] = bundleModelIds;
+            nextItemModelIds[item.orderItemId] = BundleModelIds;
           } else {
             const resolvedModelId =
               modelIdByProductId.get(Number(item.productId)) ??
@@ -1940,7 +1940,7 @@ export default function OrderDetailPage({
                   <li>Gỡ liên kết serial thiết bị LED đã đóng gói và chuyển về <strong>Trong kho</strong>.</li>
                 </>
               )}
-              <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số và gói hội viên</strong> đi kèm đơn hàng này (nếu có).</li>
+              <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số và Bundle</strong> đi kèm đơn hàng này (nếu có).</li>
               <li>Chuyển trạng thái vận đơn sang <strong>Đã hoàn trả</strong>.</li>
             </ul>
             {hasPhysicalItem && !isReturnInspected && linkedInstancesForOrder.length > 0 && (

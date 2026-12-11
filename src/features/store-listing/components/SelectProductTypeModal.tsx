@@ -3,7 +3,7 @@
 import { Boxes, ChevronRight, Crown, Info } from "lucide-react";
 import StoreModal from "./StoreModal";
 
-export type CreatableStoreProductKind = "BUNDLE" | "SUBSCRIPTION";
+export type CreatableStoreProductKind = "Bundle" | "SUBSCRIPTION";
 
 interface SelectProductTypeModalProps {
   onClose: () => void;
@@ -19,7 +19,7 @@ const PRODUCT_TYPE_OPTIONS: Array<{
   iconBgClass: string;
 }> = [
     {
-      type: "BUNDLE",
+      type: "Bundle",
       title: "Bundle",
       subtitle: "Kết hợp các mẫu LED và nhân vật có sẵn thành gói ưu đãi trên Cửa hàng.",
       sourceHint: "Tạo và mở bán ngay Bundle trên Cửa hàng",
@@ -28,9 +28,9 @@ const PRODUCT_TYPE_OPTIONS: Array<{
     },
     {
       type: "SUBSCRIPTION",
-      title: "Gói hội viên",
-      subtitle: "Thiết lập quyền lợi, chu kỳ, giá bán và hình ảnh gói hội viên trên Cửa hàng.",
-      sourceHint: "Tạo và mở bán ngay gói hội viên trên Cửa hàng",
+      title: "Bundle",
+      subtitle: "Thiết lập quyền lợi, chu kỳ, giá bán và hình ảnh Bundle trên Cửa hàng.",
+      sourceHint: "Tạo và mở bán ngay Bundle trên Cửa hàng",
       icon: Crown,
       iconBgClass: "bg-[#e9d5ff] text-black",
     },
@@ -101,14 +101,8 @@ export default function SelectProductTypeModal({
         <div className="flex items-start gap-2.5 border-2 border-black bg-primary/15 p-3.5 text-xs font-medium text-black">
           <Info size={16} className="mt-0.5 shrink-0 text-primary-ink" aria-hidden="true" />
           <div className="space-y-1">
-            <p>
-              <strong className="font-black">Mẫu LED:</strong> Được tạo đồng thời cùng sản phẩm bày bán ngay tại trang{" "}
-              <strong className="font-black">Quản lý kho LED</strong>.
-            </p>
-            <p>
-              <strong className="font-black">Nhân vật:</strong> Được tạo khi <strong className="font-black">Nhà thiết kế</strong> gửi từ xưởng thiết kế lên mục{" "}
-              <strong className="font-black">Chờ duyệt</strong> để Quản lý kiểm tra và mở bán.
-            </p>
+
+
           </div>
         </div>
       </div>

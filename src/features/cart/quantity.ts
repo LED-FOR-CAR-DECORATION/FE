@@ -1,40 +1,40 @@
 import type { CartItem, ProductDefinition } from "@/features/cart/types";
 
-/** A bundle that includes a character can only be bought once, like the character itself. */
-export function bundleIncludesCharacter(product: Pick<ProductDefinition, "bundleDetails" | "components">): boolean {
+/** A Bundle that includes a character can only be bought once, like the character itself. */
+export function BundleIncludesCharacter(product: Pick<ProductDefinition, "BundleDetails" | "components">): boolean {
   return Boolean(
-    product.bundleDetails?.items?.some((item) => String(item.itemType ?? "").toUpperCase() === "CHARACTER") ||
-      product.components?.some((component) => component.productType === "CHARACTER"),
+    product.BundleDetails?.items?.some((item) => String(item.itemType ?? "").toUpperCase() === "CHARACTER") ||
+    product.components?.some((component) => component.productType === "CHARACTER"),
   );
 }
 
 /**
- * Highest quantity allowed for a cart line or a product about to be added: 1 for characters, plans and bundles that
+ * Highest quantity allowed for a cart line or a product about to be added: 1 for characters, plans and Bundles that
  * include a character; null when only stock limits it. Uses the BE's `maxQuantity` when the cart sent it.
  */
 export function maxQuantityOf(
-  item: Pick<CartItem, "productType" | "bundleDetails" | "components"> & { maxQuantity?: number | null },
+  item: Pick<CartItem, "productType" | "BundleDetails" | "components"> & { maxQuantity?: number | null },
 ): number | null {
   if (item.maxQuantity !== undefined) return item.maxQuantity;
   const type = String(item.productType ?? "").toUpperCase();
   if (type === "CHARACTER" || type === "SUBSCRIPTION") return 1;
-  if (type === "BUNDLE" && bundleIncludesCharacter(item)) return 1;
+  if (type === "Bundle" && BundleIncludesCharacter(item)) return 1;
   return null;
 }
 
 export function isSingleUnit(
-  item: Pick<CartItem, "productType" | "bundleDetails" | "components"> & { maxQuantity?: number | null },
+  item: Pick<CartItem, "productType" | "BundleDetails" | "components"> & { maxQuantity?: number | null },
 ): boolean {
   return maxQuantityOf(item) === 1;
 }
 
 /**
  * Returns the available hardware stock for a product or cart item:
- * - number >= 0 for LED hardware and bundles containing LED hardware
- * - null for digital-only items (CHARACTER, SUBSCRIPTION, digital-only BUNDLE) or when unknown
+ * - number >= 0 for LED hardware and Bundles containing LED hardware
+ * - null for digital-only items (CHARACTER, SUBSCRIPTION, digital-only Bundle) or when unknown
  */
 export function stockQuantityOf(
-  product: Pick<ProductDefinition, "productType" | "stockQuantity" | "ledDetails" | "bundleDetails"> & {
+  product: Pick<ProductDefinition, "productType" | "stockQuantity" | "ledDetails" | "BundleDetails"> & {
     availableStock?: number | null;
   },
 ): number | null {
@@ -53,8 +53,8 @@ export function stockQuantityOf(
   if (product.productType === "LED_MODEL" && typeof product.ledDetails?.stockQuantity === "number") {
     return Math.max(0, Math.floor(product.ledDetails.stockQuantity));
   }
-  if (product.productType === "BUNDLE" && product.bundleDetails?.items?.length) {
-    const ledItems = product.bundleDetails.items.filter(
+  if (product.productType === "Bundle" && product.BundleDetails?.items?.length) {
+    const ledItems = product.BundleDetails.items.filter(
       (b) => String(b.itemType ?? "").toUpperCase() === "LED",
     );
     if (ledItems.length === 0) return null;
@@ -83,7 +83,7 @@ export function stockQuantityOf(
 }
 
 export function isOutOfStock(
-  product: Pick<ProductDefinition, "productType" | "stockQuantity" | "ledDetails" | "bundleDetails"> & {
+  product: Pick<ProductDefinition, "productType" | "stockQuantity" | "ledDetails" | "BundleDetails"> & {
     availableStock?: number | null;
   },
 ): boolean {

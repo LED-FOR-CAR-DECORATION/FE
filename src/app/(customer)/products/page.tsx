@@ -45,7 +45,7 @@ import { ROUTES, getRoleHomePath } from "@/config/routes";
 import { formatAmount, formatPrice } from "@/lib/currency";
 import MoneyInput from "@/components/ui/MoneyInput";
 
-const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "BUNDLE", "SUBSCRIPTION"];
+const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "Bundle", "SUBSCRIPTION"];
 const PRICE_PRESETS: ReadonlyArray<{ label: string; min: number | null; max: number | null }> = [
   { label: `< ${formatPrice(100_000)}`, min: null, max: 100_000 },
   { label: `${formatAmount(100_000)} – ${formatPrice(300_000)}`, min: 100_000, max: 300_000 },
@@ -533,7 +533,7 @@ function StorefrontContent() {
   };
 
   const addProduct = async (product: CatalogProduct) => {
-    if (product.productType === "LED_MODEL" || product.productType === "BUNDLE") {
+    if (product.productType === "LED_MODEL" || product.productType === "Bundle") {
       setModalProduct(product);
       return;
     }
@@ -659,8 +659,8 @@ function StorefrontContent() {
                     },
                     {
                       label: "Bundle",
-                      count: products.filter((p) => p.productType === "BUNDLE").length,
-                      value: "BUNDLE" as const,
+                      count: products.filter((p) => p.productType === "Bundle").length,
+                      value: "Bundle" as const,
                     },
                     {
                       label: "Gói thành viên",
@@ -675,15 +675,15 @@ function StorefrontContent() {
                         type="button"
                         onClick={() => selectCategory(category.value)}
                         className={`flex w-full cursor-pointer items-center justify-between border-2 px-2.5 py-1.5 text-xs font-bold uppercase transition-all ${isActive
-                            ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                            : "border-transparent text-text-main hover:border-black hover:bg-gray-50"
+                          ? "border-black bg-primary text-black shadow-[2px_2px_0_0_#000]"
+                          : "border-transparent text-text-main hover:border-black hover:bg-gray-50"
                           }`}
                       >
                         <span className="truncate">{category.label}</span>
                         <span
                           className={`ml-2 px-1.5 py-0.5 text-[10px] font-black tabular-nums ${isActive
-                              ? "border border-black bg-white text-black"
-                              : "border border-gray-200 bg-gray-100 text-text-muted"
+                            ? "border border-black bg-white text-black"
+                            : "border border-gray-200 bg-gray-100 text-text-muted"
                             }`}
                         >
                           {category.count}
@@ -731,8 +731,8 @@ function StorefrontContent() {
                         aria-pressed={isPresetActive}
                         onClick={() => togglePricePreset(preset.min, preset.max)}
                         className={`flex-1 cursor-pointer whitespace-nowrap border-2 border-black px-1 py-1 text-[10px] font-black tabular-nums transition-colors ${isPresetActive
-                            ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
-                            : "bg-gray-50 text-text-main hover:bg-primary/20"
+                          ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
+                          : "bg-gray-50 text-text-main hover:bg-primary/20"
                           }`}
                       >
                         {preset.label}
@@ -771,8 +771,8 @@ function StorefrontContent() {
                       aria-haspopup="listbox"
                       onClick={() => setTagPopoverOpen((prev) => !prev)}
                       className={`flex w-full cursor-pointer items-center justify-between border-2 border-black px-2.5 py-1.5 text-xs font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${selectedTags.length > 0
-                          ? "bg-primary/20 text-black"
-                          : "bg-gray-50 text-text-main hover:bg-white"
+                        ? "bg-primary/20 text-black"
+                        : "bg-gray-50 text-text-main hover:bg-white"
                         }`}
                     >
                       <span className="truncate">
@@ -839,8 +839,8 @@ function StorefrontContent() {
                                   aria-selected={isTagSelected}
                                   onClick={() => toggleTag(tag.name)}
                                   className={`flex w-full cursor-pointer items-center justify-between gap-2 px-2 py-1.5 text-left text-xs font-bold transition-colors ${isTagSelected
-                                      ? "bg-primary/30 text-black"
-                                      : "text-text-main hover:bg-gray-100"
+                                    ? "bg-primary/30 text-black"
+                                    : "text-text-main hover:bg-gray-100"
                                     }`}
                                 >
                                   <span className="flex min-w-0 items-center gap-2">

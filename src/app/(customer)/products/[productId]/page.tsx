@@ -21,7 +21,7 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
-import { computeBundlePricing } from "@/features/storefront/bundlePricing";
+import { computeBundlePricing } from "@/features/storefront/BundlePricing";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
@@ -156,8 +156,8 @@ export default function ProductDetailPage() {
 
   const isCharacter = item.productType === "CHARACTER";
   const isSubscription = item.productType === "SUBSCRIPTION";
-  const isBundle = item.productType === "BUNDLE";
-  // Bought once: characters, plans and bundles that include a character (no quantity picker, no second add).
+  const isBundle = item.productType === "Bundle";
+  // Bought once: characters, plans and Bundles that include a character (no quantity picker, no second add).
   const isDigital = isSingleUnit(item);
   const isOwnedCharacter =
     isCharacter &&
@@ -167,10 +167,10 @@ export default function ProductDetailPage() {
         (item.characterDetails?.characterId != null &&
           owned.characterId === item.characterDetails.characterId)
     );
-  const bundlePricing = isBundle
-    ? computeBundlePricing(item.bundleDetails, item.price, ownedCharacters)
+  const BundlePricing = isBundle
+    ? computeBundlePricing(item.BundleDetails, item.price, ownedCharacters)
     : null;
-  const isOwnedBundle = Boolean(bundlePricing?.isFullyOwned);
+  const isOwnedBundle = Boolean(BundlePricing?.isFullyOwned);
   const subDetail = item.subscriptionDetails;
   const subMobileProfiles = Number(subDetail?.maxMobileProfiles ?? 3);
   const subDiyDesigns = Number(subDetail?.maxDiyDesigns ?? 3);
@@ -186,20 +186,20 @@ export default function ProductDetailPage() {
     isOwnedCharacter ||
     isOwnedBundle ||
     isCurrentActiveSubscription;
-  const bundleOwnedDeduction =
-    !isOwned && isBundle && bundlePricing ? bundlePricing.ownedDeduction : 0;
+  const BundleOwnedDeduction =
+    !isOwned && isBundle && BundlePricing ? BundlePricing.ownedDeduction : 0;
   const effectiveItemPrice =
-    isBundle && bundlePricing && !isOwned
-      ? bundlePricing.effectivePrice
+    isBundle && BundlePricing && !isOwned
+      ? BundlePricing.effectivePrice
       : item.price;
   const isAlreadyInCart = cartItems.some((i) => i.id === String(item.id));
   const stockQty = stockQuantityOf(item);
   const outOfStock = isOutOfStock(item);
-  const usesQuantityModal = item.productType === "LED_MODEL" || item.productType === "BUNDLE";
+  const usesQuantityModal = item.productType === "LED_MODEL" || item.productType === "Bundle";
 
   const productTypeLabel = isSubscription
     ? "Gói thành viên"
-    : item.productType === "BUNDLE"
+    : item.productType === "Bundle"
       ? "Gói Bund"
       : isCharacter
         ? "Nhân vật Pixel"
@@ -223,13 +223,13 @@ export default function ProductDetailPage() {
     specifications.push(["Số khung hình", `${item.characterDetails.frameCount ?? 1} frames`]);
     specifications.push(["Độ trễ khung hình", `${item.characterDetails.frameDelayMs ?? 0} ms`]);
     specifications.push(["Định dạng tệp", "Ảnh động GIF (.gif)"]);
-  } else if (item.bundleDetails) {
+  } else if (item.BundleDetails) {
     if (stockQty !== null) {
       specifications.push(["Tồn kho khả dụng", `${stockQty} gói`]);
     }
     specifications.push([
       "Thành phần gói",
-      item.bundleDetails.items
+      item.BundleDetails.items
         .map((bi) => `${bi.modelName ?? bi.characterName ?? "Sản phẩm"} (×${bi.quantity})`)
         .join(", "),
     ]);
@@ -390,36 +390,36 @@ export default function ProductDetailPage() {
 
                 <div className="mt-4 border-b-2 border-dashed border-gray-300 pb-4">
                   <span className="block text-xs font-bold uppercase text-text-muted">
-                    {bundleOwnedDeduction > 0
+                    {BundleOwnedDeduction > 0
                       ? "Giá hoàn tất Bundle dành riêng cho bạn"
-                      : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
+                      : isBundle && Number(item.BundleDetails?.originalPrice ?? 0) > effectiveItemPrice
                         ? "Giá ưu đãi Bundle"
                         : "Giá niêm yết"}
                   </span>
-                  {bundleOwnedDeduction > 0 && bundlePricing && (
+                  {BundleOwnedDeduction > 0 && BundlePricing && (
                     <div className="mb-1 flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-text-muted line-through tabular-nums">
                         {formatPrice(item.price)}
                       </span>
                       <span className="border border-black bg-emerald-200 px-2 py-0.5 text-[11px] font-black text-black tabular-nums">
-                        Đã trừ {bundlePricing.ownedCharacterCount}/{bundlePricing.totalCharacterCount} nhân vật sở hữu (-{formatPrice(bundleOwnedDeduction)})
-                        {bundlePricing.bundleDiscountPercent > 0
-                          ? ` · Giữ ưu đãi -${bundlePricing.bundleDiscountPercent}%`
+                        Đã trừ {BundlePricing.ownedCharacterCount}/{BundlePricing.totalCharacterCount} nhân vật sở hữu (-{formatPrice(BundleOwnedDeduction)})
+                        {BundlePricing.BundleDiscountPercent > 0
+                          ? ` · Giữ ưu đãi -${BundlePricing.BundleDiscountPercent}%`
                           : ""}
                       </span>
                     </div>
                   )}
                   {isBundle &&
-                    bundleOwnedDeduction === 0 &&
-                    Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice && (
+                    BundleOwnedDeduction === 0 &&
+                    Number(item.BundleDetails?.originalPrice ?? 0) > effectiveItemPrice && (
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-text-muted line-through">
-                          {formatPrice(Number(item.bundleDetails?.originalPrice ?? 0))}
+                          {formatPrice(Number(item.BundleDetails?.originalPrice ?? 0))}
                         </span>
                         <span className="border border-black bg-[#fef08a] px-2 py-0.5 text-[11px] font-black text-black">
                           Tiết kiệm{" "}
                           {formatPrice(
-                            Number(item.bundleDetails?.originalPrice ?? 0) - effectiveItemPrice,
+                            Number(item.BundleDetails?.originalPrice ?? 0) - effectiveItemPrice,
                           )}
                         </span>
                       </div>
@@ -447,7 +447,7 @@ export default function ProductDetailPage() {
                     : item.description || "Chưa có mô tả chi tiết cho sản phẩm này."}
                 </p>
 
-                {/* Live Stock Status (physical / bundle products) */}
+                {/* Live Stock Status (physical / Bundle products) */}
                 {stockQty !== null && (
                   <div className="mt-5">
                     {outOfStock ? (
@@ -521,11 +521,11 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* ── Bundle Contents Showcase (for BUNDLE products) ── */}
-          {isBundle && item.bundleDetails && item.bundleDetails.items.length > 0 && (
+          {/* ── Bundle Contents Showcase (for Bundle products) ── */}
+          {isBundle && item.BundleDetails && item.BundleDetails.items.length > 0 && (
             <BundleContentsSection
-              bundleDetails={item.bundleDetails}
-              bundlePrice={item.price}
+              BundleDetails={item.BundleDetails}
+              BundlePrice={item.price}
               ownedCharacters={ownedCharacters}
             />
           )}

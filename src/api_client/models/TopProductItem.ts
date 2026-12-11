@@ -15,7 +15,7 @@ export type TopProductItem = {
      */
     name?: string;
     /**
-     * Product category (HARDWARE, CHARACTER, BUNDLE, SUBSCRIPTION)
+     * Product category (HARDWARE, CHARACTER, Bundle, SUBSCRIPTION)
      */
     category?: string;
     /**

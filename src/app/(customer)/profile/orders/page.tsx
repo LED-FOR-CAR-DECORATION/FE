@@ -184,10 +184,10 @@ function getFooterHint(order: MockOrder): string {
   if (isCharacterOnlyOrder(order) && order.paymentStatus === "Paid") {
     const fulfillment = getOrderFulfillment(order);
     if (fulfillment.hasSubscription && fulfillment.hasCharacter) {
-      return "Gói hội viên và nhân vật kỹ thuật số đã được mở khóa trong tài khoản của bạn.";
+      return "Bundle và nhân vật kỹ thuật số đã được mở khóa trong tài khoản của bạn.";
     }
     if (fulfillment.hasSubscription) {
-      return "Gói hội viên đã được kích hoạt trong tài khoản của bạn.";
+      return "Bundle đã được kích hoạt trong tài khoản của bạn.";
     }
     return "Nhân vật kỹ thuật số đã được mở khóa trong Thư viện của bạn.";
   }
@@ -229,8 +229,8 @@ function getProductTypeLabel(productType: string): string {
     case "CHARACTER":
       return "Nhân vật kỹ thuật số";
     case "SUBSCRIPTION":
-      return "Gói hội viên";
-    case "BUNDLE":
+      return "Bundle";
+    case "Bundle":
       return "Bộ sản phẩm (Bundle)";
     case "LED_MODEL":
     default:
@@ -401,8 +401,8 @@ export default function OrderHistoryPage() {
                       aria-selected={isActive}
                       onClick={() => setActiveTab(tab.key)}
                       className={`inline-flex h-9 cursor-pointer items-center gap-1.5 border-2 border-black px-2.5 text-[11px] uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isActive
-                          ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
-                          : "bg-white font-bold text-black hover:bg-gray-50"
+                        ? "bg-primary font-black text-black shadow-[2px_2px_0_0_#000]"
+                        : "bg-white font-bold text-black hover:bg-gray-50"
                         }`}
                     >
                       <span>{tab.label}</span>

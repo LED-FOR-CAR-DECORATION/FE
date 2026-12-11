@@ -20,7 +20,7 @@ export function useCosmeticsPreference() {
 
 /**
  * Bậc trang trí của khách đang đăng nhập; `null` khi không có gói, đã tắt trang trí hoặc không phải khách.
- * Dùng chung query gói hội viên (cache 60 giây) nên nhiều vị trí chỉ tốn một request.
+ * Dùng chung query Bundle (cache 60 giây) nên nhiều vị trí chỉ tốn một request.
  */
 export function useMemberTier(): MemberTier | null {
   const { activeSubscriptions } = useGallery({ includeOwned: false });

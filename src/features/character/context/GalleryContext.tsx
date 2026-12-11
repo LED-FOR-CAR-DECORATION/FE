@@ -38,7 +38,7 @@ const GalleryContext = createContext<boolean>(false);
 
 const EMPTY_OWNED: CustomerGalleryItem[] = [];
 const EMPTY_SUBSCRIPTIONS: CustomerActiveSubscription[] = [];
-/** Gallery/gói hội viên ít khi đổi ngoài các sự kiện ORDERS/ENTITLEMENTS (đã invalidate thẳng) → giữ 60s. */
+/** Gallery/Bundle ít khi đổi ngoài các sự kiện ORDERS/ENTITLEMENTS (đã invalidate thẳng) → giữ 60s. */
 const GALLERY_STALE_MS = 60_000;
 
 /**

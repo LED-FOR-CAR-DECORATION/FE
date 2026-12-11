@@ -113,7 +113,7 @@ function mapBackendOrderType(orderType?: string): OrderType | undefined {
     case "PHYSICAL":
     case "MIXED":
     case "DIGITAL":
-    case "BUNDLE":
+    case "Bundle":
     case "SUBSCRIPTION":
       return orderType;
     default:
@@ -124,7 +124,7 @@ function mapBackendOrderType(orderType?: string): OrderType | undefined {
 function resolveFallbackProductType(orderType?: string): CartItem["productType"] {
   if (orderType === "SUBSCRIPTION") return "SUBSCRIPTION";
   if (orderType === "DIGITAL") return "CHARACTER";
-  if (orderType === "BUNDLE" || orderType === "MIXED") return "BUNDLE";
+  if (orderType === "Bundle" || orderType === "MIXED") return "Bundle";
   return "LED_MODEL";
 }
 
@@ -177,25 +177,25 @@ export function mapOrderSummaryAndDetailToOrder(
 ): MockOrder {
   const items: CartItem[] = detail?.items?.length
     ? detail.items.map((item) => ({
-        id: String(item.productId),
-        orderItemId: item.orderItemId,
-        productId: item.productId,
-        productType: mapBackendProductType(item.productType),
-        name: item.productName,
-        price: Number(item.unitPrice ?? 0),
-        quantity: item.quantity,
-        previewUrl: item.previewGifUrl || item.thumbnailUrl || undefined,
-      }))
+      id: String(item.productId),
+      orderItemId: item.orderItemId,
+      productId: item.productId,
+      productType: mapBackendProductType(item.productType),
+      name: item.productName,
+      price: Number(item.unitPrice ?? 0),
+      quantity: item.quantity,
+      previewUrl: item.previewGifUrl || item.thumbnailUrl || undefined,
+    }))
     : [
-        {
-          id: String(summary.orderId),
-          productType: resolveFallbackProductType(summary.orderType),
-          name: summary.primaryProductName,
-          price: Number(summary.totalAmount ?? 0),
-          quantity: summary.totalItems || 1,
-          previewUrl: summary.primaryProductThumbnail ?? undefined,
-        },
-      ];
+      {
+        id: String(summary.orderId),
+        productType: resolveFallbackProductType(summary.orderType),
+        name: summary.primaryProductName,
+        price: Number(summary.totalAmount ?? 0),
+        quantity: summary.totalItems || 1,
+        previewUrl: summary.primaryProductThumbnail ?? undefined,
+      },
+    ];
 
   const orderType = mapBackendOrderType(detail?.orderType ?? summary.orderType);
   const orderKind = getOrderKind({
@@ -238,20 +238,20 @@ export function mapOrderSummaryAndDetailToOrder(
     service: detail?.delivery?.carrier ?? "AhaMove",
     delivery: detail?.delivery
       ? {
-          provider: detail.delivery.carrier || "AHAMOVE",
-          orderId: detail.delivery.trackingNumber || `DEL-${summary.orderId}`,
-          status: mapBackendDeliveryStatus(detail.delivery.deliveryStatus),
-          rawStatus: detail.delivery.deliveryStatus,
-          trackingUrl: detail.delivery.trackingUrl || undefined,
-          carrierFee: (detail.delivery as any)?.carrierFee,
-          failureReason: (detail.delivery as any)?.failureReason || undefined,
-          attemptCount: (detail.delivery as any)?.deliveryAttemptCount ?? undefined,
-          maxAttempts: (detail.delivery as any)?.maxDeliveryAttempts ?? undefined,
-          latitude: detail.delivery.latitude,
-          longitude: detail.delivery.longitude,
-          createdAt: detail.createdAt,
-          expectedAt: detail.delivery.estimatedDeliveryAt || detail.createdAt,
-        }
+        provider: detail.delivery.carrier || "AHAMOVE",
+        orderId: detail.delivery.trackingNumber || `DEL-${summary.orderId}`,
+        status: mapBackendDeliveryStatus(detail.delivery.deliveryStatus),
+        rawStatus: detail.delivery.deliveryStatus,
+        trackingUrl: detail.delivery.trackingUrl || undefined,
+        carrierFee: (detail.delivery as any)?.carrierFee,
+        failureReason: (detail.delivery as any)?.failureReason || undefined,
+        attemptCount: (detail.delivery as any)?.deliveryAttemptCount ?? undefined,
+        maxAttempts: (detail.delivery as any)?.maxDeliveryAttempts ?? undefined,
+        latitude: detail.delivery.latitude,
+        longitude: detail.delivery.longitude,
+        createdAt: detail.createdAt,
+        expectedAt: detail.delivery.estimatedDeliveryAt || detail.createdAt,
+      }
       : undefined,
   };
 }
@@ -262,25 +262,25 @@ export function mapStaffOrderSummaryAndDetailToOrder(
 ): MockOrder {
   const items: CartItem[] = detail?.items?.length
     ? detail.items.map((item) => ({
-        id: String(item.productId),
-        orderItemId: item.orderItemId,
-        productId: item.productId,
-        productType: mapBackendProductType(item.productType),
-        name: item.productName,
-        price: Number(item.unitPrice ?? 0),
-        quantity: item.quantity,
-        previewUrl: item.previewGifUrl || item.thumbnailUrl || undefined,
-      }))
+      id: String(item.productId),
+      orderItemId: item.orderItemId,
+      productId: item.productId,
+      productType: mapBackendProductType(item.productType),
+      name: item.productName,
+      price: Number(item.unitPrice ?? 0),
+      quantity: item.quantity,
+      previewUrl: item.previewGifUrl || item.thumbnailUrl || undefined,
+    }))
     : [
-        {
-          id: String(summary.orderId),
-          productType: resolveFallbackProductType(summary.orderType),
-          name: summary.primaryProductName,
-          price: Number(summary.totalAmount ?? 0),
-          quantity: summary.totalItems || 1,
-          previewUrl: summary.primaryProductThumbnail ?? undefined,
-        },
-      ];
+      {
+        id: String(summary.orderId),
+        productType: resolveFallbackProductType(summary.orderType),
+        name: summary.primaryProductName,
+        price: Number(summary.totalAmount ?? 0),
+        quantity: summary.totalItems || 1,
+        previewUrl: summary.primaryProductThumbnail ?? undefined,
+      },
+    ];
 
   const orderType = mapBackendOrderType(detail?.orderType ?? summary.orderType);
   const orderKind = getOrderKind({
@@ -323,20 +323,20 @@ export function mapStaffOrderSummaryAndDetailToOrder(
     service: detail?.delivery?.carrier ?? "AhaMove",
     delivery: (detail?.delivery || summary.deliveryStatus)
       ? {
-          provider: (detail?.delivery?.carrier || "AHAMOVE"),
-          orderId: detail?.delivery?.trackingNumber || `DEL-${summary.orderId}`,
-          status: mapBackendDeliveryStatus(detail?.delivery?.deliveryStatus ?? summary.deliveryStatus),
-          rawStatus: detail?.delivery?.deliveryStatus ?? summary.deliveryStatus,
-          trackingUrl: detail?.delivery?.trackingUrl || undefined,
-          carrierFee: detail?.delivery?.carrierFee,
-          failureReason: detail?.delivery?.failureReason || undefined,
-          attemptCount: detail?.delivery?.deliveryAttemptCount ?? undefined,
-          maxAttempts: detail?.delivery?.maxDeliveryAttempts ?? undefined,
-          latitude: detail?.delivery?.latitude,
-          longitude: detail?.delivery?.longitude,
-          createdAt: detail?.createdAt ?? summary.createdAt,
-          expectedAt: detail?.delivery?.estimatedDeliveryAt || summary.createdAt,
-        }
+        provider: (detail?.delivery?.carrier || "AHAMOVE"),
+        orderId: detail?.delivery?.trackingNumber || `DEL-${summary.orderId}`,
+        status: mapBackendDeliveryStatus(detail?.delivery?.deliveryStatus ?? summary.deliveryStatus),
+        rawStatus: detail?.delivery?.deliveryStatus ?? summary.deliveryStatus,
+        trackingUrl: detail?.delivery?.trackingUrl || undefined,
+        carrierFee: detail?.delivery?.carrierFee,
+        failureReason: detail?.delivery?.failureReason || undefined,
+        attemptCount: detail?.delivery?.deliveryAttemptCount ?? undefined,
+        maxAttempts: detail?.delivery?.maxDeliveryAttempts ?? undefined,
+        latitude: detail?.delivery?.latitude,
+        longitude: detail?.delivery?.longitude,
+        createdAt: detail?.createdAt ?? summary.createdAt,
+        expectedAt: detail?.delivery?.estimatedDeliveryAt || summary.createdAt,
+      }
       : undefined,
   };
 }

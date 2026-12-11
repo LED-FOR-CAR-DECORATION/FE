@@ -19,7 +19,7 @@ Client mặc định là "Lumintra Web" trong project Google Cloud "My First Pro
 2. Chỉ khi cần ID khác: GitHub repo FE → Settings → Secrets and variables → Actions → tab **Variables**, Vercel →
    Environment Variables, hoặc `.env.local` khi chạy local, cùng tên `NEXT_PUBLIC_GOOGLE_CLIENT_ID`.
 
-Biến được gắn vào bundle lúc build, nên đổi giá trị thì phải build lại.
+Biến được gắn vào Bundle lúc build, nên đổi giá trị thì phải build lại.
 Bản xem trước của pull request có tên miền ngẫu nhiên, không khai trước được, nên không đăng nhập Google ở đó.
 
 ## Hành vi

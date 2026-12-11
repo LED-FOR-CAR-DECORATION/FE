@@ -217,7 +217,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const productId = item.productId ?? Number(item.id);
       const existing = itemsRef.current.find((entry) => entry.id === item.id);
       const singleUnit = isSingleUnit({ ...item, maxQuantity: existing?.maxQuantity ?? item.maxQuantity });
-      // A character, plan or bundle with a character is bought once: a second click is a no-op, not a 400.
+      // A character, plan or Bundle with a character is bought once: a second click is a no-op, not a 400.
       if (singleUnit && existing) return Promise.resolve();
       const amount = singleUnit ? 1 : Math.max(1, quantity);
 
@@ -240,12 +240,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
         const entry: PendingAdd = pending ?? { timer: undefined as never, quantity: amount, waiters: [{ resolve, reject }] };
         entry.timer = setTimeout(() => {
           pendingAddsRef.current.delete(productId);
-          // A list item does not say whether a bundle has a character: add one first and read the limit the cart
+          // A list item does not say whether a Bundle has a character: add one first and read the limit the cart
           // returns before sending the rest, instead of getting a 400 for the whole batch.
           const limitUnknown =
-            item.productType === "BUNDLE" &&
+            item.productType === "Bundle" &&
             (existing?.maxQuantity ?? item.maxQuantity) === undefined &&
-            !item.bundleDetails?.items?.length &&
+            !item.BundleDetails?.items?.length &&
             !item.components?.length;
           const send = async (count: number) => {
             let serverItems: CartItem[] = [];

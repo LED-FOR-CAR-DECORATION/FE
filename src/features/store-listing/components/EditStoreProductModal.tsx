@@ -28,7 +28,7 @@ import MoneyInput from "@/components/ui/MoneyInput";
 
 export interface EditableProductData {
   id: string | number;
-  productType?: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION";
+  productType?: "LED" | "CHARACTER" | "Bundle" | "SUBSCRIPTION";
   productName: string;
   basePrice: number;
   description?: string;
@@ -56,8 +56,8 @@ function resolveProductMediaPurpose(
   switch (productType) {
     case "LED":
       return "PRODUCT_LED";
-    case "BUNDLE":
-      return "PRODUCT_BUNDLE";
+    case "Bundle":
+      return "PRODUCT_Bundle";
     case "SUBSCRIPTION":
       return "PRODUCT_SUBSCRIPTION";
     case "CHARACTER":
@@ -410,9 +410,8 @@ export default function EditStoreProductModal({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
               {/* Khung xem trước bản vẽ GIF */}
               <div
-                className={`relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[3px_3px_0_0_#000] ${
-                  darkLedPreview ? "bg-[#111111]" : "bg-white"
-                }`}
+                className={`relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[3px_3px_0_0_#000] ${darkLedPreview ? "bg-[#111111]" : "bg-white"
+                  }`}
               >
                 {reviewPreviewSrc ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -558,11 +557,10 @@ export default function EditStoreProductModal({
                           key={preset}
                           type="button"
                           onClick={() => setBasePrice(String(preset))}
-                          className={`cursor-pointer border border-black px-1.5 py-0.5 text-[10px] font-black tabular-nums transition-colors ${
-                            active
-                              ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
-                              : "bg-white text-black hover:bg-primary/20"
-                          }`}
+                          className={`cursor-pointer border border-black px-1.5 py-0.5 text-[10px] font-black tabular-nums transition-colors ${active
+                            ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
+                            : "bg-white text-black hover:bg-primary/20"
+                            }`}
                         >
                           {preset / 1000}k
                         </button>

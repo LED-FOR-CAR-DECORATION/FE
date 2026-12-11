@@ -69,7 +69,7 @@ export type StaffDetailNeed = "delivery" | "character";
 function staffNeedsDetail(summary: BackendStaffOrderSummary, needs: readonly StaffDetailNeed[]): boolean {
   // Bundle/Mixed đã thanh toán và chưa kết thúc: trạng thái hiển thị phụ thuộc vào item thật (có LED hay không).
   const isPaid = mapBackendPaymentStatus(summary.status, summary.paymentStatus) === "Paid";
-  if ((summary.orderType === "BUNDLE" || summary.orderType === "MIXED") && isPaid && AMBIGUOUS_STATUSES.has(summary.status)) {
+  if ((summary.orderType === "Bundle" || summary.orderType === "MIXED") && isPaid && AMBIGUOUS_STATUSES.has(summary.status)) {
     return true;
   }
   if (needs.includes("delivery") && summary.deliveryStatus) return true;

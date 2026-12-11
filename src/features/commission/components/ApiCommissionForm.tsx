@@ -233,8 +233,8 @@ export default function ApiCommissionForm() {
   const tier =
     pricing?.tiers?.find((item) => item.tierCode === tierCode) ??
     pricing?.tiers?.find((item) => item.isCustom);
-  const bundledIds = useMemo(
-    () => new Set(tier?.isCustom ? [] : tier?.bundledOptionIds ?? []),
+  const BundledIds = useMemo(
+    () => new Set(tier?.isCustom ? [] : tier?.BundledOptionIds ?? []),
     [tier],
   );
   const rules: Rule[] = useMemo(
@@ -248,9 +248,9 @@ export default function ApiCommissionForm() {
     rules.map((rule) => [
       rule.configId,
       choices[rule.configId] ??
-        (rule.options ?? []).flatMap((option) =>
-          option.isDefault && option.optionId !== undefined ? [option.optionId] : [],
-        ),
+      (rule.options ?? []).flatMap((option) =>
+        option.isDefault && option.optionId !== undefined ? [option.optionId] : [],
+      ),
     ]),
   );
   const ruleByOption = new Map(
@@ -258,9 +258,9 @@ export default function ApiCommissionForm() {
   );
 
   function isRuleEnabledForTier(rule: Rule): boolean {
-    if (!tier || tier.isCustom || bundledIds.size === 0) return true;
+    if (!tier || tier.isCustom || BundledIds.size === 0) return true;
     return (rule.options ?? []).some(
-      (option) => option.optionId !== undefined && bundledIds.has(option.optionId),
+      (option) => option.optionId !== undefined && BundledIds.has(option.optionId),
     );
   }
 
@@ -305,7 +305,7 @@ export default function ApiCommissionForm() {
     setTierCode(code);
     setRuleSubPage(0);
     setError("");
-    const optionIds = new Set([...(next.bundledOptionIds ?? []), ...(next.triggerOptionIds ?? [])]);
+    const optionIds = new Set([...(next.BundledOptionIds ?? []), ...(next.triggerOptionIds ?? [])]);
     const nextChoices: Record<number, number[]> = {};
 
     for (const rule of rules) {
@@ -327,10 +327,10 @@ export default function ApiCommissionForm() {
       rule.selectionType === "QUANTITY"
         ? (rule.options ?? []).slice(0, 1)
         : (rule.options ?? []).filter(
-            ({ optionId }) => optionId !== undefined && selected.includes(optionId),
-          );
+          ({ optionId }) => optionId !== undefined && selected.includes(optionId),
+        );
     return options
-      .filter((option) => !bundledIds.has(option.optionId!))
+      .filter((option) => !BundledIds.has(option.optionId!))
       .map((option) => ({
         rule,
         modifier: option.modifierType ?? "FLAT_ADD",
@@ -544,11 +544,10 @@ export default function ApiCommissionForm() {
                     setStep(item.id);
                     setError("");
                   }}
-                  className={`flex h-9 cursor-pointer items-center justify-between gap-1.5 border-2 border-black px-2.5 text-left text-[11px] font-black uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                    isActive
+                  className={`flex h-9 cursor-pointer items-center justify-between gap-1.5 border-2 border-black px-2.5 text-left text-[11px] font-black uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isActive
                       ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
                       : "bg-gray-50 text-text-main hover:bg-white"
-                  }`}
+                    }`}
                 >
                   <span className="flex min-w-0 items-center gap-1.5 truncate">
                     <Icon size={14} className="shrink-0 text-primary-ink" />
@@ -610,13 +609,11 @@ export default function ApiCommissionForm() {
                     return (
                       <label
                         key={item.tierId ?? item.tierCode}
-                        className={`flex flex-col justify-between gap-1.5 border-2 p-3 transition-colors ${
-                          busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                        } ${
-                          isSelected
+                        className={`flex flex-col justify-between gap-1.5 border-2 p-3 transition-colors ${busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+                          } ${isSelected
                             ? "border-primary-ink bg-primary/10 shadow-[3px_3px_0_0_#000]"
                             : "border-black bg-white hover:bg-gray-50"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="flex items-center gap-2">
@@ -727,7 +724,7 @@ export default function ApiCommissionForm() {
                     const ruleDimmed = !tier?.isCustom && !ruleEnabled;
 
                     if (rule.selectionType === "MULTI_SELECT") {
-                      const allowExtraMulti = Boolean(tier?.isCustom) || bundledIds.size === 0;
+                      const allowExtraMulti = Boolean(tier?.isCustom) || BundledIds.size === 0;
                       return (
                         <fieldset key={id} className={`space-y-1.5 sm:col-span-2 ${ruleDimmed ? "opacity-45 grayscale" : ""}`}>
                           <legend className="flex flex-wrap items-center gap-1.5 text-[11px] font-black uppercase text-text-main">
@@ -750,20 +747,19 @@ export default function ApiCommissionForm() {
                             {validOptions.map((option) => {
                               const optionId = option.optionId!;
                               const checked = ruleEnabled && selected.includes(optionId);
-                              const isBundled = ruleEnabled && bundledIds.has(optionId);
+                              const isBundled = ruleEnabled && BundledIds.has(optionId);
                               const optionDisabled = ruleDimmed || isBundled || (!isBundled && !allowExtraMulti);
                               return (
                                 <label
                                   key={optionId}
-                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${
-                                    isBundled
+                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${isBundled
                                       ? "cursor-default border-primary-ink bg-primary/20 shadow-[2px_2px_0_0_#000]"
                                       : optionDisabled
                                         ? "cursor-not-allowed border-black/30 bg-gray-100 opacity-40 grayscale"
                                         : checked
                                           ? "cursor-pointer border-primary-ink bg-primary/15 shadow-[2px_2px_0_0_#000]"
                                           : "cursor-pointer border-black bg-white hover:bg-gray-50"
-                                  }`}
+                                    }`}
                                 >
                                   <input
                                     type="checkbox"
@@ -792,7 +788,7 @@ export default function ApiCommissionForm() {
                     }
 
                     if (rule.selectionType === "SINGLE_SELECT" && rule.uiType === "RADIO" && validOptions.length <= 4) {
-                      const isLockedByPreset = ruleEnabled && selected.some((optionId) => bundledIds.has(optionId));
+                      const isLockedByPreset = ruleEnabled && selected.some((optionId) => BundledIds.has(optionId));
                       return (
                         <fieldset key={id} className={`space-y-1.5 sm:col-span-2 ${ruleDimmed ? "opacity-45 grayscale" : ""}`}>
                           <legend className="flex flex-wrap items-center gap-1.5 text-[11px] font-black uppercase text-text-main">
@@ -815,20 +811,19 @@ export default function ApiCommissionForm() {
                             {validOptions.map((option) => {
                               const optionId = option.optionId!;
                               const checked = ruleEnabled && selected[0] === optionId;
-                              const isBundled = ruleEnabled && bundledIds.has(optionId);
+                              const isBundled = ruleEnabled && BundledIds.has(optionId);
                               const optionDisabled = ruleDimmed || isLockedByPreset;
                               return (
                                 <label
                                   key={optionId}
-                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${
-                                    isBundled && checked
+                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${isBundled && checked
                                       ? "cursor-default border-primary-ink bg-primary/20 shadow-[2px_2px_0_0_#000]"
                                       : optionDisabled
                                         ? "cursor-not-allowed border-black/30 bg-gray-100 opacity-40 grayscale"
                                         : checked
                                           ? "cursor-pointer border-primary-ink bg-primary/15 shadow-[2px_2px_0_0_#000]"
                                           : "cursor-pointer border-black bg-white hover:bg-gray-50"
-                                  }`}
+                                    }`}
                                 >
                                   <input
                                     type="radio"
@@ -853,9 +848,9 @@ export default function ApiCommissionForm() {
 
                     const isQuantity = rule.selectionType === "QUANTITY";
                     const isText = rule.selectionType === "TEXT_INPUT";
-                    const isLockedChoiceByPreset = !isQuantity && !isText && ruleEnabled && selected.some((optionId) => bundledIds.has(optionId));
-                    const bundledSingleOption = isLockedChoiceByPreset
-                      ? validOptions.find((opt) => bundledIds.has(opt.optionId!))
+                    const isLockedChoiceByPreset = !isQuantity && !isText && ruleEnabled && selected.some((optionId) => BundledIds.has(optionId));
+                    const BundledSingleOption = isLockedChoiceByPreset
+                      ? validOptions.find((opt) => BundledIds.has(opt.optionId!))
                       : undefined;
 
                     return (
@@ -902,10 +897,10 @@ export default function ApiCommissionForm() {
                                 }
                               }}
                             />
-                          ) : isLockedChoiceByPreset && bundledSingleOption ? (
+                          ) : isLockedChoiceByPreset && BundledSingleOption ? (
                             <div className="mt-1 space-y-1.5">
                               <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-primary-ink bg-primary/20 px-2.5 py-1.5 text-xs shadow-[2px_2px_0_0_#000]">
-                                <span className="font-black text-black">{optionLabel(bundledSingleOption)}</span>
+                                <span className="font-black text-black">{optionLabel(BundledSingleOption)}</span>
                                 <span className="border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
                                   Đã gồm gói
                                 </span>
@@ -913,7 +908,7 @@ export default function ApiCommissionForm() {
                               {validOptions.length > 1 && (
                                 <div className="flex flex-wrap gap-1">
                                   {validOptions
-                                    .filter((opt) => opt.optionId !== bundledSingleOption.optionId)
+                                    .filter((opt) => opt.optionId !== BundledSingleOption.optionId)
                                     .map((opt) => (
                                       <span
                                         key={opt.optionId}
@@ -945,7 +940,7 @@ export default function ApiCommissionForm() {
                               </option>
                               {validOptions.map((option) => (
                                 <option key={option.optionId} value={option.optionId}>
-                                  {optionLabel(option)} ({optionPriceTag(option, bundledIds.has(option.optionId!))})
+                                  {optionLabel(option)} ({optionPriceTag(option, BundledIds.has(option.optionId!))})
                                 </option>
                               ))}
                             </select>
@@ -1060,7 +1055,7 @@ export default function ApiCommissionForm() {
                   </p>
                   {extraCommissionRevisions > 0 && (
                     <p className="text-[10px] font-bold text-[#2d6a4f]">
-                      {tier?.maxRevisions ?? 1} lượt gốc của gói + {extraCommissionRevisions} lượt từ gói hội viên
+                      {tier?.maxRevisions ?? 1} lượt gốc của gói + {extraCommissionRevisions} lượt từ Bundle
                     </p>
                   )}
                 </div>

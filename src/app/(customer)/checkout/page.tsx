@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchStoreProductDetailCached } from "@/lib/query/store";
 import { queryKeys } from "@/lib/query/keys";
-import { bundleIncludesCharacter, effectiveCartMaxQuantity, maxQuantityOf } from "@/features/cart/quantity";
+import { BundleIncludesCharacter, effectiveCartMaxQuantity, maxQuantityOf } from "@/features/cart/quantity";
 import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -61,17 +61,17 @@ export default function CheckoutPage() {
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
-  const [bundleHasLedById, setBundleHasLedById] = useState<Record<string, boolean>>({});
+  const [BundleHasLedById, setBundleHasLedById] = useState<Record<string, boolean>>({});
   const [checkingBundles, setCheckingBundles] = useState(false);
 
   const unresolvedBundlesKey = items
     .filter(
       (i) =>
-        i.productType === "BUNDLE" &&
+        i.productType === "Bundle" &&
         i.requiresShipping === undefined &&
         !i.components?.length &&
-        !i.bundleDetails?.items?.length &&
-        bundleHasLedById[i.id] === undefined,
+        !i.BundleDetails?.items?.length &&
+        BundleHasLedById[i.id] === undefined,
     )
     .map((i) => `${i.id}:${i.productId ?? ""}`)
     .join(",");
@@ -80,29 +80,29 @@ export default function CheckoutPage() {
     if (!unresolvedBundlesKey) return;
     const targets = items.filter(
       (i) =>
-        i.productType === "BUNDLE" &&
+        i.productType === "Bundle" &&
         i.requiresShipping === undefined &&
         !i.components?.length &&
-        !i.bundleDetails?.items?.length &&
-        bundleHasLedById[i.id] === undefined,
+        !i.BundleDetails?.items?.length &&
+        BundleHasLedById[i.id] === undefined,
     );
     if (!targets.length) return;
 
     let cancelled = false;
     setCheckingBundles(true);
     Promise.all(
-      targets.map(async (bundle) => {
-        const detail = await fetchStoreProductDetailCached(queryClient, bundle.productId ?? bundle.id).catch(() => null);
+      targets.map(async (Bundle) => {
+        const detail = await fetchStoreProductDetailCached(queryClient, Bundle.productId ?? Bundle.id).catch(() => null);
         const hasLed = detail
           ? Boolean(
-              detail.components?.some((c) => c.productType === "LED_MODEL") ||
-                detail.bundleDetails?.items?.some((b) => {
-                  const t = String(b.itemType ?? "").toUpperCase();
-                  return t === "LED" || t === "LED_MODEL";
-                }),
-            )
+            detail.components?.some((c) => c.productType === "LED_MODEL") ||
+            detail.BundleDetails?.items?.some((b) => {
+              const t = String(b.itemType ?? "").toUpperCase();
+              return t === "LED" || t === "LED_MODEL";
+            }),
+          )
           : false;
-        return [bundle.id, hasLed] as const;
+        return [Bundle.id, hasLed] as const;
       }),
     )
       .then((entries) => {
@@ -122,24 +122,24 @@ export default function CheckoutPage() {
     return () => {
       cancelled = true;
     };
-  }, [unresolvedBundlesKey, items, bundleHasLedById]);
+  }, [unresolvedBundlesKey, items, BundleHasLedById]);
 
   const address = addresses.find((entry) => entry.id === selectedAddressId);
   const hasLedItems = items.some((i) => {
     // The BE cart says whether a line ships hardware; the checks below are for an older BE.
     if (i.requiresShipping !== undefined) return i.requiresShipping;
     if (i.productType === "LED_MODEL") return true;
-    if (i.productType === "BUNDLE") {
+    if (i.productType === "Bundle") {
       if (i.components?.length) {
         return i.components.some((c) => c.productType === "LED_MODEL");
       }
-      if (i.bundleDetails?.items?.length) {
-        return i.bundleDetails.items.some((b) => {
+      if (i.BundleDetails?.items?.length) {
+        return i.BundleDetails.items.some((b) => {
           const t = String(b.itemType ?? "").toUpperCase();
           return t === "LED" || t === "LED_MODEL";
         });
       }
-      return bundleHasLedById[i.id] ?? false;
+      return BundleHasLedById[i.id] ?? false;
     }
     return false;
   });
@@ -151,7 +151,7 @@ export default function CheckoutPage() {
   const includesCharacter = items.some(
     (item) =>
       item.productType === "CHARACTER" ||
-      (item.productType === "BUNDLE" && (item.maxQuantity === 1 || bundleIncludesCharacter(item))),
+      (item.productType === "Bundle" && (item.maxQuantity === 1 || BundleIncludesCharacter(item))),
   );
 
   useEffect(() => {
@@ -197,8 +197,7 @@ export default function CheckoutPage() {
         return;
       }
       router.push(
-        `${ROUTES.checkoutResult}?orderId=${encodeURIComponent(order.id)}${
-          order.paymentCode ? `&paymentCode=${encodeURIComponent(order.paymentCode)}` : ""
+        `${ROUTES.checkoutResult}?orderId=${encodeURIComponent(order.id)}${order.paymentCode ? `&paymentCode=${encodeURIComponent(order.paymentCode)}` : ""
         }`,
       );
     } catch (err) {
@@ -283,11 +282,10 @@ export default function CheckoutPage() {
                         {addresses.map((entry) => (
                           <label
                             key={entry.id}
-                            className={`block cursor-pointer border-2 p-3 text-sm transition-colors ${
-                              selectedAddressId === entry.id
-                                ? "border-primary-ink bg-primary/10"
-                                : "border-black hover:bg-gray-50"
-                            }`}
+                            className={`block cursor-pointer border-2 p-3 text-sm transition-colors ${selectedAddressId === entry.id
+                              ? "border-primary-ink bg-primary/10"
+                              : "border-black hover:bg-gray-50"
+                              }`}
                           >
                             <div className="flex items-start gap-3">
                               <input
@@ -367,7 +365,7 @@ export default function CheckoutPage() {
                         Sản phẩm kỹ thuật số (Kích hoạt trực tuyến)
                       </p>
                       <p className="mt-1 font-medium leading-relaxed text-text-muted">
-                        Đơn hàng của bạn hoàn toàn là sản phẩm số (Character / Gói hội viên). Sau khi thanh toán hoàn tất, quyền sử dụng sẽ được tự động kích hoạt trực tiếp vào tài khoản mà không cần địa chỉ nhận hàng vật lý.
+                        Đơn hàng của bạn hoàn toàn là sản phẩm số (Character / Bundle). Sau khi thanh toán hoàn tất, quyền sử dụng sẽ được tự động kích hoạt trực tiếp vào tài khoản mà không cần địa chỉ nhận hàng vật lý.
                       </p>
                     </div>
                   </section>
@@ -474,15 +472,15 @@ export default function CheckoutPage() {
                       Đơn hàng 0 VND nên không cần thanh toán. Bấm xác nhận để nhận ngay.
                     </p>
                   ) : (
-                  <div className="flex items-start gap-2.5 border-2 border-primary-ink bg-primary/10 p-3 text-xs">
-                    <QrCode size={18} className="mt-0.5 shrink-0 text-primary-ink" aria-hidden />
-                    <div>
-                      <p className="font-bold text-black">Chuyển khoản VietQR qua SePay</p>
-                      <p className="mt-0.5 text-[11px] text-text-muted leading-relaxed">
-                        Sau khi đặt hàng, bạn sẽ quét mã VietQR để thanh toán. Đơn hàng được hệ thống xác nhận tự động.
-                      </p>
+                    <div className="flex items-start gap-2.5 border-2 border-primary-ink bg-primary/10 p-3 text-xs">
+                      <QrCode size={18} className="mt-0.5 shrink-0 text-primary-ink" aria-hidden />
+                      <div>
+                        <p className="font-bold text-black">Chuyển khoản VietQR qua SePay</p>
+                        <p className="mt-0.5 text-[11px] text-text-muted leading-relaxed">
+                          Sau khi đặt hàng, bạn sẽ quét mã VietQR để thanh toán. Đơn hàng được hệ thống xác nhận tự động.
+                        </p>
+                      </div>
                     </div>
-                  </div>
                   )}
                 </div>
 

@@ -22,12 +22,12 @@ BE: nhánh `feat/perf-api-batch` → `develop`. FE: nhánh `perf/use-new-be-apis
   - FE: hộp thư 1 request (trước 1 + N); phòng chat chỉ tải tin mới; bỏ vòng đối chiếu 60s khi server có heart-beat
 - [x] Nhóm 2: đơn hàng
   - BE: `status=A,B` + `expand=detail` cho `/api/management/staff/orders` (#1); `/status-counts` (#2); `/{id}/fulfillment-options` (#5); `expand=detail` cho `/api/orders` của khách (#6)
-  - FE: danh sách đơn staff 1 request cho mọi trạng thái (trước 9 trạng thái × số trang) và không tải chi tiết từng đơn; đơn của khách không tải chi tiết từng đơn; màn gán thiết bị 1 request (trước models + bundle + instances theo từng model × số trang)
+  - FE: danh sách đơn staff 1 request cho mọi trạng thái (trước 9 trạng thái × số trang) và không tải chi tiết từng đơn; đơn của khách không tải chi tiết từng đơn; màn gán thiết bị 1 request (trước models + Bundle + instances theo từng model × số trang)
   - Chưa dùng ở FE: `status-counts` (các trang vẫn cần cả danh sách để lọc/tìm phía client, danh sách giờ chỉ tốn 1 request). Dùng khi chuyển `/staff/orders` sang phân trang phía server
   - Không làm: `q`/`fromDate`/`toDate`/`sort` phía server cho đơn staff (chưa có màn dùng); #8 thay bằng `expand=detail`
 - [x] Nhóm 3: gallery + store (#7, #9, #15)
-  - BE: `GET /api/customer/characters/owned?includeCommissions=true` kèm ảnh commission đã nhận (`sourceType`, `commissionId`, `submissionId`) (#7); `q`, `tags` (nhiều, OR), `sort` cho `/api/store/products` + `GET /api/store/products/facets?productType=` (cache `store:product-facets`, xoá cùng cache danh sách) (#9); `GET /api/management/admin/store/products/{id}` + `/status-counts?productType=`; danh sách bundle/gói kèm `thumbnailUrl`, `updatedAt` (#15)
-  - FE: gallery 1 request (trước owned + `commissions/my` × số trang + chi tiết từng commission); bảng bundle/gói bỏ lượt `admin/store/products` để lấy ảnh; 2 màn sản phẩm LED lấy 1 sản phẩm thay vì cả danh sách
+  - BE: `GET /api/customer/characters/owned?includeCommissions=true` kèm ảnh commission đã nhận (`sourceType`, `commissionId`, `submissionId`) (#7); `q`, `tags` (nhiều, OR), `sort` cho `/api/store/products` + `GET /api/store/products/facets?productType=` (cache `store:product-facets`, xoá cùng cache danh sách) (#9); `GET /api/management/admin/store/products/{id}` + `/status-counts?productType=`; danh sách Bundle/gói kèm `thumbnailUrl`, `updatedAt` (#15)
+  - FE: gallery 1 request (trước owned + `commissions/my` × số trang + chi tiết từng commission); bảng Bundle/gói bỏ lượt `admin/store/products` để lấy ảnh; 2 màn sản phẩm LED lấy 1 sản phẩm thay vì cả danh sách
   - Chưa dùng ở FE: tìm kiếm/lọc/sort/facets phía server cho `/products`. Catalogue đã được tải 1 lần và dùng chung với trang chủ và "sản phẩm liên quan", nên chuyển sang server sẽ thêm request mỗi lần đổi bộ lọc. Dùng khi catalogue lớn tới mức không tải hết được. `status-counts` sản phẩm cũng chưa dùng (bảng đang lọc trên danh sách đã tải)
 - [x] Nhóm 4: designer + giá commission (#12, #22) + swagger (0b)
   - BE: `GET /api/management/characters/{id}` trả nhân vật + mọi phiên bản (designer sở hữu, hoặc MANAGER/ADMIN) (#12); `GET /api/management/commissions/pricing?expand=rules` kèm `ruleDetails` (options, mã rule/option cha), options lấy cùng rule trong 1 query, option cha lấy theo lô (#22)
@@ -45,9 +45,9 @@ BE: nhánh `fix/cart-quantity-rules` → `develop`. FE: nhánh `fix/cart-flow-an
   - Đo (BE local): bấm + 5 lần → UI hiện ngay, **1 PUT** (trước 5 PUT cùng giá trị cũ, nhiều 400); bấm thêm nhanh LED 3 lần → **1 POST** `quantity: 3`
 - [x] Bundle có nhân vật chỉ mua 1
   - BE: thêm/cập nhật/checkout chặn số lượng > 1 (`DigitalItemQuantityLimitException`); dòng cũ > 1 bị đánh dấu `QUANTITY_LIMIT`, chỉ đặt lại về 1; cart item có `maxQuantity` và `requiresShipping`
-  - FE: giỏ/checkout/chi tiết sản phẩm ẩn chọn số lượng; dòng cũ vượt giới hạn có nút "Đặt lại về 1"; bấm thêm nhanh bundle chưa rõ thành phần gửi 1 cái trước rồi mới gửi phần còn lại
+  - FE: giỏ/checkout/chi tiết sản phẩm ẩn chọn số lượng; dòng cũ vượt giới hạn có nút "Đặt lại về 1"; bấm thêm nhanh Bundle chưa rõ thành phần gửi 1 cái trước rồi mới gửi phần còn lại
 - [x] `/subscriptions`: BE trả `subscriptionDetails` trong danh sách gói (1 query theo lô, key cache `:v=2`) → **1 request** (trước 1 + N chi tiết gói); không tải `characters/owned` ở trang này và form commission
-- [x] Checkout dùng `requiresShipping` của giỏ → không gọi chi tiết từng bundle (#11)
+- [x] Checkout dùng `requiresShipping` của giỏ → không gọi chi tiết từng Bundle (#11)
 - [x] `GalleryProvider` không còn tải dữ liệu ở mọi trang; chỉ trang gọi `useGallery()` mới tải. Giỏ hàng: **2 request** (trước 4), checkout, hồ sơ, đơn hàng, tin nhắn cũng bỏ `characters/owned` + `subscriptions/active/all`
 - [x] Link sản phẩm (thẻ sản phẩm, gói, gallery, sản phẩm liên quan, banner trang chủ) `prefetch={false}`: bỏ RSC prefetch `/products/{id}` (mỗi link 2 lượt). Menu Header vẫn prefetch
 - [x] Marquee Header chạy tiếp khi đổi trang (lệch `animation-delay` theo `performance.now()`)
@@ -105,7 +105,7 @@ Tổng 16.704 lượt · latency TB 1,33s · p95 5s · p99 8,29s · lỗi 5xx 0,
 | GET `/api/management/admin/store/products` | 92 | 2,35s | 7,95s |
 | GET `/api/management/admin/dashboard/kpi` | 59 | 1,64s | 7,48s |
 | GET `/api/management/admin/store/products/drafts` | 57 | 1,23s | 7,6s |
-| GET `/api/management/admin/store/bundles` | 30 | 1,89s | 6,39s |
+| GET `/api/management/admin/store/Bundles` | 30 | 1,89s | 6,39s |
 | GET `/api/management/admin/store/subscriptions` | 28 | 1,85s | 6,34s |
 | GET `/api/management/commissions/pricing` | 16 | 2,49s | 5,33s |
 
@@ -134,7 +134,7 @@ Nguyên nhân chính: `OrderProvider` trong layout staff/manager tải mọi đ�
 | `/staff/orders` | ≥64 (>13s) | **10** (9,5s) | Chỉ summary |
 | `/manager` | 42 (12s) | **3** (5,5s) | Dashboard không còn tải đơn hàng |
 | `/staff/chat` | 11 | 13 | Hết 9 lượt đơn hàng; phần còn lại là preview chat N+1 (mục C) |
-| `/staff/orders/{id}` | ~50 | **6** | 1 chi tiết + LED models + bundle + instances (đều cache) |
+| `/staff/orders/{id}` | ~50 | **6** | 1 chi tiết + LED models + Bundle + instances (đều cache) |
 | `/staff/deliveries` | ~46 | 45 lần đầu, **15** khi quay lại | Cần địa chỉ/vận đơn → chi tiết từng đơn; đơn đã kết thúc cache suốt phiên. Muốn giảm hẳn cần API BE #8 |
 | `/manager/character-orders` (sau khi đã vào deliveries) | ~46 | **0** | Dùng lại cache |
 | Quay lại trang đã xem trong 30s | tải lại toàn bộ | **0** | Cache TanStack |
@@ -152,7 +152,7 @@ Nguyên nhân chính: `OrderProvider` trong layout staff/manager tải mọi đ�
 | Đăng xuất / đổi tài khoản | socket giữ token cũ | đóng socket, xoá trạng thái từ chối; đăng nhập lại thì kết nối với token mới |
 | Topic realtime của hộp thư | 50 | 20 (giảm kiểm quyền ở BE và phạm vi ảnh hưởng khi một topic bị từ chối) |
 
-## Sau mục D (khách: store / gallery / gói hội viên)
+## Sau mục D (khách: store / gallery / Bundle)
 
 Đo khi chưa đăng nhập (chưa có tài khoản khách để đo gallery).
 
@@ -163,7 +163,7 @@ Nguyên nhân chính: `OrderProvider` trong layout staff/manager tải mọi đ�
 | Chi tiết sản phẩm | chi tiết + 50 sản phẩm để lấy 4 "liên quan" | **1** (liên quan lọc từ catalogue đã cache) |
 | `/subscriptions` lần đầu | 1 + N chi tiết gói | 1 + N (4) — chờ API BE |
 | Quay lại `/products`, `/subscriptions` trong 5 phút | tải lại toàn bộ | **0** |
-| Checkout: kiểm tra bundle có LED | chi tiết từng bundle mỗi lần | dùng cache chi tiết sản phẩm |
+| Checkout: kiểm tra Bundle có LED | chi tiết từng Bundle mỗi lần | dùng cache chi tiết sản phẩm |
 | Gallery: quay lại cửa sổ/tab | **2 lần** tải gallery (focus + visibilitychange), mỗi lần gọi chi tiết từng commission đã hoàn thành | chỉ khi dữ liệu cũ hơn 60s, 1 lần; chi tiết commission COMPLETED cache cả phiên |
 | Gallery: vào `/profile/gallery` | gọi `refresh()` mỗi lần mount | dùng cache nếu còn mới |
 
@@ -202,12 +202,12 @@ Nguyên nhân chính: `OrderProvider` trong layout staff/manager tải mọi đ�
 | Trang / tình huống | Trước | Sau |
 |---|---|---|
 | `/staff` (tài khoản staff) | 45 (baseline), 18 (sau B) | **14**; quay lại **0** (đếm việc cần làm cache 30s, "Làm mới" bỏ cache) |
-| `/staff/pricing` (Niêm yết & giá) | 9: `admin/store/products` ×5, `bundles` ×2, `subscriptions` ×2 | **4**; quay lại **0** |
+| `/staff/pricing` (Niêm yết & giá) | 9: `admin/store/products` ×5, `Bundles` ×2, `subscriptions` ×2 | **4**; quay lại **0** |
 | `/staff/commission/pricing` | 16: `pricing` ×2, `pricing/rules/{id}` ×14 | **8** (1 + 7 rule, chờ API BE #22); quay lại **0** |
 | `/manager/inventory` sau trang giá | `admin/store/products` + `led-models` | chỉ `led-models` (sản phẩm LED dùng lại cache) |
 | `/users/me/addresses` | **mọi trang** (provider ở root layout) | chỉ trang dùng địa chỉ (hồ sơ, checkout), cache 5 phút |
 
-Mọi thao tác ghi sản phẩm/bundle/gói/tag/LED model gọi `markStoreChanged()` → bỏ cache quản lý và cache cửa hàng công khai.
+Mọi thao tác ghi sản phẩm/Bundle/gói/tag/LED model gọi `markStoreChanged()` → bỏ cache quản lý và cache cửa hàng công khai.
 
 ## Bảng API BE còn thiếu (đề xuất, chờ duyệt)
 
@@ -227,12 +227,12 @@ FE không làm các mục này trong PR. Khi BE có API thì FE sẽ chuyển sa
 | 8 | P1 | `GET /api/management/orders/character-sales?from&to` → `{items, totals}`; `GET /api/management/staff/deliveries` | Tổng/doanh thu tính client trên mọi đơn | Manager character-orders, deliveries | Bỏ full list |
 | 9 | P1 | `GET /api/store/products?keyword&tags=a,b&sort&page&size` + `/api/store/products/facets` | Tải cả catalogue, lọc/sort/đếm client | `/products` | Mọi trang → 1 + 1 |
 | 10 | P2 | `GET /api/store/products/{id}/related?limit=4` | Tải 50 sản phẩm để lấy 4 | Chi tiết sản phẩm | 50 dòng → 4 |
-| 11 | P2 | Thêm `requiresShipping` vào cart item/product summary | Gọi chi tiết từng bundle | Checkout | N → 0 |
+| 11 | P2 | Thêm `requiresShipping` vào cart item/product summary | Gọi chi tiết từng Bundle | Checkout | N → 0 |
 | 12 | P1 | `GET /api/management/characters/{id}` | Tải mọi nhân vật để tìm 1 | Designer studio | pages → 1 |
 | 13 | P2 | Lọc `characterType=STORE&linkedToCommission=false` trên `/designer/characters/my`; đảm bảo `commissionId` luôn lưu | Parse `[COMMISSION #id]` trong description + lọc client | Designer publish | pages → 1 |
 | 14 | P2 | Thêm `thumbnailUrl`, `latestVersion`, `widthPx/heightPx` vào designer character item | Thumbnail/kích thước lưu localStorage | Designer | Bỏ tải versions từng nhân vật |
-| 15 | P1 | `GET /api/management/admin/store/products/{id}` + `/status-counts?productType`; `thumbnailUrl/updatedAt` trong summary bundle/subscription | Tải list size 200 để `.find`; join client lấy thumbnail | Manager store, inventory | `admin/store/products` TB 2,35s |
-| 16 | P2 | `GET /api/management/admin/store/bundles/selectable-items` | Products + models + characters + versions từng nhân vật | Manager tạo bundle | 3 + N → 1 |
+| 15 | P1 | `GET /api/management/admin/store/products/{id}` + `/status-counts?productType`; `thumbnailUrl/updatedAt` trong summary Bundle/subscription | Tải list size 200 để `.find`; join client lấy thumbnail | Manager store, inventory | `admin/store/products` TB 2,35s |
+| 16 | P2 | `GET /api/management/admin/store/Bundles/selectable-items` | Products + models + characters + versions từng nhân vật | Manager tạo Bundle | 3 + N → 1 |
 | 17 | P2 | `PATCH /api/management/admin/store/products/{id}/version {characterVersionId}` + creator/version thật | Fake db trong `store-listing.service.ts` | Manager listings | Đúng dữ liệu |
 | 18 | P2 | Filter nhiều status + `sort` cho commission queue; `GET /api/management/commissions/counts?assigned=` | 1 call/status; đếm bằng nhiều call `size:1` | Designer/staff dashboard | 3–N → 1 |
 | 19 | P2 | `status=A,B,C` + `sort` cho `/warranty-claims`; 1 endpoint role-aware | 3 status × mọi trang; thử URL manager rồi fallback staff | Warranty queue | 3×pages → 1 |

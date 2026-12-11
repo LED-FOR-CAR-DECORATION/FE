@@ -180,7 +180,7 @@ export function formatSubscriptionApiError(err: any): string {
     return "Mã gói này đã tồn tại trên hệ thống. Vui lòng chọn mã khác.";
   }
   if (status === 404 || code === "SUBSCRIPTION_NOT_FOUND") {
-    return serverMessage || "Không tìm thấy gói hội viên hoặc thẻ phân loại tương ứng (404).";
+    return serverMessage || "Không tìm thấy Bundle hoặc thẻ phân loại tương ứng (404).";
   }
   if (code === "INVALID_SUBSCRIPTION_DURATION") {
     return "Thời hạn gói không hợp lệ: gói có thời hạn cần thời lượng lớn hơn 0, gói vĩnh viễn không được nhập thời lượng.";

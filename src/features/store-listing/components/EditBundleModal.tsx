@@ -25,13 +25,13 @@ import {
   type BundleSelectableItem,
   type ManagedBundleDetail,
   type ManagedBundleItem,
-} from "@/lib/api/bundles";
+} from "@/lib/api/Bundles";
 import { uploadMediaFile } from "@/lib/api/media";
 import { formatPrice } from "@/lib/currency";
 import MoneyInput from "@/components/ui/MoneyInput";
 
 interface EditBundleModalProps {
-  bundle: ManagedBundleItem;
+  Bundle: ManagedBundleItem;
   onClose: () => void;
   onSuccess: (updated: ManagedBundleDetail) => void;
 }
@@ -49,14 +49,14 @@ interface SelectedBundleItem {
 }
 
 export default function EditBundleModal({
-  bundle,
+  Bundle,
   onClose,
   onSuccess,
 }: EditBundleModalProps) {
   // Form states
-  const [bundleName, setBundleName] = useState(bundle.bundleName);
-  const [description, setDescription] = useState(bundle.description ?? "");
-  const [bundlePrice, setBundlePrice] = useState<number>(bundle.bundlePrice);
+  const [BundleName, setBundleName] = useState(Bundle.BundleName);
+  const [description, setDescription] = useState(Bundle.description ?? "");
+  const [BundlePrice, setBundlePrice] = useState<number>(Bundle.BundlePrice);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [previewThumbUrl, setPreviewThumbUrl] = useState("");
   const [items, setItems] = useState<SelectedBundleItem[]>([]);
@@ -94,16 +94,16 @@ export default function EditBundleModal({
         console.warn("Failed to load store products for picker:", err);
       }
 
-      // 2. Fetch bundle detail (try bundleId first, then productId)
+      // 2. Fetch Bundle detail (try BundleId first, then productId)
       let detail: ManagedBundleDetail | null = null;
       try {
-        detail = await fetchManagedBundleDetail(bundle.bundleId);
+        detail = await fetchManagedBundleDetail(Bundle.BundleId);
       } catch (err) {
-        if (bundle.productId && bundle.productId !== bundle.bundleId) {
+        if (Bundle.productId && Bundle.productId !== Bundle.BundleId) {
           try {
-            detail = await fetchManagedBundleDetail(bundle.productId);
+            detail = await fetchManagedBundleDetail(Bundle.productId);
           } catch (fallbackErr) {
-            console.warn("Failed to load bundle detail by productId fallback:", fallbackErr);
+            console.warn("Failed to load Bundle detail by productId fallback:", fallbackErr);
           }
         }
       }
@@ -111,9 +111,9 @@ export default function EditBundleModal({
       if (!active) return;
 
       if (detail) {
-        setBundleName(detail.bundleName || bundle.bundleName);
-        setDescription(detail.description ?? bundle.description ?? "");
-        setBundlePrice(Number(detail.bundlePrice ?? bundle.bundlePrice));
+        setBundleName(detail.BundleName || Bundle.BundleName);
+        setDescription(detail.description ?? Bundle.description ?? "");
+        setBundlePrice(Number(detail.BundlePrice ?? Bundle.BundlePrice));
         if (detail.thumbnailUrl) {
           setThumbnailUrl(detail.thumbnailUrl);
         }
@@ -159,10 +159,10 @@ export default function EditBundleModal({
 
         setItems(mappedItems);
       } else {
-        // Fallback to table row bundle data gracefully without blocking the modal
-        setBundleName(bundle.bundleName);
-        setDescription(bundle.description ?? "");
-        setBundlePrice(Number(bundle.bundlePrice));
+        // Fallback to table row Bundle data gracefully without blocking the modal
+        setBundleName(Bundle.BundleName);
+        setDescription(Bundle.description ?? "");
+        setBundlePrice(Number(Bundle.BundlePrice));
       }
 
       setIsLoadingInitial(false);
@@ -173,18 +173,18 @@ export default function EditBundleModal({
     return () => {
       active = false;
     };
-  }, [bundle.bundleId, bundle.productId, bundle.bundleName, bundle.description, bundle.bundlePrice]);
+  }, [Bundle.BundleId, Bundle.productId, Bundle.BundleName, Bundle.description, Bundle.BundlePrice]);
 
   // Recalculate original price
   const originalPrice = useMemo(() => {
-    if (items.length === 0) return bundle.originalPrice;
+    if (items.length === 0) return Bundle.originalPrice;
     return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  }, [items, bundle.originalPrice]);
+  }, [items, Bundle.originalPrice]);
 
-  const isPriceInvalid = originalPrice > 0 && bundlePrice > originalPrice;
+  const isPriceInvalid = originalPrice > 0 && BundlePrice > originalPrice;
   const discountPercent =
-    originalPrice > 0 && bundlePrice <= originalPrice
-      ? Math.round((1 - bundlePrice / originalPrice) * 100)
+    originalPrice > 0 && BundlePrice <= originalPrice
+      ? Math.round((1 - BundlePrice / originalPrice) * 100)
       : 0;
 
   // Handle Thumbnail Upload via Media Service
@@ -194,7 +194,7 @@ export default function EditBundleModal({
     setIsUploadingThumb(true);
     setErrorMessage(null);
     try {
-      const res = await uploadMediaFile(file, "PRODUCT_BUNDLE");
+      const res = await uploadMediaFile(file, "PRODUCT_Bundle");
       setThumbnailUrl(res.publicUrl);
       setPreviewThumbUrl(res.localPreviewUrl || res.publicUrl);
     } catch (err: any) {
@@ -205,7 +205,7 @@ export default function EditBundleModal({
     }
   };
 
-  // Add Item to bundle
+  // Add Item to Bundle
   const handleAddItem = (option: BundleSelectableItem) => {
     const existing = items.find(
       (it) =>
@@ -257,21 +257,21 @@ export default function EditBundleModal({
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!bundleName.trim()) {
+    if (!BundleName.trim()) {
       setErrorMessage("Vui lòng nhập tên Bundle.");
       return;
     }
-    if (items.length === 0 && (!bundle.itemCount || bundle.itemCount === 0)) {
+    if (items.length === 0 && (!Bundle.itemCount || Bundle.itemCount === 0)) {
       setErrorMessage("Bundle phải chứa ít nhất 1 linh kiện hoặc hoạt ảnh.");
       return;
     }
-    if (bundlePrice < 0) {
+    if (BundlePrice < 0) {
       setErrorMessage("Giá Bundle không được âm.");
       return;
     }
-    if (bundlePrice > originalPrice) {
+    if (BundlePrice > originalPrice) {
       setErrorMessage(
-        `Giá Bundle (${formatPrice(bundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
+        `Giá Bundle (${formatPrice(BundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
       );
       return;
     }
@@ -287,17 +287,17 @@ export default function EditBundleModal({
           }))
           : undefined;
 
-      const updated = await apiUpdateBundle(bundle.bundleId, {
-        bundleName: bundleName.trim(),
+      const updated = await apiUpdateBundle(Bundle.BundleId, {
+        BundleName: BundleName.trim(),
         description: description.trim() || undefined,
         thumbnailUrl: normalizeBundleHttpUrl(thumbnailUrl),
-        bundlePrice,
+        BundlePrice,
         items: payloadItems,
       });
 
       onSuccess(updated);
     } catch (err: any) {
-      console.error("Update bundle failed:", err);
+      console.error("Update Bundle failed:", err);
       const backendMsg =
         err?.response?.data?.message || err?.message || "Cập nhật Bundle thất bại.";
       setErrorMessage(backendMsg);
@@ -308,7 +308,7 @@ export default function EditBundleModal({
 
   return (
     <StoreModal
-      title={`Chỉnh sửa Bundle #${bundle.bundleId}`}
+      title={`Chỉnh sửa Bundle #${Bundle.BundleId}`}
       badge="CHỈNH SỬA Bundle"
       description="Cập nhật thông tin, linh kiện cấu thành và giá ưu đãi khuyến mãi."
       icon={<Edit3 size={18} />}
@@ -330,8 +330,8 @@ export default function EditBundleModal({
 
             <button
               type="submit"
-              form="edit-bundle-form"
-              disabled={isSubmitting || isPriceInvalid || (items.length === 0 && (!bundle.itemCount || bundle.itemCount === 0))}
+              form="edit-Bundle-form"
+              disabled={isSubmitting || isPriceInvalid || (items.length === 0 && (!Bundle.itemCount || Bundle.itemCount === 0))}
               className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
             >
               {isSubmitting ? (
@@ -356,7 +356,7 @@ export default function EditBundleModal({
           Đang tải dữ liệu Bundle...
         </div>
       ) : (
-        <form id="edit-bundle-form" onSubmit={handleSubmit} className="space-y-5">
+        <form id="edit-Bundle-form" onSubmit={handleSubmit} className="space-y-5">
           {errorMessage && (
             <div
               role="alert"
@@ -377,7 +377,7 @@ export default function EditBundleModal({
                 type="text"
                 required
                 maxLength={255}
-                value={bundleName}
+                value={BundleName}
                 onChange={(e) => setBundleName(e.target.value)}
                 className="mt-1 w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
               />
@@ -496,20 +496,20 @@ export default function EditBundleModal({
                       <button
                         type="button"
                         onClick={() => setPickerTab("LED")}
-                        className={`flex-1 cursor-pointer border-2 border-black py-1 text-[11px] font-black uppercase transition ${pickerTab === "LED"
-                          ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
-                          : "bg-white text-black hover:bg-primary/20"
-                          }`}
+                        className={`flex - 1 cursor - pointer border - 2 border - black py - 1 text - [11px] font - black uppercase transition ${pickerTab === "LED"
+                            ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
+                            : "bg-white text-black hover:bg-primary/20"
+                          } `}
                       >
                         Thiết bị LED ({availableLedProducts.length})
                       </button>
                       <button
                         type="button"
                         onClick={() => setPickerTab("CHARACTER")}
-                        className={`flex-1 cursor-pointer border-2 border-black py-1 text-[11px] font-black uppercase transition ${pickerTab === "CHARACTER"
-                          ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
-                          : "bg-white text-black hover:bg-primary/20"
-                          }`}
+                        className={`flex - 1 cursor - pointer border - 2 border - black py - 1 text - [11px] font - black uppercase transition ${pickerTab === "CHARACTER"
+                            ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
+                            : "bg-white text-black hover:bg-primary/20"
+                          } `}
                       >
                         Hoạt ảnh ({availableCharacterProducts.length})
                       </button>
@@ -524,24 +524,24 @@ export default function EditBundleModal({
                         );
                         return (
                           <button
-                            key={`${opt.itemType}-${opt.targetId}`}
+                            key={`${opt.itemType} -${opt.targetId} `}
                             type="button"
                             onClick={() => handleAddItem(opt)}
                             className="flex w-full cursor-pointer items-center gap-3 p-2.5 text-left transition hover:bg-primary/20"
                           >
                             <div
-                              className={`relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[2px_2px_0_0_#000] ${opt.itemType === "CHARACTER" ? "bg-[#111]" : "bg-gray-100"
-                                }`}
+                              className={`relative flex h - 12 w - 12 shrink - 0 items - center justify - center overflow - hidden border - 2 border - black shadow - [2px_2px_0_0_#000] ${opt.itemType === "CHARACTER" ? "bg-[#111]" : "bg-gray-100"
+                                } `}
                             >
                               {opt.previewUrl ? (
                                 /* eslint-disable-next-line @next/next/no-img-element */
                                 <img
                                   src={opt.previewUrl}
                                   alt={opt.name}
-                                  className={`h-full w-full ${opt.itemType === "CHARACTER"
-                                    ? "object-contain [image-rendering:pixelated]"
-                                    : "object-cover"
-                                    }`}
+                                  className={`h - full w - full ${opt.itemType === "CHARACTER"
+                                      ? "object-contain [image-rendering:pixelated]"
+                                      : "object-cover"
+                                    } `}
                                 />
                               ) : (
                                 <ImageIcon size={18} className="text-text-muted" aria-hidden="true" />
@@ -558,7 +558,7 @@ export default function EditBundleModal({
                                 )}
                               </div>
                               <p className="mt-0.5 text-[10px] font-bold text-text-muted">
-                                {opt.subtitle || (opt.itemType === "LED" ? `Mẫu LED #${opt.targetId}` : `Phiên bản #${opt.targetId}`)}
+                                {opt.subtitle || (opt.itemType === "LED" ? `Mẫu LED #${opt.targetId} ` : `Phiên bản #${opt.targetId} `)}
                               </p>
                               <p className="mt-0.5 text-[11px] font-black text-primary-ink tabular-nums">
                                 {formatPrice(opt.price)}
@@ -588,18 +588,18 @@ export default function EditBundleModal({
                   <div key={it.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
                     <div className="flex min-w-0 flex-1 items-center gap-3">
                       <div
-                        className={`relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[2px_2px_0_0_#000] ${it.itemType === "CHARACTER" ? "bg-[#111]" : "bg-gray-100"
-                          }`}
+                        className={`relative flex h - 13 w - 13 shrink - 0 items - center justify - center overflow - hidden border - 2 border - black shadow - [2px_2px_0_0_#000] ${it.itemType === "CHARACTER" ? "bg-[#111]" : "bg-gray-100"
+                          } `}
                       >
                         {it.previewUrl ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <img
                             src={it.previewUrl}
                             alt={it.name}
-                            className={`h-full w-full ${it.itemType === "CHARACTER"
-                              ? "object-contain [image-rendering:pixelated]"
-                              : "object-cover"
-                              }`}
+                            className={`h - full w - full ${it.itemType === "CHARACTER"
+                                ? "object-contain [image-rendering:pixelated]"
+                                : "object-cover"
+                              } `}
                           />
                         ) : (
                           <ImageIcon size={18} className="text-text-muted" aria-hidden="true" />
@@ -608,8 +608,8 @@ export default function EditBundleModal({
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span
-                            className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] ${it.itemType === "LED" ? "bg-[#fef08a]" : "bg-[#bae6fd]"
-                              }`}
+                            className={`border border - black px - 1.5 py - 0.5 text - [10px] font - black uppercase text - black shadow - [1px_1px_0_0_#000] ${it.itemType === "LED" ? "bg-[#fef08a]" : "bg-[#bae6fd]"
+                              } `}
                           >
                             {it.itemType === "LED" ? "Thiết bị LED" : "Hoạt ảnh"}
                           </span>
@@ -657,7 +657,7 @@ export default function EditBundleModal({
                       <button
                         type="button"
                         onClick={() => handleRemoveItem(it.id)}
-                        aria-label={`Xóa ${it.name}`}
+                        aria-label={`Xóa ${it.name} `}
                         className="btn-danger p-1.5! shadow-[1px_1px_0_0_#000]"
                       >
                         <Trash2 size={13} aria-hidden="true" />
@@ -688,12 +688,12 @@ export default function EditBundleModal({
                 <MoneyInput
                   required
                   max={9999999999.99}
-                  value={bundlePrice}
+                  value={BundlePrice}
                   onValueChange={(next) => setBundlePrice(Number(next))}
-                  className={`mt-1 w-full border-2 border-black px-3 py-2 text-sm font-black tabular-nums focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black ${isPriceInvalid
-                    ? "bg-[#fee2e2] text-red-700"
-                    : "bg-white text-primary-ink"
-                    }`}
+                  className={`mt - 1 w - full border - 2 border - black px - 3 py - 2 text - sm font - black tabular - nums focus: shadow - [2px_2px_0_0_#000] focus: outline - 2 focus: outline - offset - 2 focus: outline - black ${isPriceInvalid
+                      ? "bg-[#fee2e2] text-red-700"
+                      : "bg-white text-primary-ink"
+                    } `}
                 />
               </div>
 
@@ -709,7 +709,7 @@ export default function EditBundleModal({
                       Mức giảm giá cho khách hàng:
                     </span>
                     <div className="text-base font-black text-primary-ink tabular-nums">
-                      Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - bundlePrice))})
+                      Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - BundlePrice))})
                     </div>
                   </div>
                 )}

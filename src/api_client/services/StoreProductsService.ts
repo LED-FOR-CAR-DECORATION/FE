@@ -28,7 +28,7 @@ export class StoreProductsService {
     }
     /**
      * View public product detail
-     * Retrieves full public metadata and type-specific attributes (LED, CHARACTER, BUNDLE, SUBSCRIPTION) for a PUBLISHED or ARCHIVED store product. UNPUBLISHED and DELETED products return 404.
+     * Retrieves full public metadata and type-specific attributes (LED, CHARACTER, Bundle, SUBSCRIPTION) for a PUBLISHED or ARCHIVED store product. UNPUBLISHED and DELETED products return 404.
      * @param id Numeric store product identifier
      * @returns ApiResponseProductDetailResponse Product detail retrieved successfully
      * @throws ApiError
@@ -57,7 +57,7 @@ export class StoreProductsService {
      * @throws ApiError
      */
     public static getProductFacets(
-        productType?: 'LED' | 'CHARACTER' | 'BUNDLE' | 'SUBSCRIPTION',
+        productType?: 'LED' | 'CHARACTER' | 'Bundle' | 'SUBSCRIPTION',
     ): CancelablePromise<ApiResponseProductFacetsResponse> {
         return __request(OpenAPI, {
             method: 'GET',

@@ -11,7 +11,7 @@ import { request as __request } from '../core/request';
 export class ShoppingCartService {
     /**
      * Update cart item quantity
-     * Overwrites the quantity of a physical item (LED or BUNDLE) in the authenticated customer's active cart after enforcing ownership (anti-IDOR), product availability, and real-time hardware stock. Quantity updates on digital products (CHARACTER or SUBSCRIPTION) are strictly rejected.
+     * Overwrites the quantity of a physical item (LED or Bundle) in the authenticated customer's active cart after enforcing ownership (anti-IDOR), product availability, and real-time hardware stock. Quantity updates on digital products (CHARACTER or SUBSCRIPTION) are strictly rejected.
      * @param itemId Numeric cart item identifier
      * @param requestBody
      * @returns ApiResponseCartResponse Cart item quantity updated and refreshed shopping cart returned successfully
@@ -65,7 +65,7 @@ export class ShoppingCartService {
     }
     /**
      * Add item to active shopping cart
-     * Adds a published product to the authenticated customer's active cart, initializing the cart if absent, enforcing digital item limits/ownership, and accumulating LED/bundle quantities within available stock.
+     * Adds a published product to the authenticated customer's active cart, initializing the cart if absent, enforcing digital item limits/ownership, and accumulating LED/Bundle quantities within available stock.
      * @param requestBody
      * @returns ApiResponseCartResponse Item added and updated shopping cart returned successfully
      * @throws ApiError

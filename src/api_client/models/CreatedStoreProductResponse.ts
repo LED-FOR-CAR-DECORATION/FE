@@ -23,7 +23,7 @@ export namespace CreatedStoreProductResponse {
     export enum productType {
         LED = 'LED',
         CHARACTER = 'CHARACTER',
-        BUNDLE = 'BUNDLE',
+        Bundle = 'Bundle',
         SUBSCRIPTION = 'SUBSCRIPTION',
     }
     export enum status {

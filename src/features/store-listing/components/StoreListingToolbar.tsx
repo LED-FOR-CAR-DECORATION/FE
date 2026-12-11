@@ -69,7 +69,7 @@ interface StoreListingToolbarProps {
 }
 
 /**
- * Thanh điều khiển 2 hàng thống nhất cho cả 4 tab quản lý (Nhân vật, Mẫu LED, Bundle, Gói hội viên):
+ * Thanh điều khiển 2 hàng thống nhất cho cả 4 tab quản lý (Nhân vật, Mẫu LED, Bundle, Bundle):
  * - Hàng 1: Thanh tìm kiếm + nút làm mới / đặt lại / thao tác mở rộng
  * - Hàng 2: Bộ lọc theo 4 ProductStatus (+ Tất cả) kèm số lượng
  */
@@ -152,17 +152,17 @@ export default function StoreListingToolbar({
               aria-selected={selected}
               onClick={() => onStatusFilterChange(tab.id)}
               className={`inline-flex cursor-pointer items-center gap-2 border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wide transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${selected
-                  ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                  : "bg-white text-black hover:bg-primary/20"
+                ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
+                : "bg-white text-black hover:bg-primary/20"
                 }`}
             >
               {statusLabels?.[tab.id] ?? tab.label}
               <span
                 className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${selected
-                    ? "bg-white text-black"
-                    : tab.id === "UNPUBLISHED" && count > 0
-                      ? "bg-[#fef08a] text-black"
-                      : "bg-gray-100 text-black"
+                  ? "bg-white text-black"
+                  : tab.id === "UNPUBLISHED" && count > 0
+                    ? "bg-[#fef08a] text-black"
+                    : "bg-gray-100 text-black"
                   }`}
               >
                 {isLoading ? "…" : count}

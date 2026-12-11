@@ -75,11 +75,11 @@ export function ProductCard({
         ? product.soldCount
         : undefined;
   const isCharacter = product.productType === "CHARACTER";
-  const isBundle = product.productType === "BUNDLE";
+  const isBundle = product.productType === "Bundle";
   const isSubscription = product.productType === "SUBSCRIPTION";
   const stockQty = stockQuantityOf(product);
   const outOfStock = isOutOfStock(product);
-  // Characters, plans and bundles that include a character are bought once.
+  // Characters, plans and Bundles that include a character are bought once.
   const isDigitalSingle = isAlreadyInCart && (cartMaxQuantity === 1 || isSingleUnit(product));
   const isBlockedFromAdd = !canBuy || isOwned || isDigitalSingle || outOfStock;
 
@@ -157,8 +157,8 @@ export function ProductCard({
             </p>
             <h3
               className={`font-black uppercase leading-snug text-black transition-colors group-hover:text-primary-ink ${compact
-                  ? "mt-0.5 line-clamp-1 text-xs sm:text-sm"
-                  : "mt-1 line-clamp-2 min-h-10 text-sm"
+                ? "mt-0.5 line-clamp-1 text-xs sm:text-sm"
+                : "mt-1 line-clamp-2 min-h-10 text-sm"
                 }`}
             >
               {product.name}

@@ -27,7 +27,7 @@ import {
 } from "./StoreTablePrimitives";
 import { formatPrice } from "@/lib/currency";
 
-type CatalogKind = Extract<ProductType, "LED_MODEL" | "BUNDLE">;
+type CatalogKind = Extract<ProductType, "LED_MODEL" | "Bundle">;
 
 export interface StoreCatalogItem extends CatalogProduct {
   status?: BackendProductStatus;
@@ -40,7 +40,7 @@ const COPY: Record<CatalogKind, { label: string; unitLabel: string; nameHeading:
     unitLabel: "mẫu LED",
     nameHeading: "Tên mẫu LED",
   },
-  BUNDLE: {
+  Bundle: {
     label: "Bundle",
     unitLabel: "Bundle",
     nameHeading: "Tên Bundle",
@@ -90,7 +90,7 @@ export default function CatalogListingTable({
     setInternalLoading(true);
     setInternalError(null);
     fetchManagedStoreProducts({
-      productType: kind === "LED_MODEL" ? "LED" : "BUNDLE",
+      productType: kind === "LED_MODEL" ? "LED" : "Bundle",
       size: 200,
     })
       .then((res) => {
@@ -165,7 +165,7 @@ export default function CatalogListingTable({
     setSearchQuery("");
   };
 
-  const isBundle = kind === "BUNDLE";
+  const isBundle = kind === "Bundle";
   const headings: { label: string; className?: string }[] = [
     { label: "Mã sản phẩm", className: "w-[108px]" },
     { label: "Ảnh đại diện", className: "w-[88px]" },

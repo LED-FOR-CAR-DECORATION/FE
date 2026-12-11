@@ -1,9 +1,9 @@
 /**
- * Danh sách quản lý cửa hàng (sản phẩm, bundle, gói hội viên) trong cache ngắn hạn.
+ * Danh sách quản lý cửa hàng (sản phẩm, Bundle, Bundle) trong cache ngắn hạn.
  *
  * Trang "Niêm yết & giá" mount nhiều bảng cùng lúc, mỗi bảng tự gọi các list này (vd. admin/store/products ×5),
  * và đây là nhóm endpoint chậm nhất trên monitoring (TB ~2s, p95 6–8s). Cache 30s gộp các lần gọi trùng; mọi thao
- * tác ghi trong lib/api/{products,bundles,subscriptions}.ts gọi `markStoreChanged()` để lần sau tải mới.
+ * tác ghi trong lib/api/{products,Bundles,subscriptions}.ts gọi `markStoreChanged()` để lần sau tải mới.
  */
 import { getQueryClient } from "./client";
 
@@ -19,7 +19,7 @@ export function cachedManagerStore<T>(name: string, params: unknown, fetcher: ()
   });
 }
 
-/** Sau khi tạo/sửa/xoá sản phẩm, bundle, gói, tag: bỏ cache quản lý và cache cửa hàng công khai. */
+/** Sau khi tạo/sửa/xoá sản phẩm, Bundle, gói, tag: bỏ cache quản lý và cache cửa hàng công khai. */
 export function markStoreChanged(): void {
   if (typeof window === "undefined") return;
   const queryClient = getQueryClient();

@@ -2,17 +2,17 @@
 
 import { useState } from "react";
 import { AlertTriangle, Loader2, Trash2 } from "lucide-react";
-import { apiDeleteBundle, type ManagedBundleItem } from "@/lib/api/bundles";
+import { apiDeleteBundle, type ManagedBundleItem } from "@/lib/api/Bundles";
 import StoreModal from "./StoreModal";
 
 interface DeleteBundleConfirmModalProps {
-  bundle: ManagedBundleItem;
+  Bundle: ManagedBundleItem;
   onClose: () => void;
   onSuccess: () => void;
 }
 
 export default function DeleteBundleConfirmModal({
-  bundle,
+  Bundle,
   onClose,
   onSuccess,
 }: DeleteBundleConfirmModalProps) {
@@ -23,11 +23,11 @@ export default function DeleteBundleConfirmModal({
     setIsDeleting(true);
     setErrorMessage(null);
     try {
-      await apiDeleteBundle(bundle.bundleId);
+      await apiDeleteBundle(Bundle.BundleId);
       onSuccess();
       onClose();
     } catch (err: any) {
-      console.error("Delete bundle failed:", err);
+      console.error("Delete Bundle failed:", err);
       const msg =
         err?.response?.data?.message || err?.message || "Xóa Bundle thất bại.";
       setErrorMessage(msg);
@@ -38,8 +38,8 @@ export default function DeleteBundleConfirmModal({
   return (
     <StoreModal
       title="Xóa / Ngưng Bundle?"
-      description={`Bạn có chắc chắn muốn xóa gói "${bundle.bundleName}" (Mã #${bundle.bundleId})?`}
-      icon={<AlertTriangle size={18} />}
+      description={`Bạn có chắc chắn muốn xóa gói "${Bundle.BundleName} " (Mã #${Bundle.BundleId})?`}
+      icon={< AlertTriangle size={18} />}
       iconBoxClassName="bg-[#fecaca]"
       onClose={onClose}
       busy={isDeleting}
@@ -84,6 +84,6 @@ export default function DeleteBundleConfirmModal({
           <span>{errorMessage}</span>
         </div>
       )}
-    </StoreModal>
+    </StoreModal >
   );
 }

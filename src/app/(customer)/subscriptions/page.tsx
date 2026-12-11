@@ -69,12 +69,12 @@ function useSubscriptionGridLayout(): {
       const rowGap = 14;
       const rows = isViewportLocked
         ? Math.max(
-            1,
-            Math.min(
-              2,
-              Math.floor((Math.max(0, height - chromeHeight) + rowGap) / (estimatedRowHeight + rowGap)),
-            ),
-          )
+          1,
+          Math.min(
+            2,
+            Math.floor((Math.max(0, height - chromeHeight) + rowGap) / (estimatedRowHeight + rowGap)),
+          ),
+        )
         : columns >= 3
           ? 2
           : columns === 2
@@ -181,7 +181,7 @@ export default function SubscriptionsStorePage() {
 
     const numericId = Number(plan.id);
     if (!Number.isFinite(numericId) || numericId <= 0) {
-      setActionError("Mã sản phẩm gói hội viên không hợp lệ.");
+      setActionError("Mã sản phẩm Bundle không hợp lệ.");
       return;
     }
 
@@ -200,7 +200,7 @@ export default function SubscriptionsStorePage() {
       setTimeout(() => setAddedId((prev) => (prev === plan.id ? null : prev)), 3000);
     } catch (err) {
       setActionError(
-        getApiErrorMessage(err, "Không thể thêm gói hội viên vào giỏ hàng."),
+        getApiErrorMessage(err, "Không thể thêm Bundle vào giỏ hàng."),
       );
     } finally {
       setBusyId(null);
@@ -216,7 +216,7 @@ export default function SubscriptionsStorePage() {
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
             <h1 className="inline-flex items-center gap-2 border-2 border-black bg-primary px-3 py-1 text-sm font-black uppercase tracking-wider text-black shadow-[2px_2px_0_0_#000] sm:text-base">
               <Crown size={16} />
-              Gói Hội Viên Lumintra
+              Bundle Lumintra
             </h1>
           </div>
 
@@ -243,7 +243,7 @@ export default function SubscriptionsStorePage() {
               style={isViewportLocked ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
             >
               <span className="sr-only" role="status">
-                Đang tải các gói hội viên...
+                Đang tải các Bundle...
               </span>
               {Array.from({ length: ready ? pageSize : 3 }).map((_, idx) => (
                 <div
@@ -268,7 +268,7 @@ export default function SubscriptionsStorePage() {
             <div className="neo-box-no-hover flex flex-1 flex-col items-center justify-center bg-white p-10 text-center">
               <Crown size={36} className="mx-auto mb-3 text-[#8fc7a0]" />
               <p className="text-base font-black text-[#155e59]">
-                Hiện chưa có gói hội viên nào được mở bán
+                Hiện chưa có Bundle nào được mở bán
               </p>
               <p className="mt-1 text-sm text-text-muted">
                 Vui lòng quay lại sau hoặc khám phá các sản phẩm khác tại cửa hàng.
@@ -316,18 +316,16 @@ export default function SubscriptionsStorePage() {
                   return (
                     <article
                       key={plan.id}
-                      className={`neo-box flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${
-                        isFeaturedPlan ? "ring-2 ring-black" : ""
-                      }`}
+                      className={`neo-box flex h-full min-h-0 flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${isFeaturedPlan ? "ring-2 ring-black" : ""
+                        }`}
                     >
                       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                         <div className="flex shrink-0 items-center justify-between gap-2">
                           <span
-                            className={`inline-flex items-center gap-1 whitespace-nowrap border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase leading-normal ${
-                              isLifetime
+                            className={`inline-flex items-center gap-1 whitespace-nowrap border-2 border-black px-2 py-0.5 text-[10px] font-black uppercase leading-normal ${isLifetime
                                 ? "bg-primary text-black"
                                 : "bg-[#e3f5e9] text-black"
-                            }`}
+                              }`}
                           >
                             {isLifetime ? (
                               <>
@@ -355,9 +353,8 @@ export default function SubscriptionsStorePage() {
 
                         {plan.previewUrl && (
                           <div
-                            className={`relative mt-2 w-full overflow-hidden border-2 border-black bg-[#090d16] ${
-                              isViewportLocked ? "min-h-[200px] flex-1" : "h-56 sm:h-60"
-                            }`}
+                            className={`relative mt-2 w-full overflow-hidden border-2 border-black bg-[#090d16] ${isViewportLocked ? "min-h-[200px] flex-1" : "h-56 sm:h-60"
+                              }`}
                           >
                             <img
                               src={plan.previewUrl}
@@ -464,8 +461,8 @@ export default function SubscriptionsStorePage() {
                 onPageChange={changePage}
                 totalItems={plans.length}
                 pageSize={pageSize}
-                itemLabel="gói hội viên"
-                ariaLabel="Phân trang gói hội viên"
+                itemLabel="Bundle"
+                ariaLabel="Phân trang Bundle"
                 variant="neo"
                 alwaysShow
                 className="mt-auto shrink-0 py-2!"

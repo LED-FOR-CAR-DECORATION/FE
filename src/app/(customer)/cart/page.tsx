@@ -12,7 +12,7 @@ import NeoDialog from "@/components/ui/NeoDialog";
 import UndoToast from "@/components/ui/UndoToast";
 import { useUndoableDelete } from "@/lib/hooks/useUndoableDelete";
 import {
-  bundleIncludesCharacter,
+  BundleIncludesCharacter,
   effectiveCartMaxQuantity,
   isCartItemOutOfStock,
   maxQuantityOf,
@@ -69,8 +69,8 @@ export default function CartPage() {
   const activeItems = visibleItems.filter((item) => !isCartItemOutOfStock(item));
   const outOfStockItems = visibleItems.filter((item) => isCartItemOutOfStock(item));
 
-  // Only for an older BE whose cart has no `maxQuantity`: read each bundle once (cached) to know if it has a character.
-  const legacyBundles = visibleItems.filter((item) => item.productType === "BUNDLE" && item.maxQuantity === undefined);
+  // Only for an older BE whose cart has no `maxQuantity`: read each Bundle once (cached) to know if it has a character.
+  const legacyBundles = visibleItems.filter((item) => item.productType === "Bundle" && item.maxQuantity === undefined);
   const legacyBundleDetails = useQueries({
     queries: legacyBundles.map((item) => ({
       queryKey: queryKeys.store.productDetail(item.productId ?? item.id),
@@ -81,7 +81,7 @@ export default function CartPage() {
   const legacyBundleHasCharacter = new Map(
     legacyBundles.map((item, index) => {
       const detail = legacyBundleDetails[index]?.data;
-      return [item.id, detail ? bundleIncludesCharacter(detail) : false] as const;
+      return [item.id, detail ? BundleIncludesCharacter(detail) : false] as const;
     }),
   );
   const lineTypeMax = (item: (typeof items)[number]) =>
@@ -371,9 +371,8 @@ export default function CartPage() {
                           <button
                             type="button"
                             onClick={() => handleIncrementItem(item)}
-                            className={`cursor-pointer w-9 border-l-2 border-black hover:bg-gray-100 ${
-                              atMaxStock ? "bg-gray-50 text-text-muted" : ""
-                            }`}
+                            className={`cursor-pointer w-9 border-l-2 border-black hover:bg-gray-100 ${atMaxStock ? "bg-gray-50 text-text-muted" : ""
+                              }`}
                             aria-label="Tăng số lượng"
                           >
                             <Plus size={14} className="mx-auto" />
@@ -528,11 +527,10 @@ export default function CartPage() {
               return (
                 <div
                   key={`${adj.cartItemId}-${adj.productId}`}
-                  className={`flex items-start gap-3 border-2 p-3 text-sm ${
-                    isOos
-                      ? "border-red-600 bg-red-50 text-red-900"
-                      : "border-black bg-amber-50 text-black"
-                  }`}
+                  className={`flex items-start gap-3 border-2 p-3 text-sm ${isOos
+                    ? "border-red-600 bg-red-50 text-red-900"
+                    : "border-black bg-amber-50 text-black"
+                    }`}
                 >
                   <AlertTriangle
                     size={18}

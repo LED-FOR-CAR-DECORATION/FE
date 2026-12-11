@@ -43,7 +43,7 @@ export type RevenueSourceItem = {
      */
     itemName?: string;
     /**
-     * Category code (HARDWARE, COMMISSION, BUNDLE, CHARACTER, SUBSCRIPTION, MIXED)
+     * Category code (HARDWARE, COMMISSION, Bundle, CHARACTER, SUBSCRIPTION, MIXED)
      */
     category?: string;
     /**

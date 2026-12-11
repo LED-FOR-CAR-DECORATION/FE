@@ -39,7 +39,7 @@ export namespace CreateSignedUploadUrlRequest {
         CHARACTER_ASSET = 'CHARACTER_ASSET',
         STORE_PRODUCT = 'STORE_PRODUCT',
         PRODUCT_LED = 'PRODUCT_LED',
-        PRODUCT_BUNDLE = 'PRODUCT_BUNDLE',
+        PRODUCT_Bundle = 'PRODUCT_Bundle',
         PRODUCT_SUBSCRIPTION = 'PRODUCT_SUBSCRIPTION',
     }
 }

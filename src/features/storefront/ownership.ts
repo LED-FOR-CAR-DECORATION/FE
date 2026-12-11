@@ -1,6 +1,6 @@
 import type { CatalogProduct } from "@/features/cart/catalog";
 import type { CustomerActiveSubscription, CustomerGalleryItem } from "@/lib/api/customerCharacters";
-import { computeBundlePricing } from "./bundlePricing";
+import { computeBundlePricing } from "./BundlePricing";
 
 /** Quyền sở hữu nhân vật và mọi gói còn hiệu lực do API trả về. */
 export function isProductOwned(
@@ -16,8 +16,8 @@ export function isProductOwned(
     return activeSubscriptions.some((subscription) => subscription.productId === Number(product.id) ||
       (product.subscriptionDetails?.planCode != null && subscription.planCode === product.subscriptionDetails.planCode));
   }
-  if (product.productType === "BUNDLE") {
-    return computeBundlePricing(product.bundleDetails, product.price, ownedCharacters).isFullyOwned;
+  if (product.productType === "Bundle") {
+    return computeBundlePricing(product.BundleDetails, product.price, ownedCharacters).isFullyOwned;
   }
   return false;
 }

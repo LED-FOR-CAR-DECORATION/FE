@@ -21,7 +21,7 @@ export default function ShippingReturnsPage() {
         <ul>
           <li>Sau khi nhân viên xác nhận đơn, thiết bị được giao qua đối tác Ahamove tới địa chỉ bạn đã chọn.</li>
           <li>Trạng thái giao hàng được cập nhật trong <Link href={ROUTES.profile.orders}>Đơn mua</Link>.</li>
-          <li>Nhân vật, gói hội viên và commission là sản phẩm số, không cần giao hàng: chúng xuất hiện trong tài khoản của bạn.</li>
+          <li>Nhân vật, Bundle và commission là sản phẩm số, không cần giao hàng: chúng xuất hiện trong tài khoản của bạn.</li>
         </ul>
       </InfoSection>
       <InfoSection id="warranty" title="Bảo hành">
@@ -33,7 +33,7 @@ export default function ShippingReturnsPage() {
       <InfoSection id="returns" title="Đổi trả">
         <ul>
           <li>Thiết bị lỗi do nhà sản xuất được xử lý theo bảo hành. Vui lòng <Link href={ROUTES.contact}>liên hệ</Link> trước khi gửi trả thiết bị.</li>
-          <li>Sản phẩm số (nhân vật, gói hội viên) không đổi trả sau khi đã giao vào tài khoản.</li>
+          <li>Sản phẩm số (nhân vật, Bundle) không đổi trả sau khi đã giao vào tài khoản.</li>
           <li>Commission: bạn có 7 ngày để chấp nhận hoặc yêu cầu chỉnh sửa bản xem trước; sau khi chấp nhận hoặc quá hạn, commission được xem là hoàn tất.</li>
         </ul>
       </InfoSection>

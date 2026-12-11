@@ -25,7 +25,7 @@ import { getSessionToken } from "../auth/session";
 export function mapBackendProductType(type?: string): ProductType {
   if (type === "LED" || type === "LED_MODEL") return "LED_MODEL";
   if (type === "CHARACTER") return "CHARACTER";
-  if (type === "BUNDLE") return "BUNDLE";
+  if (type === "Bundle") return "Bundle";
   if (type === "SUBSCRIPTION") return "SUBSCRIPTION";
   return "LED_MODEL";
 }
@@ -36,7 +36,7 @@ export function mapFrontendToBackendProductType(
   if (!type || type === "all") return undefined;
   if (type === "LED_MODEL") return ProductFilterRequest.productType.LED;
   if (type === "CHARACTER") return ProductFilterRequest.productType.CHARACTER;
-  if (type === "BUNDLE") return ProductFilterRequest.productType.BUNDLE;
+  if (type === "Bundle") return ProductFilterRequest.productType.Bundle;
   if (type === "SUBSCRIPTION") return ProductFilterRequest.productType.SUBSCRIPTION;
   return undefined;
 }
@@ -48,7 +48,7 @@ type ProductItemWithPlan = ProductItem & {
   subscriptionDetails?: ProductDetailResponse["subscriptionDetails"];
   ledDetails?: ProductDetailResponse["ledDetails"];
   characterDetails?: ProductDetailResponse["characterDetails"];
-  bundleDetails?: ProductDetailResponse["bundleDetails"];
+  BundleDetails?: ProductDetailResponse["BundleDetails"];
 };
 
 type ProductDetailWithStock = ProductDetailResponse & {
@@ -89,7 +89,7 @@ export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProdu
         : {}),
     ...(item.ledDetails ? { ledDetails: item.ledDetails } : {}),
     ...(item.characterDetails ? { characterDetails: item.characterDetails } : {}),
-    ...(item.bundleDetails ? { bundleDetails: item.bundleDetails } : {}),
+    ...(item.BundleDetails ? { BundleDetails: item.BundleDetails } : {}),
     ...(item.subscriptionDetails ? { subscriptionDetails: item.subscriptionDetails } : {}),
   };
 }
@@ -105,7 +105,7 @@ export function mapRecommendedItemToCatalog(item: RecommendedProductApiItem): Re
 }
 
 export function mapProductDetailToCatalog(detail: ProductDetailWithStock): CatalogProduct {
-  const components: CatalogProduct[] | undefined = detail.bundleDetails?.items?.map((bItem, idx) => ({
+  const components: CatalogProduct[] | undefined = detail.BundleDetails?.items?.map((bItem, idx) => ({
     id: String(bItem.productId ?? bItem.modelId ?? bItem.versionId ?? idx),
     productId: bItem.productId ?? undefined,
     productType: bItem.itemType === "LED" ? "LED_MODEL" : "CHARACTER",
@@ -146,7 +146,7 @@ export function mapProductDetailToCatalog(detail: ProductDetailWithStock): Catal
     components,
     ledDetails: detail.ledDetails,
     characterDetails: detail.characterDetails,
-    bundleDetails: detail.bundleDetails,
+    BundleDetails: detail.BundleDetails,
     subscriptionDetails: detail.subscriptionDetails,
   };
 }
@@ -320,7 +320,7 @@ export interface ManagedStoreProductItem {
   productName: string;
   description?: string | null;
   rejectionReason?: string | null;
-  productType: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION";
+  productType: "LED" | "CHARACTER" | "Bundle" | "SUBSCRIPTION";
   status: BackendProductStatus;
   basePrice: number;
   thumbnailUrl?: string | null;
@@ -332,7 +332,7 @@ export interface ManagedStoreProductItem {
 }
 
 async function fetchManagedStoreProductsPage(params?: {
-  productType?: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION";
+  productType?: "LED" | "CHARACTER" | "Bundle" | "SUBSCRIPTION";
   status?: BackendProductStatus;
   page?: number;
   size?: number;
@@ -394,7 +394,7 @@ let managedDetailUnsupported = false;
  */
 export async function fetchManagedStoreProductDetail(
   productId: number,
-  fallbackType?: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION",
+  fallbackType?: "LED" | "CHARACTER" | "Bundle" | "SUBSCRIPTION",
 ): Promise<ManagedStoreProductItem | null> {
   if (!managedDetailUnsupported) {
     try {

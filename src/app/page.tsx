@@ -104,7 +104,7 @@ function pickFeaturedProducts(products: CatalogProduct[]): CatalogProduct[] {
   };
 
   pickFirst((p) => p.productType === "LED_MODEL");
-  pickFirst((p) => p.productType === "BUNDLE");
+  pickFirst((p) => p.productType === "Bundle");
   pickFirst((p) => p.productType === "CHARACTER");
   pickFirst((p) => p.productType === "CHARACTER");
 
@@ -209,7 +209,7 @@ function HeroShowcase({
 
   const firstLed = products.find((p) => p.productType === "LED_MODEL" && p.previewUrl);
   const firstCharacter = products.find((p) => p.productType === "CHARACTER" && p.previewUrl);
-  const firstBundle = products.find((p) => p.productType === "BUNDLE" && p.previewUrl);
+  const firstBundle = products.find((p) => p.productType === "Bundle" && p.previewUrl);
 
   const slideVisuals: Record<string, { product?: CatalogProduct; src: string | null; alt: string }> = {
     lumintra: {
@@ -358,11 +358,10 @@ function HeroShowcase({
                   onClick={() => goToSlide(index)}
                   aria-label={`Chuyển tới ${s.tag}`}
                   aria-pressed={isActive}
-                  className={`relative h-3 cursor-pointer overflow-hidden border-2 border-black transition-all ${
-                    isActive
-                      ? "w-12 bg-white shadow-[2px_2px_0_0_#000]"
-                      : "w-3 bg-white hover:bg-gray-100"
-                  }`}
+                  className={`relative h-3 cursor-pointer overflow-hidden border-2 border-black transition-all ${isActive
+                    ? "w-12 bg-white shadow-[2px_2px_0_0_#000]"
+                    : "w-3 bg-white hover:bg-gray-100"
+                    }`}
                 >
                   {isActive &&
                     (prefersReducedMotion ? (
@@ -483,7 +482,7 @@ export default function LandingPage() {
   }, [newLedArrivals, products]);
 
   const addProduct = async (product: CatalogProduct) => {
-    if (product.productType === "LED_MODEL" || product.productType === "BUNDLE") {
+    if (product.productType === "LED_MODEL" || product.productType === "Bundle") {
       setModalProduct(product);
       return;
     }
@@ -639,9 +638,8 @@ export default function LandingPage() {
                           onClick={() => setBestSellerPage(idx)}
                           aria-label={`Chuyển đến nhóm bán chạy ${idx + 1}`}
                           aria-current={active ? "true" : undefined}
-                          className={`h-2.5 cursor-pointer border-2 border-black transition-all ${
-                            active ? "w-10 bg-primary" : "w-2.5 bg-white hover:bg-primary/40"
-                          }`}
+                          className={`h-2.5 cursor-pointer border-2 border-black transition-all ${active ? "w-10 bg-primary" : "w-2.5 bg-white hover:bg-primary/40"
+                            }`}
                         />
                       );
                     })}
@@ -695,7 +693,7 @@ export default function LandingPage() {
               <div>
                 <Crown size={24} className="text-black" />
                 <h2 className="mt-3 text-xl font-black uppercase text-black">
-                  Gói hội viên Lumintra
+                  Bundle Lumintra
                 </h2>
                 <p className="mt-1.5 text-sm font-medium text-black/85">
                   Mở rộng giới hạn mẫu chữ, bản DIY tự vẽ trên ứng dụng điện thoại và cộng thêm lượt chỉnh sửa thiết kế riêng.
@@ -706,7 +704,7 @@ export default function LandingPage() {
                   href={ROUTES.subscriptions}
                   className="btn-secondary inline-flex min-h-11 items-center gap-2 text-xs font-black uppercase"
                 >
-                  <span>Xem gói hội viên</span>
+                  <span>Xem Bundle</span>
                   <ArrowRight size={15} />
                 </Link>
               </div>

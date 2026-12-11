@@ -27,8 +27,8 @@ describe("quyền sở hữu trên thẻ sản phẩm", () => {
   });
   it("giữ quy tắc gói nhân vật đã sở hữu toàn bộ và gói kèm LED", () => {
     const character = { productId: 5, characterId: 7, itemType: "CHARACTER", quantity: 1, unitPrice: 50000 };
-    const bundle = { id: "30", productType: "BUNDLE", price: 45000, bundleDetails: { items: [character] } };
-    assert.equal(isProductOwned(bundle, owned, []), true);
-    assert.equal(isProductOwned({ ...bundle, bundleDetails: { items: [character, { productId: 12, itemType: "LED", quantity: 1, unitPrice: 150000 }] } }, owned, []), false);
+    const Bundle = { id: "30", productType: "Bundle", price: 45000, BundleDetails: { items: [character] } };
+    assert.equal(isProductOwned(Bundle, owned, []), true);
+    assert.equal(isProductOwned({ ...Bundle, BundleDetails: { items: [character, { productId: 12, itemType: "LED", quantity: 1, unitPrice: 150000 }] } }, owned, []), false);
   });
 });

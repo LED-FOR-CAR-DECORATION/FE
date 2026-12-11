@@ -41,6 +41,8 @@ export namespace CreateSignedUploadUrlRequest {
         PRODUCT_LED = 'PRODUCT_LED',
         PRODUCT_BUNDLE = 'PRODUCT_BUNDLE',
         PRODUCT_SUBSCRIPTION = 'PRODUCT_SUBSCRIPTION',
+        PROFILE_AVATAR = 'PROFILE_AVATAR',
+        PROFILE_COVER = 'PROFILE_COVER',
     }
 }
 

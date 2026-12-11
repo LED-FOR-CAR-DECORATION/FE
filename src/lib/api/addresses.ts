@@ -1,4 +1,5 @@
-import { UserAddressesService, UserProfileService } from "@/api_client";
+import { OpenAPI, UserAddressesService, UserProfileService, type CurrentProfileResponse } from "@/api_client";
+import { request } from "@/api_client/core/request";
 import type { Address, AddressFormData } from "@/features/address/types";
 import "./client";
 import { normalizeVnMobile } from "@/lib/validation/contact";
@@ -69,6 +70,17 @@ export async function apiSetDefaultAddress(addressId: string | number): Promise<
 
 export async function apiGetMyProfile() {
   const res = await UserProfileService.me();
+  return res.data;
+}
+
+/** Đặt hoặc xóa (null) ảnh bìa; chỉ đổi ảnh bìa, giữ nguyên họ tên, số điện thoại và avatar. */
+export async function apiUpdateMyCover(coverUrl: string | null): Promise<CurrentProfileResponse | undefined> {
+  const res = await request<{ data?: CurrentProfileResponse }>(OpenAPI, {
+    method: "PUT",
+    url: "/api/users/me/cover",
+    body: { cover: coverUrl },
+    mediaType: "application/json",
+  });
   return res.data;
 }
 

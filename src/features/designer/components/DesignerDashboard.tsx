@@ -25,7 +25,7 @@ import {
 import { useDashboardRowLimit } from "@/features/designer/hooks/useResponsiveGrid";
 import CreateCharacterModal from "@/features/designer/components/CreateCharacterModal";
 import { getCharacterArtwork } from "@/features/designer/character-artwork";
-import { linkedCommissionId, stripCommissionMarker } from "@/features/designer/commission-link";
+import { linkedCommissionId } from "@/features/designer/commission-link";
 import {
   getRecentCharacterAccessMap,
   getStudioDraftMeta,
@@ -46,7 +46,7 @@ const TODO_STATUSES = [
   "AWAITING_ESTIMATE",
 ] as const;
 
-const RECENT_CHARACTER_LIMIT = 5;
+const RECENT_CHARACTER_LIMIT = 6;
 const DASHBOARD_CHARACTER_FETCH_SIZE = 50;
 
 type CommissionFilterTab = "ALL" | "URGENT" | "IN_PROGRESS";
@@ -112,7 +112,27 @@ function formatSlaBadge(
 function getCommissionActionLabel(status: string): string {
   if (status === "AWAITING_ESTIMATE") return "Ước lượng";
   if (status === "INTERNAL_REVISION_REQUIRED") return "Sửa ngay";
-  return "Vẽ & Nộp";
+  return "Vẽ và nộp";
+}
+
+function commissionFacts(item: CommissionQueueItem): string {
+  return [
+    `#${item.commissionId}`,
+    item.customerName ?? "Khách hàng",
+    item.targetMatrixDimensions,
+    typeof item.revisionsUsed === "number" && typeof item.maxRevisions === "number" && item.revisionsUsed > 0
+      ? `Đã sửa ${item.revisionsUsed}/${item.maxRevisions} lượt`
+      : null,
+  ].filter(Boolean).join(" · ");
+}
+
+function CommissionStatusTag({ item }: { item: CommissionQueueItem }) {
+  const tone = item.status === "INTERNAL_REVISION_REQUIRED" ? "bg-red-200" : item.status === "AWAITING_ESTIMATE" ? "bg-amber-200" : "bg-white";
+  return (
+    <span className={`border-2 border-black px-2 py-0.5 text-xs font-bold text-black ${tone}`}>
+      {COMMISSION_STATUS_LABELS[item.status] ?? item.status}
+    </span>
+  );
 }
 
 function useAssignedTodoQueue(ready: boolean) {
@@ -167,7 +187,7 @@ function useAssignedTodoQueue(ready: boolean) {
       })
       .catch((failure) => {
         if (active && !isRequestCancelled(failure)) {
-          setError(getApiErrorMessage(failure, "Không tải được commission được phân công."));
+          setError(getApiErrorMessage(failure, "Không tải được yêu cầu được giao."));
           setLoading(false);
         }
       });
@@ -274,21 +294,24 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
   );
   const latestDraftChar = draftEntries[0]?.char ?? null;
 
-  // Commission filter views
-  const urgentCommissions = useMemo(
-    () => allTodoItems.filter(isUrgentCommission),
-    [allTodoItems],
+  // allTodoItems đã xếp theo độ gấp: việc đầu tiên được nêu riêng, phần còn lại vào hàng đợi.
+  const nextItem = allTodoItems[0] ?? null;
+  const queue = useMemo(() => allTodoItems.slice(1), [allTodoItems]);
+  const urgentCount = useMemo(() => allTodoItems.filter(isUrgentCommission).length, [allTodoItems]);
+  const queueFilters = useMemo(
+    () =>
+      [
+        { key: "ALL" as const, label: "Tất cả", count: queue.length },
+        { key: "URGENT" as const, label: "Gấp", count: queue.filter(isUrgentCommission).length },
+        { key: "IN_PROGRESS" as const, label: "Đang vẽ", count: queue.filter((item) => item.status === "IN_PROGRESS").length },
+      ].filter((filter) => filter.count > 0),
+    [queue],
   );
-  const inProgressCommissions = useMemo(
-    () => allTodoItems.filter((item) => item.status === "IN_PROGRESS"),
-    [allTodoItems],
-  );
-
   const filteredTodoItems = useMemo(() => {
-    if (commissionFilter === "URGENT") return urgentCommissions;
-    if (commissionFilter === "IN_PROGRESS") return inProgressCommissions;
-    return allTodoItems;
-  }, [allTodoItems, urgentCommissions, inProgressCommissions, commissionFilter]);
+    if (commissionFilter === "URGENT") return queue.filter(isUrgentCommission);
+    if (commissionFilter === "IN_PROGRESS") return queue.filter((item) => item.status === "IN_PROGRESS");
+    return queue;
+  }, [queue, commissionFilter]);
 
   const safeTodoTotalPages = Math.max(1, Math.ceil(filteredTodoItems.length / rowLimit));
   const safeTodoPage = Math.min(todoPage, safeTodoTotalPages - 1);
@@ -303,399 +326,244 @@ function DashboardContent({ rowLimit, ready }: { rowLimit: number; ready: boolea
     }
   }, [todoPage, safeTodoTotalPages]);
 
-  const todoRangeStart = filteredTodoItems.length === 0 ? 0 : safeTodoPage * rowLimit + 1;
-  const todoRangeEnd =
-    filteredTodoItems.length === 0 || pagedTodoItems.length === 0
-      ? 0
-      : Math.min(filteredTodoItems.length, todoRangeStart + pagedTodoItems.length - 1);
-
   return (
-    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-3 font-sans text-black">
-      {/* Header */}
-      <header className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div className="manager-neo-dashboard viewport-lock-xl flex w-full flex-col gap-4 font-sans text-black">
+      <header className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="pt-0.5 text-xl font-black uppercase leading-tight tracking-tight text-black sm:text-2xl">
-            Tổng quan thiết kế
-          </h1>
-          <p className="mt-0.5 text-xs text-black/75 sm:text-sm">
-            Theo dõi nhanh các yêu cầu thiết kế cần làm và 5 nhân vật bạn vừa truy cập gần đây.
+          <h1 className="pt-0.5 text-2xl font-black uppercase leading-tight tracking-tight text-black">Tổng quan thiết kế</h1>
+          <p className="mt-0.5 text-sm font-medium text-black/70">
+            {todoLoading
+              ? "Đang tải yêu cầu được giao…"
+              : commissionError
+                ? "Chưa tải được yêu cầu được giao."
+                : allTodoItems.length === 0
+                  ? "Bạn không có yêu cầu nào đang chờ."
+                  : `Bạn có ${allTodoItems.length} yêu cầu cần làm${urgentCount > 0 ? `, ${urgentCount} yêu cầu gấp` : ""}.`}
           </p>
         </div>
-
         <div className="flex flex-wrap items-center gap-2">
           {latestDraftChar && (
             <Link
               href={studioPath(latestDraftChar.characterId)}
               onClick={() => recordRecentCharacterAccess(latestDraftChar.characterId)}
-              className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fef08a] px-3 py-1.5 text-xs font-black text-black shadow-[2px_2px_0_0_#000] transition hover:-translate-y-0.5"
-              title={`Mở lại bản nháp "${latestDraftChar.characterName}" trong Studio`}
+              className="btn-secondary inline-flex min-h-10 items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
+              title={`Mở lại bản nháp "${latestDraftChar.characterName}" trong trình vẽ`}
             >
-              <PenTool size={13} aria-hidden="true" />
-              <span className="max-w-[160px] truncate">
-                Vẽ tiếp: {latestDraftChar.characterName}
-              </span>
+              <PenTool size={14} aria-hidden="true" />
+              <span className="max-w-[180px] truncate">Vẽ tiếp: {latestDraftChar.characterName}</span>
             </Link>
           )}
           <button
             type="button"
             onClick={() => setCreatePresetSize("32x32")}
-            className="btn-primary inline-flex cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
+            className="btn-primary inline-flex min-h-10 cursor-pointer items-center gap-1.5 px-3.5 py-1.5 text-xs font-black"
           >
-            <Plus size={14} strokeWidth={2.75} aria-hidden="true" />
-            Tạo nhân vật mới
+            <Plus size={15} strokeWidth={2.75} aria-hidden="true" /> Tạo nhân vật mới
           </button>
         </div>
       </header>
 
-      {/* Main 2-Column Workspace: Left = Priority Design Request Queue, Right = 5 Recently Accessed Characters */}
-      <div className="grid min-h-0 flex-1 gap-4 xl:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] xl:grid-rows-[minmax(0,1fr)]">
-        {/* Left Column: Design Request To-do Queue sorted by Urgency + SLA */}
-        <section className="neo-box-no-hover flex min-h-0 flex-col bg-white">
-          <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-black px-3.5 py-2.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h2 className="mr-1 text-xs font-black uppercase tracking-wider text-black">
-                Yêu cầu thiết kế cần làm
-              </h2>
-              {(
-                [
-                  { key: "ALL" as const, label: `Tất cả (${allTodoItems.length})` },
-                  { key: "URGENT" as const, label: `Gấp (${urgentCommissions.length})` },
-                  { key: "IN_PROGRESS" as const, label: `Đang vẽ (${inProgressCommissions.length})` },
-                ] as const
-              ).map((tab) => {
-                const active = commissionFilter === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => {
-                      setCommissionFilter(tab.key);
-                      setTodoPage(0);
-                    }}
-                    className={`cursor-pointer border border-black px-2 py-0.5 text-[10px] uppercase transition ${active
-                        ? "bg-primary font-black text-black shadow-[1px_1px_0_0_#000]"
-                        : "bg-white font-bold text-black hover:bg-gray-100"
-                      }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <Link
-              href={ROUTES.designer.commissions}
-              className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-primary-ink hover:underline"
-            >
-              Xem bảng <ArrowRight size={12} />
-            </Link>
-          </header>
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-            {commissionError ? (
-              <p className="m-3 flex items-center gap-2 border-2 border-black bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
-                <AlertCircle size={14} /> {commissionError}
-              </p>
-            ) : todoLoading ? (
-              <div className="divide-y divide-gray-200">
-                {Array.from({ length: rowLimit }).map((_, idx) => (
-                  <div key={idx} className="flex items-center gap-2.5 px-3.5 py-2.5">
-                    <div className="h-9 w-9 shrink-0 animate-pulse border-2 border-black bg-gray-200" />
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="h-3 w-40 animate-pulse bg-gray-200" />
-                      <div className="h-2.5 w-28 animate-pulse bg-gray-100" />
-                    </div>
-                    <div className="h-5 w-16 shrink-0 animate-pulse border border-black bg-gray-200" />
+      <div className="grid min-h-0 flex-1 gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-rows-[minmax(0,1fr)]">
+        {/* Trái: một việc nên làm trước, rồi hàng đợi còn lại. */}
+        <div className="flex min-h-0 flex-col gap-4 xl:pb-1">
+          {commissionError ? (
+            <p role="alert" className="flex items-center gap-2 border-2 border-black bg-red-50 px-4 py-3 text-sm font-bold text-red-700">
+              <AlertCircle size={16} className="shrink-0" /> {commissionError}
+            </p>
+          ) : todoLoading ? (
+            <div aria-hidden="true" className="h-44 shrink-0 animate-pulse border-2 border-black/20 bg-gray-100" />
+          ) : nextItem ? (
+            <section aria-label="Nên làm trước" className="shrink-0 border-2 border-black bg-primary p-4 shadow-[4px_4px_0_0_#000] sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm font-black text-black">Nên làm trước</p>
+                <CommissionStatusTag item={nextItem} />
+              </div>
+              <h2 className="mt-2 line-clamp-2 break-words text-xl font-black leading-snug text-black">{nextItem.title}</h2>
+              <p className="mt-1 text-sm font-medium text-black/80">{commissionFacts(nextItem)}</p>
+              <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
+                {nextItem.slaDueAt || nextItem.isSlaOverdue ? (
+                  <div className="border-2 border-black bg-white px-3 py-1.5 [&_span]:text-xs! [&>span]:mt-0!">
+                    <CommissionDeadline dueAt={nextItem.slaDueAt} overdue={nextItem.isSlaOverdue} status={nextItem.status} />
                   </div>
-                ))}
+                ) : (
+                  <p className="text-sm font-medium text-black/80">Chưa đặt hạn nộp</p>
+                )}
+                <Link
+                  href={designerCommissionPath(nextItem.commissionId)}
+                  className="inline-flex min-h-11 items-center gap-2 border-2 border-black bg-black px-5 text-sm font-black text-white hover:bg-neutral-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                >
+                  {getCommissionActionLabel(nextItem.status)} <ArrowRight size={16} aria-hidden="true" />
+                </Link>
               </div>
-            ) : pagedTodoItems.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-6 text-center">
-                <CheckCircle2 size={24} className="text-primary-ink" />
-                <p className="text-xs font-black uppercase text-black">
-                  {commissionFilter === "URGENT"
-                    ? "Không có yêu cầu gấp"
-                    : "Không có việc tồn đọng"}
-                </p>
-                <p className="text-[11px] font-medium text-text-muted">
-                  Yêu cầu thiết kế mới được phân công sẽ hiện tại đây theo độ ưu tiên hạn hoàn thành.
-                </p>
-              </div>
-            ) : (
-              <ul className="divide-y divide-gray-200">
-                {pagedTodoItems.map((item) => {
-                  const sla = formatSlaBadge(item, nowMs);
-                  const urgent = isUrgentCommission(item);
-                  const revisionLabel =
-                    typeof item.revisionsUsed === "number" && typeof item.maxRevisions === "number"
-                      ? `Sửa ${item.revisionsUsed}/${item.maxRevisions}`
-                      : null;
+            </section>
+          ) : (
+            <section className="flex flex-1 flex-col items-center justify-center gap-2 border-2 border-black bg-white p-8 text-center">
+              <CheckCircle2 size={32} className="text-primary-ink" aria-hidden="true" />
+              <h2 className="text-base font-black text-black">Đã làm xong mọi yêu cầu</h2>
+              <p className="max-w-xs text-sm font-medium text-black/65">Yêu cầu mới được giao cho bạn sẽ hiện ở đây.</p>
+            </section>
+          )}
 
-                  return (
-                    <li key={item.commissionId}>
-                      <Link
-                        href={designerCommissionPath(item.commissionId)}
-                        className={`group flex items-center gap-2.5 px-3.5 py-2.5 transition hover:bg-[#eef8f0] ${item.isSlaOverdue ? "bg-red-50/50" : ""
-                          }`}
-                      >
-                        <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center border-2 border-black font-mono text-[10px] font-black text-black ${urgent ? "bg-[#fee2e2]" : "bg-primary"
-                            }`}
-                        >
-                          #{item.commissionId}
-                        </span>
+          {(todoLoading || queue.length > 0) && !commissionError && (
+            <section className="neo-box-no-hover flex min-h-0 flex-col bg-white">
+              <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-black px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="mr-1 text-base font-black text-black">Tiếp theo</h2>
+                  {queueFilters.length > 2 && queueFilters.map(({ key, label, count }) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={commissionFilter === key}
+                      onClick={() => { setCommissionFilter(key); setTodoPage(0); }}
+                      className={`min-h-8 cursor-pointer border-2 border-black px-2.5 text-xs font-bold text-black ${commissionFilter === key ? "bg-primary" : "bg-white hover:bg-gray-100"}`}
+                    >
+                      {label} ({count})
+                    </button>
+                  ))}
+                </div>
+                <Link href={ROUTES.designer.commissions} className="inline-flex items-center gap-1 text-xs font-black text-primary-ink hover:underline">
+                  Xem tất cả <ArrowRight size={13} aria-hidden="true" />
+                </Link>
+              </header>
 
-                        <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-xs font-black text-black group-hover:underline">
-                              {item.title}
-                            </span>
-                            {sla && (
-                              <span
-                                className={`inline-flex shrink-0 items-center gap-0.5 border border-black px-1.5 py-0.2 text-[9px] font-black uppercase tabular-nums ${sla.tone === "danger"
-                                    ? "bg-red-300 text-black"
-                                    : sla.tone === "warning"
-                                      ? "bg-amber-200 text-black"
-                                      : "bg-gray-100 text-black"
-                                  }`}
-                              >
-                                {sla.tone === "danger" && (
-                                  <AlertTriangle size={9} aria-hidden="true" />
-                                )}
-                                {sla.label}
-                              </span>
-                            )}
-                          </span>
-
-                          <span className="mt-0.5 block truncate text-[11px] font-medium text-text-muted">
-                            {item.customerName ?? "Khách hàng"}
-                            {item.targetMatrixDimensions ? ` · ${item.targetMatrixDimensions}` : ""}
-                            {revisionLabel ? ` · ${revisionLabel}` : ""}
-                          </span>
-                          <CommissionDeadline dueAt={item.slaDueAt} overdue={item.isSlaOverdue} status={item.status} />
-                        </span>
-
-                        <span className="flex shrink-0 flex-col items-end gap-1">
-                          <span
-                            className={`border border-black px-1.5 py-0.5 text-[9px] font-black uppercase text-black ${item.status === "INTERNAL_REVISION_REQUIRED"
-                                ? "bg-red-200"
-                                : item.status === "AWAITING_ESTIMATE"
-                                  ? "bg-amber-200"
-                                  : "bg-sky-100"
-                              }`}
+              <div className="min-h-0 overflow-y-auto">
+                {todoLoading ? (
+                  <div aria-hidden="true" className="divide-y-2 divide-black/10">
+                    {Array.from({ length: 3 }).map((_, index) => (
+                      <div key={index} className="space-y-2 px-4 py-3.5">
+                        <div className="h-3.5 w-48 animate-pulse bg-gray-200" />
+                        <div className="h-3 w-32 animate-pulse bg-gray-100" />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <ul className="divide-y-2 divide-black/10">
+                    {pagedTodoItems.map((item) => {
+                      const sla = formatSlaBadge(item, nowMs);
+                      return (
+                        <li key={item.commissionId}>
+                          <Link
+                            href={designerCommissionPath(item.commissionId)}
+                            className="group flex items-center gap-3 px-4 py-3 hover:bg-[#eef8f0] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black"
                           >
-                            {COMMISSION_STATUS_LABELS[item.status] ?? item.status}
-                          </span>
-                          <span className="inline-flex items-center gap-0.5 text-[10px] font-black uppercase text-primary-ink group-hover:underline">
-                            {getCommissionActionLabel(item.status)}
-                            <ArrowRight size={10} aria-hidden="true" />
-                          </span>
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-bold text-black group-hover:underline">{item.title}</span>
+                              <span className="mt-0.5 block truncate text-xs font-medium text-black/65">{commissionFacts(item)}</span>
+                            </span>
+                            <span className="flex shrink-0 flex-col items-end gap-1">
+                              {item.status !== "IN_PROGRESS" && <CommissionStatusTag item={item} />}
+                              {sla && (
+                                <span className={`inline-flex items-center gap-1 text-xs font-bold tabular-nums ${sla.tone === "danger" ? "text-red-700" : sla.tone === "warning" ? "text-amber-800" : "text-black/70"}`}>
+                                  {sla.tone === "danger" && <AlertTriangle size={12} aria-hidden="true" />}
+                                  {sla.label}
+                                </span>
+                              )}
+                            </span>
+                            <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-black/50 group-hover:text-black" />
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
 
-          <div className="mt-auto flex shrink-0 items-center justify-between gap-2 border-t-2 border-black bg-[#f7fbf8] px-3.5 py-2 text-[11px]">
-            <span className="font-bold text-black">
-              {filteredTodoItems.length > 0
-                ? `${todoRangeStart}–${todoRangeEnd} / ${filteredTodoItems.length} · `
-                : ""}
-              Trang <strong className="font-mono">{safeTodoPage + 1}</strong> / {safeTodoTotalPages}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={todoLoading || safeTodoPage <= 0}
-                onClick={() => setTodoPage((p) => Math.max(0, p - 1))}
-                className="btn-secondary inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-black uppercase disabled:opacity-40"
-              >
-                <ChevronLeft size={12} /> Trước
-              </button>
-              <button
-                type="button"
-                disabled={todoLoading || safeTodoPage >= safeTodoTotalPages - 1}
-                onClick={() => setTodoPage((p) => Math.min(safeTodoTotalPages - 1, p + 1))}
-                className="btn-secondary inline-flex items-center gap-0.5 px-2 py-0.5 text-[11px] font-black uppercase disabled:opacity-40"
-              >
-                Sau <ChevronRight size={12} />
-              </button>
-            </div>
-          </div>
-        </section>
+              {safeTodoTotalPages > 1 && (
+                <div className="flex shrink-0 items-center justify-between gap-2 border-t-2 border-black px-4 py-2 text-xs">
+                  <span className="font-bold text-black">Trang {safeTodoPage + 1}/{safeTodoTotalPages}</span>
+                  <div className="flex items-center gap-1.5">
+                    <button type="button" disabled={safeTodoPage <= 0} onClick={() => setTodoPage(safeTodoPage - 1)}
+                      className="btn-secondary inline-flex min-h-8 items-center gap-0.5 px-2! py-0.5! text-xs font-bold disabled:opacity-40">
+                      <ChevronLeft size={13} /> Trước
+                    </button>
+                    <button type="button" disabled={safeTodoPage >= safeTodoTotalPages - 1} onClick={() => setTodoPage(safeTodoPage + 1)}
+                      className="btn-secondary inline-flex min-h-8 items-center gap-0.5 px-2! py-0.5! text-xs font-bold disabled:opacity-40">
+                      Sau <ChevronRight size={13} />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+        </div>
 
-        {/* Right Column: Top 5 Recently Accessed Characters */}
-        <section className="neo-box-no-hover flex min-h-0 flex-col bg-white">
-          <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b-2 border-black px-3.5 py-2.5">
-            <div className="flex items-center gap-2">
-              <h2 className="text-xs font-black uppercase tracking-wider text-black">
-                Nhân vật mới truy cập gần đây
-              </h2>
-              <span className="border border-black bg-primary/25 px-1.5 py-0.5 font-mono text-[10px] font-black text-black">
-                {loading ? "…" : `${recentCharacters.length}/${RECENT_CHARACTER_LIMIT}`}
-              </span>
-            </div>
-
-            <Link
-              href={ROUTES.designer.characters}
-              className="inline-flex items-center gap-1 text-[11px] font-black uppercase text-primary-ink hover:underline"
-            >
-              Xem tất cả <ArrowRight size={12} />
+        {/* Phải: tranh vẽ gần đây, ảnh lớn để nhận ra ngay. */}
+        <section className="flex min-h-0 flex-col gap-3">
+          <header className="flex shrink-0 items-center justify-between gap-2">
+            <h2 className="text-base font-black text-black">Nhân vật gần đây</h2>
+            <Link href={ROUTES.designer.characters} className="inline-flex items-center gap-1 text-xs font-black text-primary-ink hover:underline">
+              Xem tất cả <ArrowRight size={13} aria-hidden="true" />
             </Link>
           </header>
 
           {error && (
-            <p className="m-3 flex items-center gap-2 border-2 border-black bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
-              <AlertCircle size={14} /> {error}
+            <p role="alert" className="flex items-center gap-2 border-2 border-black bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
+              <AlertCircle size={16} className="shrink-0" /> {error}
             </p>
           )}
 
-          {/* Table Header */}
-          <div className="grid shrink-0 grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-black/15 bg-[#f7fbf8] px-3.5 py-1.5 text-[10px] font-black uppercase tracking-wider text-text-muted sm:grid-cols-[minmax(0,1fr)_130px_115px]">
-            <span>Nhân vật</span>
-            <span className="hidden sm:block">Tiến độ</span>
-            <span className="text-right">Thao tác / Truy cập</span>
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <div className="min-h-0 flex-1 overflow-y-auto pb-1 pr-1">
             {loading ? (
-              <div className="divide-y divide-gray-200">
-                {Array.from({ length: RECENT_CHARACTER_LIMIT }).map((_, idx) => (
-                  <div key={idx} className="flex items-center gap-3 px-3.5 py-2.5">
-                    <div className="h-9 w-9 shrink-0 animate-pulse border border-black bg-gray-200" />
-                    <div className="flex-1 space-y-1">
-                      <div className="h-3 w-40 animate-pulse bg-gray-200" />
-                      <div className="h-2.5 w-24 animate-pulse bg-gray-100" />
-                    </div>
-                  </div>
+              <div aria-hidden="true" className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {Array.from({ length: RECENT_CHARACTER_LIMIT }).map((_, index) => (
+                  <div key={index} className="aspect-[4/5] animate-pulse border-2 border-black/20 bg-gray-100" />
                 ))}
               </div>
             ) : recentCharacters.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-1.5 p-8 text-center">
-                <Palette size={24} className="text-black/40" />
-                <p className="text-xs font-black uppercase text-black">
-                  Chưa có nhân vật nào gần đây
-                </p>
-                <p className="text-[11px] font-medium text-text-muted">
-                  Bấm nút “Tạo nhân vật mới” ở góc trên bên phải để bắt đầu vẽ trên Studio.
-                </p>
-              </div>
+              !error && (
+                <div className="flex h-full min-h-56 flex-col items-center justify-center gap-2 border-2 border-dashed border-black/40 p-8 text-center">
+                  <Palette size={32} className="text-black/40" aria-hidden="true" />
+                  <p className="text-base font-black text-black">Chưa có nhân vật nào</p>
+                  <p className="max-w-xs text-sm font-medium text-black/65">Bấm “Tạo nhân vật mới” để mở trình vẽ.</p>
+                </div>
+              )
             ) : (
-              <ul className="divide-y divide-gray-200">
-                {recentCharacters.map(
-                  ({
-                    char,
-                    hasDraft,
-                    modifiedIso,
-                    commissionId,
-                    isCommissionChar,
-                  }) => {
-                    const thumb = artwork[char.characterId];
-                    const matrixSize = getMatrixSize(char.characterId);
-                    const cleanDesc = stripCommissionMarker(char.description);
-                    const canPublishStore = !isCommissionChar && Boolean(char.currentVersion);
-
-                    return (
-                      <li
-                        key={char.characterId}
-                        className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-3.5 py-2.5 transition hover:bg-[#eef8f0] sm:grid-cols-[minmax(0,1fr)_130px_115px]"
+              <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                {recentCharacters.map(({ char, hasDraft, modifiedIso, commissionId, isCommissionChar }) => {
+                  const thumb = artwork[char.characterId];
+                  const tag = hasDraft ? "Bản nháp" : commissionId !== undefined ? `Yêu cầu #${commissionId}` : isCommissionChar ? "Thiết kế riêng" : null;
+                  return (
+                    <li key={char.characterId} className="flex min-w-0 flex-col border-2 border-black bg-white">
+                      <Link
+                        href={studioPath(char.characterId)}
+                        onClick={() => recordRecentCharacterAccess(char.characterId)}
+                        className="group flex min-w-0 flex-1 flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                       >
-                        <button
-                          type="button"
-                          onClick={() => {
-                            recordRecentCharacterAccess(char.characterId);
-                            router.push(studioPath(char.characterId));
-                          }}
-                          className="flex min-w-0 cursor-pointer items-center gap-2.5 text-left"
-                        >
-                          <div className="h-10 w-10 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]">
-                            {thumb ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={thumb}
-                                alt={char.characterName}
-                                className="h-full w-full object-contain"
-                                style={{ imageRendering: "pixelated" }}
-                              />
-                            ) : (
-                              <div className="flex h-full items-center justify-center text-slate-400">
-                                <Grid size={14} />
-                              </div>
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="truncate text-xs font-black text-black group-hover:underline">
-                                {char.characterName}
-                              </span>
-                              <span className="border border-black bg-gray-100 px-1 py-0.2 font-mono text-[10px] font-bold text-black">
-                                {matrixSize}
-                              </span>
-                            </div>
-                            <p className="truncate text-[11px] text-text-muted">
-                              {char.currentVersion
-                                ? `v${char.currentVersion.versionNumber}`
-                                : "Chưa chốt bản vẽ"}
-                              {cleanDesc ? ` · ${cleanDesc}` : ""}
-                            </p>
-                          </div>
-                        </button>
-
-                        <div className="hidden flex-wrap items-center gap-1 sm:flex">
-                          {hasDraft ? (
-                            <span className="border border-black bg-amber-200 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                              Đang nháp
-                            </span>
-                          ) : isCommissionChar ? (
-                            <span className="border border-black bg-amber-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                              {commissionId !== undefined
-                                ? `Yêu cầu #${commissionId}`
-                                : "Thiết kế riêng"}
-                            </span>
-                          ) : char.currentVersion ? (
-                            <span className="border border-black bg-primary/30 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                              Sẵn sàng Store
-                            </span>
+                        <span className="relative block aspect-square w-full overflow-hidden border-b-2 border-black bg-[#090d14]">
+                          {thumb ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={thumb} alt="" className="h-full w-full object-contain" style={{ imageRendering: "pixelated" }} />
                           ) : (
-                            <span className="border border-black bg-gray-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                              Chưa chốt
-                            </span>
+                            <span className="flex h-full items-center justify-center text-slate-400"><Grid size={24} aria-hidden="true" /></span>
                           )}
-                        </div>
-
-                        <div className="flex flex-col items-end justify-center gap-0.5 text-right">
-                          {canPublishStore ? (
-                            <Link
-                              href={`${ROUTES.designer.publish}?characterId=${char.characterId}`}
-                              className="inline-flex items-center gap-1 border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] transition hover:bg-primary"
-                            >
-                              <Store size={10} aria-hidden="true" />
-                              Đăng bán
-                            </Link>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                recordRecentCharacterAccess(char.characterId);
-                                router.push(studioPath(char.characterId));
-                              }}
-                              className="inline-flex cursor-pointer items-center gap-1 border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] transition hover:bg-[#fef08a]"
-                            >
-                              <PenTool size={10} aria-hidden="true" />
-                              Vẽ tiếp
-                            </button>
+                          {tag && (
+                            <span className="absolute left-1.5 top-1.5 border-2 border-black bg-amber-200 px-1.5 text-[11px] font-bold text-black">{tag}</span>
                           )}
-                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-text-muted">
-                            {formatModifiedLabel(modifiedIso)}
+                        </span>
+                        <span className="block min-w-0 px-2.5 pt-2">
+                          <span title={char.characterName} className="block truncate text-sm font-bold text-black group-hover:underline">{char.characterName}</span>
+                          <span className="block truncate text-xs font-medium text-black/65">
+                            {getMatrixSize(char.characterId)} · {char.currentVersion ? `v${char.currentVersion.versionNumber}` : "Chưa có bản vẽ"}
                           </span>
-                        </div>
-                      </li>
-                    );
-                  },
-                )}
+                          <span className="block truncate text-xs font-medium text-black/65">{formatModifiedLabel(modifiedIso)}</span>
+                        </span>
+                      </Link>
+                      <span className="block px-2.5 pb-2.5 pt-1.5">
+                        {!isCommissionChar && char.currentVersion ? (
+                          <Link href={`${ROUTES.designer.publish}?characterId=${char.characterId}`}
+                            className="inline-flex items-center gap-1 text-xs font-black text-primary-ink underline hover:text-black">
+                            <Store size={13} aria-hidden="true" /> Đăng bán
+                          </Link>
+                        ) : (
+                          <Link href={studioPath(char.characterId)} onClick={() => recordRecentCharacterAccess(char.characterId)}
+                            className="inline-flex items-center gap-1 text-xs font-black text-primary-ink underline hover:text-black">
+                            <PenTool size={13} aria-hidden="true" /> Vẽ tiếp
+                          </Link>
+                        )}
+                      </span>
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </div>

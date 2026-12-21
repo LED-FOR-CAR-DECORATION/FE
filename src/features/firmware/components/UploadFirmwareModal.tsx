@@ -23,11 +23,13 @@ type Props = {
    * (DEV-12) rejects anything not above it with FIRMWARE_VERSION_CONFLICT.
    */
   highestVersion?: string;
+  /** Bản cao nhất mới chỉ ghi số phiên bản: được tải tệp cho chính bản đó. */
+  fileMissing?: boolean;
   onClose: () => void;
   onUploaded: (result: UploadFirmwareResult) => void;
 };
 
-export default function UploadFirmwareModal({ model, activeVersion, highestVersion, onClose, onUploaded }: Props) {
+export default function UploadFirmwareModal({ model, activeVersion, highestVersion, fileMissing = false, onClose, onUploaded }: Props) {
   const [version, setVersion] = useState("");
   const [changelog, setChangelog] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -39,7 +41,7 @@ export default function UploadFirmwareModal({ model, activeVersion, highestVersi
 
   const trimmedVersion = version.trim();
   const versionFormatOk = SEMVER_PATTERN.test(trimmedVersion);
-  const versionTooLow = versionFormatOk && highestVersion !== undefined && compareSemver(trimmedVersion, highestVersion) <= 0;
+  const versionTooLow = versionFormatOk && highestVersion !== undefined && compareSemver(trimmedVersion, highestVersion) < (fileMissing ? 0 : 1);
 
   const handleFile = async (selected: File | null) => {
     setFile(selected);
@@ -132,6 +134,8 @@ export default function UploadFirmwareModal({ model, activeVersion, highestVersi
                     ? "Dạng MAJOR.MINOR.PATCH, ví dụ 1.3.0."
                     : versionTooLow
                       ? `Phải lớn hơn ${highestVersion} (cao nhất từng tải lên, kể cả bản đã thu hồi).`
+                      : highestVersion && fileMissing
+                        ? `Nhập ${highestVersion} để thêm tệp cho bản đang phát hành, hoặc một phiên bản cao hơn.`
                       : highestVersion
                         ? `Phải lớn hơn ${highestVersion}, kể cả khi bản đó đã bị thu hồi.`
                         : "Bản đầu tiên của mẫu này."}

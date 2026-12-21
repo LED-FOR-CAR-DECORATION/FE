@@ -4,7 +4,7 @@ import { fetchCharacterWithVersionsCached } from "@/features/designer/designer-c
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Grid, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Grid, Loader2 } from "lucide-react";
 import PixelArtStudio from "@/features/designer/components/PixelArtStudio";
 import { linkedCommissionId } from "@/features/designer/commission-link";
 import { recordRecentCharacterAccess } from "@/features/designer/studio-draft";
@@ -181,7 +181,6 @@ export default function DesignerCharacterStudioPage() {
                   : "Loại: Bán Store"}
               </span>
               <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#2d6a4f] bg-[#dcebe2] px-2 py-0.5 text-[11px] font-bold text-[#163d2c]">
-                <Sparkles size={11} />
                 {isCreateNewVersionMode && currentVersionNumber
                   ? `Tạo phiên bản mới v${nextVersionNumber} (từ v${currentVersionNumber})`
                   : currentVersionNumber

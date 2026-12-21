@@ -4,12 +4,11 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  Lock,
   Loader2,
+  Lock,
   Plus,
   Save,
   Settings2,
-  Sparkles,
 } from "lucide-react";
 import { request } from "@/api_client/core/request";
 import { OpenAPI } from "@/lib/api/client";
@@ -517,7 +516,6 @@ export default function CommissionPresetEditor({
             {custom ? (
               <div className="border-2 border-black bg-[#f7fbf8] p-4">
                 <div className="flex items-start gap-2.5">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary-ink" aria-hidden="true" />
                   <div className="space-y-1 text-xs">
                     <p className="font-black uppercase text-black">Chế độ Gói Tùy chỉnh</p>
                     <p className="font-medium text-text-muted">

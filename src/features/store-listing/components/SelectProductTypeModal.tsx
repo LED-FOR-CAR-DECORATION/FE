@@ -3,7 +3,7 @@
 import { Boxes, ChevronRight, Crown, Info } from "lucide-react";
 import StoreModal from "./StoreModal";
 
-export type CreatableStoreProductKind = "Bundle" | "SUBSCRIPTION";
+export type CreatableStoreProductKind = "BUNDLE" | "SUBSCRIPTION";
 
 interface SelectProductTypeModalProps {
   onClose: () => void;
@@ -19,7 +19,7 @@ const PRODUCT_TYPE_OPTIONS: Array<{
   iconBgClass: string;
 }> = [
     {
-      type: "Bundle",
+      type: "BUNDLE",
       title: "Bundle",
       subtitle: "Kết hợp các mẫu LED và nhân vật có sẵn thành gói ưu đãi trên Cửa hàng.",
       sourceHint: "Tạo và mở bán ngay Bundle trên Cửa hàng",

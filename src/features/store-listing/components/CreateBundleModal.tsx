@@ -12,7 +12,6 @@ import {
   Minus,
   Package,
   Plus,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -27,7 +26,7 @@ import {
   type BundleConstituentItem,
   type BundleSelectableItem,
   type ManagedBundleDetail,
-} from "@/lib/api/Bundles";
+} from "@/lib/api/bundles";
 import { uploadMediaFile } from "@/lib/api/media";
 import type { TagItem } from "@/api_client";
 import { formatPrice } from "@/lib/currency";
@@ -35,7 +34,7 @@ import MoneyInput from "@/components/ui/MoneyInput";
 
 interface CreateBundleModalProps {
   onClose: () => void;
-  onSuccess: (Bundle: ManagedBundleDetail) => void;
+  onSuccess: (bundle: ManagedBundleDetail) => void;
   onBackToTypeSelect?: () => void;
 }
 
@@ -57,9 +56,9 @@ export default function CreateBundleModal({
   onBackToTypeSelect,
 }: CreateBundleModalProps) {
   // Form states
-  const [BundleName, setBundleName] = useState("");
+  const [bundleName, setBundleName] = useState("");
   const [description, setDescription] = useState("");
-  const [BundlePrice, setBundlePrice] = useState<number>(0);
+  const [bundlePrice, setBundlePrice] = useState<number>(0);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [previewThumbUrl, setPreviewThumbUrl] = useState("");
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
@@ -98,7 +97,7 @@ export default function CreateBundleModal({
           setAvailableLedProducts(selectableRes.value.ledOptions);
           setAvailableCharacterProducts(selectableRes.value.characterOptions);
         } else {
-          console.error("Failed to load selectable items for Bundle:", selectableRes.reason);
+          console.error("Failed to load selectable items for bundle:", selectableRes.reason);
         }
       })
       .finally(() => {
@@ -114,10 +113,10 @@ export default function CreateBundleModal({
     return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
   }, [items]);
 
-  const isPriceInvalid = originalPrice > 0 && BundlePrice > originalPrice;
+  const isPriceInvalid = originalPrice > 0 && bundlePrice > originalPrice;
   const discountPercent =
-    originalPrice > 0 && BundlePrice <= originalPrice
-      ? Math.round((1 - BundlePrice / originalPrice) * 100)
+    originalPrice > 0 && bundlePrice <= originalPrice
+      ? Math.round((1 - bundlePrice / originalPrice) * 100)
       : 0;
 
   // Handle Thumbnail File Upload via Media Service
@@ -127,7 +126,7 @@ export default function CreateBundleModal({
     setIsUploadingThumb(true);
     setErrorMessage(null);
     try {
-      const res = await uploadMediaFile(file, "PRODUCT_Bundle");
+      const res = await uploadMediaFile(file, "PRODUCT_BUNDLE");
       setThumbnailUrl(res.publicUrl);
       setPreviewThumbUrl(res.localPreviewUrl || res.publicUrl);
     } catch (err: any) {
@@ -146,7 +145,7 @@ export default function CreateBundleModal({
     setErrorMessage(null);
     try {
       const uploadPromises = Array.from(files).map((f) =>
-        uploadMediaFile(f, "PRODUCT_Bundle"),
+        uploadMediaFile(f, "PRODUCT_BUNDLE"),
       );
       const results = await Promise.all(uploadPromises);
       const newUrls = results.map((r) => r.publicUrl);
@@ -180,7 +179,7 @@ export default function CreateBundleModal({
     }
   };
 
-  // Add Item to Bundle
+  // Add Item to bundle
   const handleAddItem = (option: BundleSelectableItem) => {
     const existing = items.find(
       (it) =>
@@ -232,7 +231,7 @@ export default function CreateBundleModal({
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!BundleName.trim()) {
+    if (!bundleName.trim()) {
       setErrorMessage("Vui lòng nhập tên Bundle.");
       return;
     }
@@ -240,13 +239,13 @@ export default function CreateBundleModal({
       setErrorMessage("Bundle phải chứa ít nhất 1 linh kiện hoặc hoạt ảnh.");
       return;
     }
-    if (BundlePrice < 0) {
+    if (bundlePrice < 0) {
       setErrorMessage("Giá Bundle không được âm.");
       return;
     }
-    if (BundlePrice > originalPrice) {
+    if (bundlePrice > originalPrice) {
       setErrorMessage(
-        `Giá Bundle (${formatPrice(BundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
+        `Giá Bundle (${formatPrice(bundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
       );
       return;
     }
@@ -264,18 +263,18 @@ export default function CreateBundleModal({
         .filter((url): url is string => Boolean(url));
 
       const created = await apiCreateBundle({
-        BundleName: BundleName.trim(),
+        bundleName: bundleName.trim(),
         description: description.trim() || undefined,
         thumbnailUrl: normalizeBundleHttpUrl(thumbnailUrl),
         galleryUrls: normalizedGalleryUrls.length > 0 ? normalizedGalleryUrls : undefined,
-        BundlePrice,
+        bundlePrice,
         tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
         items: payloadItems,
       });
 
       onSuccess(created);
     } catch (err: any) {
-      console.error("Create Bundle failed:", err);
+      console.error("Create bundle failed:", err);
       const backendMsg =
         err?.response?.data?.message || err?.message || "Tạo Bundle thất bại.";
       setErrorMessage(backendMsg);
@@ -318,7 +317,7 @@ export default function CreateBundleModal({
 
           <button
             type="submit"
-            form="create-Bundle-form"
+            form="create-bundle-form"
             disabled={isSubmitting || isPriceInvalid || items.length === 0}
             className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
           >
@@ -337,7 +336,7 @@ export default function CreateBundleModal({
         </>
       }
     >
-      <form id="create-Bundle-form" onSubmit={handleSubmit} className="space-y-5">
+      <form id="create-bundle-form" onSubmit={handleSubmit} className="space-y-5">
         {errorMessage && (
           <div
             role="alert"
@@ -359,7 +358,7 @@ export default function CreateBundleModal({
               required
               maxLength={255}
               placeholder="VD: Bundle Khởi Đầu: Bảng LED Matrix 64x64 + Animation Rồng Cyber"
-              value={BundleName}
+              value={bundleName}
               onChange={(e) => setBundleName(e.target.value)}
               className="mt-1 w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black placeholder:font-medium placeholder:text-text-muted focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
             />
@@ -506,7 +505,7 @@ export default function CreateBundleModal({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2.5">
             <div>
               <h3 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                <Sparkles size={15} className="text-primary-ink" aria-hidden="true" /> Thành phần trong Bundle
+                Thành phần trong Bundle
               </h3>
               <p className="text-[11px] font-medium text-text-muted">
                 Phải chọn ít nhất 1 linh kiện LED hoặc animation nhân vật
@@ -735,7 +734,7 @@ export default function CreateBundleModal({
               <MoneyInput
                 required
                 max={9999999999.99}
-                value={BundlePrice}
+                value={bundlePrice}
                 onValueChange={(next) => setBundlePrice(Number(next))}
                 className={`mt-1 w-full border-2 border-black px-3 py-2 text-sm font-black tabular-nums focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black ${isPriceInvalid
                   ? "bg-[#fee2e2] text-red-700"
@@ -756,7 +755,7 @@ export default function CreateBundleModal({
                     Mức giảm giá cho khách hàng:
                   </span>
                   <div className="text-base font-black text-primary-ink tabular-nums">
-                    Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - BundlePrice))})
+                    Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - bundlePrice))})
                   </div>
                 </div>
               )}

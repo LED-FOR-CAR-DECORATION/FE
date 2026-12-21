@@ -56,9 +56,9 @@ export type ProductDetailResponse = {
      */
     characterDetails?: CharacterDetail;
     /**
-     * Bundle package pricing, schedule, and itemized breakdown (present when productType is Bundle)
+     * Bundle package pricing, schedule, and itemized breakdown (present when productType is BUNDLE)
      */
-    BundleDetails?: BundleDetail;
+    bundleDetails?: BundleDetail;
     /**
      * Subscription plan entitlement metadata (present when productType is SUBSCRIPTION)
      */
@@ -75,7 +75,7 @@ export namespace ProductDetailResponse {
     export enum productType {
         LED = 'LED',
         CHARACTER = 'CHARACTER',
-        Bundle = 'Bundle',
+        BUNDLE = 'BUNDLE',
         SUBSCRIPTION = 'SUBSCRIPTION',
     }
     /**

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
+  BadgeCheck,
   Calendar,
   CheckCircle2,
   Clock,
@@ -13,9 +14,9 @@ import {
   Image as ImageIcon,
   Infinity as InfinityIcon,
   Loader2,
+  PencilRuler,
   RefreshCw,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 import CustomerSidebar from "@/components/layout/CustomerSidebar";
 import Header from "@/components/layout/Header";
@@ -296,7 +297,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                       <div>
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex h-9 w-9 items-center justify-center border-2 border-black bg-[#fef08a] text-black shadow-[2px_2px_0_0_#000]">
-                            <Sparkles size={17} />
+                            <BadgeCheck size={17} />
                           </span>
                           <span
                             className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase ${bonusCommissionRevisions > 0
@@ -443,7 +444,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                                 )}
                                 {sub.maxCommissionRevisions > 0 && (
                                   <li className="inline-flex items-center gap-1.5 border border-black bg-white px-2.5 py-1 text-xs font-bold text-black">
-                                    <Sparkles size={13} className="text-primary-ink" />
+                                    <PencilRuler size={13} className="text-primary-ink" />
                                     Cộng thêm +{sub.maxCommissionRevisions} lượt sửa miễn phí / đơn thiết kế riêng
                                   </li>
                                 )}

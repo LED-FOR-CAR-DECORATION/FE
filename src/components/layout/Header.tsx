@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  ShoppingBag,
-  Menu,
-  User,
-  LogOut,
   ChevronDown,
-  Crown,
-  Sparkles,
-  LayoutDashboard,
-  MessageCircle,
   ClipboardList,
+  Crown,
   Image as ImageIcon,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageCircle,
+  PencilRuler,
   ShieldCheck,
+  ShoppingBag,
+  User,
 } from "lucide-react";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -69,7 +69,7 @@ function UserDropdown() {
     {
       href: ROUTES.profile.commissions,
       label: "Yêu cầu thiết kế",
-      icon: Sparkles,
+      icon: PencilRuler,
       active: pathname.startsWith(ROUTES.profile.commissions) || pathname.startsWith(ROUTES.commissionsArea),
     },
     {
@@ -236,7 +236,6 @@ export default function Header() {
               className={`cursor-pointer inline-flex items-center gap-1.5 transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname.startsWith(ROUTES.commissionsArea) ? "border-b-2 border-black pb-0.5" : ""
                 }`}
             >
-              <Sparkles size={14} aria-hidden="true" />
               Thiết kế riêng
             </Link>
           </nav>

@@ -6,10 +6,10 @@ import {
   Crown,
   Edit2,
   Image as ImageIcon,
-  ShieldCheck,
-  Sparkles,
-  User,
   MessageCircle,
+  PencilRuler,
+  ShieldCheck,
+  User,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -72,7 +72,7 @@ export default function CustomerSidebar() {
       href: ROUTES.profile.commissions,
       label: "Yêu cầu thiết kế",
       active: isCommissionActive,
-      icon: <Sparkles size={16} className={isCommissionActive ? "text-black" : "text-primary-ink"} />,
+      icon: <PencilRuler size={16} className={isCommissionActive ? "text-black" : "text-primary-ink"} />,
     },
     {
       href: ROUTES.messages,

@@ -18,7 +18,6 @@ import {
   RefreshCw,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Tag,
   X,
 } from "lucide-react";
@@ -45,7 +44,7 @@ import { ROUTES, getRoleHomePath } from "@/config/routes";
 import { formatAmount, formatPrice } from "@/lib/currency";
 import MoneyInput from "@/components/ui/MoneyInput";
 
-const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "Bundle", "SUBSCRIPTION"];
+const ALL_PRODUCT_TYPES: ProductType[] = ["LED_MODEL", "CHARACTER", "BUNDLE", "SUBSCRIPTION"];
 const PRICE_PRESETS: ReadonlyArray<{ label: string; min: number | null; max: number | null }> = [
   { label: `< ${formatPrice(100_000)}`, min: null, max: 100_000 },
   { label: `${formatAmount(100_000)} – ${formatPrice(300_000)}`, min: 100_000, max: 300_000 },
@@ -533,7 +532,7 @@ function StorefrontContent() {
   };
 
   const addProduct = async (product: CatalogProduct) => {
-    if (product.productType === "LED_MODEL" || product.productType === "Bundle") {
+    if (product.productType === "LED_MODEL" || product.productType === "BUNDLE") {
       setModalProduct(product);
       return;
     }
@@ -659,8 +658,8 @@ function StorefrontContent() {
                     },
                     {
                       label: "Bundle",
-                      count: products.filter((p) => p.productType === "Bundle").length,
-                      value: "Bundle" as const,
+                      count: products.filter((p) => p.productType === "BUNDLE").length,
+                      value: "BUNDLE" as const,
                     },
                     {
                       label: "Gói thành viên",
@@ -911,7 +910,6 @@ function StorefrontContent() {
               {/* Catalog Top bar (Title & Sort) */}
               <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Sparkles size={20} className="text-primary-ink" />
                   <div>
                     <h1 className="text-lg font-black uppercase tracking-tight text-black sm:text-xl">
                       Danh sách sản phẩm

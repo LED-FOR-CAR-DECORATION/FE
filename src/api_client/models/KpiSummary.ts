@@ -35,7 +35,7 @@ export type KpiSummary = {
      */
     lowStockModelsCount?: number;
     /**
-     * Total promotional Bundles currently active
+     * Total promotional bundles currently active
      */
     activeBundlesCount?: number;
     /**

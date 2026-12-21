@@ -7,8 +7,6 @@ import {
   Cpu,
   Image as ImageIcon,
   Loader2,
-  Rocket,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
@@ -425,12 +423,10 @@ export default function CreateStoreProductModal({
               </>
             ) : publishImmediately ? (
               <>
-                <Rocket size={15} aria-hidden="true" />
                 Tạo &amp; Mở bán ngay
               </>
             ) : (
               <>
-                <Sparkles size={15} aria-hidden="true" />
                 Tạo mẫu LED &amp; Sản phẩm
               </>
             )}
@@ -452,7 +448,6 @@ export default function CreateStoreProductModal({
         {/* Thông tin Sản phẩm */}
         <div className="space-y-3 border-2 border-black bg-white p-4 shadow-[2px_2px_0_0_#000]">
           <h4 className="flex items-center gap-1.5 border-b-2 border-black pb-2 text-xs font-black uppercase tracking-wider text-black">
-            <Sparkles size={14} className="text-primary-ink" aria-hidden="true" />
             1. Thông tin sản phẩm trên Cửa hàng
           </h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">

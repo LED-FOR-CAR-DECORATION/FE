@@ -230,7 +230,7 @@ function getProductTypeLabel(productType: string): string {
       return "Nhân vật kỹ thuật số";
     case "SUBSCRIPTION":
       return "Bundle";
-    case "Bundle":
+    case "BUNDLE":
       return "Bộ sản phẩm (Bundle)";
     case "LED_MODEL":
     default:

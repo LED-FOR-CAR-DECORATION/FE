@@ -48,7 +48,7 @@ const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
   COMMISSION: "Yêu cầu thiết kế",
   CHARACTER: "Nhân vật",
   DIGITAL: "Nhân vật",
-  Bundle: "Bundle",
+  BUNDLE: "Bundle",
   SUBSCRIPTION: "Bundle",
 };
 
@@ -61,7 +61,7 @@ const CATEGORY_STORE_COLORS: Record<string, string> = {
   COMMISSION: "#f4a261",
   CHARACTER: "#b8b8ff",
   DIGITAL: "#b8b8ff",
-  Bundle: "#f9dc7a",
+  BUNDLE: "#f9dc7a",
 };
 
 function resolveCategoryColor(category: string, fallbackColor: string): string {

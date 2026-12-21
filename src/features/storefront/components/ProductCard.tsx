@@ -75,11 +75,11 @@ export function ProductCard({
         ? product.soldCount
         : undefined;
   const isCharacter = product.productType === "CHARACTER";
-  const isBundle = product.productType === "Bundle";
+  const isBundle = product.productType === "BUNDLE";
   const isSubscription = product.productType === "SUBSCRIPTION";
   const stockQty = stockQuantityOf(product);
   const outOfStock = isOutOfStock(product);
-  // Characters, plans and Bundles that include a character are bought once.
+  // Characters, plans and bundles that include a character are bought once.
   const isDigitalSingle = isAlreadyInCart && (cartMaxQuantity === 1 || isSingleUnit(product));
   const isBlockedFromAdd = !canBuy || isOwned || isDigitalSingle || outOfStock;
 

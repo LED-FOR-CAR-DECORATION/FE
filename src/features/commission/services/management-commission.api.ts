@@ -1,5 +1,7 @@
+import axios from "axios";
 import { request } from "@/api_client/core/request";
-import { OpenAPI } from "@/lib/api/client";
+import { getApiBaseUrl, OpenAPI } from "@/lib/api/client";
+import { getSessionToken } from "@/lib/auth/session";
 import type { CommissionMessage } from "@/features/commission-chat/services/commission-messages.api";
 
 const endpoint = "/api/management/commissions";
@@ -94,10 +96,17 @@ export type CommissionQueueQueryOptions = {
   assigned?: boolean;
 };
 
-export type DesignerOption = { designerId: number; fullName: string };
+export type DesignerOption = {
+  designerId: number;
+  fullName: string;
+  /** Kỹ năng designer tự khai; BE cũ chưa trả trường này. */
+  skills?: string[];
+};
 
 export type DesignerQueryOptions = {
   search?: string;
+  /** Chỉ lấy designer có đúng kỹ năng này. */
+  skill?: string;
   page?: number;
   size?: number;
 };
@@ -139,12 +148,39 @@ export function listCommissionDesigners(options?: DesignerQueryOptions) {
       ? {
           query: {
             ...(options.search?.trim() ? { search: options.search.trim() } : {}),
+            ...(options.skill ? { skill: options.skill } : {}),
             ...(options.page !== undefined ? { page: options.page } : {}),
             ...(options.size !== undefined ? { size: options.size } : {}),
           },
         }
       : {}),
   });
+}
+
+/** Các tên kỹ năng đang có ở designer hoạt động, để staff lọc khi phân công. */
+export function listDesignerSkillNames() {
+  return request<{ data: string[] }>(OpenAPI, { method: "GET", url: endpoint + "/designers/skills" });
+}
+
+/**
+ * Tải ảnh tham khảo của khách qua BE (bucket riêng tư, không đọc pixel trực tiếp từ signed URL được).
+ * Chỉ designer được giao commission mới tải được.
+ */
+export async function fetchCommissionReferenceImage(
+  id: number,
+  attachmentId: number,
+  signal?: AbortSignal,
+): Promise<File> {
+  const token = await getSessionToken();
+  const { data } = await axios.get<Blob>(`${endpoint}/${id}/attachments/${attachmentId}/content`, {
+    baseURL: getApiBaseUrl(),
+    withCredentials: OpenAPI.WITH_CREDENTIALS,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    responseType: "blob",
+    signal,
+  });
+  const extension = data.type.split("/")[1] || "png";
+  return new File([data], `anh-tham-khao-${attachmentId}.${extension}`, { type: data.type });
 }
 
 export function approveCommission(id: number) {

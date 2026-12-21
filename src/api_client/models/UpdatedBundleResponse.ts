@@ -4,14 +4,14 @@
 /* eslint-disable */
 import type { Item } from './Item';
 export type UpdatedBundleResponse = {
-    BundleId?: number;
+    bundleId?: number;
     productId?: number;
-    BundleName?: string;
+    bundleName?: string;
     description?: string;
     thumbnailUrl?: string;
     galleryUrls?: Array<string>;
     originalPrice?: number;
-    BundlePrice?: number;
+    bundlePrice?: number;
     status?: string;
     tagIds?: Array<number>;
     items?: Array<Item>;

@@ -10,7 +10,6 @@ import {
   Package,
   ShieldCheck,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { formatPrice } from "@/lib/currency";
@@ -71,16 +70,16 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
     };
   }
 
-  if (item.productType === "Bundle") {
-    const BundleItems = item.BundleDetails?.items ?? [];
-    const hasLed = BundleItems.some((bi) => bi.itemType === "LED");
-    const hasCharacter = BundleItems.some((bi) => bi.itemType === "CHARACTER");
-    const originalPrice = Number(item.BundleDetails?.originalPrice ?? 0);
+  if (item.productType === "BUNDLE") {
+    const bundleItems = item.bundleDetails?.items ?? [];
+    const hasLed = bundleItems.some((bi) => bi.itemType === "LED");
+    const hasCharacter = bundleItems.some((bi) => bi.itemType === "CHARACTER");
+    const originalPrice = Number(item.bundleDetails?.originalPrice ?? 0);
     const savedAmount = originalPrice > item.price ? originalPrice - item.price : 0;
 
     const checklist: string[] =
-      BundleItems.length > 0
-        ? BundleItems.map((bi) => {
+      bundleItems.length > 0
+        ? bundleItems.map((bi) => {
           const name = bi.modelName ?? bi.characterName ?? "Sản phẩm trong gói";
           const kind = bi.itemType === "LED" ? "Tấm LED" : "Nhân vật GIF";
           return `${name} (${kind} ×${bi.quantity})`;
@@ -112,7 +111,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
             : "Tải ảnh động GIF về thiết bị LED qua App trong tích tắc.",
         },
         {
-          icon: Sparkles,
+          icon: Package,
           title: savedAmount > 0 ? `Tiết kiệm ${formatPrice(savedAmount)}` : "Ưu đãi trọn bộ",
           desc: "Chi phí tối ưu hơn so với mua lẻ từng sản phẩm riêng biệt.",
         },
@@ -149,7 +148,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
       checklist,
       highlights: [
         {
-          icon: Sparkles,
+          icon: Check,
           title: "Kích hoạt tự động",
           desc: "Quyền lợi hội viên có hiệu lực ngay sau khi thanh toán thành công.",
         },
@@ -187,7 +186,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
         desc: "Tải ảnh động GIF và phát lên thiết bị LED trong tích tắc.",
       },
       {
-        icon: Sparkles,
+        icon: ShieldCheck,
         title: "Bản quyền trọn đời",
         desc: "Sử dụng vĩnh viễn trong Thư viện nhân vật Lumintra.",
       },
@@ -197,7 +196,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
 
 /**
  * Context-aware compatibility & highlights panel on the product detail page,
- * tailored to LED hardware, Pixel Art characters, Bundles, and subscriptions.
+ * tailored to LED hardware, Pixel Art characters, bundles, and subscriptions.
  */
 export function ProductCompatibilityCard({ item }: { item: CatalogProduct }) {
   const view = buildCompatibilityViewModel(item);

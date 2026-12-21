@@ -10,7 +10,6 @@ import {
   Loader2,
   Minus,
   Plus,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -25,13 +24,13 @@ import {
   type BundleSelectableItem,
   type ManagedBundleDetail,
   type ManagedBundleItem,
-} from "@/lib/api/Bundles";
+} from "@/lib/api/bundles";
 import { uploadMediaFile } from "@/lib/api/media";
 import { formatPrice } from "@/lib/currency";
 import MoneyInput from "@/components/ui/MoneyInput";
 
 interface EditBundleModalProps {
-  Bundle: ManagedBundleItem;
+  bundle: ManagedBundleItem;
   onClose: () => void;
   onSuccess: (updated: ManagedBundleDetail) => void;
 }
@@ -49,14 +48,14 @@ interface SelectedBundleItem {
 }
 
 export default function EditBundleModal({
-  Bundle,
+  bundle,
   onClose,
   onSuccess,
 }: EditBundleModalProps) {
   // Form states
-  const [BundleName, setBundleName] = useState(Bundle.BundleName);
-  const [description, setDescription] = useState(Bundle.description ?? "");
-  const [BundlePrice, setBundlePrice] = useState<number>(Bundle.BundlePrice);
+  const [bundleName, setBundleName] = useState(bundle.bundleName);
+  const [description, setDescription] = useState(bundle.description ?? "");
+  const [bundlePrice, setBundlePrice] = useState<number>(bundle.bundlePrice);
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [previewThumbUrl, setPreviewThumbUrl] = useState("");
   const [items, setItems] = useState<SelectedBundleItem[]>([]);
@@ -94,16 +93,16 @@ export default function EditBundleModal({
         console.warn("Failed to load store products for picker:", err);
       }
 
-      // 2. Fetch Bundle detail (try BundleId first, then productId)
+      // 2. Fetch bundle detail (try bundleId first, then productId)
       let detail: ManagedBundleDetail | null = null;
       try {
-        detail = await fetchManagedBundleDetail(Bundle.BundleId);
+        detail = await fetchManagedBundleDetail(bundle.bundleId);
       } catch (err) {
-        if (Bundle.productId && Bundle.productId !== Bundle.BundleId) {
+        if (bundle.productId && bundle.productId !== bundle.bundleId) {
           try {
-            detail = await fetchManagedBundleDetail(Bundle.productId);
+            detail = await fetchManagedBundleDetail(bundle.productId);
           } catch (fallbackErr) {
-            console.warn("Failed to load Bundle detail by productId fallback:", fallbackErr);
+            console.warn("Failed to load bundle detail by productId fallback:", fallbackErr);
           }
         }
       }
@@ -111,9 +110,9 @@ export default function EditBundleModal({
       if (!active) return;
 
       if (detail) {
-        setBundleName(detail.BundleName || Bundle.BundleName);
-        setDescription(detail.description ?? Bundle.description ?? "");
-        setBundlePrice(Number(detail.BundlePrice ?? Bundle.BundlePrice));
+        setBundleName(detail.bundleName || bundle.bundleName);
+        setDescription(detail.description ?? bundle.description ?? "");
+        setBundlePrice(Number(detail.bundlePrice ?? bundle.bundlePrice));
         if (detail.thumbnailUrl) {
           setThumbnailUrl(detail.thumbnailUrl);
         }
@@ -159,10 +158,10 @@ export default function EditBundleModal({
 
         setItems(mappedItems);
       } else {
-        // Fallback to table row Bundle data gracefully without blocking the modal
-        setBundleName(Bundle.BundleName);
-        setDescription(Bundle.description ?? "");
-        setBundlePrice(Number(Bundle.BundlePrice));
+        // Fallback to table row bundle data gracefully without blocking the modal
+        setBundleName(bundle.bundleName);
+        setDescription(bundle.description ?? "");
+        setBundlePrice(Number(bundle.bundlePrice));
       }
 
       setIsLoadingInitial(false);
@@ -173,18 +172,18 @@ export default function EditBundleModal({
     return () => {
       active = false;
     };
-  }, [Bundle.BundleId, Bundle.productId, Bundle.BundleName, Bundle.description, Bundle.BundlePrice]);
+  }, [bundle.bundleId, bundle.productId, bundle.bundleName, bundle.description, bundle.bundlePrice]);
 
   // Recalculate original price
   const originalPrice = useMemo(() => {
-    if (items.length === 0) return Bundle.originalPrice;
+    if (items.length === 0) return bundle.originalPrice;
     return items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
-  }, [items, Bundle.originalPrice]);
+  }, [items, bundle.originalPrice]);
 
-  const isPriceInvalid = originalPrice > 0 && BundlePrice > originalPrice;
+  const isPriceInvalid = originalPrice > 0 && bundlePrice > originalPrice;
   const discountPercent =
-    originalPrice > 0 && BundlePrice <= originalPrice
-      ? Math.round((1 - BundlePrice / originalPrice) * 100)
+    originalPrice > 0 && bundlePrice <= originalPrice
+      ? Math.round((1 - bundlePrice / originalPrice) * 100)
       : 0;
 
   // Handle Thumbnail Upload via Media Service
@@ -194,7 +193,7 @@ export default function EditBundleModal({
     setIsUploadingThumb(true);
     setErrorMessage(null);
     try {
-      const res = await uploadMediaFile(file, "PRODUCT_Bundle");
+      const res = await uploadMediaFile(file, "PRODUCT_BUNDLE");
       setThumbnailUrl(res.publicUrl);
       setPreviewThumbUrl(res.localPreviewUrl || res.publicUrl);
     } catch (err: any) {
@@ -205,7 +204,7 @@ export default function EditBundleModal({
     }
   };
 
-  // Add Item to Bundle
+  // Add Item to bundle
   const handleAddItem = (option: BundleSelectableItem) => {
     const existing = items.find(
       (it) =>
@@ -257,21 +256,21 @@ export default function EditBundleModal({
     e.preventDefault();
     setErrorMessage(null);
 
-    if (!BundleName.trim()) {
+    if (!bundleName.trim()) {
       setErrorMessage("Vui lòng nhập tên Bundle.");
       return;
     }
-    if (items.length === 0 && (!Bundle.itemCount || Bundle.itemCount === 0)) {
+    if (items.length === 0 && (!bundle.itemCount || bundle.itemCount === 0)) {
       setErrorMessage("Bundle phải chứa ít nhất 1 linh kiện hoặc hoạt ảnh.");
       return;
     }
-    if (BundlePrice < 0) {
+    if (bundlePrice < 0) {
       setErrorMessage("Giá Bundle không được âm.");
       return;
     }
-    if (BundlePrice > originalPrice) {
+    if (bundlePrice > originalPrice) {
       setErrorMessage(
-        `Giá Bundle (${formatPrice(BundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
+        `Giá Bundle (${formatPrice(bundlePrice)}) không được vượt quá tổng giá gốc (${formatPrice(originalPrice)}).`,
       );
       return;
     }
@@ -287,17 +286,17 @@ export default function EditBundleModal({
           }))
           : undefined;
 
-      const updated = await apiUpdateBundle(Bundle.BundleId, {
-        BundleName: BundleName.trim(),
+      const updated = await apiUpdateBundle(bundle.bundleId, {
+        bundleName: bundleName.trim(),
         description: description.trim() || undefined,
         thumbnailUrl: normalizeBundleHttpUrl(thumbnailUrl),
-        BundlePrice,
+        bundlePrice,
         items: payloadItems,
       });
 
       onSuccess(updated);
     } catch (err: any) {
-      console.error("Update Bundle failed:", err);
+      console.error("Update bundle failed:", err);
       const backendMsg =
         err?.response?.data?.message || err?.message || "Cập nhật Bundle thất bại.";
       setErrorMessage(backendMsg);
@@ -308,7 +307,7 @@ export default function EditBundleModal({
 
   return (
     <StoreModal
-      title={`Chỉnh sửa Bundle #${Bundle.BundleId}`}
+      title={`Chỉnh sửa Bundle #${bundle.bundleId}`}
       badge="CHỈNH SỬA Bundle"
       description="Cập nhật thông tin, linh kiện cấu thành và giá ưu đãi khuyến mãi."
       icon={<Edit3 size={18} />}
@@ -330,8 +329,8 @@ export default function EditBundleModal({
 
             <button
               type="submit"
-              form="edit-Bundle-form"
-              disabled={isSubmitting || isPriceInvalid || (items.length === 0 && (!Bundle.itemCount || Bundle.itemCount === 0))}
+              form="edit-bundle-form"
+              disabled={isSubmitting || isPriceInvalid || (items.length === 0 && (!bundle.itemCount || bundle.itemCount === 0))}
               className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
             >
               {isSubmitting ? (
@@ -356,7 +355,7 @@ export default function EditBundleModal({
           Đang tải dữ liệu Bundle...
         </div>
       ) : (
-        <form id="edit-Bundle-form" onSubmit={handleSubmit} className="space-y-5">
+        <form id="edit-bundle-form" onSubmit={handleSubmit} className="space-y-5">
           {errorMessage && (
             <div
               role="alert"
@@ -377,7 +376,7 @@ export default function EditBundleModal({
                 type="text"
                 required
                 maxLength={255}
-                value={BundleName}
+                value={bundleName}
                 onChange={(e) => setBundleName(e.target.value)}
                 className="mt-1 w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-bold text-black focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
               />
@@ -471,7 +470,7 @@ export default function EditBundleModal({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2.5">
               <div>
                 <h3 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                  <Sparkles size={15} className="text-primary-ink" aria-hidden="true" /> Thành phần trong Bundle
+                  Thành phần trong Bundle
                 </h3>
                 <p className="text-[11px] font-medium text-text-muted">
                   Bạn có thể cập nhật linh kiện hoặc thay đổi số lượng từng món
@@ -688,7 +687,7 @@ export default function EditBundleModal({
                 <MoneyInput
                   required
                   max={9999999999.99}
-                  value={BundlePrice}
+                  value={bundlePrice}
                   onValueChange={(next) => setBundlePrice(Number(next))}
                   className={`mt - 1 w - full border - 2 border - black px - 3 py - 2 text - sm font - black tabular - nums focus: shadow - [2px_2px_0_0_#000] focus: outline - 2 focus: outline - offset - 2 focus: outline - black ${isPriceInvalid
                       ? "bg-[#fee2e2] text-red-700"
@@ -709,7 +708,7 @@ export default function EditBundleModal({
                       Mức giảm giá cho khách hàng:
                     </span>
                     <div className="text-base font-black text-primary-ink tabular-nums">
-                      Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - BundlePrice))})
+                      Tiết kiệm {discountPercent}% ({formatPrice(Math.max(0, originalPrice - bundlePrice))})
                     </div>
                   </div>
                 )}

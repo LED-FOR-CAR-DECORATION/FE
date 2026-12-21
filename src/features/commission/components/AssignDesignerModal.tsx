@@ -6,6 +6,7 @@ import StoreModal from "@/features/store-listing/components/StoreModal";
 import {
   assignCommissionDesigner,
   listCommissionDesigners,
+  listDesignerSkillNames,
   type CommissionQueueItem,
   type DesignerOption,
 } from "../services/management-commission.api";
@@ -41,6 +42,8 @@ export default function AssignDesignerModal({
   const [dropdownOpen, setDropdownOpen] = useState(true);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [skillOptions, setSkillOptions] = useState<string[]>([]);
+  const [skill, setSkill] = useState("");
 
   const [designers, setDesigners] = useState<DesignerOption[]>([]);
   const [selectedDesigner, setSelectedDesigner] = useState<DesignerOption | null>(null);
@@ -67,6 +70,17 @@ export default function AssignDesignerModal({
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  // Skill filter options; the picker still works without them (older backend).
+  useEffect(() => {
+    const req = listDesignerSkillNames();
+    let active = true;
+    req.then((res) => { if (active) setSkillOptions(res.data ?? []); }).catch(() => {});
+    return () => {
+      active = false;
+      req.cancel();
+    };
+  }, []);
+
   // Fetch first page (size = 5) whenever debounced search changes or modal mounts
   useEffect(() => {
     let active = true;
@@ -78,6 +92,7 @@ export default function AssignDesignerModal({
 
     const req = listCommissionDesigners({
       search: debouncedSearch || undefined,
+      skill: skill || undefined,
       page: 0,
       size: DESIGNER_PAGE_SIZE,
     });
@@ -116,7 +131,7 @@ export default function AssignDesignerModal({
       active = false;
       req.cancel();
     };
-  }, [debouncedSearch, commission.commissionId]);
+  }, [debouncedSearch, skill, commission.commissionId]);
 
   const handleLoadMore = useCallback(() => {
     if (loadMoreLockRef.current || loadingInitial || loadingMore || !hasMore) return;
@@ -140,6 +155,7 @@ export default function AssignDesignerModal({
 
     const req = listCommissionDesigners({
       search: debouncedSearch || undefined,
+      skill: skill || undefined,
       page: nextPage,
       size: DESIGNER_PAGE_SIZE,
     });
@@ -175,7 +191,7 @@ export default function AssignDesignerModal({
         setLoadingMore(false);
         loadMoreLockRef.current = false;
       });
-  }, [debouncedSearch, hasMore, loadingInitial, loadingMore, page]);
+  }, [debouncedSearch, skill, hasMore, loadingInitial, loadingMore, page]);
 
   // IntersectionObserver auto-load at bottom of dropdown scroll container
   useEffect(() => {
@@ -335,7 +351,26 @@ export default function AssignDesignerModal({
                   )}
                 </div>
 
-                {/* Scrollable list: 44px*4 = 176px max height so 5 items scroll naturally to load more */}
+                {skillOptions.length > 0 && (
+                  <label className="flex items-center gap-2 border-b-2 border-black bg-white px-3 py-2 text-xs font-bold text-black">
+                    <span className="shrink-0">Kỹ năng</span>
+                    <select
+                      disabled={busy}
+                      value={skill}
+                      onChange={(event) => setSkill(event.target.value)}
+                      className="min-w-0 flex-1 cursor-pointer border border-black bg-white px-2 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black"
+                    >
+                      <option value="">Tất cả kỹ năng</option>
+                      {skillOptions.map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+
+                {/* Scrollable list: max height below 5 rows so the list scrolls naturally to load more */}
                 <div
                   ref={listContainerRef}
                   role="listbox"
@@ -353,7 +388,9 @@ export default function AssignDesignerModal({
                     </div>
                   ) : designers.length === 0 ? (
                     <p className="px-3 py-6 text-center text-xs font-semibold text-black/60">
-                      {debouncedSearch
+                      {skill
+                        ? `Không có họa sĩ khớp với kỹ năng "${skill}"${debouncedSearch ? ` và từ khóa "${debouncedSearch}"` : ""}.`
+                        : debouncedSearch
                         ? `Không tìm thấy họa sĩ khớp "${debouncedSearch}".`
                         : "Hiện chưa có họa sĩ khả dụng."}
                     </p>
@@ -374,8 +411,8 @@ export default function AssignDesignerModal({
                             }}
                             className={
                               isSelected
-                                ? "flex h-11 w-full cursor-pointer items-center justify-between gap-2 bg-primary/25 px-3 text-left text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-50"
-                                : "flex h-11 w-full cursor-pointer items-center justify-between gap-2 bg-white px-3 text-left text-xs font-bold text-black hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                ? "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 bg-primary/25 px-3 py-1.5 text-left text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-50"
+                                : "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 bg-white px-3 py-1.5 text-left text-xs font-bold text-black hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
                             }
                           >
                             <span className="flex min-w-0 items-center gap-2">
@@ -386,7 +423,12 @@ export default function AssignDesignerModal({
                               >
                                 {isSelected && <Check className="h-3 w-3 text-black" />}
                               </span>
-                              <span className="truncate">{designer.fullName}</span>
+                              <span className="min-w-0">
+                                <span className="block truncate">{designer.fullName}</span>
+                                <span className="block text-[11px] font-medium text-black/65">
+                                  {designer.skills?.length ? designer.skills.join(", ") : "Chưa khai kỹ năng"}
+                                </span>
+                              </span>
                             </span>
                             <span className="shrink-0 border border-black bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-black">
                               #{designer.designerId}

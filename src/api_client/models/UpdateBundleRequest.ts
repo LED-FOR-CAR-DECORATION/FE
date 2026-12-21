@@ -4,10 +4,10 @@
 /* eslint-disable */
 import type { Item } from './Item';
 export type UpdateBundleRequest = {
-    BundleName: string;
+    bundleName: string;
     description?: string;
     thumbnailUrl?: string;
-    BundlePrice: number;
+    bundlePrice: number;
     items?: Array<Item>;
 };
 

@@ -23,6 +23,10 @@ export const queryKeys = {
     all: ["store"] as const,
     products: () => ["store", "products"] as const,
     productDetail: (productId: string | number) => ["store", "product", String(productId)] as const,
+    /** Tiền tố của mọi query đánh giá thuộc một sản phẩm. */
+    reviewsOf: (productId: number) => ["store", "reviews", productId] as const,
+    productReviews: (productId: number, page: number) => ["store", "reviews", productId, "list", page] as const,
+    myProductReview: (productId: number, userId: string) => ["store", "reviews", productId, "me", userId] as const,
     tags: () => ["store", "tags"] as const,
     bestSellers: (limit = 8) => ["store", "best-sellers", limit] as const,
     newLedArrivals: (limit = 5) => ["store", "new-led-arrivals", limit] as const,

@@ -11,7 +11,6 @@ import {
   Monitor,
   PackageCheck,
   ShoppingCart,
-  Sparkles,
 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { useCart } from "@/features/cart/context/CartContext";
@@ -21,7 +20,9 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
-import { computeBundlePricing } from "@/features/storefront/BundlePricing";
+import ProductReviewsSection, { ProductRatingLink } from "@/features/storefront/components/ProductReviewsSection";
+import { bundlePeriodText, describedTags, productDetailTexts } from "@/features/storefront/productDetails";
+import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
@@ -156,8 +157,8 @@ export default function ProductDetailPage() {
 
   const isCharacter = item.productType === "CHARACTER";
   const isSubscription = item.productType === "SUBSCRIPTION";
-  const isBundle = item.productType === "Bundle";
-  // Bought once: characters, plans and Bundles that include a character (no quantity picker, no second add).
+  const isBundle = item.productType === "BUNDLE";
+  // Bought once: characters, plans and bundles that include a character (no quantity picker, no second add).
   const isDigital = isSingleUnit(item);
   const isOwnedCharacter =
     isCharacter &&
@@ -167,10 +168,10 @@ export default function ProductDetailPage() {
         (item.characterDetails?.characterId != null &&
           owned.characterId === item.characterDetails.characterId)
     );
-  const BundlePricing = isBundle
-    ? computeBundlePricing(item.BundleDetails, item.price, ownedCharacters)
+  const bundlePricing = isBundle
+    ? computeBundlePricing(item.bundleDetails, item.price, ownedCharacters)
     : null;
-  const isOwnedBundle = Boolean(BundlePricing?.isFullyOwned);
+  const isOwnedBundle = Boolean(bundlePricing?.isFullyOwned);
   const subDetail = item.subscriptionDetails;
   const subMobileProfiles = Number(subDetail?.maxMobileProfiles ?? 3);
   const subDiyDesigns = Number(subDetail?.maxDiyDesigns ?? 3);
@@ -186,21 +187,21 @@ export default function ProductDetailPage() {
     isOwnedCharacter ||
     isOwnedBundle ||
     isCurrentActiveSubscription;
-  const BundleOwnedDeduction =
-    !isOwned && isBundle && BundlePricing ? BundlePricing.ownedDeduction : 0;
+  const bundleOwnedDeduction =
+    !isOwned && isBundle && bundlePricing ? bundlePricing.ownedDeduction : 0;
   const effectiveItemPrice =
-    isBundle && BundlePricing && !isOwned
-      ? BundlePricing.effectivePrice
+    isBundle && bundlePricing && !isOwned
+      ? bundlePricing.effectivePrice
       : item.price;
   const isAlreadyInCart = cartItems.some((i) => i.id === String(item.id));
   const stockQty = stockQuantityOf(item);
   const outOfStock = isOutOfStock(item);
-  const usesQuantityModal = item.productType === "LED_MODEL" || item.productType === "Bundle";
+  const usesQuantityModal = item.productType === "LED_MODEL" || item.productType === "BUNDLE";
 
   const productTypeLabel = isSubscription
     ? "Gói thành viên"
-    : item.productType === "Bundle"
-      ? "Gói Bund"
+    : item.productType === "BUNDLE"
+      ? "Bundle"
       : isCharacter
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
@@ -223,13 +224,15 @@ export default function ProductDetailPage() {
     specifications.push(["Số khung hình", `${item.characterDetails.frameCount ?? 1} frames`]);
     specifications.push(["Độ trễ khung hình", `${item.characterDetails.frameDelayMs ?? 0} ms`]);
     specifications.push(["Định dạng tệp", "Ảnh động GIF (.gif)"]);
-  } else if (item.BundleDetails) {
+  } else if (item.bundleDetails) {
     if (stockQty !== null) {
       specifications.push(["Tồn kho khả dụng", `${stockQty} gói`]);
     }
+    const period = bundlePeriodText(item.bundleDetails);
+    if (period) specifications.push(["Thời gian ưu đãi", period]);
     specifications.push([
       "Thành phần gói",
-      item.BundleDetails.items
+      item.bundleDetails.items
         .map((bi) => `${bi.modelName ?? bi.characterName ?? "Sản phẩm"} (×${bi.quantity})`)
         .join(", "),
     ]);
@@ -250,6 +253,9 @@ export default function ProductDetailPage() {
       specifications.push(["Quyền lợi", perks.join(" · ")]);
     }
   }
+
+  const detailTexts = productDetailTexts(item);
+  const tagNotes = describedTags(item);
 
   const showCartToast = (title: string, desc: string) => {
     setToastNotice({ title, desc });
@@ -329,7 +335,7 @@ export default function ProductDetailPage() {
                       {image ? (
                         <Image src={image} alt="" fill sizes="64px" className="object-contain p-1" />
                       ) : (
-                        <Sparkles size={16} className="m-auto text-primary-ink" />
+                        <Monitor size={16} className="m-auto text-primary-ink" />
                       )}
                     </button>
                   ))}
@@ -383,6 +389,7 @@ export default function ProductDetailPage() {
                 <h1 className="mt-3 text-2xl font-black uppercase leading-tight tracking-tight text-black sm:text-3xl">
                   {item.name}
                 </h1>
+                <ProductRatingLink productId={Number(item.id)} />
 
                 <p className="mt-1 text-xs font-bold uppercase text-text-muted">
                   Sản phẩm chính hãng Lumintra Ecosystem
@@ -390,36 +397,36 @@ export default function ProductDetailPage() {
 
                 <div className="mt-4 border-b-2 border-dashed border-gray-300 pb-4">
                   <span className="block text-xs font-bold uppercase text-text-muted">
-                    {BundleOwnedDeduction > 0
+                    {bundleOwnedDeduction > 0
                       ? "Giá hoàn tất Bundle dành riêng cho bạn"
-                      : isBundle && Number(item.BundleDetails?.originalPrice ?? 0) > effectiveItemPrice
+                      : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
                         ? "Giá ưu đãi Bundle"
                         : "Giá niêm yết"}
                   </span>
-                  {BundleOwnedDeduction > 0 && BundlePricing && (
+                  {bundleOwnedDeduction > 0 && bundlePricing && (
                     <div className="mb-1 flex flex-wrap items-center gap-2">
                       <span className="text-sm font-bold text-text-muted line-through tabular-nums">
                         {formatPrice(item.price)}
                       </span>
                       <span className="border border-black bg-emerald-200 px-2 py-0.5 text-[11px] font-black text-black tabular-nums">
-                        Đã trừ {BundlePricing.ownedCharacterCount}/{BundlePricing.totalCharacterCount} nhân vật sở hữu (-{formatPrice(BundleOwnedDeduction)})
-                        {BundlePricing.BundleDiscountPercent > 0
-                          ? ` · Giữ ưu đãi -${BundlePricing.BundleDiscountPercent}%`
+                        Đã trừ {bundlePricing.ownedCharacterCount}/{bundlePricing.totalCharacterCount} nhân vật sở hữu (-{formatPrice(bundleOwnedDeduction)})
+                        {bundlePricing.bundleDiscountPercent > 0
+                          ? ` · Giữ ưu đãi -${bundlePricing.bundleDiscountPercent}%`
                           : ""}
                       </span>
                     </div>
                   )}
                   {isBundle &&
-                    BundleOwnedDeduction === 0 &&
-                    Number(item.BundleDetails?.originalPrice ?? 0) > effectiveItemPrice && (
+                    bundleOwnedDeduction === 0 &&
+                    Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice && (
                       <div className="mb-1 flex flex-wrap items-center gap-2">
                         <span className="text-sm font-bold text-text-muted line-through">
-                          {formatPrice(Number(item.BundleDetails?.originalPrice ?? 0))}
+                          {formatPrice(Number(item.bundleDetails?.originalPrice ?? 0))}
                         </span>
                         <span className="border border-black bg-[#fef08a] px-2 py-0.5 text-[11px] font-black text-black">
                           Tiết kiệm{" "}
                           {formatPrice(
-                            Number(item.BundleDetails?.originalPrice ?? 0) - effectiveItemPrice,
+                            Number(item.bundleDetails?.originalPrice ?? 0) - effectiveItemPrice,
                           )}
                         </span>
                       </div>
@@ -447,7 +454,7 @@ export default function ProductDetailPage() {
                     : item.description || "Chưa có mô tả chi tiết cho sản phẩm này."}
                 </p>
 
-                {/* Live Stock Status (physical / Bundle products) */}
+                {/* Live Stock Status (physical / bundle products) */}
                 {stockQty !== null && (
                   <div className="mt-5">
                     {outOfStock ? (
@@ -521,11 +528,11 @@ export default function ProductDetailPage() {
             </div>
           </div>
 
-          {/* ── Bundle Contents Showcase (for Bundle products) ── */}
-          {isBundle && item.BundleDetails && item.BundleDetails.items.length > 0 && (
+          {/* ── Bundle Contents Showcase (for BUNDLE products) ── */}
+          {isBundle && item.bundleDetails && item.bundleDetails.items.length > 0 && (
             <BundleContentsSection
-              BundleDetails={item.BundleDetails}
-              BundlePrice={item.price}
+              bundleDetails={item.bundleDetails}
+              bundlePrice={item.price}
               ownedCharacters={ownedCharacters}
             />
           )}
@@ -533,14 +540,32 @@ export default function ProductDetailPage() {
           {/* ── Specifications Section ── */}
           <section className="neo-box-no-hover mt-8 bg-white p-6">
             <h2 className="mb-4 flex items-center gap-2 border-b-2 border-black pb-3 text-sm font-black uppercase tracking-wider text-black">
-              <Sparkles size={18} className="text-primary-ink" /> Thông số kỹ thuật &amp; Chi tiết
+              Thông số kỹ thuật &amp; Chi tiết
             </h2>
             <div className="grid gap-6 md:grid-cols-2">
-              <div>
-                <p className="text-xs font-black uppercase text-black mb-2">Giới thiệu sản phẩm</p>
-                <p className="text-xs font-medium leading-relaxed text-text-muted">
-                  {item.description || "Sản phẩm được tối ưu cho hệ thống tấm LED gắn kính xe hoặc trang trí bàn làm việc."}
-                </p>
+              <div className="min-w-0 space-y-5">
+                {detailTexts.length === 0 && (
+                  <p className="text-sm font-medium text-text-muted">Chưa có mô tả chi tiết cho sản phẩm này.</p>
+                )}
+                {detailTexts.map(({ title, text }) => (
+                  <div key={title}>
+                    <h3 className="mb-2 text-xs font-black uppercase text-black">{title}</h3>
+                    <p className="whitespace-pre-line break-words text-sm font-medium leading-relaxed text-text-muted">{text}</p>
+                  </div>
+                ))}
+                {tagNotes.length > 0 && (
+                  <div>
+                    <h3 className="mb-2 text-xs font-black uppercase text-black">Phân loại</h3>
+                    <dl className="space-y-1.5 text-sm">
+                      {tagNotes.map((tag) => (
+                        <div key={tag.name}>
+                          <dt className="inline font-black text-black">{tag.name}: </dt>
+                          <dd className="inline font-medium text-text-muted">{tag.description}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
               </div>
               <div>
                 <p className="text-xs font-black uppercase text-black mb-2">Thông số chi tiết</p>
@@ -555,6 +580,8 @@ export default function ProductDetailPage() {
               </div>
             </div>
           </section>
+
+          <ProductReviewsSection productId={Number(item.id)} />
 
           {/* ── Related Products ── */}
           {relatedProducts.length > 0 && (

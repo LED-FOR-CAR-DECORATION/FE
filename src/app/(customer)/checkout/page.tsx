@@ -16,7 +16,6 @@ import {
   Plus,
   QrCode,
   ShoppingBag,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import Header from "@/components/layout/Header";
@@ -357,7 +356,6 @@ export default function CheckoutPage() {
                 ) : (
                   <section className="neo-box-no-hover bg-white p-5">
                     <div className="mb-3 flex items-center gap-2 border-b-2 border-black pb-3">
-                      <Sparkles size={18} className="text-primary-ink" />
                       <h2 className="font-black uppercase text-sm">Hình thức nhận hàng</h2>
                     </div>
                     <div className="border-2 border-primary-ink bg-primary/10 p-4 text-xs">

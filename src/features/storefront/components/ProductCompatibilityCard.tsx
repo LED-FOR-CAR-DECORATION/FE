@@ -10,7 +10,6 @@ import {
   Package,
   ShieldCheck,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { formatPrice } from "@/lib/currency";
@@ -112,7 +111,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
             : "Tải ảnh động GIF về thiết bị LED qua App trong tích tắc.",
         },
         {
-          icon: Sparkles,
+          icon: Package,
           title: savedAmount > 0 ? `Tiết kiệm ${formatPrice(savedAmount)}` : "Ưu đãi trọn bộ",
           desc: "Chi phí tối ưu hơn so với mua lẻ từng sản phẩm riêng biệt.",
         },
@@ -149,7 +148,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
       checklist,
       highlights: [
         {
-          icon: Sparkles,
+          icon: Check,
           title: "Kích hoạt tự động",
           desc: "Quyền lợi hội viên có hiệu lực ngay sau khi thanh toán thành công.",
         },
@@ -187,7 +186,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
         desc: "Tải ảnh động GIF và phát lên thiết bị LED trong tích tắc.",
       },
       {
-        icon: Sparkles,
+        icon: ShieldCheck,
         title: "Bản quyền trọn đời",
         desc: "Sử dụng vĩnh viễn trong Thư viện nhân vật Lumintra.",
       },

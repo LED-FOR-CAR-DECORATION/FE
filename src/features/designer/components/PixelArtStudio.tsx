@@ -22,6 +22,7 @@ import {
   Minus,
   Move,
   PaintBucket,
+  Palette,
   Pause,
   Pen,
   Pencil,
@@ -33,14 +34,12 @@ import {
   Save,
   Scan,
   Scissors,
-  Sparkles,
   Square,
   Star,
   Store,
   Trash,
   Type,
   Undo2,
-  Wand2,
   X,
   ZoomIn,
   ZoomOut,
@@ -2890,7 +2889,7 @@ export default function PixelArtStudio({
       <div className="ase-bar flex flex-col gap-2 px-3 py-1.5 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="flex h-7 w-7 items-center justify-center rounded-[2px] border border-[#163d2c] bg-[#2d6a4f] text-white">
-            <Sparkles size={14} />
+            <Palette size={14} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-xs font-black uppercase tracking-wider text-[#1f2a24]">
@@ -3515,7 +3514,7 @@ export default function PixelArtStudio({
                         title="Trích bảng màu từ tất cả frame của nhân vật hiện tại"
                         className="ase-btn inline-flex shrink-0 items-center gap-1 px-2 py-1 text-[10px] font-bold"
                       >
-                        <Wand2 size={10} /> Trích
+                        Trích
                       </button>
                     </div>
 

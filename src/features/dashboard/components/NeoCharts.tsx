@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { BarChart3, PieChart, TrendingUp, Sparkles, Layers, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, Layers, PieChart, ShieldCheck, TrendingUp, Users } from "lucide-react";
 import type {
   FirmwareDistributionItem,
   RevenueCategoryItem,
@@ -97,7 +97,7 @@ export function RevenueCategoryBarChart({
       {/* Footer Pill */}
       <div className="flex items-center justify-between border-t-2 border-black bg-[#fef08a] px-3 py-2 font-mono text-xs font-black shadow-[2px_2px_0_0_#000]">
         <span className="flex items-center gap-1.5">
-          <Sparkles size={14} className="stroke-[2.5]" /> Điểm nổi bật:
+          Điểm nổi bật:
         </span>
         <span>Hardware LED đóng góp 62% doanh thu</span>
       </div>

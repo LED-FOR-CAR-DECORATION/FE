@@ -11,7 +11,6 @@ import {
   Monitor,
   PackageCheck,
   ShoppingCart,
-  Sparkles,
 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { useCart } from "@/features/cart/context/CartContext";
@@ -336,7 +335,7 @@ export default function ProductDetailPage() {
                       {image ? (
                         <Image src={image} alt="" fill sizes="64px" className="object-contain p-1" />
                       ) : (
-                        <Sparkles size={16} className="m-auto text-primary-ink" />
+                        <Monitor size={16} className="m-auto text-primary-ink" />
                       )}
                     </button>
                   ))}
@@ -541,7 +540,7 @@ export default function ProductDetailPage() {
           {/* ── Specifications Section ── */}
           <section className="neo-box-no-hover mt-8 bg-white p-6">
             <h2 className="mb-4 flex items-center gap-2 border-b-2 border-black pb-3 text-sm font-black uppercase tracking-wider text-black">
-              <Sparkles size={18} className="text-primary-ink" /> Thông số kỹ thuật &amp; Chi tiết
+              Thông số kỹ thuật &amp; Chi tiết
             </h2>
             <div className="grid gap-6 md:grid-cols-2">
               <div className="min-w-0 space-y-5">

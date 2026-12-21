@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Grid, Loader2, Lock, Sparkles } from "lucide-react";
+import { AlertCircle, Grid, Loader2, Lock, Palette } from "lucide-react";
 import StoreModal from "@/features/store-listing/components/StoreModal";
 import {
   useDesignerCharacters,
@@ -74,7 +74,7 @@ export default function CreateCharacterModal({
       title="Tạo nhân vật mới"
       badge="Pixel Studio"
       description="Khởi tạo file nhân vật và chọn kích thước bản vẽ."
-      icon={<Sparkles className="h-5 w-5" aria-hidden="true" />}
+      icon={<Palette className="h-5 w-5" aria-hidden="true" />}
       size="md"
       busy={isSubmitting}
       footer={
@@ -99,7 +99,7 @@ export default function CreateCharacterModal({
               </>
             ) : (
               <>
-                <Sparkles size={15} /> Khởi tạo
+                Khởi tạo
               </>
             )}
           </button>

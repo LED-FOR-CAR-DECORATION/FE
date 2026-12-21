@@ -12,7 +12,6 @@ import {
   Info,
   Loader2,
   Save,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -1019,7 +1018,6 @@ export default function LedModelFormModal({
                     <label className="flex cursor-pointer items-center justify-between gap-3">
                       <div>
                         <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                          <Sparkles size={14} className="text-primary-ink" aria-hidden="true" />
                           {isEdit
                             ? `Đồng bộ cập nhật sản phẩm Cửa hàng (SP #${linkedProductId})`
                             : "Tạo đồng thời sản phẩm bày bán trên Cửa hàng"}

@@ -12,7 +12,6 @@ import {
   Crown,
   Infinity as InfinityIcon,
   ShoppingBag,
-  Sparkles,
 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import TierBadge from "@/features/membership/components/TierBadge";
@@ -391,7 +390,7 @@ export default function SubscriptionsStorePage() {
                         <ul className="mt-1.5 shrink-0 space-y-1 border-t-2 border-black/15 pt-1.5 text-xs text-black">
                           {planMobileProfiles > 3 && (
                             <li className="flex items-start gap-1.5">
-                              <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
+                              <Check size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="font-semibold leading-snug">
                                 Tối đa {planMobileProfiles} mẫu chữ trên ứng dụng điện thoại
                               </span>
@@ -399,7 +398,7 @@ export default function SubscriptionsStorePage() {
                           )}
                           {planDiyDesigns > 3 && (
                             <li className="flex items-start gap-1.5">
-                              <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
+                              <Check size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="font-semibold leading-snug">
                                 Tối đa {planDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại
                               </span>
@@ -407,7 +406,7 @@ export default function SubscriptionsStorePage() {
                           )}
                           {planCommissionRevisions > 0 && (
                             <li className="flex items-start gap-1.5">
-                              <Sparkles size={13} className="mt-0.5 shrink-0 text-primary-ink" />
+                              <Check size={13} className="mt-0.5 shrink-0 text-primary-ink" />
                               <span className="font-semibold leading-snug">
                                 Cộng thêm +{planCommissionRevisions} lượt sửa miễn phí / đơn thiết kế riêng
                               </span>

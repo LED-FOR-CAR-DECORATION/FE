@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useCart } from "@/features/cart/context/CartContext";
 import { useGallery } from "@/features/character/context/GalleryContext";
@@ -85,7 +85,6 @@ export function CartRecommendationsSection({ cartProductIds }: CartRecommendatio
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="inline-flex items-center gap-1.5 border border-black bg-primary px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[2px_2px_0_0_#000]">
-            <Sparkles size={12} aria-hidden="true" />
             Cá nhân hóa cho bạn
           </span>
           <h2

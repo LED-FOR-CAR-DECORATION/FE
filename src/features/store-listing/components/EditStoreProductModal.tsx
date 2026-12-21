@@ -9,7 +9,6 @@ import {
   Image as ImageIcon,
   Loader2,
   Monitor,
-  Sparkles,
   Sun,
   Upload,
   User,
@@ -381,7 +380,6 @@ export default function EditStoreProductModal({
           <div className="border-2 border-black bg-[#f7fbf8] p-3.5 shadow-[3px_3px_0_0_#000]">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-black/15 pb-2.5">
               <div className="flex items-center gap-2">
-                <Sparkles size={15} className="shrink-0 text-primary-ink" aria-hidden="true" />
                 <span className="text-xs font-black uppercase tracking-wider text-black">
                   Thông tin thẩm định nhân vật
                 </span>

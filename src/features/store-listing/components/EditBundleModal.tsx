@@ -10,7 +10,6 @@ import {
   Loader2,
   Minus,
   Plus,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -471,7 +470,7 @@ export default function EditBundleModal({
             <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-black pb-2.5">
               <div>
                 <h3 className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                  <Sparkles size={15} className="text-primary-ink" aria-hidden="true" /> Thành phần trong Bundle
+                  Thành phần trong Bundle
                 </h3>
                 <p className="text-[11px] font-medium text-text-muted">
                   Bạn có thể cập nhật linh kiện hoặc thay đổi số lượng từng món

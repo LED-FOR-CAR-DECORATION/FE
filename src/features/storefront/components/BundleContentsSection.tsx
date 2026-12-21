@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Check, Cpu, Monitor, Package, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Cpu, Monitor, Package } from "lucide-react";
 import type { BundleDetail, BundleItemDetail } from "@/api_client";
 import type { CustomerGalleryItem } from "@/lib/api/customerCharacters";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
@@ -111,12 +111,10 @@ export function BundleContentsSection({
 
         {!isFullyOwned && ownedDeduction > 0 ? (
           <span className="inline-flex items-center gap-1.5 border-2 border-black bg-emerald-300 px-3 py-1 text-xs font-black uppercase text-black shadow-[2px_2px_0_0_#000] tabular-nums">
-            <Sparkles size={13} className="shrink-0 text-black" aria-hidden />
             Đã trừ {formatPrice(ownedDeduction)} sản phẩm sở hữu
           </span>
         ) : savedAmount > 0 ? (
           <span className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fef08a] px-3 py-1 text-xs font-black uppercase text-black shadow-[2px_2px_0_0_#000] tabular-nums">
-            <Sparkles size={13} className="shrink-0 text-black" aria-hidden />
             Tiết kiệm {formatPrice(savedAmount)}
             {bundleDiscountPercent > 0 ? ` (-${bundleDiscountPercent}%)` : ""}
           </span>

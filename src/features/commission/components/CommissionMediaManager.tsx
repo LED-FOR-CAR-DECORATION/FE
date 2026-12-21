@@ -8,7 +8,6 @@ import {
   ExternalLink,
   ImagePlus,
   Send,
-  Sparkles,
   X,
   ZoomIn,
 } from "lucide-react";
@@ -358,7 +357,6 @@ export default function CommissionMediaManager({
               onChange={(event) => setPixelated(event.target.checked)}
               className="h-3.5 w-3.5 accent-black"
             />
-            <Sparkles className="h-3.5 w-3.5 text-primary-ink" />
             Pixel sắc nét
           </label>
         </div>

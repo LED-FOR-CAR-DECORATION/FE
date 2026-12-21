@@ -17,7 +17,6 @@ import {
   Receipt,
   ShieldCheck,
   Sliders,
-  Sparkles,
 } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
 import type { PublicCommissionPricingResponse } from "@/api_client/models/PublicCommissionPricingResponse";
@@ -508,7 +507,6 @@ export default function ApiCommissionForm() {
   const pageHeader = (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
       <div className="flex items-center gap-2.5">
-        <Sparkles size={22} className="shrink-0 text-primary-ink" />
         <div>
           <h1 className="text-xl font-black uppercase tracking-tight sm:text-2xl">
             Tạo yêu cầu thiết kế riêng

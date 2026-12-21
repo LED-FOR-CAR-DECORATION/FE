@@ -25,7 +25,6 @@ import {
   MapPin,
   Package,
   Phone,
-  Sparkles,
   Store,
   Truck,
   User,
@@ -815,7 +814,6 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                 {fulfillment.requiresCharacterEntitlement && (
                   <section className="neo-box-no-hover overflow-hidden bg-white">
                     <div className="flex items-center gap-2 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
-                      <Sparkles size={15} className="text-primary-ink" />
                       <h2 className="text-xs font-black uppercase tracking-wider text-black">
                         Character kỹ thuật số
                       </h2>

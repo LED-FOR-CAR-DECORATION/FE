@@ -10,7 +10,6 @@ import {
   Settings2,
   ShieldCheck,
   ShoppingCart,
-  Sparkles,
   Store,
   Tag,
   Truck,

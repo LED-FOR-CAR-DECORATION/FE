@@ -5,9 +5,9 @@ import {
   Archive,
   CheckCircle2,
   Edit,
+  Image as ImageIcon,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   Undo2,
   XCircle,
@@ -179,7 +179,7 @@ export default function CharacterListingTable({
               onClick={onCreateCharacter}
               className="btn-primary inline-flex items-center justify-center gap-1.5 px-3! py-2! text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
             >
-              <Sparkles size={14} aria-hidden="true" /> Mở bán nhân vật
+              Mở bán nhân vật
             </button>
           )}
         </div>
@@ -229,7 +229,7 @@ export default function CharacterListingTable({
                       onClick={onCreateCharacter}
                       className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
                     >
-                      <Sparkles size={14} aria-hidden="true" /> Mở bán nhân vật từ nhà thiết kế
+                      Mở bán nhân vật từ nhà thiết kế
                     </button>
                   ) : undefined
                 }
@@ -252,7 +252,7 @@ export default function CharacterListingTable({
                       <StoreThumbnail
                         src={row.thumbnailUrl}
                         alt={`Ảnh đại diện của ${row.name}`}
-                        fallback={<Sparkles size={18} aria-hidden="true" />}
+                        fallback={<ImageIcon size={18} aria-hidden="true" />}
                         pixelated
                       />
                     </td>

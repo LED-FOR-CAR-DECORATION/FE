@@ -16,7 +16,6 @@ import {
   Palette,
   Plus,
   Send,
-  Sparkles,
 } from "lucide-react";
 import StoreModal from "@/features/store-listing/components/StoreModal";
 import {
@@ -268,7 +267,7 @@ export default function DesignerCommissionModal({
                 {creating ? (
                   <Loader2 size={14} className="animate-spin" />
                 ) : (
-                  <Sparkles size={14} />
+                  <Palette size={14} />
                 )}
                 {creating ? "Đang tạo…" : "Tạo nhân vật & Vẽ ngay"}
               </button>

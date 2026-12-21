@@ -18,7 +18,6 @@ import {
   RefreshCw,
   Search,
   SlidersHorizontal,
-  Sparkles,
   Tag,
   X,
 } from "lucide-react";
@@ -911,7 +910,6 @@ function StorefrontContent() {
               {/* Catalog Top bar (Title & Sort) */}
               <div className="mb-3 flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
                 <div className="flex items-center gap-2">
-                  <Sparkles size={20} className="text-primary-ink" />
                   <div>
                     <h1 className="text-lg font-black uppercase tracking-tight text-black sm:text-xl">
                       Danh sách sản phẩm

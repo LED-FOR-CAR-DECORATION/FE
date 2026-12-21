@@ -12,8 +12,8 @@ import {
   MessageCircle,
   Paperclip,
   Plus,
+  ReceiptText,
   Send,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -238,7 +238,7 @@ function QuoteCard({ onPay }: { onPay: () => void }) {
   return (
     <div className="max-w-md rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
       <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700"><Sparkles size={18} /></span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-amber-700"><ReceiptText size={18} /></span>
         <div>
           <p className="text-sm font-bold text-gray-900">Nhân viên đã gửi một báo giá</p>
           <p className="mt-1 text-xs text-gray-600">Báo giá cho thiết kế Rồng Lửa Pixel</p>

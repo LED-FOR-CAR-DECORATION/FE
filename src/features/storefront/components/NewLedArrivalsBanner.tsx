@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ChevronLeft, ChevronRight, Cpu, Monitor, ShoppingCart, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Cpu, Monitor, ShoppingCart } from "lucide-react";
 import type { RecommendedCatalogProduct } from "@/lib/api/products";
 import { isOutOfStock, stockQuantityOf } from "@/features/cart/quantity";
 import { formatProductPrice } from "@/lib/currency";
@@ -111,7 +111,6 @@ export function NewLedArrivalsBanner({
               <div className="space-y-5 lg:col-span-7">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 border-2 border-black bg-primary px-3 py-1 text-xs font-black uppercase tracking-wider text-black shadow-[2px_2px_0_0_#000]">
-                    <Sparkles size={13} aria-hidden="true" />
                     Mẫu LED mới nhập
                   </span>
                   {outOfStock ? (

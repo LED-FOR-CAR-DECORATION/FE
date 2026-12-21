@@ -24,7 +24,6 @@ import {
   Plus,
   RefreshCw,
   Search,
-  Sparkles,
   Store,
   Trash2,
   Upload,
@@ -331,7 +330,7 @@ export default function MyCharactersPage() {
         <div>
           <div className="flex items-center gap-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#edf7ef] text-[#198653]">
-              <Sparkles size={20} />
+              <Palette size={20} />
             </span>
             <h1 className="text-2xl font-black text-[#173b28]">
               Bộ Sưu Tập Nhân Vật Của Bạn

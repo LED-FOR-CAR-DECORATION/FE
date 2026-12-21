@@ -2,16 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
-import CriteriaPicker from "@/features/commission/components/CriteriaPicker";
+import SkillPointsEditor from "@/features/commission/components/SkillPointsEditor";
 import { commissionErrorMessage, isRequestCancelled } from "@/features/commission/errors";
-import { listDesignCriteria, listMyCriteria, saveMyCriteria, type DesignCriterion } from "@/features/commission/services/design-criteria.api";
-
-const sameIds = (a: number[], b: number[]) => a.length === b.length && a.every((id) => b.includes(id));
+import { getMySkills, listDesignCriteria, saveMySkills, type DesignCriterion, type DesignerSkills } from "@/features/commission/services/design-criteria.api";
+import { sameAllocation, spentPoints, toAllocation, type PointAllocation } from "@/features/commission/skillPoints";
 
 export default function DesignerSkillsPanel() {
   const [criteria, setCriteria] = useState<DesignCriterion[] | null>(null);
-  const [saved, setSaved] = useState<number[]>([]);
-  const [selected, setSelected] = useState<number[]>([]);
+  const [skills, setSkills] = useState<DesignerSkills | null>(null);
+  const [points, setPoints] = useState<PointAllocation>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -20,17 +19,16 @@ export default function DesignerSkillsPanel() {
   useEffect(() => {
     let active = true;
     const all = listDesignCriteria();
-    const mine = listMyCriteria();
+    const mine = getMySkills();
     Promise.all([all, mine])
       .then(([{ data: options }, { data: own }]) => {
         if (!active) return;
-        const ids = (own ?? []).map((item) => item.criterionId);
         setCriteria(options ?? []);
-        setSaved(ids);
-        setSelected(ids);
+        setSkills(own);
+        setPoints(toAllocation(own.criteria));
       })
       .catch((failure) => {
-        if (active && !isRequestCancelled(failure)) setError(commissionErrorMessage(failure, "Không tải được danh sách tiêu chí."));
+        if (active && !isRequestCancelled(failure)) setError(commissionErrorMessage(failure, "Không tải được điểm kỹ năng."));
       });
     return () => { active = false; all.cancel(); mine.cancel(); };
   }, [reload]);
@@ -41,24 +39,25 @@ export default function DesignerSkillsPanel() {
     setError("");
     setNotice("");
     try {
-      const { data } = await saveMyCriteria(selected);
-      const ids = data.map((item) => item.criterionId);
-      setSaved(ids);
-      setSelected(ids);
-      setNotice("Đã lưu kỹ năng của bạn.");
+      const { data } = await saveMySkills(points);
+      setSkills(data);
+      setPoints(toAllocation(data.criteria));
+      setNotice("Đã lưu điểm kỹ năng.");
     } catch (failure) {
-      setError(commissionErrorMessage(failure, "Không lưu được kỹ năng."));
+      setError(commissionErrorMessage(failure, "Không lưu được điểm kỹ năng."));
     } finally {
       setBusy(false);
     }
   }
+
+  const changed = skills !== null && !sameAllocation(points, toAllocation(skills.criteria));
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
       <header>
         <h1 className="text-2xl font-black text-black">Kỹ năng của tôi</h1>
         <p className="mt-1 text-sm font-medium text-black/70">
-          Chọn những tiêu chí bạn làm tốt. Khi phân công, họa sĩ khớp nhiều tiêu chí được gợi ý trước.
+          Cộng điểm vào những gì bạn làm tốt. Khi phân công, họa sĩ nhiều điểm nhất ở các tiêu chí cần được gợi ý trước.
         </p>
       </header>
 
@@ -74,24 +73,27 @@ export default function DesignerSkillsPanel() {
           </div>
         )}
 
-        {criteria === null ? (
+        {criteria === null || skills === null ? (
           !error && (
             <p role="status" className="flex items-center gap-2 py-4 text-xs font-bold text-black/70">
-              <Loader2 size={14} className="animate-spin" /> Đang tải tiêu chí…
+              <Loader2 size={14} className="animate-spin" /> Đang tải điểm kỹ năng…
             </p>
           )
         ) : criteria.length === 0 ? (
           <p className="py-4 text-sm font-medium text-black/65">Quản lý chưa tạo tiêu chí nào.</p>
         ) : (
           <>
-            <CriteriaPicker criteria={criteria} selected={selected} disabled={busy}
-              onChange={(ids) => { setSelected(ids); setNotice(""); }} />
+            <SkillPointsEditor criteria={criteria} points={points} total={skills.totalPoints} disabled={busy}
+              onChange={(next) => { setPoints(next); setNotice(""); }} />
+            <p className="text-xs font-medium text-black/65">
+              Mỗi yêu cầu thiết kế hoàn tất được thêm 1 điểm. Bạn đã hoàn tất {skills.completedCommissions} yêu cầu.
+            </p>
             <div className="flex flex-wrap items-center gap-3 border-t-2 border-black/15 pt-4">
-              <button type="button" onClick={() => void save()} disabled={busy || sameIds(saved, selected)}
+              <button type="button" onClick={() => void save()} disabled={busy || !changed || spentPoints(points) > skills.totalPoints}
                 className="btn-primary min-h-11 px-4 text-xs font-black disabled:cursor-not-allowed disabled:opacity-50">
-                {busy ? "Đang lưu…" : "Lưu kỹ năng"}
+                {busy ? "Đang lưu…" : "Lưu điểm"}
               </button>
-              <p role="status" className="text-xs font-bold text-black/70">{notice || `Đã chọn ${selected.length}/${criteria.length}`}</p>
+              <p role="status" className="text-xs font-bold text-black/70">{notice || (changed ? "Có thay đổi chưa lưu." : "")}</p>
             </div>
           </>
         )}

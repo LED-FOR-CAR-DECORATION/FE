@@ -10,11 +10,12 @@ import {
   listDesignCriteria,
   MAX_CRITERION_NAME_LENGTH,
   renameDesignCriterion,
-  saveDesignerCriteria,
+  saveDesignerSkills,
   type DesignCriterion,
 } from "../services/design-criteria.api";
 import { listCommissionDesigners, type DesignerOption } from "../services/management-commission.api";
-import CriteriaPicker from "./CriteriaPicker";
+import { spentPoints, toAllocation, type PointAllocation } from "../skillPoints";
+import SkillPointsEditor from "./SkillPointsEditor";
 
 type Dialog =
   | { kind: "rename"; criterion: DesignCriterion }
@@ -23,14 +24,14 @@ type Dialog =
 
 const input = "min-h-11 w-full border-2 border-black bg-white px-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary";
 
-/** Trang quản lý: danh sách tiêu chí dùng chung và tiêu chí của từng họa sĩ. */
+/** Trang quản lý: danh sách tiêu chí dùng chung và điểm kỹ năng của từng họa sĩ. */
 export default function DesignCriteriaManager() {
   const [criteria, setCriteria] = useState<DesignCriterion[] | null>(null);
   const [designers, setDesigners] = useState<DesignerOption[]>([]);
   const [name, setName] = useState("");
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [draftName, setDraftName] = useState("");
-  const [draftIds, setDraftIds] = useState<number[]>([]);
+  const [draftPoints, setDraftPoints] = useState<PointAllocation>({});
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
@@ -77,9 +78,11 @@ export default function DesignCriteriaManager() {
   function open(next: Dialog) {
     setError("");
     if (next.kind === "rename") setDraftName(next.criterion.name);
-    if (next.kind === "designer") setDraftIds((next.designer.criteria ?? []).map((item) => item.criterionId));
+    if (next.kind === "designer") setDraftPoints(toAllocation(next.designer.criteria));
     setDialog(next);
   }
+
+  const overspent = dialog?.kind === "designer" && spentPoints(draftPoints) > (dialog.designer.totalPoints ?? 0);
 
   const close = () => { setDialog(null); setError(""); };
 
@@ -91,7 +94,7 @@ export default function DesignCriteriaManager() {
     } else if (dialog.kind === "delete") {
       void run(() => deleteDesignCriterion(dialog.criterion.criterionId), "Không xóa được tiêu chí.", close);
     } else {
-      void run(() => saveDesignerCriteria(dialog.designer.designerId, draftIds), "Không lưu được tiêu chí của họa sĩ.", close);
+      void run(() => saveDesignerSkills(dialog.designer.designerId, draftPoints), "Không lưu được điểm kỹ năng của họa sĩ.", close);
     }
   }
 
@@ -104,7 +107,7 @@ export default function DesignCriteriaManager() {
       <header>
         <h1 className="text-2xl font-black text-black">Tiêu chí họa sĩ</h1>
         <p className="mt-1 text-sm font-medium text-black/70">
-          Nhân viên chọn tiêu chí của yêu cầu, hệ thống gợi ý họa sĩ khớp nhiều nhất và đang ít việc nhất.
+          Nhân viên chọn tiêu chí của yêu cầu, hệ thống gợi ý họa sĩ nhiều điểm nhất ở các tiêu chí đó và đang ít việc nhất.
         </p>
       </header>
 
@@ -159,12 +162,13 @@ export default function DesignCriteriaManager() {
                   <li key={designer.designerId} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="min-w-0">
                       <p className="break-words text-sm font-bold text-black">{designer.fullName}</p>
+                      <p className="text-xs font-bold text-primary-ink">Đã cộng {spentPoints(toAllocation(designer.criteria))}/{designer.totalPoints ?? 0} điểm</p>
                       <p className="break-words text-xs font-medium text-black/65">
-                        {designer.criteria?.length ? designer.criteria.map((item) => item.name).join(", ") : "Chưa chọn tiêu chí"}
+                        {designer.criteria?.length ? designer.criteria.map((item) => `${item.name} ${item.points}`).join(", ") : "Chưa cộng điểm kỹ năng"}
                       </p>
                     </div>
-                    <button type="button" onClick={() => open({ kind: "designer", designer })} aria-label={`Sửa tiêu chí của ${designer.fullName}`}
-                      className="btn-secondary min-h-9 shrink-0 px-3! py-1! text-xs font-bold">Sửa</button>
+                    <button type="button" onClick={() => open({ kind: "designer", designer })} aria-label={`Chia điểm kỹ năng của ${designer.fullName}`}
+                      className="btn-secondary min-h-9 shrink-0 px-3! py-1! text-xs font-bold">Chia điểm</button>
                   </li>
                 ))}
               </ul>
@@ -175,9 +179,9 @@ export default function DesignCriteriaManager() {
 
       {dialog && (
         <NeoDialog
-          title={dialog.kind === "rename" ? "Đổi tên tiêu chí" : dialog.kind === "delete" ? "Xóa tiêu chí?" : `Tiêu chí của ${dialog.designer.fullName}`}
+          title={dialog.kind === "rename" ? "Đổi tên tiêu chí" : dialog.kind === "delete" ? "Xóa tiêu chí?" : `Điểm kỹ năng của ${dialog.designer.fullName}`}
           description={dialog.kind === "delete"
-            ? `"${dialog.criterion.name}" sẽ không còn để chọn. Yêu cầu đã phân công vẫn giữ tên này; thêm lại đúng tên thì họa sĩ có lại tiêu chí.`
+            ? `"${dialog.criterion.name}" sẽ không còn để chọn. Yêu cầu đã phân công vẫn giữ tên này; thêm lại đúng tên thì họa sĩ có lại điểm đã cộng.`
             : undefined}
           size="sm"
           busy={busy}
@@ -185,7 +189,7 @@ export default function DesignCriteriaManager() {
           footer={
             <>
               <button type="button" disabled={busy} onClick={close} className="btn-secondary px-4 py-2 text-xs font-bold">Hủy</button>
-              <button type="button" disabled={busy || (dialog.kind === "rename" && !draftName.trim())} onClick={confirm}
+              <button type="button" disabled={busy || overspent || (dialog.kind === "rename" && !draftName.trim())} onClick={confirm}
                 className={`${dialog.kind === "delete" ? "btn-danger" : "btn-primary"} px-4 py-2 text-xs font-black disabled:opacity-50`}>
                 {busy ? "Đang lưu…" : dialog.kind === "delete" ? "Xóa tiêu chí" : "Lưu"}
               </button>
@@ -198,7 +202,7 @@ export default function DesignCriteriaManager() {
                 aria-label="Tên tiêu chí" className={input} />
             )}
             {dialog.kind === "designer" && (criteria?.length
-              ? <CriteriaPicker criteria={criteria} selected={draftIds} onChange={setDraftIds} disabled={busy} />
+              ? <SkillPointsEditor criteria={criteria} points={draftPoints} total={dialog.designer.totalPoints ?? 0} onChange={setDraftPoints} disabled={busy} />
               : <p className="text-sm font-medium text-black/65">Hãy thêm tiêu chí vào danh sách trước.</p>)}
             {errorBox}
           </div>

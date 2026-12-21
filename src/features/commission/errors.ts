@@ -25,6 +25,8 @@ export function commissionErrorMessage(failure: unknown, fallback: string) {
       return "Chỉ nhân vật thiết kế theo yêu cầu, thuộc đơn này hoặc chưa gắn với đơn khác, mới được nộp làm bản nháp.";
     case "DESIGN_CRITERION_ALREADY_EXISTS":
       return "Tiêu chí này đã có trong danh sách.";
+    case "SKILL_POINTS_EXCEEDED":
+      return "Đã cộng quá số điểm kỹ năng đang có. Hãy tải lại trang rồi chia lại.";
     case "DESIGN_CRITERION_NOT_FOUND":
       return "Tiêu chí này không còn trong danh sách. Hãy tải lại trang.";
     default:

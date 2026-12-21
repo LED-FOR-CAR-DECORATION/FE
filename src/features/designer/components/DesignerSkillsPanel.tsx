@@ -50,7 +50,8 @@ export default function DesignerSkillsPanel() {
     }
   }
 
-  const changed = skills !== null && !sameAllocation(points, toAllocation(skills.criteria));
+  const saved = toAllocation(skills?.criteria);
+  const changed = skills !== null && !sameAllocation(points, saved);
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 p-4 sm:p-6">
@@ -83,7 +84,7 @@ export default function DesignerSkillsPanel() {
           <p className="py-4 text-sm font-medium text-black/65">Quản lý chưa tạo tiêu chí nào.</p>
         ) : (
           <>
-            <SkillPointsEditor criteria={criteria} points={points} total={skills.totalPoints} disabled={busy}
+            <SkillPointsEditor criteria={criteria} points={points} saved={saved} total={skills.totalPoints} disabled={busy}
               onChange={(next) => { setPoints(next); setNotice(""); }} />
             <p className="text-xs font-medium text-black/65">
               Mỗi yêu cầu thiết kế hoàn tất được thêm 1 điểm. Bạn đã hoàn tất {skills.completedCommissions} yêu cầu.
@@ -93,7 +94,7 @@ export default function DesignerSkillsPanel() {
                 className="btn-primary min-h-11 px-4 text-xs font-black disabled:cursor-not-allowed disabled:opacity-50">
                 {busy ? "Đang lưu…" : "Lưu điểm"}
               </button>
-              <p role="status" className="text-xs font-bold text-black/70">{notice || (changed ? "Có thay đổi chưa lưu." : "")}</p>
+              <p role="status" className="text-xs font-bold text-black/70">{notice || (changed ? "Kiểm tra kỹ trước khi lưu: điểm đã lưu không rút lại được." : "")}</p>
             </div>
           </>
         )}

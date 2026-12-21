@@ -10,12 +10,16 @@ describe("điểm kỹ năng của họa sĩ", () => {
     points = changePoints(points, 1, 6, 10);
     assert.equal(spentPoints(points), 9);
   });
-  it("mỗi kỹ năng từ 0 đến 10 điểm", () => {
-    assert.equal(changePoints({ 1: 10 }, 1, 11, 30)[1], 10);
+  it("không giới hạn mỗi kỹ năng ngoài tổng số điểm", () => {
+    assert.equal(changePoints({ 1: 10 }, 1, 11, 30)[1], 11);
+    assert.equal(changePoints({ 1: 10 }, 1, 99, 30)[1], 30);
     assert.equal(changePoints({ 1: 0 }, 1, -1, 30)[1], 0);
   });
-  it("vẫn bớt được khi đang dùng quá số điểm", () => {
-    assert.equal(changePoints({ 1: 6, 2: 10 }, 2, 9, 10)[2], 9);
+  it("không bớt được điểm đã lưu, chỉ bớt điểm vừa cộng", () => {
+    assert.equal(changePoints({ 1: 6 }, 1, 5, 10, 4)[1], 5);
+    assert.equal(changePoints({ 1: 5 }, 1, 0, 10, 4)[1], 4);
+  });
+  it("không cộng thêm được khi đang dùng quá số điểm", () => {
     assert.equal(changePoints({ 1: 6, 2: 9 }, 1, 7, 10)[1], 6);
   });
   it("chỉ gửi kỹ năng có điểm và coi 0 như chưa cộng", () => {

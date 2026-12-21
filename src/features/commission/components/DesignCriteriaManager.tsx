@@ -14,7 +14,7 @@ import {
   type DesignCriterion,
 } from "../services/design-criteria.api";
 import { listCommissionDesigners, type DesignerOption } from "../services/management-commission.api";
-import { spentPoints, toAllocation, type PointAllocation } from "../skillPoints";
+import { sameAllocation, spentPoints, toAllocation, type PointAllocation } from "../skillPoints";
 import SkillPointsEditor from "./SkillPointsEditor";
 
 type Dialog =
@@ -83,6 +83,8 @@ export default function DesignCriteriaManager() {
   }
 
   const overspent = dialog?.kind === "designer" && spentPoints(draftPoints) > (dialog.designer.totalPoints ?? 0);
+
+  const unchanged = dialog?.kind === "designer" && sameAllocation(draftPoints, toAllocation(dialog.designer.criteria));
 
   const close = () => { setDialog(null); setError(""); };
 
@@ -167,8 +169,8 @@ export default function DesignCriteriaManager() {
                         {designer.criteria?.length ? designer.criteria.map((item) => `${item.name} ${item.points}`).join(", ") : "Chưa cộng điểm kỹ năng"}
                       </p>
                     </div>
-                    <button type="button" onClick={() => open({ kind: "designer", designer })} aria-label={`Chia điểm kỹ năng của ${designer.fullName}`}
-                      className="btn-secondary min-h-9 shrink-0 px-3! py-1! text-xs font-bold">Chia điểm</button>
+                    <button type="button" onClick={() => open({ kind: "designer", designer })} aria-label={`Cộng điểm kỹ năng của ${designer.fullName}`}
+                      className="btn-secondary min-h-9 shrink-0 px-3! py-1! text-xs font-bold">Cộng điểm</button>
                   </li>
                 ))}
               </ul>
@@ -182,14 +184,14 @@ export default function DesignCriteriaManager() {
           title={dialog.kind === "rename" ? "Đổi tên tiêu chí" : dialog.kind === "delete" ? "Xóa tiêu chí?" : `Điểm kỹ năng của ${dialog.designer.fullName}`}
           description={dialog.kind === "delete"
             ? `"${dialog.criterion.name}" sẽ không còn để chọn. Yêu cầu đã phân công vẫn giữ tên này; thêm lại đúng tên thì họa sĩ có lại điểm đã cộng.`
-            : undefined}
+            : dialog.kind === "designer" ? "Điểm đã lưu không rút lại được." : undefined}
           size="sm"
           busy={busy}
           onClose={close}
           footer={
             <>
               <button type="button" disabled={busy} onClick={close} className="btn-secondary px-4 py-2 text-xs font-bold">Hủy</button>
-              <button type="button" disabled={busy || overspent || (dialog.kind === "rename" && !draftName.trim())} onClick={confirm}
+              <button type="button" disabled={busy || overspent || unchanged || (dialog.kind === "rename" && !draftName.trim())} onClick={confirm}
                 className={`${dialog.kind === "delete" ? "btn-danger" : "btn-primary"} px-4 py-2 text-xs font-black disabled:opacity-50`}>
                 {busy ? "Đang lưu…" : dialog.kind === "delete" ? "Xóa tiêu chí" : "Lưu"}
               </button>
@@ -202,7 +204,7 @@ export default function DesignCriteriaManager() {
                 aria-label="Tên tiêu chí" className={input} />
             )}
             {dialog.kind === "designer" && (criteria?.length
-              ? <SkillPointsEditor criteria={criteria} points={draftPoints} total={dialog.designer.totalPoints ?? 0} onChange={setDraftPoints} disabled={busy} />
+              ? <SkillPointsEditor criteria={criteria} points={draftPoints} saved={toAllocation(dialog.designer.criteria)} total={dialog.designer.totalPoints ?? 0} onChange={setDraftPoints} disabled={busy} />
               : <p className="text-sm font-medium text-black/65">Hãy thêm tiêu chí vào danh sách trước.</p>)}
             {errorBox}
           </div>

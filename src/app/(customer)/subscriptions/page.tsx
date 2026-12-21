@@ -180,7 +180,7 @@ export default function SubscriptionsStorePage() {
 
     const numericId = Number(plan.id);
     if (!Number.isFinite(numericId) || numericId <= 0) {
-      setActionError("Mã sản phẩm Bundle không hợp lệ.");
+      setActionError("Mã sản phẩm gói hội viên không hợp lệ.");
       return;
     }
 
@@ -199,7 +199,7 @@ export default function SubscriptionsStorePage() {
       setTimeout(() => setAddedId((prev) => (prev === plan.id ? null : prev)), 3000);
     } catch (err) {
       setActionError(
-        getApiErrorMessage(err, "Không thể thêm Bundle vào giỏ hàng."),
+        getApiErrorMessage(err, "Không thể thêm gói hội viên vào giỏ hàng."),
       );
     } finally {
       setBusyId(null);
@@ -215,7 +215,7 @@ export default function SubscriptionsStorePage() {
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
             <h1 className="inline-flex items-center gap-2 border-2 border-black bg-primary px-3 py-1 text-sm font-black uppercase tracking-wider text-black shadow-[2px_2px_0_0_#000] sm:text-base">
               <Crown size={16} />
-              Bundle Lumintra
+              Gói Hội Viên Lumintra
             </h1>
           </div>
 
@@ -242,7 +242,7 @@ export default function SubscriptionsStorePage() {
               style={isViewportLocked ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
             >
               <span className="sr-only" role="status">
-                Đang tải các Bundle...
+                Đang tải các gói hội viên...
               </span>
               {Array.from({ length: ready ? pageSize : 3 }).map((_, idx) => (
                 <div
@@ -267,7 +267,7 @@ export default function SubscriptionsStorePage() {
             <div className="neo-box-no-hover flex flex-1 flex-col items-center justify-center bg-white p-10 text-center">
               <Crown size={36} className="mx-auto mb-3 text-[#8fc7a0]" />
               <p className="text-base font-black text-[#155e59]">
-                Hiện chưa có Bundle nào được mở bán
+                Hiện chưa có gói hội viên nào được mở bán
               </p>
               <p className="mt-1 text-sm text-text-muted">
                 Vui lòng quay lại sau hoặc khám phá các sản phẩm khác tại cửa hàng.
@@ -460,8 +460,8 @@ export default function SubscriptionsStorePage() {
                 onPageChange={changePage}
                 totalItems={plans.length}
                 pageSize={pageSize}
-                itemLabel="Bundle"
-                ariaLabel="Phân trang Bundle"
+                itemLabel="gói hội viên"
+                ariaLabel="Phân trang gói hội viên"
                 variant="neo"
                 alwaysShow
                 className="mt-auto shrink-0 py-2!"

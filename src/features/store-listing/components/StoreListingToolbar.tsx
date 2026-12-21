@@ -69,7 +69,7 @@ interface StoreListingToolbarProps {
 }
 
 /**
- * Thanh điều khiển 2 hàng thống nhất cho cả 4 tab quản lý (Nhân vật, Mẫu LED, Bundle, Bundle):
+ * Thanh điều khiển 2 hàng thống nhất cho cả 4 tab quản lý (Nhân vật, Mẫu LED, Bundle, Gói hội viên):
  * - Hàng 1: Thanh tìm kiếm + nút làm mới / đặt lại / thao tác mở rộng
  * - Hàng 2: Bộ lọc theo 4 ProductStatus (+ Tất cả) kèm số lượng
  */

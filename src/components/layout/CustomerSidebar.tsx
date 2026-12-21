@@ -52,7 +52,7 @@ export default function CustomerSidebar() {
     },
     {
       href: ROUTES.profile.subscriptions,
-      label: "Bundle",
+      label: "Gói hội viên",
       active: isSubscriptionActive,
       icon: <Crown size={16} className={isSubscriptionActive ? "text-black" : "text-primary-ink"} />,
     },

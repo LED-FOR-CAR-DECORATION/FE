@@ -65,7 +65,7 @@ interface SubscriptionListingTableProps {
 const HEADINGS: { label: string; className?: string }[] = [
   { label: "Mã sản phẩm", className: "w-[108px]" },
   { label: "Ảnh đại diện", className: "w-[88px]" },
-  { label: "Tên Bundle", className: "w-[210px]" },
+  { label: "Tên gói hội viên", className: "w-[210px]" },
   { label: "Thời hạn", className: "w-[120px]" },
   { label: "Quyền lợi" },
   { label: "Giá bán", className: "w-[128px]" },
@@ -178,7 +178,7 @@ export default function SubscriptionListingTable({
         isLoading={isLoading}
         searchQuery={searchTerm}
         onSearchChange={setSearchTerm}
-        searchPlaceholder="Tìm kiếm Bundle theo tên hoặc mã…"
+        searchPlaceholder="Tìm kiếm gói hội viên theo tên hoặc mã…"
         onRefresh={loadPlans}
         onReset={resetFilters}
         canReset={hasFilters}
@@ -196,7 +196,7 @@ export default function SubscriptionListingTable({
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
         <table className={STORE_TABLE_CLASS}>
           <caption className="sr-only">
-            Danh sách Bundle đang quản lý trên cửa hàng
+            Danh sách gói hội viên đang quản lý trên cửa hàng
           </caption>
           <thead className={STORE_THEAD_CLASS}>
             <tr>
@@ -225,8 +225,8 @@ export default function SubscriptionListingTable({
                 colSpan={HEADINGS.length}
                 message={
                   plans.length === 0
-                    ? "Chưa có Bundle nào được niêm yết trên cửa hàng."
-                    : "Không tìm thấy Bundle phù hợp với bộ lọc."
+                    ? "Chưa có gói hội viên nào được niêm yết trên cửa hàng."
+                    : "Không tìm thấy gói hội viên phù hợp với bộ lọc."
                 }
                 hasActiveFilters={plans.length > 0 && hasFilters}
                 onResetFilters={resetFilters}
@@ -237,7 +237,7 @@ export default function SubscriptionListingTable({
                       onClick={onCreate}
                       icon={<Plus size={13} />}
                     >
-                      Tạo Bundle
+                      Tạo gói hội viên
                     </StoreActionButton>
                   ) : undefined
                 }
@@ -400,10 +400,10 @@ export default function SubscriptionListingTable({
           totalElements={totalElements}
           totalPages={totalPages}
           totalUnfilteredCount={plans.length}
-          unitLabel="Bundle"
+          unitLabel="gói hội viên"
           onPageChange={setPage}
           disabled={isLoading || !ready}
-          ariaLabel="Phân trang danh sách Bundle"
+          ariaLabel="Phân trang danh sách gói hội viên"
         />
       )}
     </>

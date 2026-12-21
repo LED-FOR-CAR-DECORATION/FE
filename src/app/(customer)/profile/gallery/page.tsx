@@ -300,7 +300,7 @@ export default function GalleryPage() {
                                   </Link>
                                 ) : item.unlockedBySubscription ? (
                                   <Link href={ROUTES.profile.subscriptions} className="inline-flex items-center gap-1 font-black text-primary-ink hover:underline">
-                                    {activeSub?.subscriptionId ? `Gói #${activeSub.subscriptionId}` : "Bundle"}
+                                    {activeSub?.subscriptionId ? `Gói #${activeSub.subscriptionId}` : "Gói hội viên"}
                                     <ExternalLink size={10} />
                                   </Link>
                                 ) : (
@@ -391,7 +391,7 @@ export default function GalleryPage() {
                     : previewItem.orderId !== null && previewItem.orderId > 0
                       ? ` · Đơn #${previewItem.orderId}`
                       : previewItem.unlockedBySubscription
-                        ? ` · ${activeSub?.subscriptionId ? `Gói #${activeSub.subscriptionId}` : "Bundle"}`
+                        ? ` · ${activeSub?.subscriptionId ? `Gói #${activeSub.subscriptionId}` : "Gói hội viên"}`
                         : ""}
                 </p>
               </div>

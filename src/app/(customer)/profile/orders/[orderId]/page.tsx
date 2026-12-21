@@ -91,7 +91,7 @@ function getProductTypeLabel(productType: string): string {
     case "CHARACTER":
       return "Nhân vật kỹ thuật số";
     case "SUBSCRIPTION":
-      return "Bundle";
+      return "Gói hội viên";
     case "BUNDLE":
       return "Bộ sản phẩm (Bundle)";
     case "LED_MODEL":
@@ -106,7 +106,7 @@ function getOrderSteps(orderKind: OrderKind, fulfillment: OrderFulfillment) {
       fulfillment.hasSubscription && fulfillment.hasCharacter
         ? "Đã cấp quyền lợi số & Hoàn thành"
         : fulfillment.hasSubscription
-          ? "Đã kích hoạt Bundle & Hoàn thành"
+          ? "Đã kích hoạt gói hội viên & Hoàn thành"
           : "Đã cấp nhân vật & Hoàn thành";
     return [
       { key: "PENDING_PAYMENT", label: "Chờ thanh toán" },
@@ -777,7 +777,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                     <div className="flex items-center gap-2 border-b-2 border-black bg-[#f7fbf8] px-4 py-3 sm:px-5">
                       <Crown size={15} className="text-primary-ink" />
                       <h2 className="text-xs font-black uppercase tracking-wider text-black">
-                        Bundle kỹ thuật số
+                        Gói hội viên kỹ thuật số
                       </h2>
                     </div>
 
@@ -793,10 +793,10 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                         )}
                         <p className="leading-relaxed">
                           {order.paymentStatus !== "Paid"
-                            ? "Bundle sẽ được tự động kích hoạt cho tài khoản của bạn sau khi thanh toán thành công."
+                            ? "Gói hội viên sẽ được tự động kích hoạt cho tài khoản của bạn sau khi thanh toán thành công."
                             : activeSubscriptions.length > 0
-                              ? "Bundle đã được kích hoạt cho tài khoản của bạn."
-                              : "Đơn hàng Bundle đã thanh toán thành công."}
+                              ? "Gói hội viên đã được kích hoạt cho tài khoản của bạn."
+                              : "Đơn hàng gói hội viên đã thanh toán thành công."}
                         </p>
                       </div>
                       {order.paymentStatus === "Paid" && (
@@ -804,7 +804,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                           href={ROUTES.profile.subscriptions}
                           className="btn-primary mt-3.5 inline-flex w-full items-center justify-center gap-1.5 py-2 text-xs font-black uppercase"
                         >
-                          Xem Bundle
+                          Xem gói hội viên
                         </Link>
                       )}
                     </div>

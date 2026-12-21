@@ -19,7 +19,7 @@ export const CATEGORY_TABS: Array<{ key: string; label: string }> = [
   { key: "COMMISSION", label: "Yêu cầu thiết kế" },
   { key: "BUNDLE", label: "Bundle" },
   { key: "CHARACTER", label: "Nhân vật" },
-  { key: "SUBSCRIPTION", label: "Bundle" },
+  { key: "SUBSCRIPTION", label: "Gói hội viên" },
 ];
 
 export const CATEGORY_LABELS: Record<string, string> = {
@@ -31,7 +31,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   BUNDLE: "Bundle",
   CHARACTER: "Nhân vật",
   DIGITAL: "Nhân vật",
-  SUBSCRIPTION: "Bundle",
+  SUBSCRIPTION: "Gói hội viên",
   MIXED: "Đa danh mục",
 };
 

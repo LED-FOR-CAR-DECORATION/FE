@@ -409,7 +409,7 @@ function ModelReleases({
   const [uploadOpen, setUploadOpen] = useState(false);
   const [deprecating, setDeprecating] = useState<FirmwareRelease | null>(null);
   const active = model.activeFirmware;
-  const [highestVersion, setHighestVersion] = useState<string | undefined>(undefined);
+  const [highest, setHighest] = useState<FirmwareRelease | undefined>(undefined);
 
   const load = useCallback(async () => {
     if (!rowsReady) return;
@@ -423,7 +423,7 @@ function ModelReleases({
       setReleases(list.items);
       setTotalPages(Math.max(1, list.totalPages));
       setTotalElements(list.totalElements);
-      setHighestVersion((newest ?? list).items[0]?.version);
+      setHighest((newest ?? list).items[0]);
     } catch (error) {
       setLoadError(firmwareErrorMessage(error, "Không thể tải lịch sử firmware."));
       setReleases([]);
@@ -627,7 +627,7 @@ function ModelReleases({
                           </div>
                         </td>
                         <td className="px-2 py-2 font-mono text-xs font-semibold text-black/80">
-                          {formatBytes(release.fileSizeBytes)}
+                          {release.fileSizeBytes > 0 ? formatBytes(release.fileSizeBytes) : "Chưa có tệp"}
                         </td>
                         <td className="px-2 py-2">
                           <button
@@ -753,7 +753,8 @@ function ModelReleases({
           <UploadFirmwareModal
             model={model}
             activeVersion={active?.version}
-            highestVersion={highestVersion}
+            highestVersion={highest?.version}
+            fileMissing={highest?.status === "ACTIVE" && highest.fileSizeBytes === 0}
             onClose={() => setUploadOpen(false)}
             onUploaded={handleUploaded}
           />

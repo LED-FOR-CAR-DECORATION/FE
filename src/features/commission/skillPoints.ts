@@ -1,6 +1,5 @@
-// Điểm kỹ năng của họa sĩ. Hàm thuần; BE giữ cùng giới hạn trong SkillPointRules.
+// Điểm kỹ năng của họa sĩ. Hàm thuần; BE cũng chặn vượt tổng điểm và rút điểm đã lưu.
 
-export const MAX_POINTS_PER_CRITERION = 10;
 
 /** criterionId → số điểm đã cộng. Không có hoặc 0 là chưa cộng. */
 export type PointAllocation = Record<number, number>;
@@ -17,11 +16,11 @@ export const fromAllocation = (points: PointAllocation): Allocated[] =>
 
 export const spentPoints = (points: PointAllocation) => Object.values(points).reduce((sum, value) => sum + value, 0);
 
-/** Đổi điểm của một kỹ năng, chặn ở 0, mức tối đa mỗi kỹ năng và số điểm còn lại. */
-export function changePoints(points: PointAllocation, criterionId: number, wanted: number, total: number): PointAllocation {
+/** Đổi điểm của một kỹ năng: không thấp hơn số điểm đã lưu, không vượt số điểm còn lại. */
+export function changePoints(points: PointAllocation, criterionId: number, wanted: number, total: number, saved = 0): PointAllocation {
   const current = points[criterionId] ?? 0;
   const available = Math.max(0, total - spentPoints(points));
-  const next = Math.max(0, Math.min(wanted, MAX_POINTS_PER_CRITERION, wanted > current ? current + available : wanted));
+  const next = Math.max(saved, Math.min(wanted, current + available));
   return next === current ? points : { ...points, [criterionId]: next };
 }
 

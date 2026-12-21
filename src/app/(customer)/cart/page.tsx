@@ -12,7 +12,7 @@ import NeoDialog from "@/components/ui/NeoDialog";
 import UndoToast from "@/components/ui/UndoToast";
 import { useUndoableDelete } from "@/lib/hooks/useUndoableDelete";
 import {
-  BundleIncludesCharacter,
+  bundleIncludesCharacter,
   effectiveCartMaxQuantity,
   isCartItemOutOfStock,
   maxQuantityOf,
@@ -69,8 +69,8 @@ export default function CartPage() {
   const activeItems = visibleItems.filter((item) => !isCartItemOutOfStock(item));
   const outOfStockItems = visibleItems.filter((item) => isCartItemOutOfStock(item));
 
-  // Only for an older BE whose cart has no `maxQuantity`: read each Bundle once (cached) to know if it has a character.
-  const legacyBundles = visibleItems.filter((item) => item.productType === "Bundle" && item.maxQuantity === undefined);
+  // Only for an older BE whose cart has no `maxQuantity`: read each bundle once (cached) to know if it has a character.
+  const legacyBundles = visibleItems.filter((item) => item.productType === "BUNDLE" && item.maxQuantity === undefined);
   const legacyBundleDetails = useQueries({
     queries: legacyBundles.map((item) => ({
       queryKey: queryKeys.store.productDetail(item.productId ?? item.id),
@@ -81,7 +81,7 @@ export default function CartPage() {
   const legacyBundleHasCharacter = new Map(
     legacyBundles.map((item, index) => {
       const detail = legacyBundleDetails[index]?.data;
-      return [item.id, detail ? BundleIncludesCharacter(detail) : false] as const;
+      return [item.id, detail ? bundleIncludesCharacter(detail) : false] as const;
     }),
   );
   const lineTypeMax = (item: (typeof items)[number]) =>

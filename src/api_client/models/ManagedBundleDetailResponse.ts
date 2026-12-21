@@ -4,17 +4,17 @@
 /* eslint-disable */
 import type { BundleItemDetail } from './BundleItemDetail';
 /**
- * Managed store Bundle detail payload including resolved component items
+ * Managed store bundle detail payload including resolved component items
  */
 export type ManagedBundleDetailResponse = {
-    BundleId?: number;
+    bundleId?: number;
     productId?: number;
-    BundleName?: string;
+    bundleName?: string;
     description?: string;
     thumbnailUrl?: string;
     galleryUrls?: Array<string>;
     originalPrice?: number;
-    BundlePrice?: number;
+    bundlePrice?: number;
     status?: string;
     tagIds?: Array<number>;
     items?: Array<BundleItemDetail>;

@@ -59,7 +59,7 @@ export interface DailyRevenuePoint {
 export interface TopProductItem {
   id: string;
   name: string;
-  category: "HARDWARE" | "CHARACTER" | "Bundle" | "SUBSCRIPTION";
+  category: "HARDWARE" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION";
   unitsSold: number;
   revenue: number;
   rank: number;

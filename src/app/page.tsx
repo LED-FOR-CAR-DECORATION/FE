@@ -104,7 +104,7 @@ function pickFeaturedProducts(products: CatalogProduct[]): CatalogProduct[] {
   };
 
   pickFirst((p) => p.productType === "LED_MODEL");
-  pickFirst((p) => p.productType === "Bundle");
+  pickFirst((p) => p.productType === "BUNDLE");
   pickFirst((p) => p.productType === "CHARACTER");
   pickFirst((p) => p.productType === "CHARACTER");
 
@@ -209,7 +209,7 @@ function HeroShowcase({
 
   const firstLed = products.find((p) => p.productType === "LED_MODEL" && p.previewUrl);
   const firstCharacter = products.find((p) => p.productType === "CHARACTER" && p.previewUrl);
-  const firstBundle = products.find((p) => p.productType === "Bundle" && p.previewUrl);
+  const firstBundle = products.find((p) => p.productType === "BUNDLE" && p.previewUrl);
 
   const slideVisuals: Record<string, { product?: CatalogProduct; src: string | null; alt: string }> = {
     lumintra: {
@@ -482,7 +482,7 @@ export default function LandingPage() {
   }, [newLedArrivals, products]);
 
   const addProduct = async (product: CatalogProduct) => {
-    if (product.productType === "LED_MODEL" || product.productType === "Bundle") {
+    if (product.productType === "LED_MODEL" || product.productType === "BUNDLE") {
       setModalProduct(product);
       return;
     }

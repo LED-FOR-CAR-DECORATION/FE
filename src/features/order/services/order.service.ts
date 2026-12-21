@@ -113,7 +113,7 @@ function mapBackendOrderType(orderType?: string): OrderType | undefined {
     case "PHYSICAL":
     case "MIXED":
     case "DIGITAL":
-    case "Bundle":
+    case "BUNDLE":
     case "SUBSCRIPTION":
       return orderType;
     default:
@@ -124,7 +124,7 @@ function mapBackendOrderType(orderType?: string): OrderType | undefined {
 function resolveFallbackProductType(orderType?: string): CartItem["productType"] {
   if (orderType === "SUBSCRIPTION") return "SUBSCRIPTION";
   if (orderType === "DIGITAL") return "CHARACTER";
-  if (orderType === "Bundle" || orderType === "MIXED") return "Bundle";
+  if (orderType === "BUNDLE" || orderType === "MIXED") return "BUNDLE";
   return "LED_MODEL";
 }
 

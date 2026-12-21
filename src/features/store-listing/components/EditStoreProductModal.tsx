@@ -28,7 +28,7 @@ import MoneyInput from "@/components/ui/MoneyInput";
 
 export interface EditableProductData {
   id: string | number;
-  productType?: "LED" | "CHARACTER" | "Bundle" | "SUBSCRIPTION";
+  productType?: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION";
   productName: string;
   basePrice: number;
   description?: string;
@@ -56,8 +56,8 @@ function resolveProductMediaPurpose(
   switch (productType) {
     case "LED":
       return "PRODUCT_LED";
-    case "Bundle":
-      return "PRODUCT_Bundle";
+    case "BUNDLE":
+      return "PRODUCT_BUNDLE";
     case "SUBSCRIPTION":
       return "PRODUCT_SUBSCRIPTION";
     case "CHARACTER":

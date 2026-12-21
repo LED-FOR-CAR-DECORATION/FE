@@ -9,7 +9,7 @@ import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
 export class UpdateBundleControllerService {
     /**
-     * Update a Bundle product
+     * Update a bundle product
      * @param id
      * @param requestBody
      * @returns ApiResponseUpdatedBundleResponse OK
@@ -21,7 +21,7 @@ export class UpdateBundleControllerService {
     ): CancelablePromise<ApiResponseUpdatedBundleResponse> {
         return __request(OpenAPI, {
             method: 'PUT',
-            url: '/api/management/admin/store/Bundles/{id}',
+            url: '/api/management/admin/store/bundles/{id}',
             path: {
                 'id': id,
             },

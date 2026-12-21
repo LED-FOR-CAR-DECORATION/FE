@@ -9,7 +9,7 @@ import type { PricingTierSummaryResponse } from './PricingTierSummaryResponse';
  */
 export type PublicCommissionPricingResponse = {
     /**
-     * List of active commission pricing tier summaries including Bundle savings
+     * List of active commission pricing tier summaries including bundle savings
      */
     tiers?: Array<PricingTierSummaryResponse>;
     /**

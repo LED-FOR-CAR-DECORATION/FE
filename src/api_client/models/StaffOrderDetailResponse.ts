@@ -70,7 +70,7 @@ export namespace StaffOrderDetailResponse {
     export enum orderType {
         PHYSICAL = 'PHYSICAL',
         DIGITAL = 'DIGITAL',
-        Bundle = 'Bundle',
+        BUNDLE = 'BUNDLE',
         SUBSCRIPTION = 'SUBSCRIPTION',
         MIXED = 'MIXED',
     }

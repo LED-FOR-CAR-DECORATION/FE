@@ -3,11 +3,11 @@
 /* tslint:disable */
 /* eslint-disable */
 /**
- * Single LED hardware or Character animation item included within a Bundle
+ * Single LED hardware or Character animation item included within a bundle
  */
 export type BundleItemDetail = {
     /**
-     * Included Bundle component type (LED or CHARACTER)
+     * Included bundle component type (LED or CHARACTER)
      */
     itemType: BundleItemDetail.itemType;
     /**
@@ -59,13 +59,13 @@ export type BundleItemDetail = {
      */
     unitPrice?: number | null;
     /**
-     * Quantity of this item included per Bundle unit
+     * Quantity of this item included per bundle unit
      */
     quantity: number;
 };
 export namespace BundleItemDetail {
     /**
-     * Included Bundle component type (LED or CHARACTER)
+     * Included bundle component type (LED or CHARACTER)
      */
     export enum itemType {
         LED = 'LED',

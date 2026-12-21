@@ -61,7 +61,7 @@ export function CartRecommendationsSection({ cartProductIds }: CartRecommendatio
   };
 
   const handleAdd = async (product: RecommendedCatalogProduct) => {
-    if (product.productType === "LED_MODEL" || product.productType === "Bundle") {
+    if (product.productType === "LED_MODEL" || product.productType === "BUNDLE") {
       setModalProduct(product);
       return;
     }

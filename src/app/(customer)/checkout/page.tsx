@@ -3,7 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { fetchStoreProductDetailCached } from "@/lib/query/store";
 import { queryKeys } from "@/lib/query/keys";
-import { BundleIncludesCharacter, effectiveCartMaxQuantity, maxQuantityOf } from "@/features/cart/quantity";
+import { bundleIncludesCharacter, effectiveCartMaxQuantity, maxQuantityOf } from "@/features/cart/quantity";
 import { ENTITLEMENTS_CHANGED_EVENT } from "@/features/character/services/entitlement.service";
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -61,17 +61,17 @@ export default function CheckoutPage() {
   const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
-  const [BundleHasLedById, setBundleHasLedById] = useState<Record<string, boolean>>({});
+  const [bundleHasLedById, setBundleHasLedById] = useState<Record<string, boolean>>({});
   const [checkingBundles, setCheckingBundles] = useState(false);
 
   const unresolvedBundlesKey = items
     .filter(
       (i) =>
-        i.productType === "Bundle" &&
+        i.productType === "BUNDLE" &&
         i.requiresShipping === undefined &&
         !i.components?.length &&
-        !i.BundleDetails?.items?.length &&
-        BundleHasLedById[i.id] === undefined,
+        !i.bundleDetails?.items?.length &&
+        bundleHasLedById[i.id] === undefined,
     )
     .map((i) => `${i.id}:${i.productId ?? ""}`)
     .join(",");
@@ -80,29 +80,29 @@ export default function CheckoutPage() {
     if (!unresolvedBundlesKey) return;
     const targets = items.filter(
       (i) =>
-        i.productType === "Bundle" &&
+        i.productType === "BUNDLE" &&
         i.requiresShipping === undefined &&
         !i.components?.length &&
-        !i.BundleDetails?.items?.length &&
-        BundleHasLedById[i.id] === undefined,
+        !i.bundleDetails?.items?.length &&
+        bundleHasLedById[i.id] === undefined,
     );
     if (!targets.length) return;
 
     let cancelled = false;
     setCheckingBundles(true);
     Promise.all(
-      targets.map(async (Bundle) => {
-        const detail = await fetchStoreProductDetailCached(queryClient, Bundle.productId ?? Bundle.id).catch(() => null);
+      targets.map(async (bundle) => {
+        const detail = await fetchStoreProductDetailCached(queryClient, bundle.productId ?? bundle.id).catch(() => null);
         const hasLed = detail
           ? Boolean(
             detail.components?.some((c) => c.productType === "LED_MODEL") ||
-            detail.BundleDetails?.items?.some((b) => {
+            detail.bundleDetails?.items?.some((b) => {
               const t = String(b.itemType ?? "").toUpperCase();
               return t === "LED" || t === "LED_MODEL";
             }),
           )
           : false;
-        return [Bundle.id, hasLed] as const;
+        return [bundle.id, hasLed] as const;
       }),
     )
       .then((entries) => {
@@ -122,24 +122,24 @@ export default function CheckoutPage() {
     return () => {
       cancelled = true;
     };
-  }, [unresolvedBundlesKey, items, BundleHasLedById]);
+  }, [unresolvedBundlesKey, items, bundleHasLedById]);
 
   const address = addresses.find((entry) => entry.id === selectedAddressId);
   const hasLedItems = items.some((i) => {
     // The BE cart says whether a line ships hardware; the checks below are for an older BE.
     if (i.requiresShipping !== undefined) return i.requiresShipping;
     if (i.productType === "LED_MODEL") return true;
-    if (i.productType === "Bundle") {
+    if (i.productType === "BUNDLE") {
       if (i.components?.length) {
         return i.components.some((c) => c.productType === "LED_MODEL");
       }
-      if (i.BundleDetails?.items?.length) {
-        return i.BundleDetails.items.some((b) => {
+      if (i.bundleDetails?.items?.length) {
+        return i.bundleDetails.items.some((b) => {
           const t = String(b.itemType ?? "").toUpperCase();
           return t === "LED" || t === "LED_MODEL";
         });
       }
-      return BundleHasLedById[i.id] ?? false;
+      return bundleHasLedById[i.id] ?? false;
     }
     return false;
   });
@@ -151,7 +151,7 @@ export default function CheckoutPage() {
   const includesCharacter = items.some(
     (item) =>
       item.productType === "CHARACTER" ||
-      (item.productType === "Bundle" && (item.maxQuantity === 1 || BundleIncludesCharacter(item))),
+      (item.productType === "BUNDLE" && (item.maxQuantity === 1 || bundleIncludesCharacter(item))),
   );
 
   useEffect(() => {

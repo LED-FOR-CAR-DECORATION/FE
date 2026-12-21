@@ -31,14 +31,14 @@ import StoreListingToolbar, {
   computeStatusCounts,
   type StoreStatusFilter,
 } from "./StoreListingToolbar";
-import { fetchManagedBundles, type ManagedBundleItem } from "@/lib/api/Bundles";
+import { fetchManagedBundles, type ManagedBundleItem } from "@/lib/api/bundles";
 import {
   fetchManagedSubscriptions,
   type ManagedSubscriptionPlan,
 } from "@/lib/api/subscriptions";
 import { formatPrice } from "@/lib/currency";
 
-type TabId = "characters" | "led-models" | "Bundles" | "subscriptions";
+type TabId = "characters" | "led-models" | "bundles" | "subscriptions";
 
 type ModalState =
   | {
@@ -62,9 +62,9 @@ type ModalState =
   | { kind: "archive"; productId: string | number; productName: string }
   | { kind: "reject"; productId: string | number; productName: string }
   | { kind: "delete"; productId: string | number; productName: string }
-  | { kind: "create-Bundle" }
-  | { kind: "edit-Bundle"; Bundle: ManagedBundleItem }
-  | { kind: "delete-Bundle"; Bundle: ManagedBundleItem }
+  | { kind: "create-bundle" }
+  | { kind: "edit-bundle"; bundle: ManagedBundleItem }
+  | { kind: "delete-bundle"; bundle: ManagedBundleItem }
   | { kind: "create-subscription" }
   | { kind: "edit-subscription"; plan: ManagedSubscriptionPlan }
   | null;
@@ -108,14 +108,14 @@ export default function StoreListingDashboard() {
   const [characterQuery, setCharacterQuery] = useState("");
   const [modal, setModal] = useState<ModalState>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [BundleRefreshTrigger, setBundleRefreshTrigger] = useState(0);
-  const [BundleCount, setBundleCount] = useState<number | null>(null);
+  const [bundleRefreshTrigger, setBundleRefreshTrigger] = useState(0);
+  const [bundleCount, setBundleCount] = useState<number | null>(null);
   const [subscriptionRefreshTrigger, setSubscriptionRefreshTrigger] = useState(0);
   const [subscriptionCount, setSubscriptionCount] = useState<number | null>(null);
   const tabRefs = useRef<Record<TabId, HTMLButtonElement | null>>({
     characters: null,
     "led-models": null,
-    Bundles: null,
+    bundles: null,
     subscriptions: null,
   });
 
@@ -123,7 +123,7 @@ export default function StoreListingDashboard() {
     fetchManagedBundles({ size: 1 })
       .then((res) => setBundleCount(res.totalElements))
       .catch(() => { });
-  }, [BundleRefreshTrigger]);
+  }, [bundleRefreshTrigger]);
 
   useEffect(() => {
     fetchManagedSubscriptions()
@@ -189,9 +189,9 @@ export default function StoreListingDashboard() {
       count: ledLoading ? null : catalogProducts.length,
     },
     {
-      id: "Bundles",
+      id: "bundles",
       label: "Bundle",
-      count: BundleCount,
+      count: bundleCount,
     },
     {
       id: "subscriptions",
@@ -493,34 +493,34 @@ export default function StoreListingDashboard() {
               }
             />
           )}
-          {activeTab === "Bundles" && (
+          {activeTab === "bundles" && (
             <BundleListingTable
               canManage={canManage}
-              refreshTrigger={BundleRefreshTrigger}
+              refreshTrigger={bundleRefreshTrigger}
               onCountChange={setBundleCount}
-              onCreate={() => setModal({ kind: "create-Bundle" })}
-              onEdit={(Bundle) => setModal({ kind: "edit-Bundle", Bundle })}
-              onArchive={(Bundle) =>
+              onCreate={() => setModal({ kind: "create-bundle" })}
+              onEdit={(bundle) => setModal({ kind: "edit-bundle", bundle })}
+              onArchive={(bundle) =>
                 setModal({
                   kind: "archive",
-                  productId: Bundle.productId,
-                  productName: Bundle.BundleName,
+                  productId: bundle.productId,
+                  productName: bundle.bundleName,
                 })
               }
-              onDelete={(Bundle) => setModal({ kind: "delete-Bundle", Bundle })}
-              onPublish={async (Bundle) => {
+              onDelete={(bundle) => setModal({ kind: "delete-bundle", bundle })}
+              onPublish={async (bundle) => {
                 try {
-                  await apiUpdateProductStatus(Bundle.productId, "PUBLISHED");
-                  setNotice(`Đã chuyển Bundle "${Bundle.BundleName}" sang Đang bán.`);
+                  await apiUpdateProductStatus(bundle.productId, "PUBLISHED");
+                  setNotice(`Đã chuyển Bundle "${bundle.bundleName}" sang Đang bán.`);
                   setBundleRefreshTrigger((prev) => prev + 1);
                 } catch {
                   setNotice(`Mở bán Bundle thất bại.`);
                 }
               }}
-              onUnlist={async (Bundle) => {
+              onUnlist={async (bundle) => {
                 try {
-                  await apiUpdateProductStatus(Bundle.productId, "UNPUBLISHED");
-                  setNotice(`Đã chuyển Bundle "${Bundle.BundleName}" sang Chờ duyệt.`);
+                  await apiUpdateProductStatus(bundle.productId, "UNPUBLISHED");
+                  setNotice(`Đã chuyển Bundle "${bundle.bundleName}" sang Chờ duyệt.`);
                   setBundleRefreshTrigger((prev) => prev + 1);
                 } catch {
                   setNotice(`Cập nhật trạng thái Bundle thất bại.`);
@@ -576,8 +576,8 @@ export default function StoreListingDashboard() {
         <SelectProductTypeModal
           onClose={() => setModal(null)}
           onSelectType={(selectedType: CreatableStoreProductKind) => {
-            if (selectedType === "Bundle") {
-              setModal({ kind: "create-Bundle" });
+            if (selectedType === "BUNDLE") {
+              setModal({ kind: "create-bundle" });
             } else {
               setModal({ kind: "create-subscription" });
             }
@@ -666,7 +666,7 @@ export default function StoreListingDashboard() {
         />
       )}
 
-      {modal?.kind === "create-Bundle" && (
+      {modal?.kind === "create-bundle" && (
         <CreateBundleModal
           onClose={() => setModal(null)}
           onBackToTypeSelect={() => setModal({ kind: "select-product-type" })}
@@ -674,30 +674,30 @@ export default function StoreListingDashboard() {
             setModal(null);
             refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setActiveTab("Bundles");
+            setActiveTab("bundles");
             setNotice(
-              `Đã tạo và mở bán Bundle "${created.BundleName}" (#${created.BundleId}) thành công.`,
+              `Đã tạo và mở bán Bundle "${created.bundleName}" (#${created.bundleId}) thành công.`,
             );
           }}
         />
       )}
 
-      {modal?.kind === "edit-Bundle" && (
+      {modal?.kind === "edit-bundle" && (
         <EditBundleModal
-          Bundle={modal.Bundle}
+          bundle={modal.bundle}
           onClose={() => setModal(null)}
           onSuccess={(updated) => {
             setModal(null);
             refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setNotice(`Cập nhật Bundle "${updated.BundleName}" thành công.`);
+            setNotice(`Cập nhật Bundle "${updated.bundleName}" thành công.`);
           }}
         />
       )}
 
-      {modal?.kind === "delete-Bundle" && (
+      {modal?.kind === "delete-bundle" && (
         <DeleteBundleConfirmModal
-          Bundle={modal.Bundle}
+          bundle={modal.bundle}
           onClose={() => setModal(null)}
           onSuccess={() => {
             setModal(null);

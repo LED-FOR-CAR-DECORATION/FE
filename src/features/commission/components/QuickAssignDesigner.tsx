@@ -71,7 +71,7 @@ export default function QuickAssignDesigner({ commission, lockedReason, onAssign
     <section aria-label="Phân công họa sĩ" className="space-y-3 border-2 border-black bg-white p-3 shadow-[3px_3px_0_0_#000]">
       <div>
         <h4 className="flex items-center gap-1.5 text-sm font-black text-black"><UserCheck size={15} aria-hidden="true" /> Phân công họa sĩ</h4>
-        <p className="mt-0.5 text-text-muted">Khách đã thanh toán. Chọn tiêu chí để xem họa sĩ khớp nhất.</p>
+        <p className="mt-0.5 text-text-muted">Khách đã thanh toán. Chọn tiêu chí để xem họa sĩ nhiều điểm nhất.</p>
       </div>
 
       {lockedReason && <p role="note" className="border-2 border-black bg-amber-100 px-2.5 py-2 font-bold text-black">{lockedReason}</p>}

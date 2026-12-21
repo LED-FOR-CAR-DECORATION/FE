@@ -2,7 +2,7 @@ import axios from "axios";
 import { request } from "@/api_client/core/request";
 import { getApiBaseUrl, OpenAPI } from "@/lib/api/client";
 import { getSessionToken } from "@/lib/auth/session";
-import type { DesignCriterion } from "./design-criteria.api";
+import type { DesignCriterion, DesignerCriterion } from "./design-criteria.api";
 import type { CommissionMessage } from "@/features/commission-chat/services/commission-messages.api";
 
 const endpoint = "/api/management/commissions";
@@ -104,16 +104,20 @@ export type CommissionQueueQueryOptions = {
 export type DesignerOption = {
   designerId: number;
   fullName: string;
-  criteria?: DesignCriterion[];
+  criteria?: DesignerCriterion[];
   /** Số tiêu chí đang chọn mà họa sĩ có. */
   matchedCriteria?: number;
+  /** Tổng điểm họa sĩ có ở các tiêu chí đang chọn. */
+  matchedPoints?: number;
+  /** Tổng điểm kỹ năng họa sĩ được dùng. */
+  totalPoints?: number;
   /** Số yêu cầu họa sĩ đang làm. */
   activeCommissions?: number;
 };
 
 export type DesignerQueryOptions = {
   search?: string;
-  /** Họa sĩ khớp nhiều tiêu chí nhất đứng đầu. */
+  /** Họa sĩ nhiều điểm nhất ở các tiêu chí này đứng đầu. */
   criterionIds?: number[];
   page?: number;
   size?: number;

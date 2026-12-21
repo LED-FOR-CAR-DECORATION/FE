@@ -25,6 +25,8 @@ const COMMERCE_ERROR_CODES: Record<string, string> = {
     PRODUCT_NOT_AVAILABLE: 'Sản phẩm hiện không khả dụng để đặt mua.',
     DELIVERY_ADDRESS_REQUIRED: 'Vui lòng chọn địa chỉ giao hàng cho sản phẩm vật lý.',
     CART_ITEM_NOT_FOUND: 'Sản phẩm không tồn tại trong giỏ hàng.',
+    PRODUCT_NOT_PURCHASED: 'Bạn cần có đơn hàng đã hoàn tất với sản phẩm này để đánh giá.',
+    PRODUCT_REVIEW_NOT_FOUND: 'Đánh giá này không còn tồn tại.',
 };
 
 /** Chuyển mọi lỗi (ApiError, lỗi mạng, ...) thành câu thông báo hiển thị cho người dùng. */

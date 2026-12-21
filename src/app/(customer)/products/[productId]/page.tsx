@@ -21,6 +21,8 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
+import ProductReviewsSection, { ProductRatingLink } from "@/features/storefront/components/ProductReviewsSection";
+import { bundlePeriodText, describedTags, productDetailTexts } from "@/features/storefront/productDetails";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
@@ -200,7 +202,7 @@ export default function ProductDetailPage() {
   const productTypeLabel = isSubscription
     ? "Gói thành viên"
     : item.productType === "BUNDLE"
-      ? "Gói Bund"
+      ? "Bundle"
       : isCharacter
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
@@ -227,6 +229,8 @@ export default function ProductDetailPage() {
     if (stockQty !== null) {
       specifications.push(["Tồn kho khả dụng", `${stockQty} gói`]);
     }
+    const period = bundlePeriodText(item.bundleDetails);
+    if (period) specifications.push(["Thời gian ưu đãi", period]);
     specifications.push([
       "Thành phần gói",
       item.bundleDetails.items
@@ -250,6 +254,9 @@ export default function ProductDetailPage() {
       specifications.push(["Quyền lợi", perks.join(" · ")]);
     }
   }
+
+  const detailTexts = productDetailTexts(item);
+  const tagNotes = describedTags(item);
 
   const showCartToast = (title: string, desc: string) => {
     setToastNotice({ title, desc });
@@ -383,6 +390,7 @@ export default function ProductDetailPage() {
                 <h1 className="mt-3 text-2xl font-black uppercase leading-tight tracking-tight text-black sm:text-3xl">
                   {item.name}
                 </h1>
+                <ProductRatingLink productId={Number(item.id)} />
 
                 <p className="mt-1 text-xs font-bold uppercase text-text-muted">
                   Sản phẩm chính hãng Lumintra Ecosystem
@@ -536,11 +544,29 @@ export default function ProductDetailPage() {
               <Sparkles size={18} className="text-primary-ink" /> Thông số kỹ thuật &amp; Chi tiết
             </h2>
             <div className="grid gap-6 md:grid-cols-2">
-              <div>
-                <p className="text-xs font-black uppercase text-black mb-2">Giới thiệu sản phẩm</p>
-                <p className="text-xs font-medium leading-relaxed text-text-muted">
-                  {item.description || "Sản phẩm được tối ưu cho hệ thống tấm LED gắn kính xe hoặc trang trí bàn làm việc."}
-                </p>
+              <div className="min-w-0 space-y-5">
+                {detailTexts.length === 0 && (
+                  <p className="text-sm font-medium text-text-muted">Chưa có mô tả chi tiết cho sản phẩm này.</p>
+                )}
+                {detailTexts.map(({ title, text }) => (
+                  <div key={title}>
+                    <h3 className="mb-2 text-xs font-black uppercase text-black">{title}</h3>
+                    <p className="whitespace-pre-line break-words text-sm font-medium leading-relaxed text-text-muted">{text}</p>
+                  </div>
+                ))}
+                {tagNotes.length > 0 && (
+                  <div>
+                    <h3 className="mb-2 text-xs font-black uppercase text-black">Phân loại</h3>
+                    <dl className="space-y-1.5 text-sm">
+                      {tagNotes.map((tag) => (
+                        <div key={tag.name}>
+                          <dt className="inline font-black text-black">{tag.name}: </dt>
+                          <dd className="inline font-medium text-text-muted">{tag.description}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
               </div>
               <div>
                 <p className="text-xs font-black uppercase text-black mb-2">Thông số chi tiết</p>
@@ -555,6 +581,8 @@ export default function ProductDetailPage() {
               </div>
             </div>
           </section>
+
+          <ProductReviewsSection productId={Number(item.id)} />
 
           {/* ── Related Products ── */}
           {relatedProducts.length > 0 && (

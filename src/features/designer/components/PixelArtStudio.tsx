@@ -74,6 +74,7 @@ import {
   type PalettePreset,
 } from "../palette-storage";
 import StudioLayersPanel from "./StudioLayersPanel";
+import ReferenceImagePicker from "./ReferenceImagePicker";
 import {
   decodeGifBytesToFrames,
   encodeFramesToGifBlob,
@@ -382,6 +383,7 @@ export default function PixelArtStudio({
 
   // Import Image modal state
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [referencePickerOpen, setReferencePickerOpen] = useState(false);
   const [importedImageEl, setImportedImageEl] =
     useState<HTMLImageElement | null>(null);
   const [importFit, setImportFit] = useState<ImportFitMode>("CONTAIN");
@@ -2747,6 +2749,9 @@ export default function PixelArtStudio({
             target.isContentEditable),
       );
 
+      // The picker handles its own Escape; keep drawing shortcuts off while it is open.
+      if (referencePickerOpen) return;
+
       if (importModalOpen || exportModalOpen) {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -2852,6 +2857,7 @@ export default function PixelArtStudio({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     importModalOpen,
+    referencePickerOpen,
     exportModalOpen,
     shortcutsOpen,
     activeTool,
@@ -2995,6 +3001,16 @@ export default function PixelArtStudio({
               <ImagePlus size={14} />
               Nhập ảnh
             </button>
+            {commissionId && (
+              <button
+                type="button"
+                onClick={() => setReferencePickerOpen(true)}
+                className="ase-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold"
+              >
+                <ImagePlus size={14} />
+                Ảnh khách gửi
+              </button>
+            )}
 
             <button
               type="button"
@@ -4345,6 +4361,17 @@ export default function PixelArtStudio({
           </aside>
         </div>
       </div>
+
+      {referencePickerOpen && commissionId && (
+        <ReferenceImagePicker
+          commissionId={commissionId}
+          onClose={() => setReferencePickerOpen(false)}
+          onPick={(file) => {
+            setReferencePickerOpen(false);
+            void handleImportFileChosen(file);
+          }}
+        />
+      )}
 
       {/* Import Image Modal (Aseprite Pixel-Bevel Dialog) */}
       {importModalOpen && (

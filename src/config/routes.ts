@@ -59,6 +59,7 @@ export const ROUTES = {
     publish: "/designer/publish",
     commissions: "/designer/commissions",
     studio: "/designer/studio",
+    skills: "/designer/skills",
   },
   admin: {
     root: "/admin",

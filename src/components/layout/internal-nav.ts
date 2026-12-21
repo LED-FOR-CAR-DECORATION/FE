@@ -1,6 +1,7 @@
 /** Menu entries and role helpers for the internal (back-office) shell. */
 import {
   Activity,
+  Award,
   Boxes,
   ClipboardList,
   Cpu,
@@ -48,6 +49,13 @@ export const menuItems: MenuItem[] = [
     description: "Thực hiện và nộp bản thiết kế cho yêu cầu riêng được giao",
     href: ROUTES.designer.commissions,
     icon: ClipboardList,
+    roles: ["DESIGNER"],
+  },
+  {
+    label: "Kỹ năng của tôi",
+    description: "Khai kỹ năng để nhân viên chọn đúng người khi phân công",
+    href: ROUTES.designer.skills,
+    icon: Award,
     roles: ["DESIGNER"],
   },
   {

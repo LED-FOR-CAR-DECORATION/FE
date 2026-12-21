@@ -4,11 +4,11 @@
 /* eslint-disable */
 import type { Item } from './Item';
 export type CreateBundleRequest = {
-    BundleName: string;
+    bundleName: string;
     description?: string;
     thumbnailUrl?: string;
     galleryUrls?: Array<string>;
-    BundlePrice: number;
+    bundlePrice: number;
     tagIds?: Array<number>;
     items: Array<Item>;
 };

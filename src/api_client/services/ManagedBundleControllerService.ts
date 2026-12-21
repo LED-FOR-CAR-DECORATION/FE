@@ -8,8 +8,8 @@ import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
 export class ManagedBundleControllerService {
     /**
-     * List store Bundles
-     * Returns a page of Bundles with an optional status filter and the number of included item entries.
+     * List store bundles
+     * Returns a page of bundles with an optional status filter and the number of included item entries.
      * @param page
      * @param size
      * @param status
@@ -23,7 +23,7 @@ export class ManagedBundleControllerService {
     ): CancelablePromise<ApiResponseListManagedBundleResponse> {
         return __request(OpenAPI, {
             method: 'GET',
-            url: '/api/management/admin/store/Bundles',
+            url: '/api/management/admin/store/bundles',
             query: {
                 'page': page,
                 'size': size,

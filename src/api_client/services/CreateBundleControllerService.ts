@@ -9,7 +9,7 @@ import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
 export class CreateBundleControllerService {
     /**
-     * Create an unpublished Bundle product
+     * Create an unpublished bundle product
      * @param requestBody
      * @returns ApiResponseCreatedBundleResponse Created
      * @throws ApiError
@@ -19,7 +19,7 @@ export class CreateBundleControllerService {
     ): CancelablePromise<ApiResponseCreatedBundleResponse> {
         return __request(OpenAPI, {
             method: 'POST',
-            url: '/api/management/admin/store/Bundles',
+            url: '/api/management/admin/store/bundles',
             body: requestBody,
             mediaType: 'application/json',
         });

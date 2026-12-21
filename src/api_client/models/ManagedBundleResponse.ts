@@ -3,12 +3,12 @@
 /* tslint:disable */
 /* eslint-disable */
 export type ManagedBundleResponse = {
-    BundleId?: number;
+    bundleId?: number;
     productId?: number;
-    BundleName?: string;
+    bundleName?: string;
     description?: string;
     originalPrice?: number;
-    BundlePrice?: number;
+    bundlePrice?: number;
     status?: string;
     itemCount?: number;
     /**

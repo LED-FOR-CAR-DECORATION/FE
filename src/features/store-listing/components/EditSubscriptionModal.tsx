@@ -133,7 +133,7 @@ export default function EditSubscriptionModal({
 
     const trimmedName = planName.trim();
     if (!trimmedName) {
-      setError("Vui lòng nhập tên Bundle.");
+      setError("Vui lòng nhập tên gói hội viên.");
       return;
     }
 
@@ -228,8 +228,8 @@ export default function EditSubscriptionModal({
   return (
     <StoreModal
       onClose={onClose}
-      title={`Cập nhật Bundle: ${plan.planCode}`}
-      badge="Bundle"
+      title={`Cập nhật gói hội viên: ${plan.planCode}`}
+      badge="GÓI HỘI VIÊN"
       icon={<Crown size={18} />}
       iconBoxClassName="bg-[#e9d5ff]"
       busy={isSubmitting}
@@ -297,7 +297,7 @@ export default function EditSubscriptionModal({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-              Tên Bundle <span className="text-red-600">*</span>
+              Tên gói hội viên <span className="text-red-600">*</span>
             </label>
             <input
               type="text"

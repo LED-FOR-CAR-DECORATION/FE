@@ -5,7 +5,7 @@ import { getSessionToken } from "../auth/session";
 export type MediaPurposeType =
   | "STORE_PRODUCT"
   | "PRODUCT_LED"
-  | "PRODUCT_Bundle"
+  | "PRODUCT_BUNDLE"
   | "PRODUCT_SUBSCRIPTION"
   | "CHARACTER_ASSET"
   | "COMMISSION_REFERENCE"

@@ -195,7 +195,7 @@ export default function StoreListingDashboard() {
     },
     {
       id: "subscriptions",
-      label: "Bundle",
+      label: "Gói hội viên",
       count: subscriptionCount,
     },
   ];
@@ -538,19 +538,19 @@ export default function StoreListingDashboard() {
               onPublish={async (plan) => {
                 try {
                   await apiUpdateProductStatus(plan.productId, "PUBLISHED");
-                  setNotice(`Đã chuyển Bundle "${plan.planName}" sang Đang bán.`);
+                  setNotice(`Đã chuyển gói hội viên "${plan.planName}" sang Đang bán.`);
                   setSubscriptionRefreshTrigger((prev) => prev + 1);
                 } catch {
-                  setNotice(`Mở bán Bundle thất bại.`);
+                  setNotice(`Mở bán gói hội viên thất bại.`);
                 }
               }}
               onUnlist={async (plan) => {
                 try {
                   await apiUpdateProductStatus(plan.productId, "UNPUBLISHED");
-                  setNotice(`Đã chuyển Bundle "${plan.planName}" sang Chờ duyệt.`);
+                  setNotice(`Đã chuyển gói hội viên "${plan.planName}" sang Chờ duyệt.`);
                   setSubscriptionRefreshTrigger((prev) => prev + 1);
                 } catch {
-                  setNotice(`Cập nhật trạng thái Bundle thất bại.`);
+                  setNotice(`Cập nhật trạng thái gói hội viên thất bại.`);
                 }
               }}
               onArchive={(plan) =>
@@ -718,7 +718,7 @@ export default function StoreListingDashboard() {
             setSubscriptionRefreshTrigger((prev) => prev + 1);
             setActiveTab("subscriptions");
             setNotice(
-              `Đã tạo và mở bán Bundle "${created.planName}" (${created.planCode}) thành công.`,
+              `Đã tạo và mở bán gói hội viên "${created.planName}" (${created.planCode}) thành công.`,
             );
           }}
         />
@@ -731,7 +731,7 @@ export default function StoreListingDashboard() {
           onSuccess={(updated) => {
             setModal(null);
             setSubscriptionRefreshTrigger((prev) => prev + 1);
-            setNotice(`Cập nhật Bundle "${updated.planName}" thành công.`);
+            setNotice(`Cập nhật gói hội viên "${updated.planName}" thành công.`);
           }}
         />
       )}

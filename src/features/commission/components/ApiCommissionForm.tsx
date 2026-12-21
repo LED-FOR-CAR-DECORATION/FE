@@ -1103,7 +1103,7 @@ export default function ApiCommissionForm() {
                   </p>
                   {extraCommissionRevisions > 0 && (
                     <p className="text-[10px] font-bold text-[#2d6a4f]">
-                      {tier?.maxRevisions ?? 1} lượt gốc của gói + {extraCommissionRevisions} lượt từ Bundle
+                      {tier?.maxRevisions ?? 1} lượt gốc của gói + {extraCommissionRevisions} lượt từ gói hội viên
                     </p>
                   )}
                 </div>

@@ -363,7 +363,7 @@ export default function CheckoutPage() {
                         Sản phẩm kỹ thuật số (Kích hoạt trực tuyến)
                       </p>
                       <p className="mt-1 font-medium leading-relaxed text-text-muted">
-                        Đơn hàng của bạn hoàn toàn là sản phẩm số (Character / Bundle). Sau khi thanh toán hoàn tất, quyền sử dụng sẽ được tự động kích hoạt trực tiếp vào tài khoản mà không cần địa chỉ nhận hàng vật lý.
+                        Đơn hàng của bạn hoàn toàn là sản phẩm số (Character / Gói hội viên). Sau khi thanh toán hoàn tất, quyền sử dụng sẽ được tự động kích hoạt trực tiếp vào tài khoản mà không cần địa chỉ nhận hàng vật lý.
                       </p>
                     </div>
                   </section>

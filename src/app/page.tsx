@@ -690,7 +690,7 @@ export default function LandingPage() {
               <div>
                 <Crown size={24} className="text-black" />
                 <h2 className="mt-3 text-xl font-black uppercase text-black">
-                  Bundle Lumintra
+                  Gói hội viên Lumintra
                 </h2>
                 <p className="mt-1.5 text-sm font-medium text-black/85">
                   Mở rộng giới hạn mẫu chữ, bản DIY tự vẽ trên ứng dụng điện thoại và cộng thêm lượt chỉnh sửa thiết kế riêng.
@@ -701,7 +701,7 @@ export default function LandingPage() {
                   href={ROUTES.subscriptions}
                   className="btn-secondary inline-flex min-h-11 items-center gap-2 text-xs font-black uppercase"
                 >
-                  <span>Xem Bundle</span>
+                  <span>Xem gói hội viên</span>
                   <ArrowRight size={15} />
                 </Link>
               </div>

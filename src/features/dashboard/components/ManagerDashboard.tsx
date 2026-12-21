@@ -49,7 +49,7 @@ const PRODUCT_CATEGORY_LABELS: Record<string, string> = {
   CHARACTER: "Nhân vật",
   DIGITAL: "Nhân vật",
   BUNDLE: "Bundle",
-  SUBSCRIPTION: "Bundle",
+  SUBSCRIPTION: "Gói hội viên",
 };
 
 /** Storefront-harmonized, soothing botanical pastel palette for Donut chart & legends. */

@@ -79,7 +79,7 @@ export default function CustomerSubscriptionBenefitsPage() {
       setError(
         formatOwnedCharactersError(
           err,
-          "Không thể tải thông tin quyền lợi Bundle của bạn.",
+          "Không thể tải thông tin quyền lợi gói hội viên của bạn.",
         ),
       );
     } finally {
@@ -113,7 +113,7 @@ export default function CustomerSubscriptionBenefitsPage() {
   const memberTier = useMemberTier();
   const cosmetics = useCosmeticsPreference();
   const hasActivePlan = Boolean(benefits?.activeSubscriptions.length);
-  const pageTitle = "Quyền lợi Bundle";
+  const pageTitle = "Quyền lợi gói hội viên";
   const pageDescription = "Xem toàn bộ đặc quyền đang hiệu lực, hạn mức tài khoản và lịch sử gói đã mua.";
   const headerActions = (
     <>
@@ -185,7 +185,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                 <section className="neo-box-no-hover bg-white p-8 text-center">
                   <Crown size={36} className="mx-auto mb-3 text-primary-ink" />
                   <h2 className="text-base font-black uppercase text-black">
-                    Đăng nhập để xem quyền lợi Bundle
+                    Đăng nhập để xem quyền lợi gói hội viên
                   </h2>
                   <p className="mt-1.5 text-xs font-medium text-text-muted">
                     Vui lòng đăng nhập bằng tài khoản Khách hàng để xem trạng thái và quyền lợi các gói đã kích hoạt.
@@ -201,7 +201,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                 <section className="neo-box-no-hover flex flex-col items-center justify-center bg-white py-16 text-center">
                   <Loader2 size={28} className="animate-spin text-primary-ink" />
                   <p className="mt-3 text-xs font-black uppercase tracking-wider text-text-muted">
-                    Đang tải quyền lợi Bundle...
+                    Đang tải quyền lợi gói hội viên...
                   </p>
                 </section>
               ) : error ? (
@@ -339,7 +339,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                       <div className="flex items-center gap-2">
                         <CheckCircle2 size={18} className="text-primary-ink" />
                         <h2 className="text-sm font-black uppercase tracking-wider text-black">
-                          Bundle đang kích hoạt ({benefits?.activeSubscriptions.length ?? 0})
+                          Gói hội viên đang kích hoạt ({benefits?.activeSubscriptions.length ?? 0})
                         </h2>
                       </div>
                       <Link
@@ -354,7 +354,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                       <div className="border-2 border-dashed border-black bg-gray-50 p-8 text-center">
                         <Crown size={32} className="mx-auto mb-2.5 text-primary-ink" />
                         <p className="text-sm font-black uppercase text-black">
-                          Bạn chưa kích hoạt Bundle nào
+                          Bạn chưa kích hoạt gói hội viên nào
                         </p>
                         <p className="mx-auto mt-1 max-w-md text-xs font-medium text-text-muted">
                           Tài khoản hiện đang dùng hạn mức mặc định ({defaultMobileProfiles} mẫu chữ, {defaultDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại và{" "}
@@ -364,7 +364,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                           href={ROUTES.subscriptions}
                           className="btn-primary mt-4 inline-flex items-center gap-2 px-5 py-2.5 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
                         >
-                          Khám phá các Bundle <ArrowRight size={14} />
+                          Khám phá các gói hội viên <ArrowRight size={14} />
                         </Link>
                       </div>
                     ) : (
@@ -407,7 +407,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                                   </div>
 
                                   <h3 className="mt-2 text-base font-black uppercase text-black">
-                                    {sub.planName || sub.planCode || "Bundle Lumintra"}
+                                    {sub.planName || sub.planCode || "Gói hội viên Lumintra"}
                                   </h3>
                                 </div>
 
@@ -508,7 +508,7 @@ export default function CustomerSubscriptionBenefitsPage() {
                                 )}
                               </div>
                               <p className="mt-1 text-sm font-black uppercase text-black">
-                                {item.planName || item.planCode || "Bundle"}
+                                {item.planName || item.planCode || "Gói hội viên"}
                               </p>
                               <p className="mt-0.5 text-[11px] font-medium text-text-muted">
                                 Kích hoạt: {formatDateTime(item.activatedAt)}

@@ -28,9 +28,9 @@ const PRODUCT_TYPE_OPTIONS: Array<{
     },
     {
       type: "SUBSCRIPTION",
-      title: "Bundle",
-      subtitle: "Thiết lập quyền lợi, chu kỳ, giá bán và hình ảnh Bundle trên Cửa hàng.",
-      sourceHint: "Tạo và mở bán ngay Bundle trên Cửa hàng",
+      title: "Gói hội viên",
+      subtitle: "Thiết lập quyền lợi, chu kỳ, giá bán và hình ảnh gói hội viên trên Cửa hàng.",
+      sourceHint: "Tạo và mở bán ngay gói hội viên trên Cửa hàng",
       icon: Crown,
       iconBgClass: "bg-[#e9d5ff] text-black",
     },

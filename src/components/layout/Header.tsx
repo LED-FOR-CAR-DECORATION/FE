@@ -50,7 +50,7 @@ function UserDropdown() {
     },
     {
       href: ROUTES.profile.subscriptions,
-      label: "Bundle",
+      label: "Gói hội viên",
       icon: Crown,
       active: pathname.startsWith(ROUTES.profile.subscriptions),
     },
@@ -222,7 +222,7 @@ export default function Header() {
               className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname === ROUTES.subscriptions ? "border-b-2 border-black pb-0.5" : ""
                 }`}
             >
-              Bundle
+              Gói hội viên
             </Link>
             <Link
               href={ROUTES.about}
@@ -298,7 +298,7 @@ export default function Header() {
             onClick={() => setMobileOpen(false)}
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
           >
-            Bundle
+            Gói hội viên
           </Link>
           <Link
             href={ROUTES.about}

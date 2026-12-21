@@ -1940,7 +1940,7 @@ export default function OrderDetailPage({
                   <li>Gỡ liên kết serial thiết bị LED đã đóng gói và chuyển về <strong>Trong kho</strong>.</li>
                 </>
               )}
-              <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số và Bundle</strong> đi kèm đơn hàng này (nếu có).</li>
+              <li>Thu hồi toàn bộ <strong>quyền sở hữu nhân vật số và gói hội viên</strong> đi kèm đơn hàng này (nếu có).</li>
               <li>Chuyển trạng thái vận đơn sang <strong>Đã hoàn trả</strong>.</li>
             </ul>
             {hasPhysicalItem && !isReturnInspected && linkedInstancesForOrder.length > 0 && (

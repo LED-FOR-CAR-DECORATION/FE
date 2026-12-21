@@ -32,7 +32,7 @@ export default function MembershipCelebration() {
     setCelebration({
       userId,
       tier,
-      planName: plan.planName || plan.planCode || "Bundle",
+      planName: plan.planName || plan.planCode || "gói hội viên",
       perks: planPerks(plan),
       keptTier: current && isHigherTier(current, tier) ? current : undefined,
     });

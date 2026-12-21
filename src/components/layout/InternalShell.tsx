@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Edit2, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import DeadlineAlertBell from "@/features/commission/components/DeadlineAlertBell";
 import type { UserRole } from "@/features/auth/types";
 import { SITE } from "@/config/site";
 import { menuItems, roleLabels, type MenuItem } from "@/components/layout/internal-nav";
@@ -227,7 +228,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
           {/* User / Role header matching CustomerSidebar */}
           <div
             className={`mb-3 flex shrink-0 items-center border-b-2 border-black pb-3 ${
-              collapsed ? "justify-center" : "gap-2.5"
+              collapsed ? "flex-col justify-center gap-2" : "gap-2.5"
             }`}
           >
             {collapsed && role === "STAFF" ? (
@@ -238,7 +239,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
               <div className={AVATAR_CLASS}>{initial}</div>
             )}
             {!collapsed && (
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-black uppercase text-black">
                   {user?.fullName ?? "Người dùng"}
                 </p>
@@ -255,6 +256,9 @@ export default function InternalShell({ children }: { children: React.ReactNode 
                   </p>
                 )}
               </div>
+            )}
+            {user && (role === "DESIGNER" || role === "STAFF" || role === "MANAGER") && (
+              <DeadlineAlertBell key={user.userId} role={role} userId={String(user.userId)} collapsed={collapsed} />
             )}
           </div>
 

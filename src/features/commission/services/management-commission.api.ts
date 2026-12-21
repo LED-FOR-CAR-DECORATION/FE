@@ -1,3 +1,4 @@
+import type { DeadlineAlert } from "../deadlineAlerts";
 import axios from "axios";
 import { request } from "@/api_client/core/request";
 import { getApiBaseUrl, OpenAPI } from "@/lib/api/client";
@@ -144,6 +145,11 @@ export function getCommissionQueue(
       ...(opts.sortDirection ? { sortDirection: opts.sortDirection } : {}),
     },
   });
+}
+
+/** Yêu cầu sắp hoặc đã quá hạn mà người đang đăng nhập cần để ý, gấp nhất trước. */
+export function listDeadlineAlerts() {
+  return request<{ data: DeadlineAlert[] }>(OpenAPI, { method: "GET", url: endpoint + "/deadline-alerts" });
 }
 
 export function getManagementCommission(id: number) {

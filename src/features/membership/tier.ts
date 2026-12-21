@@ -76,10 +76,14 @@ export function planPerks(plan: PlanBenefits): string[] {
   ].filter((perk): perk is string => perk !== null);
 }
 
+/** Kèm thời điểm kích hoạt vì mã gói đếm lại từ 1 khi database được tạo lại. */
+export const activationKey = (subscription: { subscriptionId: number; activatedAt: string }) =>
+  `${subscription.subscriptionId}@${Date.parse(subscription.activatedAt)}`;
+
 /** Gói kích hoạt trong 24 giờ mà trình duyệt chưa ăn mừng, xếp bậc cao nhất lên đầu. */
 export function newActivations<T extends PlanBenefits & { subscriptionId: number; activatedAt: string }>(
   subscriptions: readonly T[],
-  celebratedIds: readonly number[],
+  celebratedKeys: readonly string[],
   now: number,
 ): T[] {
   return subscriptions
@@ -88,7 +92,7 @@ export function newActivations<T extends PlanBenefits & { subscriptionId: number
       return (
         !Number.isNaN(activatedAt) &&
         now - activatedAt < CELEBRATION_WINDOW_MS &&
-        !celebratedIds.includes(subscription.subscriptionId)
+        !celebratedKeys.includes(activationKey(subscription))
       );
     })
     .sort((first, second) => rank(planTier(second)) - rank(planTier(first)));

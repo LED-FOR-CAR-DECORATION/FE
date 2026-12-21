@@ -7,6 +7,7 @@ import "@/styles/transitions.css";
 import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import StaffDraftReview from "@/features/commission/components/StaffDraftReview";
 import StaffRevisionCard from "@/features/commission/components/StaffRevisionCard";
+import QuickAssignDesigner from "@/features/commission/components/QuickAssignDesigner";
 import { useStaffLock } from "@/features/commission/hooks/useStaffLock";
 import { DeliverableCard, RevisionCard, type CardContext } from "./CommissionCards";
 import CommissionAvatar from "./CommissionAvatar";
@@ -84,6 +85,9 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
 
   const staffPanels = viewer === "STAFF" && (
     <>
+      {info.status === "PAID" && (
+        <QuickAssignDesigner key={info.commissionId} commission={info} lockedReason={lockedReason} onAssigned={() => onCardChanged()} />
+      )}
       <StaffDraftReview commissionId={info.commissionId} status={info.status}
         drafts={info.deliveredPreviews.map((item) => ({ ...item, submissionId: item.id }))}
         onChanged={() => void room.refreshInfo()} lockedReason={lockedReason} />

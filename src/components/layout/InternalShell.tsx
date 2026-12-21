@@ -128,11 +128,14 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   const role = user?.role;
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
-  const [collapsed, setCollapsed] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
+  // Trình vẽ cần chỗ cho bảng vẽ nên menu luôn mở ở dạng thu gọn, không đổi lựa chọn đã lưu của các trang khác.
+  const [studioCollapsed, setStudioCollapsed] = useState(true);
   const [sidebarBadges, setSidebarBadges] = useState<Record<string, number>>({});
   const { main, account } = buildNav(role);
   const active = findActive(pathname, [...main, ...account]);
   const isStudio = pathname.startsWith(ROUTES.designer.studio);
+  const collapsed = isStudio ? studioCollapsed : railCollapsed;
   const initial = user?.fullName?.trim().charAt(0)?.toUpperCase() || "L";
 
   useEffect(() => {
@@ -180,7 +183,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
     const root = document.documentElement;
     root.classList.add("ps-theme");
     try {
-      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+      setRailCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
     } catch {
       // storage unavailable
     }
@@ -188,7 +191,8 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   }, []);
 
   const toggleCollapsed = () => {
-    setCollapsed((current) => {
+    if (isStudio) return setStudioCollapsed((current) => !current);
+    setRailCollapsed((current) => {
       try {
         window.localStorage.setItem(COLLAPSE_KEY, current ? "0" : "1");
       } catch {

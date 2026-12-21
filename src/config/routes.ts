@@ -52,6 +52,7 @@ export const ROUTES = {
     characterOrders: "/manager/character-orders",
     commissions: "/manager/commissions",
     commissionPricing: "/manager/commissions/pricing",
+    designCriteria: "/manager/commissions/criteria",
   },
   designer: {
     root: "/designer",

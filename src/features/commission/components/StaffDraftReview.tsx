@@ -3,12 +3,14 @@
 import { useRef, useState, type FormEvent } from "react";
 import { commissionErrorMessage } from "../errors";
 import { ApiError } from "@/api_client/core/ApiError";
+import { CustomerCopyLink } from "./designer-commission-shared";
 import { postDeliverableCard, rejectCommissionDraft } from "../services/management-commission.api";
 
 export interface ReviewableDraft {
   submissionId: number;
   versionNumber: number;
   imageUrl: string;
+  watermarkedImageUrl?: string | null;
   designerNote?: string | null;
   designerName?: string | null;
   status: string;
@@ -111,6 +113,7 @@ export default function StaffDraftReview({ commissionId, status, drafts, onChang
           />
         </a>
       )}
+      <CustomerCopyLink url={draft.watermarkedImageUrl} />
       {draft.designerNote && (
         <p className="whitespace-pre-wrap break-words border-2 border-black bg-white p-2.5 text-xs text-black">
           <strong>Ghi chú họa sĩ:</strong> {draft.designerNote}

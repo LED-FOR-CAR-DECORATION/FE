@@ -2,6 +2,7 @@ import axios from "axios";
 import { request } from "@/api_client/core/request";
 import { getApiBaseUrl, OpenAPI } from "@/lib/api/client";
 import { getSessionToken } from "@/lib/auth/session";
+import type { DesignCriterion } from "./design-criteria.api";
 import type { CommissionMessage } from "@/features/commission-chat/services/commission-messages.api";
 
 const endpoint = "/api/management/commissions";
@@ -46,6 +47,8 @@ export type CommissionManagementDetail = CommissionQueueItem & {
   rejectionReason?: string | null;
   submissions?: CommissionSubmissionItem[];
   revisionRequests?: CommissionRevisionRequest[];
+  /** Tiêu chí nhân viên chọn khi phân công họa sĩ. */
+  criteria?: DesignCriterion[] | null;
 };
 
 export type CommissionRevisionRequest = {
@@ -67,6 +70,8 @@ export type CommissionSubmissionItem = {
   designerId?: number;
   versionNumber: number;
   imageUrl: string;
+  /** Bản có watermark, là bản khách xem cho tới khi chấp nhận; bản nộp cũ không có. */
+  watermarkedImageUrl?: string | null;
   designerNote?: string | null;
   characterVersionId?: number | null;
   revisionRequestId?: number | null;
@@ -99,14 +104,17 @@ export type CommissionQueueQueryOptions = {
 export type DesignerOption = {
   designerId: number;
   fullName: string;
-  /** Kỹ năng designer tự khai; BE cũ chưa trả trường này. */
-  skills?: string[];
+  criteria?: DesignCriterion[];
+  /** Số tiêu chí đang chọn mà họa sĩ có. */
+  matchedCriteria?: number;
+  /** Số yêu cầu họa sĩ đang làm. */
+  activeCommissions?: number;
 };
 
 export type DesignerQueryOptions = {
   search?: string;
-  /** Chỉ lấy designer có đúng kỹ năng này. */
-  skill?: string;
+  /** Họa sĩ khớp nhiều tiêu chí nhất đứng đầu. */
+  criterionIds?: number[];
   page?: number;
   size?: number;
 };
@@ -148,18 +156,13 @@ export function listCommissionDesigners(options?: DesignerQueryOptions) {
       ? {
           query: {
             ...(options.search?.trim() ? { search: options.search.trim() } : {}),
-            ...(options.skill ? { skill: options.skill } : {}),
+            ...(options.criterionIds?.length ? { criterionIds: options.criterionIds } : {}),
             ...(options.page !== undefined ? { page: options.page } : {}),
             ...(options.size !== undefined ? { size: options.size } : {}),
           },
         }
       : {}),
   });
-}
-
-/** Các tên kỹ năng đang có ở designer hoạt động, để staff lọc khi phân công. */
-export function listDesignerSkillNames() {
-  return request<{ data: string[] }>(OpenAPI, { method: "GET", url: endpoint + "/designers/skills" });
 }
 
 /**
@@ -194,9 +197,9 @@ export function rejectCommission(id: number, rejectionReason: string) {
   });
 }
 
-export function assignCommissionDesigner(id: number, designerId: number) {
+export function assignCommissionDesigner(id: number, designerId: number, criterionIds: number[] = []) {
   return request(OpenAPI, {
-    method: "POST", url: endpoint + "/{id}/assign", path: { id }, mediaType: "application/json", body: { designerId },
+    method: "POST", url: endpoint + "/{id}/assign", path: { id }, mediaType: "application/json", body: { designerId, criterionIds },
   });
 }
 
@@ -238,7 +241,7 @@ export function postRevisionCard(id: number, brief: string) {
 /** CMS-15: designer được giao nộp bản nháp từ phiên bản nhân vật COMMISSION (ảnh upload qua MED-01 purpose COMMISSION_DRAFT) → INTERNAL_REVIEW. */
 export function uploadCommissionDraft(
   id: number,
-  body: { imageUrl: string; designerNote?: string; characterVersionId: number },
+  body: { imageUrl: string; watermarkedImageUrl: string; designerNote?: string; characterVersionId: number },
 ) {
   return request<{ data: {
     submissionId: number; commissionId: number; versionNumber: number; imageUrl: string;

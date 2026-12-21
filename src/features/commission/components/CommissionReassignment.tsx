@@ -89,7 +89,7 @@ export default function CommissionReassignment({ detail, onChanged, defaultOpen 
                   .filter((item) => item.designerId !== detail.assignedDesignerId)
                   .map((item) => (
                     <option key={item.designerId} value={item.designerId}>
-                      {item.fullName} (#{item.designerId}){item.skills?.length ? ` · ${item.skills.join(", ")}` : ""}
+                      {item.fullName} (#{item.designerId}){item.criteria?.length ? ` · ${item.criteria.map((criterion) => criterion.name).join(", ")}` : ""}
                     </option>
                   ))}
               </select>

@@ -40,7 +40,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
   historyLoaded: boolean;
   readable: boolean;
   cardCtx: CardContext;
-  /** Khối thao tác của staff (duyệt bản nháp, tạo phiếu sửa). */
+  /** Khối thao tác của staff (phân công họa sĩ, duyệt bản nháp, tạo phiếu sửa). */
   staffActions?: ReactNode;
   onShowInChat: (messageId: number) => void;
 }) {
@@ -58,7 +58,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
   const unreleased = viewer === "STAFF" ? info.deliveredPreviews.filter((item) => item.status in UNRELEASED_LABELS) : [];
   const references = info.attachments.filter((item) => isHttpUrl(item.imageUrl));
   const deadline = formatDateTime(info.slaDueAt);
-  const staffHasWork = info.status === "INTERNAL_REVIEW" || info.status === "PREVIEW_DELIVERED";
+  const staffHasWork = info.status === "PAID" || info.status === "INTERNAL_REVIEW" || info.status === "PREVIEW_DELIVERED";
   const completedForCustomer = viewer === "CUSTOMER" && info.status === "COMPLETED";
 
   return (
@@ -154,6 +154,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
               ["Kích thước LED", info.targetMatrixDimensions],
               ["Nhân viên phụ trách", info.assignedStaffName],
               ["Họa sĩ", viewer === "STAFF" ? info.assignedDesignerName : undefined],
+              ["Tiêu chí phân công", viewer === "STAFF" ? info.criteria?.map((item) => item.name).join(", ") : undefined],
               ["Ngày tạo", formatDateTime(info.createdAt)],
             ]} />
             <div>

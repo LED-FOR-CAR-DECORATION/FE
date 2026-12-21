@@ -51,6 +51,7 @@ import {
   isHttpUrl,
   latestBy,
   submitCommissionDraftVersion,
+  VersionArtwork,
 } from "./designer-commission-shared";
 
 interface DesignerCommissionModalProps {
@@ -427,10 +428,9 @@ export default function DesignerCommissionModal({
                 </div>
 
                 {selectedVersion && isHttpUrl(selectedVersion.previewGifUrl) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={selectedVersion.previewGifUrl}
-                    alt={`v${selectedVersion.versionNumber}`}
+                  <VersionArtwork
+                    version={selectedVersion}
+                    commissionId={commissionId}
                     className="max-h-48 w-full object-contain [image-rendering:pixelated]"
                   />
                 ) : (

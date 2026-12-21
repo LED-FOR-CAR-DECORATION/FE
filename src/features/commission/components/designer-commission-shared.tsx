@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { CharacterVersionItem } from "@/lib/api/designerCharacters";
 import { resolveImageMimeAndExtension, uploadMediaFile } from "@/lib/api/media";
+import { createWatermarkedCopy } from "../watermark";
 import { getTierLabel, parsePriceBreakdown } from "../config/statusMeta";
 import { uploadCommissionDraft, type CommissionManagementDetail } from "../services/management-commission.api";
 
@@ -217,40 +219,106 @@ export function CustomerBriefSpecs({
   );
 }
 
-/** Tải ảnh từ CharacterVersion lên Private Bucket và gửi bản nháp Commission để Staff duyệt nội bộ. */
+async function fetchVersionArtwork(version: CharacterVersionItem): Promise<Blob> {
+  if (!isHttpUrl(version.previewGifUrl)) {
+    throw new Error("Phiên bản này chưa có ảnh trên kho lưu trữ. Hãy mở trình vẽ và lưu lại phiên bản.");
+  }
+  const response = await fetch(version.previewGifUrl, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error("Không tải được ảnh phiên bản. Hãy mở trình vẽ và lưu lại.");
+  }
+  return response.blob();
+}
+
+async function uploadDraftFile(commissionId: number, file: File): Promise<string> {
+  const uploaded = await uploadMediaFile(file, "COMMISSION_DRAFT", commissionId);
+  if (uploaded.localPreviewUrl) URL.revokeObjectURL(uploaded.localPreviewUrl);
+  if (!uploaded.objectKey) {
+    throw new Error("Không nhận được mã bản nháp.");
+  }
+  return uploaded.objectKey;
+}
+
+/** Xem ảnh phiên bản: bản gốc, hoặc bản có watermark mà khách sẽ nhận. */
+export function VersionArtwork({ version, commissionId, className }: {
+  version: CharacterVersionItem;
+  commissionId: number;
+  className: string;
+}) {
+  const [showCustomerCopy, setShowCustomerCopy] = useState(false);
+  const [copy, setCopy] = useState<{ versionId: number; url?: string; error?: string }>();
+  const current = copy?.versionId === version.versionId ? copy : undefined;
+
+  useEffect(() => {
+    if (!showCustomerCopy) return;
+    let active = true;
+    let url = "";
+    fetchVersionArtwork(version)
+      .then((artwork) => createWatermarkedCopy(artwork, commissionId))
+      .then((blob) => {
+        if (!active) return;
+        url = URL.createObjectURL(blob);
+        setCopy({ versionId: version.versionId, url });
+      })
+      .catch((failure) => {
+        if (active) setCopy({ versionId: version.versionId, error: failure instanceof Error ? failure.message : "Không tạo được bản xem trước." });
+      });
+    return () => {
+      active = false;
+      setCopy(undefined);
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [showCustomerCopy, version, commissionId]);
+
+  const src = showCustomerCopy ? current?.url : version.previewGifUrl;
+  return (
+    <div className="flex w-full flex-col items-center gap-2.5">
+      <div className="flex w-full items-center justify-center">
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={`v${version.versionNumber}${showCustomerCopy ? ", bản khách xem" : ""}`} className={className} />
+        ) : (
+          <p role="status" className="flex min-h-32 items-center text-xs font-bold text-slate-200">{current?.error ?? "Đang tạo bản có watermark…"}</p>
+        )}
+      </div>
+      <div className="flex border-2 border-black text-[11px] font-black">
+        {([[false, "Bản gốc"], [true, "Bản khách xem"]] as const).map(([value, label]) => (
+          <button key={label} type="button" aria-pressed={showCustomerCopy === value} onClick={() => setShowCustomerCopy(value)}
+            className={`min-h-8 cursor-pointer px-3 text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${showCustomerCopy === value ? "bg-primary" : "bg-white hover:bg-neutral-100"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Nộp một phiên bản để nhân viên duyệt: tải lên bản gốc cho hệ thống và một bản có watermark cho khách.
+ * Khách chỉ nhận bản gốc sau khi chấp nhận.
+ */
 export async function submitCommissionDraftVersion(params: {
   commissionId: number;
   version: CharacterVersionItem;
   designerNote?: string;
 }): Promise<{ versionNumber: number; draftVersion: number }> {
   const { commissionId, version, designerNote } = params;
-  if (!isHttpUrl(version.previewGifUrl)) {
-    throw new Error("Phiên bản này chưa có ảnh trên kho lưu trữ. Hãy mở trình vẽ và lưu lại phiên bản.");
-  }
-
-  const response = await fetch(version.previewGifUrl, { cache: "no-store" });
-  if (!response.ok) {
-    throw new Error("Không tải được ảnh phiên bản. Hãy mở trình vẽ và lưu lại.");
-  }
-
-  const blob = await response.blob();
-  const mimeInfo = resolveImageMimeAndExtension(blob.type, version.previewGifUrl);
+  const artwork = await fetchVersionArtwork(version);
+  const mimeInfo = resolveImageMimeAndExtension(artwork.type, version.previewGifUrl);
   if (!mimeInfo) {
     throw new Error(
-      `Định dạng ảnh phiên bản không hợp lệ (${blob.type || "không xác định"}). Chỉ hỗ trợ GIF, PNG, WEBP hoặc JPG.`,
+      `Định dạng ảnh phiên bản không hợp lệ (${artwork.type || "không xác định"}). Chỉ hỗ trợ GIF, PNG, WEBP hoặc JPG.`,
     );
   }
 
-  const draftFileName = `commission-${commissionId}-v${version.versionNumber}.${mimeInfo.ext}`;
-  const file = new File([blob], draftFileName, { type: mimeInfo.mimeType });
-  const uploaded = await uploadMediaFile(file, "COMMISSION_DRAFT", commissionId);
-  if (uploaded.localPreviewUrl) URL.revokeObjectURL(uploaded.localPreviewUrl);
-  if (!uploaded.objectKey) {
-    throw new Error("Không nhận được mã bản nháp.");
-  }
+  const name = `commission-${commissionId}-v${version.versionNumber}`;
+  const watermarked = await createWatermarkedCopy(artwork, commissionId);
+  const imageUrl = await uploadDraftFile(commissionId, new File([artwork], `${name}.${mimeInfo.ext}`, { type: mimeInfo.mimeType }));
+  const watermarkedImageUrl = await uploadDraftFile(commissionId, new File([watermarked], `${name}-watermark.gif`, { type: "image/gif" }));
 
   const { data } = await uploadCommissionDraft(commissionId, {
-    imageUrl: uploaded.objectKey,
+    imageUrl,
+    watermarkedImageUrl,
     designerNote: designerNote || undefined,
     characterVersionId: version.versionId,
   });
@@ -258,3 +326,11 @@ export async function submitCommissionDraftVersion(params: {
   return { versionNumber: version.versionNumber, draftVersion: data.versionNumber };
 }
 
+/** Mở bản có watermark mà khách nhận; bản nộp cũ không có nên không hiện gì. */
+export function CustomerCopyLink({ url }: { url?: string | null }) {
+  return isHttpUrl(url) ? (
+    <a href={url} target="_blank" rel="noreferrer" className="block w-fit text-xs font-black text-primary-ink underline hover:text-black">
+      Xem bản có watermark gửi khách
+    </a>
+  ) : null;
+}

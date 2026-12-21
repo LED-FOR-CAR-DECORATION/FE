@@ -185,9 +185,11 @@ export function encodeFramesToGifBytes(
   frameDelayMs = 100,
   scaleFactor = 1,
   backgroundHex?: string,
+  /** Đổi từng khung ngay trước khi ghi, để bản phóng to không phải nằm trong bộ nhớ cùng lúc. */
+  mapFrame: (frame: PixelDocumentState) => PixelDocumentState = (frame) => frame,
 ): Uint8Array {
   const safeFrames = frames.length > 0 ? frames : [createEmptyDocument(32, 32)];
-  const baseDoc = safeFrames[0];
+  const baseDoc = mapFrame(safeFrames[0]);
   const scale = Math.max(1, Math.min(16, Math.floor(scaleFactor)));
   const outWidth = baseDoc.width * scale;
   const outHeight = baseDoc.height * scale;
@@ -228,7 +230,8 @@ export function encodeFramesToGifBytes(
     );
   }
 
-  for (const frame of safeFrames) {
+  for (const source of safeFrames) {
+    const frame = mapFrame(source);
     const composite = compositeDocument(frame);
     const { palette, indices, transparentIndex } = buildFramePaletteAndIndices(
       composite,

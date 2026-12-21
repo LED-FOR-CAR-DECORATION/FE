@@ -23,12 +23,10 @@ export function commissionErrorMessage(failure: unknown, fallback: string) {
       return "Phiên thanh toán không thể hủy (có thể đã thanh toán hoặc đã hết hạn).";
     case "CHARACTER_TYPE_NOT_ALLOWED_FOR_COMMISSION":
       return "Chỉ nhân vật thiết kế theo yêu cầu, thuộc đơn này hoặc chưa gắn với đơn khác, mới được nộp làm bản nháp.";
-    case "DESIGNER_SKILL_ALREADY_EXISTS":
-      return "Bạn đã có kỹ năng này rồi.";
-    case "DESIGNER_SKILL_LIMIT_REACHED":
-      return "Bạn đã đạt số kỹ năng tối đa. Hãy xóa bớt trước khi thêm mới.";
-    case "DESIGNER_SKILL_NOT_FOUND":
-      return "Kỹ năng này không còn tồn tại.";
+    case "DESIGN_CRITERION_ALREADY_EXISTS":
+      return "Tiêu chí này đã có trong danh sách.";
+    case "DESIGN_CRITERION_NOT_FOUND":
+      return "Tiêu chí này không còn trong danh sách. Hãy tải lại trang.";
     default:
       const message = getApiErrorMessage(failure, fallback);
       return /[À-ỹĐđ]/.test(message) ? message : fallback;

@@ -52,7 +52,7 @@ export const menuItems: MenuItem[] = [
   },
   {
     label: "Kỹ năng của tôi",
-    description: "Khai kỹ năng để nhân viên chọn đúng người khi phân công",
+    description: "Chọn tiêu chí bạn làm tốt để được phân công đúng việc",
     href: ROUTES.designer.skills,
     icon: Award,
     roles: ["DESIGNER"],
@@ -140,6 +140,13 @@ export const menuItems: MenuItem[] = [
     description: "Thiết lập tiêu chí, tùy chọn và phụ thu",
     href: ROUTES.manager.commissionPricing,
     icon: Settings2,
+    roles: ["MANAGER"],
+  },
+  {
+    label: "Tiêu chí họa sĩ",
+    description: "Đặt tiêu chí và gắn cho từng họa sĩ để phân công đúng người",
+    href: ROUTES.manager.designCriteria,
+    icon: Award,
     roles: ["MANAGER"],
   },
   {

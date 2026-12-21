@@ -42,8 +42,9 @@ export interface CommissionRoomInfo {
   assignedStaffName?: string | null;
   assignedToMe?: boolean;
   assignedDesignerName?: string | null;
+  criteria?: { criterionId: number; name: string }[] | null;
   attachments: { id: number; imageUrl: string; caption?: string | null }[];
-  deliveredPreviews: { id: number; versionNumber: number; imageUrl: string; designerNote?: string | null; designerName?: string | null; status: string }[];
+  deliveredPreviews: { id: number; versionNumber: number; imageUrl: string; watermarkedImageUrl?: string | null; designerNote?: string | null; designerName?: string | null; status: string }[];
 }
 
 /** Tin đang gửi (chưa có messageId từ server). */
@@ -112,11 +113,12 @@ async function fetchInfo(commissionId: number, viewer: ChatViewer): Promise<Comm
     assignedStaffName: data.assignedStaffName,
     assignedToMe: data.assignedToMe,
     assignedDesignerName: data.assignedDesignerName,
+    criteria: data.criteria,
     attachments: (data.attachments ?? []).map((item) => ({ id: item.attachmentId, imageUrl: item.imageUrl, caption: item.caption })),
     // Staff thấy mọi bản nộp của designer (kèm trạng thái duyệt), không chỉ bản đã giao cho khách.
     deliveredPreviews: (data.submissions ?? []).map((item) => ({
       id: item.submissionId, versionNumber: item.versionNumber, imageUrl: item.imageUrl,
-      designerNote: item.designerNote, designerName: item.designerName, status: item.status,
+      watermarkedImageUrl: item.watermarkedImageUrl, designerNote: item.designerNote, designerName: item.designerName, status: item.status,
     })),
   };
 }

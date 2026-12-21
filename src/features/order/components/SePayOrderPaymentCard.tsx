@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDuration, secondsUntil } from "@/lib/duration";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -35,16 +36,6 @@ type SePayOrderPaymentCardProps = {
 
 const POLL_INTERVAL_MS = 3000;
 const REDIRECT_DELAY_MS = 1600;
-
-function formatCountdown(expiresAt?: string | null, nowMs?: number): string | null {
-  if (!expiresAt) return null;
-  const target = new Date(expiresAt).getTime();
-  if (!Number.isFinite(target)) return null;
-  const diffSec = Math.max(0, Math.floor((target - (nowMs ?? Date.now())) / 1000));
-  const mins = Math.floor(diffSec / 60);
-  const secs = diffSec % 60;
-  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
-}
 
 export default function SePayOrderPaymentCard({
   orderId,
@@ -258,10 +249,10 @@ export default function SePayOrderPaymentCard({
     }
   };
 
-  const countdown = formatCountdown(session?.expiresAt, nowMs);
+  const secondsLeft = secondsUntil(session?.expiresAt, nowMs);
   const isExpired =
     session?.status === "EXPIRED" ||
-    (session?.status === "PENDING" && countdown === "00:00");
+    (session?.status === "PENDING" && secondsLeft === 0);
   const isCancelledOrFailed = session?.status === "CANCELLED" || session?.status === "FAILED";
 
   if (succeededState || session?.status === "SUCCEEDED") {
@@ -360,7 +351,7 @@ export default function SePayOrderPaymentCard({
                 Hạn thanh toán: <time dateTime={session.expiresAt}>{formatCommissionDate(session.expiresAt, true)}</time> (giờ Việt Nam)
               </p>
             )}
-            {countdown && session.status === "PENDING" && (
+            {secondsLeft !== null && session.status === "PENDING" && (
               <div
                 className={`mt-3 inline-flex items-center gap-1.5 border-2 border-black px-2.5 py-1 text-xs font-black tabular-nums ${isExpired
                     ? "bg-red-100 text-red-800"
@@ -368,7 +359,7 @@ export default function SePayOrderPaymentCard({
                   }`}
               >
                 <Clock size={13} />
-                {isExpired ? "Đã hết hạn thanh toán" : `Hết hạn sau: ${countdown}`}
+                {isExpired ? "Đã hết hạn thanh toán" : `Hết hạn sau: ${formatDuration(secondsLeft)}`}
               </div>
             )}
           </div>

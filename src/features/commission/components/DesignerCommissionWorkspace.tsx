@@ -47,6 +47,8 @@ import {
   latestBy,
   statusMeta,
   submitCommissionDraftVersion,
+  CustomerCopyLink,
+  VersionArtwork,
 } from "./designer-commission-shared";
 import {
   getCommissionQueue, getManagementCommission,
@@ -902,6 +904,13 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                   </p>
                 ) : (
                   <>
+                    <div className="border-2 border-black bg-[#090d14] p-3">
+                      <VersionArtwork version={selected} commissionId={detail.commissionId}
+                        className="h-56 max-w-full object-contain [image-rendering:pixelated]" />
+                    </div>
+                    <p className="text-xs font-medium text-black">
+                      Khi nộp, hệ thống gửi kèm một bản có watermark cho khách xem. Khách nhận bản gốc sau khi chấp nhận.
+                    </p>
                     <div>
                       <label htmlFor="designer-note" className="mb-1 block text-xs font-black uppercase tracking-wider text-black">
                         Ghi chú gửi nhân viên (không bắt buộc)
@@ -973,6 +982,7 @@ function SubmissionHistory({ submissions }: { submissions: CommissionSubmissionI
                 <p className="font-black text-black">Bản nộp #{item.versionNumber} · <span className="font-semibold text-text-muted">{SUBMISSION_LABELS[item.status] ?? item.status}</span></p>
                 {item.designerNote && <p className="break-words text-xs font-medium text-text-muted">Ghi chú: {item.designerNote}</p>}
                 {item.staffReviewNote && <p className="break-words text-xs font-bold text-amber-800">Ghi chú kiểm duyệt: {item.staffReviewNote}</p>}
+                <CustomerCopyLink url={item.watermarkedImageUrl} />
               </div>
             </li>
           ))}

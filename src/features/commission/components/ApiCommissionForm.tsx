@@ -30,7 +30,8 @@ import { commissionPricingLabel } from "../localization";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { getCommissionPricing, submitCommission, uploadCommissionReference } from "../services/customer-commission.api";
 import { CommissionBrief } from "./FixedCommissionSteps";
-import { ROUTES, commissionPaymentPath, loginPath } from "@/config/routes";
+import { ROUTES, loginPath } from "@/config/routes";
+import { SUBMIT_NAVIGATION_FALLBACK_MS, SUBMIT_SLOW_NOTICE_MS, commissionSubmitDestination } from "../submitNavigation";
 
 type Rule = PricingRuleResponse & {
   configId: number;
@@ -230,11 +231,17 @@ export default function ApiCommissionForm() {
   const [referenceError, setReferenceError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slowSubmit, setSlowSubmit] = useState(false);
+  /** Đã tạo xong commission, đang chuyển trang: không cho gửi lại để tránh tạo trùng. */
+  const [createdPath, setCreatedPath] = useState<string | null>(null);
   const pending = useRef(false);
+  const submitTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const { user } = useAuth();
   const { extraCommissionRevisions } = useGallery({ includeOwned: false });
   const router = useRouter();
   const { isDesktop, step2BodyBudget, maxVisibleSummaryLines } = useCommissionWizardViewport();
+
+  useEffect(() => () => submitTimers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     const request = getCommissionPricing();
@@ -484,11 +491,15 @@ export default function ApiCommissionForm() {
 
     pending.current = true;
     setBusy(true);
+    setSlowSubmit(false);
     setError("");
+    const slowTimer = setTimeout(() => setSlowSubmit(true), SUBMIT_SLOW_NOTICE_MS);
+    submitTimers.current.push(slowTimer);
+    let created = false;
     try {
       const attachments = await Promise.all(references.map(uploadCommissionReference));
       if (loadSession()?.userId !== user.userId) throw new Error("Session changed");
-      const { data } = await submitCommission({
+      const response = await submitCommission({
         title: trimmedTitle,
         description: trimmedDescription,
         tierCode: tier.tierCode,
@@ -496,11 +507,25 @@ export default function ApiCommissionForm() {
         openPaymentImmediately: false,
         selectedOptions,
       });
-      router.replace(commissionPaymentPath(data.commissionId));
+      created = true;
+      const destination = commissionSubmitDestination(response?.data);
+      setCreatedPath(destination);
+      router.replace(destination);
+      // Chuyển trang mềm có thể không hoàn tất (vd. tải RSC/chunk bị treo); form sẽ kẹt "Đang gửi" mãi.
+      // Trang này unmount khi chuyển xong và huỷ hẹn giờ; còn ở lại thì chuyển cứng.
+      submitTimers.current.push(setTimeout(() => window.location.assign(destination), SUBMIT_NAVIGATION_FALLBACK_MS));
     } catch (cause) {
+      if (created) {
+        // Yêu cầu đã tạo ở BE: không mở lại nút gửi (tránh tạo trùng), chỉ chuyển cứng sang danh sách.
+        window.location.assign(ROUTES.profile.commissions);
+        return;
+      }
       setError(commissionErrorMessage(cause, "Không thể gửi yêu cầu thiết kế riêng. Hãy thử lại."));
       pending.current = false;
       setBusy(false);
+    } finally {
+      clearTimeout(slowTimer);
+      setSlowSubmit(false);
     }
   }
 
@@ -1172,8 +1197,25 @@ export default function ApiCommissionForm() {
                 aria-busy={busy}
                 className="btn-primary mt-2.5 flex h-10 w-full items-center justify-center gap-2 text-xs font-black uppercase"
               >
-                {busy ? "Đang gửi yêu cầu…" : "Gửi yêu cầu thiết kế"}
+                {createdPath ? "Đã gửi, đang chuyển trang…" : busy ? "Đang gửi yêu cầu…" : "Gửi yêu cầu thiết kế"}
               </button>
+
+              {(createdPath || slowSubmit) && (
+                <p role="status" className="mt-2 text-center text-[11px] font-bold text-text-muted">
+                  {createdPath ? (
+                    <>
+                      Yêu cầu đã được tạo. Nếu trang chưa tự chuyển,{" "}
+                      <a href={createdPath} className="underline">bấm vào đây</a>.
+                    </>
+                  ) : (
+                    <>
+                      Yêu cầu đang được xử lý lâu hơn bình thường. Đừng gửi lại; hãy kiểm tra{" "}
+                      <a href={ROUTES.profile.commissions} className="underline">danh sách yêu cầu</a>{" "}
+                      trước khi thử lại.
+                    </>
+                  )}
+                </p>
+              )}
 
               {user?.role !== "CUSTOMER" && (
                 <p className="mt-2 text-center text-[11px] font-bold text-red-600">

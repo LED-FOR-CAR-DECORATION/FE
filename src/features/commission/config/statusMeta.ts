@@ -19,11 +19,11 @@ export const COMMISSION_STATUS_META: Record<string, CommissionStatusMeta> = {
   },
   PENDING_PAYMENT: {
     label: "Chờ thanh toán",
-    helper: "Thanh toán đơn đặt tiền để mở phòng trao đổi trực tiếp với họa sĩ.",
+    helper: "Thanh toán toàn bộ yêu cầu để mở phòng trao đổi trực tiếp với họa sĩ.",
     tone: "warning",
   },
   PAID: {
-    label: "Đã thanh toán · Chờ phân công",
+    label: "Chờ phân công",
     helper: "Phòng trao đổi đã mở — hệ thống đang phân công họa sĩ phụ trách.",
     tone: "info",
   },

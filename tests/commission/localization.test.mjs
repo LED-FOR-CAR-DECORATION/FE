@@ -16,7 +16,19 @@ describe("nội dung tự động trong luồng thiết kế", () => {
     assert.equal(formatCommissionDeliverableMessage(null), "");
   });
   it("hiển thị tiếng Việt cho thanh toán, nghiệm thu và phân công tự động", () => {
-    assert.match(formatCommissionSystemMessage("Payment confirmed. Initial deposit of 100,000 VND received. Commission workflow and chat room are now unlocked."), /^Đã xác nhận thanh toán\./);
+    assert.equal(
+      formatCommissionSystemMessage("Payment confirmed. Initial deposit of 100,000 VND received. Commission workflow and chat room are now unlocked."),
+      "Đã thanh toán thành công 100.000 VND. Quy trình thiết kế và phòng trò chuyện đã được mở.",
+    );
+    // Tin cũ đã lưu ở DB còn chữ "cọc" và số tiền thô.
+    assert.equal(
+      formatCommissionSystemMessage("Đã xác nhận thanh toán. Đã nhận khoản cọc ban đầu 11500 VNĐ. Quy trình thiết kế và phòng trò chuyện hiện đã được mở khóa."),
+      "Đã thanh toán thành công 11.500 VND. Quy trình thiết kế và phòng trò chuyện đã được mở.",
+    );
+    assert.doesNotMatch(
+      formatCommissionSystemMessage("Đã xác nhận thanh toán. Đã nhận khoản cọc theo yêu cầu. Quy trình thiết kế và phòng trò chuyện hiện đã được mở khóa."),
+      /cọc/,
+    );
     assert.match(formatCommissionSystemMessage("Customer approved preview version 2. The commission is now completed."), /phiên bản 2/);
     assert.match(formatCommissionSystemMessage("This commission has been reassigned to a new designer."), /nhà thiết kế mới/);
     assert.equal(commissionStatusLabel("AWAITING_ESTIMATE"), "Chờ họa sĩ dự kiến thời gian sửa");

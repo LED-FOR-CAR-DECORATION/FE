@@ -19,6 +19,8 @@ const UNRELEASED_LABELS: Record<string, string> = {
   STAFF_REJECTED: "Nhân viên từ chối",
 };
 
+const TERMINAL_STATUSES = new Set(["COMPLETED", "CANCELLED", "EXPIRED"]);
+
 type Sheet = "request" | "price" | "references";
 
 const isHttpUrl = (value: unknown): value is string => typeof value === "string" && /^https?:\/\//i.test(value);
@@ -57,7 +59,8 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
   const waiting = progress.filter((entry) => entry.needsCustomer);
   const unreleased = viewer === "STAFF" ? info.deliveredPreviews.filter((item) => item.status in UNRELEASED_LABELS) : [];
   const references = info.attachments.filter((item) => isHttpUrl(item.imageUrl));
-  const deadline = formatDateTime(info.slaDueAt);
+  // Hạn bàn giao chỉ còn ý nghĩa khi commission đang chạy; đã xong/hủy/hết hạn thì ẩn để không gây hiểu nhầm.
+  const deadline = TERMINAL_STATUSES.has(info.status) ? null : formatDateTime(info.slaDueAt);
   const staffHasWork = info.status === "PAID" || info.status === "INTERNAL_REVIEW" || info.status === "PREVIEW_DELIVERED";
   const completedForCustomer = viewer === "CUSTOMER" && info.status === "COMPLETED";
 
@@ -66,7 +69,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
       <header className="space-y-3 border-2 border-black bg-white p-3 shadow-[3px_3px_0_0_#000]">
         <div>
           <h2 className="break-words text-base font-black uppercase text-black">{info.title}</h2>
-          <span className="mt-1.5 inline-block border border-black bg-primary/15 px-2 py-0.5 text-[11px] font-black uppercase text-primary-ink">
+          <span className="mt-1.5 inline-block max-w-full break-words border border-black bg-primary/15 px-2 py-0.5 text-[11px] font-black uppercase leading-snug text-primary-ink">
             {commissionStatusLabel(info.status)}
           </span>
         </div>
@@ -254,9 +257,9 @@ function SheetButton({ icon, label, onClick, disabled = false }: { icon: ReactNo
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-3">
-      <dt className="font-semibold text-text-muted">{label}</dt>
-      <dd className="text-right font-black text-black">{value}</dd>
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="shrink-0 font-semibold text-text-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-right font-black text-black">{value}</dd>
     </div>
   );
 }

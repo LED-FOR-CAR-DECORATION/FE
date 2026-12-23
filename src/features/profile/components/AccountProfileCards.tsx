@@ -4,6 +4,7 @@ import React, { useEffect, useState, type FormEvent } from "react";
 import { Calendar, Edit2, Mail, Phone, User } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import SignInMethodsCard from "./SignInMethodsCard";
+import ProfileImagesCard from "./ProfileImagesCard";
 import { getApiErrorMessage } from "@/lib/api/auth";
 
 const inputCls =
@@ -79,6 +80,8 @@ export default function AccountProfileCards({ showDateOfBirth = false }: { showD
 
   return (
     <>
+      <ProfileImagesCard />
+
       <form onSubmit={saveProfile} className="neo-box-no-hover flex flex-1 flex-col justify-between bg-white p-4">
         <div>
           <div className="mb-3 flex items-center justify-between border-b-2 border-black pb-2.5">

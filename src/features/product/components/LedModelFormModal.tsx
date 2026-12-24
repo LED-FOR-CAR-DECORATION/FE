@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import CategoryTagSelector from "@/features/store-listing/components/CategoryTagSelector";
+import ReviewVideoField from "@/features/store-listing/components/ReviewVideoField";
 import {
   getCreatedStoreProducts,
   saveCreatedStoreProduct,
@@ -59,6 +60,7 @@ import {
 } from "@/features/firmware/initial-firmware";
 import LedSpecAttributesEditor from "./LedSpecAttributesEditor";
 import MoneyInput from "@/components/ui/MoneyInput";
+import { reviewVideoError, reviewVideoUpdate } from "@/lib/youtube";
 
 interface LedModelFormModalProps {
   mode: "create" | "edit";
@@ -144,6 +146,8 @@ export default function LedModelFormModal({
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [galleryUrlsText, setGalleryUrlsText] = useState("");
+  const [reviewVideoUrl, setReviewVideoUrl] = useState("");
+  const [initialReviewVideo, setInitialReviewVideo] = useState("");
   const [publishImmediately, setPublishImmediately] = useState(false);
 
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
@@ -240,6 +244,11 @@ export default function LedModelFormModal({
           setTagsInitialized(true);
         };
 
+        const hydrateReviewVideo = (link: string | null | undefined) => {
+          setReviewVideoUrl(link ?? "");
+          setInitialReviewVideo(link ?? "");
+        };
+
         if (managedItem) {
           setProductName(managedItem.productName || initialModel?.modelName || "");
           setProductNameCustomized(false);
@@ -247,6 +256,7 @@ export default function LedModelFormModal({
           setDescription(managedItem.description ?? "");
           setThumbnailUrl(managedItem.thumbnailUrl ?? "");
           setGalleryUrlsText((managedItem.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(managedItem.reviewVideoUrl);
           applyTagSelection(managedItem.tags);
           setProductHydrated(true);
           setSyncStoreProduct(true);
@@ -260,6 +270,7 @@ export default function LedModelFormModal({
           setDescription(detail.description ?? "");
           setThumbnailUrl(detail.previewUrl ?? "");
           setGalleryUrlsText((detail.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(detail.reviewVideoUrl);
           applyTagSelection(detail.tags);
           setProductHydrated(true);
           setSyncStoreProduct(true);
@@ -277,6 +288,7 @@ export default function LedModelFormModal({
           setDescription(cached.description ?? "");
           setThumbnailUrl(cached.thumbnailUrl ?? "");
           setGalleryUrlsText((cached.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(cached.reviewVideoUrl);
           if (Array.isArray(cached.tagIds)) {
             setSelectedTagIds(cached.tagIds);
             setTagsInitialized(true);
@@ -497,6 +509,12 @@ export default function LedModelFormModal({
         }
         if (gCheck.value) resolvedGallery.push(gCheck.value);
       }
+
+      const videoError = reviewVideoError(reviewVideoUrl);
+      if (videoError) {
+        setError(videoError);
+        return;
+      }
     }
 
     if (!isEdit && excelErrors.length > 0) {
@@ -524,6 +542,7 @@ export default function LedModelFormModal({
               thumbnailUrl: resolvedThumb,
               galleryUrls: resolvedGallery,
               tagIds: tagsInitialized ? selectedTagIds : undefined,
+              reviewVideoUrl: reviewVideoUpdate(reviewVideoUrl, initialReviewVideo),
             }
             : undefined;
 
@@ -550,6 +569,7 @@ export default function LedModelFormModal({
             description: result.product.description,
             thumbnailUrl: result.product.thumbnailUrl,
             galleryUrls: result.product.galleryUrls,
+            reviewVideoUrl: result.product.reviewVideoUrl,
             status: result.product.status as CreatedStoreProductResponse["status"],
             tagIds: result.product.tagIds,
           });
@@ -623,6 +643,7 @@ export default function LedModelFormModal({
           description: description.trim() || undefined,
           thumbnailUrl: resolvedThumb,
           galleryUrls: resolvedGallery.length > 0 ? resolvedGallery : undefined,
+          reviewVideoUrl: reviewVideoUrl.trim() || undefined,
           tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
           ledModelId: savedModel.modelId,
         });
@@ -1262,6 +1283,8 @@ export default function LedModelFormModal({
                               />
                             </div>
                           </div>
+
+                          <ReviewVideoField value={reviewVideoUrl} onChange={setReviewVideoUrl} />
 
                           <CategoryTagSelector
                             availableTags={availableTags}

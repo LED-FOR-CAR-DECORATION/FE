@@ -44,6 +44,10 @@ export type ProductDetailResponse = {
      */
     galleryUrls: Array<string>;
     /**
+     * YouTube review link of an LED product, null when it has none
+     */
+    reviewVideoUrl?: string | null;
+    /**
      * Assigned catalog category tags
      */
     tags: Array<TagItem>;

@@ -12,6 +12,7 @@ export type UpdatedStoreProductResponse = {
     galleryUrls?: Array<string>;
     status?: UpdatedStoreProductResponse.status;
     tagIds?: Array<number>;
+    reviewVideoUrl?: string;
 };
 export namespace UpdatedStoreProductResponse {
     export enum productType {

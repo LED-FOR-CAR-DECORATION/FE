@@ -29,7 +29,7 @@ export function stripCommissionMarker(description?: string | null) {
   return (description ?? "").replace(MARKER, "").trim();
 }
 
-/** "32x64" (hàng × cột của commission) → khổ "rộng x cao" của studio; khác 3 khổ hỗ trợ thì trả undefined. */
+/** "64x32" (hoặc dữ liệu cũ "32x64") → khổ "rộng x cao" của studio; khác 3 khổ hỗ trợ thì trả undefined. */
 export function studioMatrixSize(dimensions?: string | null): MatrixSize | undefined {
   const numbers = (dimensions ?? "").match(/\d+/g)?.map(Number).sort((a, b) => a - b);
   if (!numbers || numbers.length !== 2) return undefined;

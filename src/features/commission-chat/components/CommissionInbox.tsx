@@ -24,7 +24,7 @@ export interface InboxItem {
   commissionId: number;
   title: string;
   status: string;
-  /** Dòng phụ dưới tên commission, ví dụ "Khách: An · 32x64". */
+  /** Dòng phụ dưới tên commission, ví dụ "Khách: An · 64x32". */
   subtitle?: string;
   /**
    * Tin cuối do BE trả kèm (API hội thoại, PERF-03): `null` = chưa có tin. `undefined` = BE chưa hỗ trợ →

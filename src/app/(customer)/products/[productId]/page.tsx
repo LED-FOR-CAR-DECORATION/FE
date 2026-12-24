@@ -204,10 +204,13 @@ export default function ProductDetailPage() {
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
 
-  const mediaList: string[] = [
-    item.previewUrl,
-    ...(item.galleryUrls ?? []),
-  ].filter((url): url is string => Boolean(url));
+  const mediaList: string[] = Array.from(
+    new Set(
+      [item.previewUrl, ...(item.galleryUrls ?? [])].filter((url): url is string =>
+        Boolean(url && url.trim()),
+      ),
+    ),
+  );
   if (mediaList.length === 0) mediaList.push("");
 
   const currentPreview = mediaList[activeMedia] || item.previewUrl;
@@ -540,7 +543,7 @@ export default function ProductDetailPage() {
               <div>
                 <p className="text-xs font-black uppercase text-black mb-2">Giới thiệu sản phẩm</p>
                 <p className="text-xs font-medium leading-relaxed text-text-muted">
-                  {item.description || "Sản phẩm được tối ưu cho hệ thống tấm LED gắn kính xe hoặc trang trí bàn làm việc."}
+                  {item.description || "Sản phẩm được tối ưu cho hệ thống tấm LED ma trận Lumintra gắn kính xe ô tô."}
                 </p>
               </div>
               <div>

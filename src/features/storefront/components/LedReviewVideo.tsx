@@ -3,11 +3,8 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 
-/** Mã video YouTube (phần sau `watch?v=`). Đổi video thì chỉ cần sửa ở đây. */
-const LED_REVIEW_VIDEO_ID = "3AVt0jK6KXk";
-
 /** Khung video review LED. Chỉ tải trình phát YouTube khi khách bấm xem để trang không bị nặng. */
-export default function LedReviewVideo() {
+export default function LedReviewVideo({ videoId }: { videoId: string }) {
   const [isPlaying, setIsPlaying] = useState(false);
 
   return (
@@ -18,7 +15,7 @@ export default function LedReviewVideo() {
       <div className="relative mx-auto aspect-video w-full max-w-3xl overflow-hidden border-2 border-black bg-black">
         {isPlaying ? (
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${LED_REVIEW_VIDEO_ID}?autoplay=1&rel=0`}
+            src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`}
             title="Video review LED"
             allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
             allowFullScreen
@@ -35,7 +32,7 @@ export default function LedReviewVideo() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={`https://i.ytimg.com/vi/${LED_REVIEW_VIDEO_ID}/hqdefault.jpg`}
+              src={`https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`}
               alt=""
               loading="lazy"
               className="h-full w-full object-cover"

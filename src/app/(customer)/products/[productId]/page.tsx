@@ -30,6 +30,7 @@ import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/qua
 import { ROUTES, productPath, loginPath } from "@/config/routes";
 import { formatPlanDuration } from "@/lib/subscriptionDuration";
 import { storeImageUrl } from "@/lib/characterImage";
+import { youtubeVideoId } from "@/lib/youtube";
 
 /** Vietnamese labels for the LED spec keys the backend stores (seeders and the create-product form). */
 const LED_SPEC_LABELS: Record<string, string> = {
@@ -218,6 +219,8 @@ export default function ProductDetailPage() {
   if (mediaList.length === 0) mediaList.push("");
 
   const currentPreview = mediaList[activeMedia] || item.previewUrl;
+
+  const reviewVideoId = youtubeVideoId(item.reviewVideoUrl);
 
   const specifications: [string, string][] = [];
   if (item.ledDetails) {
@@ -588,7 +591,9 @@ export default function ProductDetailPage() {
 
           <ProductReviewsSection productId={Number(item.id)} />
 
-          {item.productType === "LED_MODEL" && <LedReviewVideo />}
+          {item.productType === "LED_MODEL" && reviewVideoId && (
+            <LedReviewVideo key={reviewVideoId} videoId={reviewVideoId} />
+          )}
 
           {/* ── Related Products ── */}
           {relatedProducts.length > 0 && (

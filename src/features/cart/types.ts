@@ -18,6 +18,8 @@ export interface ProductDefinition {
   description?: string;
   previewUrl?: string;
   galleryUrls?: string[];
+  /** Link YouTube review của sản phẩm LED; không có thì ẩn khung video. */
+  reviewVideoUrl?: string | null;
   tags?: TagItem[];
   soldCount?: number;
   /** Current purchasable hardware stock for LED and LED-containing bundles; null/undefined for digital products. */

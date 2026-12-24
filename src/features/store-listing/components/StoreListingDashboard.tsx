@@ -145,6 +145,7 @@ export default function StoreListingDashboard() {
           description: item.description ?? "",
           previewUrl: item.thumbnailUrl || item.galleryUrls?.[0] || undefined,
           galleryUrls: item.galleryUrls ?? [],
+          reviewVideoUrl: item.reviewVideoUrl,
           tags: item.tags ?? [],
           status: item.status,
           updatedAt: item.updatedAt ?? item.createdAt ?? undefined,
@@ -455,6 +456,7 @@ export default function StoreListingDashboard() {
                     description: product.description,
                     thumbnailUrl: product.previewUrl,
                     galleryUrls: product.galleryUrls,
+                    reviewVideoUrl: product.reviewVideoUrl,
                     tags: product.tags,
                   },
                 })

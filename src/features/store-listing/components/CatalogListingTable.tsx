@@ -105,6 +105,7 @@ export default function CatalogListingTable({
             description: item.description ?? "",
             previewUrl: item.thumbnailUrl || item.galleryUrls?.[0] || undefined,
             galleryUrls: item.galleryUrls ?? [],
+            reviewVideoUrl: item.reviewVideoUrl,
             tags: item.tags ?? [],
             status: item.status,
             updatedAt: item.updatedAt ?? item.createdAt ?? undefined,

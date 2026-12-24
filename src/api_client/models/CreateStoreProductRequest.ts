@@ -17,6 +17,10 @@ export type CreateStoreProductRequest = {
     characterVersionId?: number;
     ledDetails?: LedDetails;
     ledModelId?: number;
+    /**
+     * Optional YouTube review link, LED products only
+     */
+    reviewVideoUrl?: string;
 };
 export namespace CreateStoreProductRequest {
     export enum productType {

@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/features/auth/context/AuthContext";
 import { CartProvider } from "@/features/cart/context/CartContext";
 import { GalleryProvider } from "@/features/character/context/GalleryContext";
 import MembershipCelebration from "@/features/membership/components/MembershipCelebration";
-import ContextualHelpWidget from "@/features/guide/components/ContextualHelpWidget";
 import QueryProvider from "@/lib/query/QueryProvider";
 
 const inter = Inter({
@@ -34,9 +32,6 @@ export default function RootLayout({
               <GalleryProvider>
                 {children}
                 <MembershipCelebration />
-                <Suspense fallback={null}>
-                  <ContextualHelpWidget />
-                </Suspense>
               </GalleryProvider>
             </CartProvider>
           </AuthProvider>

@@ -21,6 +21,7 @@ import Pagination from "@/components/ui/Pagination";
 import { scrollToTop, usePageParam } from "@/hooks/usePageParam";
 import { CancelOrderDialog, ConfirmReceivedDialog } from "@/features/order/components/OrderActionDialogs";
 import { ROUTES, orderPath } from "@/config/routes";
+import { storeImageUrl } from "@/lib/characterImage";
 
 const ORDERS_PER_PAGE = 10;
 
@@ -535,7 +536,7 @@ export default function OrderHistoryPage() {
                               <div className="flex min-w-0 items-center gap-3.5">
                                 {item.previewUrl ? (
                                   <img
-                                    src={item.previewUrl}
+                                    src={storeImageUrl(item.previewUrl)}
                                     alt={item.name}
                                     className="h-16 w-16 shrink-0 border border-black/25 bg-gray-50 object-contain p-1"
                                   />

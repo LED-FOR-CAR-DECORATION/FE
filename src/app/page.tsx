@@ -36,6 +36,7 @@ import {
 import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { NewLedArrivalsBanner } from "@/features/storefront/components/NewLedArrivalsBanner";
 import { ROUTES, productPath, getRoleHomePath } from "@/config/routes";
+import { storeImageUrl } from "@/lib/characterImage";
 
 const HERO_SLIDE_DURATION_MS = 3000;
 
@@ -312,7 +313,7 @@ function HeroShowcase({
                     </div>
                   ) : (
                     <Image
-                      src={activeImageSrc}
+                      src={storeImageUrl(activeImageSrc)}
                       alt={visual.alt}
                       fill
                       sizes="(max-width: 1024px) 320px, 360px"

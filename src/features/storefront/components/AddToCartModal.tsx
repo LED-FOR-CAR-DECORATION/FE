@@ -14,6 +14,7 @@ import { fetchStoreProductDetail } from "@/lib/api/products";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { queryKeys } from "@/lib/query/keys";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
+import { storeImageUrl } from "@/lib/characterImage";
 
 interface AddToCartModalProps {
   product: CatalogProduct | null;
@@ -295,7 +296,7 @@ export function AddToCartModal({
         >
           {activeProduct.previewUrl && !imgError ? (
             <Image
-              src={activeProduct.previewUrl}
+              src={storeImageUrl(activeProduct.previewUrl)}
               alt={activeProduct.name}
               fill
               sizes="160px"

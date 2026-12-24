@@ -981,19 +981,8 @@ export default function ManagementWarrantyQueue({ mode }: ManagementWarrantyQueu
                   #{actionClaim.ticketId}
                 </strong>{" "}
                 — Khách hàng: <strong className="font-black">{actionClaim.customerName}</strong> (
-                <span className="font-mono font-bold">{actionClaim.deviceSerialNumber}</span>)
+                <span className="font-bold">{actionClaim.deviceName || "Thiết bị LED"}</span>)
               </p>
-
-              {actionType === "APPROVE" && (
-                <div className="flex items-start gap-2.5 border-2 border-black bg-[#e0f2fe] p-3 text-xs font-medium leading-relaxed text-black">
-                  <AlertCircle size={16} className="mt-0.5 shrink-0 text-black" aria-hidden="true" />
-                  <p>
-                    Khi duyệt tiếp nhận, trạng thái sẽ chuyển thành{" "}
-                    <strong className="font-black">APPROVED</strong>. Hệ thống sẽ tự động gửi email
-                    thông báo khách hàng mang thiết bị đến cửa hàng để nhân viên xử lý hoàn tất.
-                  </p>
-                </div>
-              )}
 
               {actionType === "COMPLETE" && (
                 <div className="flex items-start gap-2.5 border-2 border-black bg-primary/25 p-3 text-xs font-medium leading-relaxed text-black">

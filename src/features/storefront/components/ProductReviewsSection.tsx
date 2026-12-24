@@ -141,11 +141,35 @@ export function ReviewForm({ productId, review, onDone }: {
   );
 }
 
+/** Đánh giá đã gửi của chính khách, kèm nút mở lại form để sửa hoặc xóa. */
+export function MyReviewCard({ review, onEdit, editLabel }: { review: ProductReview; onEdit: () => void; editLabel?: string }) {
+  return (
+    <div className="border-2 border-black bg-[#f7fbf8] p-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span className="text-xs font-black uppercase text-black">Đánh giá của bạn</span>
+        <Stars value={review.rating} />
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={editLabel}
+          className="ml-auto cursor-pointer text-xs font-bold text-black underline"
+        >
+          Sửa
+        </button>
+      </div>
+      {review.comment && (
+        <p className="mt-1.5 whitespace-pre-line break-words text-sm font-medium leading-relaxed text-black">{review.comment}</p>
+      )}
+    </div>
+  );
+}
+
 export default function ProductReviewsSection({ productId }: { productId: number }) {
   const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const isCustomer = isAuthenticated && user?.role === "CUSTOMER";
   const [page, setPage] = useState(1);
+  const [isEditing, setIsEditing] = useState(false);
 
   const list = useQuery({
     queryKey: queryKeys.store.productReviews(productId, page - 1),
@@ -158,12 +182,16 @@ export default function ProductReviewsSection({ productId }: { productId: number
     enabled: isCustomer,
   });
 
-  const refresh = () => {
+  const handleDone = async () => {
     setPage(1);
-    return queryClient.invalidateQueries({ queryKey: queryKeys.store.reviewsOf(productId) });
+    await queryClient.invalidateQueries({ queryKey: queryKeys.store.reviewsOf(productId) });
+    setIsEditing(false);
   };
 
   const data = list.data;
+  const myReview = mine.data?.canReview ? mine.data.review : null;
+  // Đánh giá của khách đã hiện ở thẻ riêng phía trên nên không lặp lại trong danh sách.
+  const otherReviews = data?.reviews.filter((review) => review.reviewId !== myReview?.reviewId) ?? [];
 
   return (
     <section id="reviews" className="neo-box-no-hover mt-8 scroll-mt-24 bg-white p-6">
@@ -198,8 +226,21 @@ export default function ProductReviewsSection({ productId }: { productId: number
         </div>
 
         <div className="min-w-0 space-y-4">
-          {mine.data?.canReview ? (
-            <ReviewForm productId={productId} review={mine.data.review} onDone={refresh} />
+          {myReview && !isEditing ? (
+            <MyReviewCard review={myReview} onEdit={() => setIsEditing(true)} />
+          ) : mine.data?.canReview ? (
+            <div className="space-y-2">
+              <ReviewForm productId={productId} review={myReview} onDone={handleDone} />
+              {myReview && (
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(false)}
+                  className="cursor-pointer text-xs font-bold text-black underline"
+                >
+                  Đóng
+                </button>
+              )}
+            </div>
           ) : mine.data ? (
             <p className="text-xs font-semibold text-text-muted">Bạn có thể đánh giá sau khi hoàn tất đơn hàng có sản phẩm này.</p>
           ) : !authLoading && !isAuthenticated ? (
@@ -216,11 +257,11 @@ export default function ProductReviewsSection({ productId }: { productId: number
               Không tải được đánh giá.{" "}
               <button type="button" onClick={() => list.refetch()} className="cursor-pointer underline">Thử lại</button>
             </p>
-          ) : data.reviews.length === 0 ? (
+          ) : data.reviewCount === 0 ? (
             <p className="text-sm font-medium text-text-muted">Sản phẩm chưa có đánh giá nào.</p>
           ) : (
             <ul className="divide-y-2 divide-dashed divide-gray-200">
-              {data.reviews.map((review) => (
+              {otherReviews.map((review) => (
                 <li key={review.reviewId} className="py-3 first:pt-0">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <strong className="text-sm font-black text-black">{review.reviewerName}</strong>

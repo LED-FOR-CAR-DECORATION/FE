@@ -371,7 +371,7 @@ export default function SubscriptionsStorePage() {
 
                         <h2
                           title={sub?.planName || plan.name}
-                          className="mt-2 line-clamp-1 shrink-0 text-sm font-black uppercase leading-snug text-black sm:text-base"
+                          className="mt-2 line-clamp-1 shrink-0 pt-0.5 text-sm font-black uppercase leading-snug text-black sm:text-base"
                         >
                           {sub?.planName || plan.name}
                         </h2>

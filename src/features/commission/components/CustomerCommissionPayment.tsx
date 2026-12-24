@@ -228,9 +228,6 @@ function PaymentDetails({ commissionId }: { commissionId: number }) {
         {/* Summary Metadata */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="border-2 border-black bg-gray-100 px-2 py-0.5 font-black tabular-nums">
-              #{detail.commissionId}
-            </span>
             <span className="border-2 border-black bg-white px-2 py-0.5 text-[11px] font-black uppercase">
               {getTierLabel(detail.tierCode)}
             </span>

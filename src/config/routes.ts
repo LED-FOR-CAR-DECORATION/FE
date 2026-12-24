@@ -21,6 +21,7 @@ export const ROUTES = {
 
   about: "/about",
   contact: "/contact",
+  guide: "/guide",
   privacy: "/privacy",
   shippingReturns: "/shipping-returns",
   support: "/support",

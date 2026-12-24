@@ -2,6 +2,8 @@ import { cachedManagerStore, markStoreChanged } from "@/lib/query/manager-store"
 import axios from "axios";
 import type { ApiMemberTier } from "@/features/membership/tierSettings";
 import { getApiBaseUrl, OpenAPI } from "./client";
+import { getApiErrorMessage } from "./auth";
+import { translateEnglishMessage } from "./errorMessages";
 import { getSessionToken } from "../auth/session";
 import { fetchStoreProductDetail, fetchStoreProducts } from "./products";
 import { ProductFilterRequest } from "@/api_client/models/ProductFilterRequest";
@@ -180,22 +182,21 @@ export function formatSubscriptionApiError(err: any): string {
     return "Mã gói này đã tồn tại trên hệ thống. Vui lòng chọn mã khác.";
   }
   if (status === 404 || code === "SUBSCRIPTION_NOT_FOUND") {
-    return serverMessage || "Không tìm thấy gói hội viên hoặc thẻ phân loại tương ứng (404).";
+    return translateEnglishMessage(serverMessage) || "Không tìm thấy gói hội viên hoặc thẻ phân loại tương ứng (404).";
   }
   if (code === "INVALID_SUBSCRIPTION_DURATION") {
     return "Thời hạn gói không hợp lệ: gói có thời hạn cần thời lượng lớn hơn 0, gói vĩnh viễn không được nhập thời lượng.";
   }
   if (status === 400) {
     const details = Array.isArray(data?.details) ? data.details : [];
-    if (details.length > 0) {
-      const detailText = details
-        .map((d: any) => (d.field ? `${d.field}: ${d.message}` : d.message))
-        .filter(Boolean)
-        .join("; ");
-      return `Dữ liệu không hợp lệ (400): ${detailText}`;
+    const translatedDetails = details
+      .map((d: any) => translateEnglishMessage(d?.message))
+      .filter((m: string | null): m is string => Boolean(m));
+    if (translatedDetails.length > 0) {
+      return translatedDetails.join("; ");
     }
-    return serverMessage || "Dữ liệu nhập vào chưa hợp lệ (400).";
+    return translateEnglishMessage(serverMessage) || "Dữ liệu nhập vào chưa hợp lệ (400).";
   }
 
-  return serverMessage || err?.message || "Thao tác thất bại. Vui lòng thử lại.";
+  return getApiErrorMessage(err, "Thao tác thất bại. Vui lòng thử lại.");
 }

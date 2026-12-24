@@ -240,6 +240,13 @@ export default function Header() {
             >
               Thiết kế riêng
             </Link>
+            <Link
+              href={ROUTES.guide}
+              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname === ROUTES.guide ? "border-b-2 border-black pb-0.5" : ""
+                }`}
+            >
+              Hướng dẫn
+            </Link>
           </nav>
         </div>
 
@@ -315,6 +322,13 @@ export default function Header() {
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
           >
             Thiết kế riêng
+          </Link>
+          <Link
+            href={ROUTES.guide}
+            onClick={() => setMobileOpen(false)}
+            className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
+          >
+            Hướng dẫn sử dụng
           </Link>
           {!isLoading && !isAuthenticated && (
             <div className="flex gap-2 border-t-2 border-black pt-3">

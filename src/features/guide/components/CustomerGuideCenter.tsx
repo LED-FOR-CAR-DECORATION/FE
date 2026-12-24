@@ -423,7 +423,7 @@ export default function CustomerGuideCenter() {
                 Vẫn còn câu hỏi chưa rõ?
               </h2>
               <p className="mt-0.5 text-xs font-medium text-text-muted">
-                Xem bộ Câu hỏi thường gặp (FAQ) hoặc liên hệ trực tiếp với đội ngũ hỗ trợ Lumintra. Bạn cũng có thể bấm nút <strong>Trợ giúp</strong> ở góc dưới màn hình trên bất kỳ trang nào.
+                Xem bộ Câu hỏi thường gặp (FAQ) hoặc liên hệ trực tiếp với đội ngũ hỗ trợ Lumintra.
               </p>
             </div>
           </div>

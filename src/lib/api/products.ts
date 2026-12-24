@@ -136,6 +136,7 @@ export function mapProductDetailToCatalog(detail: ProductDetailWithStock): Catal
       detail.galleryUrls?.[0] ||
       undefined,
     galleryUrls: detail.galleryUrls ?? [],
+    reviewVideoUrl: detail.reviewVideoUrl,
     tags: detail.tags ?? [],
     ...(resolvedStock !== undefined ? { stockQuantity: resolvedStock } : {}),
     format: detail.characterDetails ? "GIF" : undefined,
@@ -325,6 +326,7 @@ export interface ManagedStoreProductItem {
   basePrice: number;
   thumbnailUrl?: string | null;
   galleryUrls: string[];
+  reviewVideoUrl?: string | null;
   tags: TagItem[];
   createdAt?: string | null;
   updatedAt?: string | null;

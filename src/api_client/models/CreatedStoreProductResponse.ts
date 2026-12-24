@@ -18,6 +18,7 @@ export type CreatedStoreProductResponse = {
     tagIds?: Array<number>;
     characterVersionId?: number;
     ledDetails?: LedDetails;
+    reviewVideoUrl?: string;
 };
 export namespace CreatedStoreProductResponse {
     export enum productType {

@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import StoreModal from "./StoreModal";
 import CategoryTagSelector from "./CategoryTagSelector";
+import ReviewVideoField from "./ReviewVideoField";
 import StatusBadge from "./StatusBadge";
 import { formatDateTime } from "../format";
 import type { StoreProductStatus } from "../types";
@@ -24,6 +25,7 @@ import { uploadMediaFile, type MediaPurposeType } from "@/lib/api/media";
 import type { TagItem, UpdateStoreProductRequest } from "@/api_client";
 import { formatPrice } from "@/lib/currency";
 import MoneyInput from "@/components/ui/MoneyInput";
+import { reviewVideoError, reviewVideoUpdate } from "@/lib/youtube";
 
 export interface EditableProductData {
   id: string | number;
@@ -33,6 +35,7 @@ export interface EditableProductData {
   description?: string;
   thumbnailUrl?: string;
   galleryUrls?: string[];
+  reviewVideoUrl?: string | null;
   tags?: Array<string | TagItem>;
 }
 
@@ -107,6 +110,9 @@ export default function EditStoreProductModal({
   const [galleryUrlsText, setGalleryUrlsText] = useState(
     (product.galleryUrls ?? []).filter((u) => /^https?:\/\/\S+$/i.test(u.trim())).join("\n"),
   );
+
+  const initialReviewVideo = product.reviewVideoUrl ?? "";
+  const [reviewVideoUrl, setReviewVideoUrl] = useState(initialReviewVideo);
 
   const thumbnailInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
@@ -256,6 +262,12 @@ export default function EditStoreProductModal({
       return;
     }
 
+    const videoError = product.productType === "LED" ? reviewVideoError(reviewVideoUrl) : null;
+    if (videoError) {
+      setError(videoError);
+      return;
+    }
+
     const payload: UpdateStoreProductRequest = {
       productName: trimmedName,
       basePrice: priceNum,
@@ -263,6 +275,10 @@ export default function EditStoreProductModal({
       thumbnailUrl: trimmedThumb || undefined,
       galleryUrls: galleryUrls.length > 0 ? galleryUrls : undefined,
       tagIds: selectedTagIds,
+      reviewVideoUrl:
+        product.productType === "LED"
+          ? reviewVideoUpdate(reviewVideoUrl, initialReviewVideo)
+          : undefined,
     };
 
     const numericId = Number(product.id);
@@ -771,6 +787,10 @@ export default function EditStoreProductModal({
             </div>
           </div>
         </div>
+
+        {product.productType === "LED" && (
+          <ReviewVideoField value={reviewVideoUrl} onChange={setReviewVideoUrl} />
+        )}
 
         {/* Tags */}
         <CategoryTagSelector

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import StoreModal from "./StoreModal";
 import CategoryTagSelector from "./CategoryTagSelector";
+import ReviewVideoField from "./ReviewVideoField";
 import {
   apiCreateStoreProduct,
   apiUpdateProductStatus,
@@ -22,6 +23,7 @@ import type { CreatedStoreProductResponse, TagItem } from "@/api_client";
 import { CreateStoreProductRequest } from "@/api_client/models/CreateStoreProductRequest";
 import { saveCreatedStoreProduct } from "../services/store-listing.service";
 import MoneyInput from "@/components/ui/MoneyInput";
+import { reviewVideoError } from "@/lib/youtube";
 
 interface CreateStoreProductModalProps {
   onClose: () => void;
@@ -129,6 +131,7 @@ export default function CreateStoreProductModal({
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [galleryUrlsText, setGalleryUrlsText] = useState("");
+  const [reviewVideoUrl, setReviewVideoUrl] = useState("");
   const [publishImmediately, setPublishImmediately] = useState(false);
 
   // Thông tin Phần cứng Mẫu LED (bắt buộc để tạo đồng thời LedModel + Product)
@@ -319,6 +322,12 @@ export default function CreateStoreProductModal({
       if (check.value) galleryUrls.push(check.value);
     }
 
+    const videoError = reviewVideoError(reviewVideoUrl);
+    if (videoError) {
+      setError(videoError);
+      return;
+    }
+
     const attributes: Array<{ label: string; value: string }> = [];
     if (connectivity.trim()) {
       attributes.push({ label: "Kết nối", value: connectivity.trim() });
@@ -347,6 +356,7 @@ export default function CreateStoreProductModal({
       description: description.trim() || undefined,
       thumbnailUrl: thumbCheck.value,
       galleryUrls: galleryUrls.length > 0 ? galleryUrls : undefined,
+      reviewVideoUrl: reviewVideoUrl.trim() || undefined,
       tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
       ledDetails: {
         modelName: resolvedModelName,
@@ -785,6 +795,8 @@ export default function CreateStoreProductModal({
             </div>
           </div>
         </div>
+
+        <ReviewVideoField value={reviewVideoUrl} onChange={setReviewVideoUrl} />
 
         {/* Thẻ phân loại */}
         <CategoryTagSelector

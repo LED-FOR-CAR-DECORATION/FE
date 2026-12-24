@@ -514,7 +514,7 @@ export default function ApiCommissionForm() {
     }
 
     if (!agreedToSla) {
-      setError("Vui lòng đồng ý với Cam kết dịch vụ (SLA) trước khi gửi.");
+      setError("Vui lòng đồng ý với Cam kết dịch vụ trước khi gửi.");
       return;
     }
 
@@ -1247,7 +1247,7 @@ export default function ApiCommissionForm() {
                 className="mt-2.5"
               >
                 Tôi đã đọc và đồng ý với{" "}
-                <PolicyLink href={ROUTES.commissionSla}>Cam kết dịch vụ (SLA)</PolicyLink>.
+                <PolicyLink href={ROUTES.commissionSla}>Cam kết dịch vụ</PolicyLink>.
               </ConsentCheckbox>
 
               {(createdPath || slowSubmit) && (

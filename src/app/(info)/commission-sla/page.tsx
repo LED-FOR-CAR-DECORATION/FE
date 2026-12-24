@@ -15,7 +15,7 @@ export const metadata: Metadata = {
  */
 export default function CommissionSlaPage() {
   return (
-    <InfoPage title="Cam kết dịch vụ thiết kế riêng (SLA)" currentHref={ROUTES.commissionSla} updatedAt="25/12/2026"
+    <InfoPage title="Cam kết dịch vụ thiết kế riêng" currentHref={ROUTES.commissionSla} updatedAt="25/12/2026"
       intro="Thời hạn, quyền lợi và trách nhiệm của hai bên từ lúc bạn gửi yêu cầu thiết kế đến khi nhận tác phẩm.">
       <InfoSection id="quote" title="1. Duyệt yêu cầu và báo giá">
         <ul>

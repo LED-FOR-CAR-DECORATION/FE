@@ -164,6 +164,42 @@ export function MyReviewCard({ review, onEdit, editLabel }: { review: ProductRev
   );
 }
 
+/** Một bình luận trong danh sách. Có `onEdit` nghĩa là đánh giá của chính khách đang xem. */
+function ReviewItem({ review, onEdit }: { review: ProductReview; onEdit?: () => void }) {
+  return (
+    <div className="flex gap-3">
+      <span
+        aria-hidden
+        className={`grid h-9 w-9 shrink-0 place-items-center border-2 border-black text-sm font-black uppercase text-black ${onEdit ? "bg-primary" : "bg-gray-100"}`}
+      >
+        {review.reviewerName.trim().charAt(0) || "?"}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <strong className="break-words text-sm font-black text-black">{review.reviewerName}</strong>
+          {onEdit && (
+            <>
+              <span className="border border-black bg-primary/30 px-1.5 text-xs font-bold text-black">Bạn</span>
+              <button type="button" onClick={onEdit} className="ml-auto cursor-pointer text-xs font-bold text-black underline">
+                Sửa
+              </button>
+            </>
+          )}
+        </div>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Stars value={review.rating} />
+          <time dateTime={review.createdAt} className="text-xs font-medium text-text-muted">
+            {new Date(review.createdAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
+          </time>
+        </div>
+        {review.comment && (
+          <p className="mt-2 whitespace-pre-line break-words text-sm font-medium leading-relaxed text-black">{review.comment}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export default function ProductReviewsSection({ productId }: { productId: number }) {
   const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -190,7 +226,7 @@ export default function ProductReviewsSection({ productId }: { productId: number
 
   const data = list.data;
   const myReview = mine.data?.canReview ? mine.data.review : null;
-  // Đánh giá của khách đã hiện ở thẻ riêng phía trên nên không lặp lại trong danh sách.
+  // Đánh giá của khách luôn đứng đầu trang 1 nên bỏ khỏi vị trí gốc để không lặp lại.
   const otherReviews = data?.reviews.filter((review) => review.reviewId !== myReview?.reviewId) ?? [];
 
   return (
@@ -199,57 +235,31 @@ export default function ProductReviewsSection({ productId }: { productId: number
         Đánh giá sản phẩm{data ? ` (${data.reviewCount})` : ""}
       </h2>
 
-      <div className="grid gap-6 md:grid-cols-[260px_1fr]">
-        <div className="space-y-4">
-          {data?.averageRating != null && (
-            <div>
-              <p className="flex items-center gap-2">
-                <strong className="text-3xl font-black text-black">{data.averageRating.toLocaleString("vi-VN")}</strong>
-                <Stars value={data.averageRating} size={18} />
-              </p>
-              <ul className="mt-3 space-y-1 text-xs font-bold text-black">
-                {[...STARS].reverse().map((star) => {
-                  const count = data.ratingCounts[star] ?? 0;
-                  return (
-                    <li key={star} className="flex items-center gap-2">
-                      <span className="w-10 shrink-0">{star} sao</span>
-                      <span aria-hidden className="h-2 flex-1 border border-black bg-white">
-                        <span className="block h-full bg-amber-400" style={{ width: `${(count / data.reviewCount) * 100}%` }} />
-                      </span>
-                      <span className="w-6 text-right tabular-nums">{count}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </div>
+      <div className={data?.averageRating != null ? "grid gap-6 md:grid-cols-[260px_1fr]" : undefined}>
+        {data?.averageRating != null && (
+          <div>
+            <p className="flex items-center gap-2">
+              <strong className="text-3xl font-black text-black">{data.averageRating.toLocaleString("vi-VN")}</strong>
+              <Stars value={data.averageRating} size={18} />
+            </p>
+            <ul className="mt-3 space-y-1 text-xs font-bold text-black">
+              {[...STARS].reverse().map((star) => {
+                const count = data.ratingCounts[star] ?? 0;
+                return (
+                  <li key={star} className="flex items-center gap-2">
+                    <span className="w-10 shrink-0">{star} sao</span>
+                    <span aria-hidden className="h-2 flex-1 border border-black bg-white">
+                      <span className="block h-full bg-amber-400" style={{ width: `${(count / data.reviewCount) * 100}%` }} />
+                    </span>
+                    <span className="w-6 text-right tabular-nums">{count}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
 
         <div className="min-w-0 space-y-4">
-          {myReview && !isEditing ? (
-            <MyReviewCard review={myReview} onEdit={() => setIsEditing(true)} />
-          ) : mine.data?.canReview ? (
-            <div className="space-y-2">
-              <ReviewForm productId={productId} review={myReview} onDone={handleDone} />
-              {myReview && (
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(false)}
-                  className="cursor-pointer text-xs font-bold text-black underline"
-                >
-                  Đóng
-                </button>
-              )}
-            </div>
-          ) : mine.data ? (
-            <p className="text-xs font-semibold text-text-muted">Bạn có thể đánh giá sau khi hoàn tất đơn hàng có sản phẩm này.</p>
-          ) : !authLoading && !isAuthenticated ? (
-            <p className="text-xs font-semibold text-text-muted">
-              <Link href={loginPath(productPath(productId))} className="font-black text-primary-ink underline">Đăng nhập</Link>{" "}
-              để đánh giá sản phẩm bạn đã mua.
-            </p>
-          ) : null}
-
           {list.isPending ? (
             <p role="status" className="text-xs font-bold text-text-muted">Đang tải đánh giá…</p>
           ) : !data ? (
@@ -261,18 +271,27 @@ export default function ProductReviewsSection({ productId }: { productId: number
             <p className="text-sm font-medium text-text-muted">Sản phẩm chưa có đánh giá nào.</p>
           ) : (
             <ul className="divide-y-2 divide-dashed divide-gray-200">
-              {otherReviews.map((review) => (
-                <li key={review.reviewId} className="py-3 first:pt-0">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <strong className="text-sm font-black text-black">{review.reviewerName}</strong>
-                    <Stars value={review.rating} />
-                    <time dateTime={review.createdAt} className="text-xs font-medium text-text-muted">
-                      {new Date(review.createdAt).toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" })}
-                    </time>
-                  </div>
-                  {review.comment && (
-                    <p className="mt-1.5 whitespace-pre-line break-words text-sm font-medium leading-relaxed text-black">{review.comment}</p>
+              {myReview && page === 1 && (
+                <li className="py-4 first:pt-0">
+                  {isEditing ? (
+                    <div className="space-y-2">
+                      <ReviewForm productId={productId} review={myReview} onDone={handleDone} />
+                      <button
+                        type="button"
+                        onClick={() => setIsEditing(false)}
+                        className="cursor-pointer text-xs font-bold text-black underline"
+                      >
+                        Đóng
+                      </button>
+                    </div>
+                  ) : (
+                    <ReviewItem review={myReview} onEdit={() => setIsEditing(true)} />
                   )}
+                </li>
+              )}
+              {otherReviews.map((review) => (
+                <li key={review.reviewId} className="py-4 first:pt-0">
+                  <ReviewItem review={review} />
                 </li>
               ))}
             </ul>
@@ -281,6 +300,17 @@ export default function ProductReviewsSection({ productId }: { productId: number
           {data && data.totalPages > 1 && (
             <Pagination page={page} totalPages={data.totalPages} onPageChange={setPage} ariaLabel="Phân trang đánh giá" />
           )}
+
+          {mine.data?.canReview ? (
+            !myReview && <ReviewForm productId={productId} onDone={handleDone} />
+          ) : mine.data ? (
+            <p className="text-xs font-semibold text-text-muted">Bạn có thể đánh giá sau khi hoàn tất đơn hàng có sản phẩm này.</p>
+          ) : !authLoading && !isAuthenticated ? (
+            <p className="text-xs font-semibold text-text-muted">
+              <Link href={loginPath(productPath(productId))} className="font-black text-primary-ink underline">Đăng nhập</Link>{" "}
+              để đánh giá sản phẩm bạn đã mua.
+            </p>
+          ) : null}
         </div>
       </div>
     </section>

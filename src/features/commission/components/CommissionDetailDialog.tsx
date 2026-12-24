@@ -1,5 +1,6 @@
 "use client";
 
+import { revisionQuotaLabel } from "../designerFacts";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -259,7 +260,7 @@ export default function CommissionDetailDialog({ commissionId, onClose }: Commis
                     <RefreshCw size={13} /> Lượt sửa miễn phí
                   </dt>
                   <dd className="font-black text-black">
-                    {detail.revisionsUsed} / {detail.maxRevisions} lượt
+                    {revisionQuotaLabel(detail.revisionsUsed, detail.maxRevisions, detail.lateBonusRevisions)}
                   </dd>
                 </div>
                 {detail.estimatedDeliveryAt && (

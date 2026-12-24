@@ -20,6 +20,7 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
+import LedReviewVideo from "@/features/storefront/components/LedReviewVideo";
 import ProductReviewsSection, { ProductRatingLink } from "@/features/storefront/components/ProductReviewsSection";
 import { bundlePeriodText, describedTags, productDetailTexts } from "@/features/storefront/productDetails";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
@@ -28,6 +29,8 @@ import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
 import { formatPlanDuration } from "@/lib/subscriptionDuration";
+import { storeImageUrl } from "@/lib/characterImage";
+import { youtubeVideoId } from "@/lib/youtube";
 
 /** Vietnamese labels for the LED spec keys the backend stores (seeders and the create-product form). */
 const LED_SPEC_LABELS: Record<string, string> = {
@@ -206,13 +209,18 @@ export default function ProductDetailPage() {
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
 
-  const mediaList: string[] = [
-    item.previewUrl,
-    ...(item.galleryUrls ?? []),
-  ].filter((url): url is string => Boolean(url));
+  const mediaList: string[] = Array.from(
+    new Set(
+      [item.previewUrl, ...(item.galleryUrls ?? [])].filter((url): url is string =>
+        Boolean(url && url.trim()),
+      ),
+    ),
+  );
   if (mediaList.length === 0) mediaList.push("");
 
   const currentPreview = mediaList[activeMedia] || item.previewUrl;
+
+  const reviewVideoId = youtubeVideoId(item.reviewVideoUrl);
 
   const specifications: [string, string][] = [];
   if (item.ledDetails) {
@@ -333,7 +341,7 @@ export default function ProductDetailPage() {
                       aria-label={`Xem ảnh ${index + 1}`}
                     >
                       {image ? (
-                        <Image src={image} alt="" fill sizes="64px" className="object-contain p-1" />
+                        <Image src={storeImageUrl(image)} alt="" fill sizes="64px" className="object-contain p-1" />
                       ) : (
                         <Monitor size={16} className="m-auto text-primary-ink" />
                       )}
@@ -348,7 +356,7 @@ export default function ProductDetailPage() {
               >
                 {currentPreview ? (
                   <Image
-                    src={currentPreview}
+                    src={storeImageUrl(currentPreview)}
                     alt={`Ảnh sản phẩm ${item.name}`}
                     fill
                     sizes="(max-width: 1024px) 100vw, 45vw"
@@ -583,6 +591,10 @@ export default function ProductDetailPage() {
 
           <ProductReviewsSection productId={Number(item.id)} />
 
+          {item.productType === "LED_MODEL" && reviewVideoId && (
+            <LedReviewVideo key={reviewVideoId} videoId={reviewVideoId} />
+          )}
+
           {/* ── Related Products ── */}
           {relatedProducts.length > 0 && (
             <section className="mt-10">
@@ -608,7 +620,7 @@ export default function ProductDetailPage() {
                       <div className="relative aspect-square border-2 border-black bg-gray-50 flex items-center justify-center overflow-hidden">
                         {p.previewUrl ? (
                           <Image
-                            src={p.previewUrl}
+                            src={storeImageUrl(p.previewUrl)}
                             alt={p.name}
                             fill
                             sizes="(max-width: 640px) 50vw, 25vw"

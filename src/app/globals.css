@@ -30,6 +30,20 @@
   --color-studio-muted: #88b998;
 }
 
+/* Stacked Vietnamese capitals (Ế, Ầ, Ổ) are taller than the line box, and `overflow: hidden`
+   cut their top marks off: "THIẾT KẾ" read as "THIÊT KÊ". Clip sideways only.
+   min-width keeps truncated flex items shrinkable, as `overflow: hidden` did. */
+@utility truncate {
+  @supports (overflow: clip) {
+    min-width: 0;
+    /* Doubled selector: Tailwind emits its own `overflow: hidden` after this rule. */
+    &.truncate {
+      overflow-x: clip;
+      overflow-y: visible;
+    }
+  }
+}
+
 @layer base {
   :root {
     --background: #fdfdfd;

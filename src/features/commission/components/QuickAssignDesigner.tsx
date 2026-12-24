@@ -29,7 +29,7 @@ export default function QuickAssignDesigner({ commission, lockedReason, onAssign
   useEffect(() => {
     let active = true;
     const query = listDesignCriteria();
-    // Không tải được tiêu chí thì vẫn gán được; danh sách khi đó xếp theo số việc.
+    // Không tải được tiêu chí thì vẫn gán được; danh sách khi đó xếp theo số việc rồi tỉ lệ đúng hạn.
     query.then(({ data }) => { if (active) setCriteria(data ?? []); }).catch(() => {});
     return () => { active = false; query.cancel(); };
   }, []);
@@ -71,7 +71,7 @@ export default function QuickAssignDesigner({ commission, lockedReason, onAssign
     <section aria-label="Phân công họa sĩ" className="space-y-3 border-2 border-black bg-white p-3 shadow-[3px_3px_0_0_#000]">
       <div>
         <h4 className="flex items-center gap-1.5 text-sm font-black text-black"><UserCheck size={15} aria-hidden="true" /> Phân công họa sĩ</h4>
-        <p className="mt-0.5 text-text-muted">Khách đã thanh toán. Chọn tiêu chí để xem họa sĩ nhiều điểm nhất.</p>
+        <p className="mt-0.5 text-text-muted">Khách đã thanh toán. Gợi ý theo kỹ năng, số việc đang làm và tỉ lệ đúng hạn. Họa sĩ có 2 ngày để vẽ từ lúc được gán.</p>
       </div>
 
       {lockedReason && <p role="note" className="border-2 border-black bg-amber-100 px-2.5 py-2 font-bold text-black">{lockedReason}</p>}

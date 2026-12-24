@@ -9,6 +9,7 @@ import type { CustomerGalleryItem } from "@/lib/api/customerCharacters";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { productPath } from "@/config/routes";
+import { storeImageUrl } from "@/lib/characterImage";
 
 interface BundleContentsSectionProps {
   bundleDetails: BundleDetail;
@@ -32,7 +33,7 @@ function BundleItemThumbnail({
   if (src && !imgError) {
     return (
       <Image
-        src={src}
+        src={storeImageUrl(src)}
         alt={alt}
         fill
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
@@ -166,7 +167,7 @@ export function BundleContentsSection({
 
                 {/* Metadata */}
                 <div className="p-3.5">
-                  <h3 className="line-clamp-2 text-sm font-black uppercase leading-snug text-black">
+                  <h3 className="line-clamp-2 pt-0.5 text-sm font-black uppercase leading-snug text-black">
                     {name}
                   </h3>
 

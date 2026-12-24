@@ -260,19 +260,29 @@ export async function parseLedInstancesExcelFile(
   }
 }
 
-export function downloadLedStockInTemplate(modelName?: string): void {
-  const slug = (modelName ?? "")
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 16);
-  const prefix = slug ? `LMT-${slug}` : "LMT-64X64-2026";
+/**
+ * Hai dòng mẫu: serial gồm kích thước màn hình và ngày sản xuất, MAC ngẫu nhiên theo dải của Espressif, để không
+ * trùng với thiết bị đã có khi người dùng điền tiếp trên file mẫu.
+ */
+export function ledStockInSampleRows(modelName?: string, now = new Date()): string[][] {
+  const size = modelName?.match(/(\d+)\s*[x×]\s*(\d+)/i);
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const prefix = `LMT-${size ? `${size[1]}X${size[2]}` : "LED"}-${yesterday.replaceAll("-", "")}`;
+  const firstDevice = Math.floor(Math.random() * 0xffffff);
+  const mac = (offset: number) => {
+    const hex = (firstDevice + offset).toString(16).toUpperCase().padStart(6, "0");
+    return `D4:8A:FC:${hex.slice(0, 2)}:${hex.slice(2, 4)}:${hex.slice(4)}`;
+  };
+  return [
+    [`${prefix}-0001`, mac(0), `${yesterday}T08:00:00Z`],
+    [`${prefix}-0002`, mac(1), ""],
+  ];
+}
 
+export function downloadLedStockInTemplate(modelName?: string): void {
   const sheetData = [
     ["serialNumber", "macAddress", "manufacturedAt"],
-    [`${prefix}-0001`, "AA:BB:CC:11:22:01", "2026-12-09T08:00:00Z"],
-    [`${prefix}-0002`, "AA:BB:CC:11:22:02", ""],
+    ...ledStockInSampleRows(modelName),
   ];
 
   const worksheet = XLSX.utils.aoa_to_sheet(sheetData);

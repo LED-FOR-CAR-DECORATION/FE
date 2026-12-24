@@ -5,9 +5,11 @@ import CustomerSidebar from "@/components/layout/CustomerSidebar";
 import Header from "@/components/layout/Header";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useGallery } from "@/features/character/context/GalleryContext";
+import OrderItemReview from "@/features/order/components/OrderItemReview";
 import SePayOrderPaymentCard from "@/features/order/components/SePayOrderPaymentCard";
 import { useOrder } from "@/features/order/context/OrderContext";
 import { getOrderFulfillment, getOrderKind, isCharacterOnlyOrder, type OrderFulfillment } from "@/features/order/fulfillment";
+import { getReviewableItemIndexes } from "@/features/order/reviews";
 import type { OrderKind, OrderStatus, PaymentStatus } from "@/features/order/types";
 import { formatPrice } from "@/lib/currency";
 import {
@@ -34,6 +36,7 @@ import Link from "next/link";
 import { use, useState } from "react";
 import { CancelOrderDialog, ConfirmReceivedDialog } from "@/features/order/components/OrderActionDialogs";
 import { ROUTES } from "@/config/routes";
+import { storeImageUrl } from "@/lib/characterImage";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "CHỜ THANH TOÁN",
@@ -430,6 +433,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
   };
 
   const orderKind = getOrderKind(order);
+  const reviewableIndexes = getReviewableItemIndexes(order);
   const fulfillment = getOrderFulfillment(order);
   const grantedCharacterIds = new Set(
     entitlements.filter((item) => item.sourceReferenceId === order.id).map((item) => item.characterId),
@@ -582,47 +586,49 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
 
                   <div className="divide-y-2 divide-dashed divide-gray-200 px-4 sm:px-5">
                     {order.items.map((item, idx) => (
-                      <div
-                        key={`${item.id}-${idx}`}
-                        className="flex items-center justify-between gap-4 py-3.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-3.5">
-                          {item.previewUrl ? (
-                            <img
-                              src={item.previewUrl}
-                              alt={item.name}
-                              className="h-20 w-20 shrink-0 border-2 border-black bg-gray-50 object-contain p-1"
-                            />
-                          ) : (
-                            <div className="flex h-20 w-20 shrink-0 items-center justify-center border-2 border-black bg-gray-50 text-primary-ink/60">
-                              <Package size={24} />
-                            </div>
-                          )}
-                          <div className="min-w-0">
-                            <p className="line-clamp-2 text-sm font-black text-black">
-                              {item.name}
-                            </p>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                              <span className="border border-black/40 bg-gray-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
-                                {getProductTypeLabel(item.productType)}
-                              </span>
-                              <span className="border border-black bg-white px-1.5 py-0.5 text-[10px] font-black text-black tabular-nums">
-                                ×{item.quantity}
-                              </span>
+                      <div key={`${item.id}-${idx}`} className="py-3.5">
+                        <div className="flex items-center justify-between gap-4">
+                          <div className="flex min-w-0 items-center gap-3.5">
+                            {item.previewUrl ? (
+                              <img
+                                src={storeImageUrl(item.previewUrl)}
+                                alt={item.name}
+                                className="h-20 w-20 shrink-0 border-2 border-black bg-gray-50 object-contain p-1"
+                              />
+                            ) : (
+                              <div className="flex h-20 w-20 shrink-0 items-center justify-center border-2 border-black bg-gray-50 text-primary-ink/60">
+                                <Package size={24} />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="line-clamp-2 text-sm font-black text-black">
+                                {item.name}
+                              </p>
+                              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                <span className="border border-black/40 bg-gray-100 px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
+                                  {getProductTypeLabel(item.productType)}
+                                </span>
+                                <span className="border border-black bg-white px-1.5 py-0.5 text-[10px] font-black text-black tabular-nums">
+                                  ×{item.quantity}
+                                </span>
+                              </div>
                             </div>
                           </div>
-                        </div>
 
-                        <div className="shrink-0 text-right">
-                          <p className="text-sm font-black text-primary-ink tabular-nums">
-                            {formatPrice(item.price * item.quantity)}
-                          </p>
-                          {item.quantity > 1 && (
-                            <p className="mt-0.5 text-[11px] font-semibold text-text-muted tabular-nums">
-                              {formatPrice(item.price)} / sp
+                          <div className="shrink-0 text-right">
+                            <p className="text-sm font-black text-primary-ink tabular-nums">
+                              {formatPrice(item.price * item.quantity)}
                             </p>
-                          )}
+                            {item.quantity > 1 && (
+                              <p className="mt-0.5 text-[11px] font-semibold text-text-muted tabular-nums">
+                                {formatPrice(item.price)} / sp
+                              </p>
+                            )}
+                          </div>
                         </div>
+                        {item.productId && reviewableIndexes.has(idx) && (
+                          <OrderItemReview productId={item.productId} productName={item.name} />
+                        )}
                       </div>
                     ))}
                   </div>

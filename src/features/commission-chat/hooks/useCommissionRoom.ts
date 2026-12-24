@@ -34,6 +34,7 @@ export interface CommissionRoomInfo {
   extraRevisionFee?: number;
   revisionsUsed?: number;
   maxRevisions?: number;
+  lateBonusRevisions?: number;
   slaDueAt?: string | null;
   createdAt?: string | null;
   customerName?: string | null;
@@ -83,6 +84,7 @@ async function fetchInfo(commissionId: number, viewer: ChatViewer): Promise<Comm
       extraRevisionFee: data.extraRevisionFee,
       revisionsUsed: data.revisionsUsed,
       maxRevisions: data.maxRevisions,
+      lateBonusRevisions: data.lateBonusRevisions,
       slaDueAt: data.estimatedDeliveryAt,
       createdAt: data.createdAt,
       attachments: (data.attachments ?? []).map((item) => ({ id: item.attachmentId, imageUrl: item.imageUrl, caption: item.caption })),
@@ -105,6 +107,7 @@ async function fetchInfo(commissionId: number, viewer: ChatViewer): Promise<Comm
     extraRevisionFee: data.extraRevisionFee,
     revisionsUsed: data.revisionsUsed,
     maxRevisions: data.maxRevisions,
+    lateBonusRevisions: data.lateBonusRevisions,
     slaDueAt: data.slaDueAt,
     createdAt: data.createdAt,
     customerName: data.customerName,

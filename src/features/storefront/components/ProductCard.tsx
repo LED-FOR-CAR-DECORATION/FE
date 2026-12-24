@@ -8,6 +8,7 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import { formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
 import { ROUTES, productPath } from "@/config/routes";
+import { storeImageUrl } from "@/lib/characterImage";
 
 export { isProductOwned } from "../ownership";
 
@@ -17,7 +18,7 @@ function ProductArtwork({ product }: { product: CatalogProduct }) {
   if (product.previewUrl && !imgError) {
     return (
       <Image
-        src={product.previewUrl}
+        src={storeImageUrl(product.previewUrl)}
         alt={product.name}
         fill
         sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

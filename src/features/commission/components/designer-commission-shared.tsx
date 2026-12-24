@@ -1,5 +1,6 @@
 "use client";
 
+import { revisionQuotaLabel } from "../designerFacts";
 import { useEffect, useState } from "react";
 import type { CharacterVersionItem } from "@/lib/api/designerCharacters";
 import { resolveImageMimeAndExtension, uploadMediaFile } from "@/lib/api/media";
@@ -132,7 +133,7 @@ export function CustomerBriefSpecs({
           <div className="flex items-center justify-between gap-2">
             <dt className="font-bold text-text-muted">Lượt sửa</dt>
             <dd className="font-mono font-black text-black">
-              {detail.revisionsUsed ?? 0} / {detail.maxRevisions} lượt
+              {revisionQuotaLabel(detail.revisionsUsed, detail.maxRevisions, detail.lateBonusRevisions)}
             </dd>
           </div>
         )}

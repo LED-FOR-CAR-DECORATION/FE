@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import CategoryTagSelector from "@/features/store-listing/components/CategoryTagSelector";
+import ReviewVideoField from "@/features/store-listing/components/ReviewVideoField";
 import {
   getCreatedStoreProducts,
   saveCreatedStoreProduct,
@@ -51,8 +52,15 @@ import type {
   TagItem,
   UpdateStoreProductRequest,
 } from "@/api_client";
+import InitialFirmwareSection from "@/features/firmware/components/InitialFirmwareSection";
+import {
+  EMPTY_INITIAL_FIRMWARE,
+  initialFirmwareError,
+  type InitialFirmwareDraft,
+} from "@/features/firmware/initial-firmware";
 import LedSpecAttributesEditor from "./LedSpecAttributesEditor";
 import MoneyInput from "@/components/ui/MoneyInput";
+import { reviewVideoError, reviewVideoUpdate } from "@/lib/youtube";
 
 interface LedModelFormModalProps {
   mode: "create" | "edit";
@@ -138,6 +146,8 @@ export default function LedModelFormModal({
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [galleryUrlsText, setGalleryUrlsText] = useState("");
+  const [reviewVideoUrl, setReviewVideoUrl] = useState("");
+  const [initialReviewVideo, setInitialReviewVideo] = useState("");
   const [publishImmediately, setPublishImmediately] = useState(false);
 
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
@@ -150,6 +160,9 @@ export default function LedModelFormModal({
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [tagsInitialized, setTagsInitialized] = useState(!isEdit);
 
+  // Firmware đầu tiên, bắt buộc khi tạo mẫu mới (Create mode only)
+  const [firmware, setFirmware] = useState<InitialFirmwareDraft>(EMPTY_INITIAL_FIRMWARE);
+
   // Excel stock-in state (Create mode only)
   const [excelFileName, setExcelFileName] = useState<string | null>(null);
   const [excelItems, setExcelItems] = useState<StockInLedInstanceItemInput[]>([]);
@@ -159,6 +172,11 @@ export default function LedModelFormModal({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   const titleId = useId();
   const descriptionId = useId();
@@ -226,6 +244,11 @@ export default function LedModelFormModal({
           setTagsInitialized(true);
         };
 
+        const hydrateReviewVideo = (link: string | null | undefined) => {
+          setReviewVideoUrl(link ?? "");
+          setInitialReviewVideo(link ?? "");
+        };
+
         if (managedItem) {
           setProductName(managedItem.productName || initialModel?.modelName || "");
           setProductNameCustomized(false);
@@ -233,6 +256,7 @@ export default function LedModelFormModal({
           setDescription(managedItem.description ?? "");
           setThumbnailUrl(managedItem.thumbnailUrl ?? "");
           setGalleryUrlsText((managedItem.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(managedItem.reviewVideoUrl);
           applyTagSelection(managedItem.tags);
           setProductHydrated(true);
           setSyncStoreProduct(true);
@@ -246,6 +270,7 @@ export default function LedModelFormModal({
           setDescription(detail.description ?? "");
           setThumbnailUrl(detail.previewUrl ?? "");
           setGalleryUrlsText((detail.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(detail.reviewVideoUrl);
           applyTagSelection(detail.tags);
           setProductHydrated(true);
           setSyncStoreProduct(true);
@@ -263,6 +288,7 @@ export default function LedModelFormModal({
           setDescription(cached.description ?? "");
           setThumbnailUrl(cached.thumbnailUrl ?? "");
           setGalleryUrlsText((cached.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(cached.reviewVideoUrl);
           if (Array.isArray(cached.tagIds)) {
             setSelectedTagIds(cached.tagIds);
             setTagsInitialized(true);
@@ -436,6 +462,14 @@ export default function LedModelFormModal({
       cleanedAttributes.push({ label, value });
     }
 
+    if (!isEdit) {
+      const firmwareError = initialFirmwareError(firmware);
+      if (firmwareError) {
+        setError(firmwareError);
+        return;
+      }
+    }
+
     const shouldSyncProduct =
       (!isEdit && syncStoreProduct) ||
       (isEdit && linkedProductId != null && syncStoreProduct);
@@ -475,6 +509,12 @@ export default function LedModelFormModal({
         }
         if (gCheck.value) resolvedGallery.push(gCheck.value);
       }
+
+      const videoError = reviewVideoError(reviewVideoUrl);
+      if (videoError) {
+        setError(videoError);
+        return;
+      }
     }
 
     if (!isEdit && excelErrors.length > 0) {
@@ -502,6 +542,7 @@ export default function LedModelFormModal({
               thumbnailUrl: resolvedThumb,
               galleryUrls: resolvedGallery,
               tagIds: tagsInitialized ? selectedTagIds : undefined,
+              reviewVideoUrl: reviewVideoUpdate(reviewVideoUrl, initialReviewVideo),
             }
             : undefined;
 
@@ -528,6 +569,7 @@ export default function LedModelFormModal({
             description: result.product.description,
             thumbnailUrl: result.product.thumbnailUrl,
             galleryUrls: result.product.galleryUrls,
+            reviewVideoUrl: result.product.reviewVideoUrl,
             status: result.product.status as CreatedStoreProductResponse["status"],
             tagIds: result.product.tagIds,
           });
@@ -542,11 +584,19 @@ export default function LedModelFormModal({
       }
 
       // DEV-02: POST /api/management/admin/led-models
-      let savedModel: ManagedLedModelItem = await apiCreateLedModel({
-        modelName: trimmedModelName,
-        stockQuantity: parsedStock,
-        spec: specPayload,
-      });
+      if (!firmware.file) return;
+      let savedModel: ManagedLedModelItem = await apiCreateLedModel(
+        {
+          modelName: trimmedModelName,
+          stockQuantity: parsedStock,
+          spec: specPayload,
+        },
+        {
+          file: firmware.file,
+          version: firmware.version.trim(),
+          changelog: firmware.changelog.trim(),
+        },
+      );
 
       let importedCount = 0;
       let stockInError: string | undefined;
@@ -593,6 +643,7 @@ export default function LedModelFormModal({
           description: description.trim() || undefined,
           thumbnailUrl: resolvedThumb,
           galleryUrls: resolvedGallery.length > 0 ? resolvedGallery : undefined,
+          reviewVideoUrl: reviewVideoUrl.trim() || undefined,
           tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
           ledModelId: savedModel.modelId,
         });
@@ -655,7 +706,7 @@ export default function LedModelFormModal({
     ? linkedProductId != null
       ? `Chỉnh sửa thông tin Mẫu LED và đồng bộ trực tiếp sang sản phẩm Cửa hàng #${linkedProductId}.`
       : "Chỉnh sửa tên mẫu LED và danh sách thông số kỹ thuật."
-    : "Đăng ký mẫu phần cứng LED, tùy chọn nhập kho hàng loạt qua Excel và tạo sản phẩm bày bán trên Cửa hàng.";
+    : "Đăng ký mẫu phần cứng LED kèm firmware đầu tiên, tùy chọn nhập kho hàng loạt qua Excel và tạo sản phẩm bày bán trên Cửa hàng.";
 
   if (!mounted) return null;
 
@@ -726,6 +777,7 @@ export default function LedModelFormModal({
           <form id="led-model-form" onSubmit={handleSubmit} className="flex flex-col gap-5 text-sm">
             {error && (
               <div
+                ref={errorRef}
                 role="alert"
                 className="flex items-start gap-2 border-2 border-black bg-[#fee2e2] p-3 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]"
               >
@@ -819,6 +871,10 @@ export default function LedModelFormModal({
                     </div>
                   </div>
                 </div>
+
+                {!isEdit && (
+                  <InitialFirmwareSection value={firmware} onChange={setFirmware} disabled={isSubmitting} />
+                )}
 
                 {/* Danh sách thông số kỹ thuật có thứ tự */}
                 <LedSpecAttributesEditor
@@ -1227,6 +1283,8 @@ export default function LedModelFormModal({
                               />
                             </div>
                           </div>
+
+                          <ReviewVideoField value={reviewVideoUrl} onChange={setReviewVideoUrl} />
 
                           <CategoryTagSelector
                             availableTags={availableTags}

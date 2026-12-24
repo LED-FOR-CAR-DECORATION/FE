@@ -20,7 +20,7 @@ import { queryKeys } from "@/lib/query/keys";
 
 const STARS = [1, 2, 3, 4, 5];
 
-function Stars({ value, size = 14 }: { value: number; size?: number }) {
+export function Stars({ value, size = 14 }: { value: number; size?: number }) {
   return (
     <span role="img" aria-label={`${value} trên 5 sao`} className="inline-flex gap-0.5">
       {STARS.map((star) => (
@@ -47,7 +47,7 @@ export function ProductRatingLink({ productId }: { productId: number }) {
   );
 }
 
-function ReviewForm({ productId, review, onDone }: {
+export function ReviewForm({ productId, review, onDone }: {
   productId: number;
   review?: ProductReview | null;
   onDone: () => Promise<unknown>;

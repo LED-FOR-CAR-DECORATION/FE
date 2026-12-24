@@ -207,10 +207,13 @@ export default function ProductDetailPage() {
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
 
-  const mediaList: string[] = [
-    item.previewUrl,
-    ...(item.galleryUrls ?? []),
-  ].filter((url): url is string => Boolean(url));
+  const mediaList: string[] = Array.from(
+    new Set(
+      [item.previewUrl, ...(item.galleryUrls ?? [])].filter((url): url is string =>
+        Boolean(url && url.trim()),
+      ),
+    ),
+  );
   if (mediaList.length === 0) mediaList.push("");
 
   const currentPreview = mediaList[activeMedia] || item.previewUrl;

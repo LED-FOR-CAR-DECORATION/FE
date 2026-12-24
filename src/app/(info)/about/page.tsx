@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Cpu, MessageCircle, Palette, Sparkles } from "lucide-react";
+import { Cpu, MessageCircle, Palette, PencilRuler } from "lucide-react";
 import InfoPage, { InfoSection } from "@/components/layout/InfoPage";
 import { SITE } from "@/config/site";
 import { ROUTES } from "@/config/routes";
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: `Về chúng tôi | ${SITE.name}`, de
 const OFFERINGS = [
   { Icon: Cpu, title: "Bảng LED ma trận", text: "Thiết bị LED gắn kính xe với nhiều khổ ma trận, hiển thị nhân vật và hiệu ứng động." },
   { Icon: Palette, title: "Thư viện nhân vật", text: "Nhân vật Pixel Art do đội ngũ designer tạo ra, mua một lần và dùng trên thiết bị của bạn." },
-  { Icon: Sparkles, title: "Thiết kế theo yêu cầu", text: "Gửi ý tưởng riêng, designer vẽ nhân vật dành riêng cho bạn và khổ LED bạn chọn." },
+  { Icon: PencilRuler, title: "Thiết kế theo yêu cầu", text: "Gửi ý tưởng riêng, designer vẽ nhân vật dành riêng cho bạn và khổ LED bạn chọn." },
 ];
 
 const STEPS = [
@@ -47,7 +47,7 @@ export default function AboutPage() {
 
       <div className="flex flex-wrap gap-3">
         <Link href={ROUTES.products} className="btn-primary neo-box inline-flex min-h-11 items-center px-5 font-bold">Xem cửa hàng</Link>
-        <Link href={ROUTES.newCommission} className="btn-secondary neo-box inline-flex min-h-11 items-center gap-2 px-5 font-bold"><Sparkles size={16} aria-hidden="true" /> Đặt thiết kế riêng</Link>
+        <Link href={ROUTES.newCommission} className="btn-secondary neo-box inline-flex min-h-11 items-center gap-2 px-5 font-bold">Đặt thiết kế riêng</Link>
         <Link href={ROUTES.contact} className="btn-secondary neo-box inline-flex min-h-11 items-center gap-2 px-5 font-bold"><MessageCircle size={16} aria-hidden="true" /> Liên hệ</Link>
       </div>
     </InfoPage>

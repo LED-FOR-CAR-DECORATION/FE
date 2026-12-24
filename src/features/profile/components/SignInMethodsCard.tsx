@@ -44,6 +44,9 @@ export default function SignInMethodsCard({ user }: { user: AuthUser }) {
     }
   };
 
+  // Phiên Google chỉ còn phần liên kết để hiện; tài khoản nội bộ không có phần đó.
+  if (isGoogleSession && !isCustomer) return null;
+
   return (
     <section className="neo-box-no-hover flex shrink-0 flex-col gap-3 bg-white p-4">
       {isPasswordModalOpen && !isGoogleSession && (
@@ -74,7 +77,7 @@ export default function SignInMethodsCard({ user }: { user: AuthUser }) {
         />
       )}
 
-      <div className="flex items-center justify-between gap-4">
+      {!isGoogleSession && (<div className="flex items-center justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <span className={`${iconClass} bg-[#fef08a]`}>
             <Lock size={16} />
@@ -82,23 +85,19 @@ export default function SignInMethodsCard({ user }: { user: AuthUser }) {
           <div>
             <h2 className="pt-0.5 text-sm font-black uppercase leading-normal text-black">Bảo mật mật khẩu</h2>
             <p className="text-xs font-medium text-text-muted">
-              {isGoogleSession
-                ? "Bạn đang đăng nhập bằng Google nên không đổi được mật khẩu tại đây."
-                : hasPassword
-                  ? "Đổi mật khẩu định kỳ để bảo vệ tài khoản của bạn."
-                  : "Chưa có mật khẩu. Đặt mật khẩu để đăng nhập bằng email."}
+              {hasPassword
+                ? "Đổi mật khẩu định kỳ để bảo vệ tài khoản của bạn."
+                : "Chưa có mật khẩu. Đặt mật khẩu để đăng nhập bằng email."}
             </p>
           </div>
         </div>
-        {!isGoogleSession && (
-          <button type="button" onClick={() => setIsPasswordModalOpen(true)} className={buttonClass}>
-            {hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu"}
-          </button>
-        )}
-      </div>
+        <button type="button" onClick={() => setIsPasswordModalOpen(true)} className={buttonClass}>
+          {hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu"}
+        </button>
+      </div>)}
 
       {isCustomer && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-black/15 pt-3">
+        <div className={`flex flex-wrap items-center justify-between gap-3 ${isGoogleSession ? "" : "border-t-2 border-black/15 pt-3"}`}>
           <div className="flex items-center gap-2.5">
             <span className={`${iconClass} bg-white`}>
               <Link2 size={16} />
@@ -113,15 +112,13 @@ export default function SignInMethodsCard({ user }: { user: AuthUser }) {
                     : methods.googleLinked
                       ? methods.hasPassword
                         ? "Đã liên kết. Bạn đăng nhập được bằng Google hoặc mật khẩu."
-                        : isGoogleSession
-                          ? "Đã liên kết. Tài khoản chưa có mật khẩu nên chưa huỷ liên kết được."
-                          : "Đã liên kết. Đặt mật khẩu trước nếu muốn huỷ."
+                        : "Đã liên kết. Bạn đăng nhập bằng Google."
                       : `Chọn đúng Gmail ${user.email} để liên kết.`}
               </p>
             </div>
           </div>
-          {methods?.googleLinked && (
-            <button type="button" disabled={busy || !methods.hasPassword} onClick={() => setIsConfirmingUnlink(true)} className={buttonClass}>
+          {methods?.googleLinked && methods.hasPassword && (
+            <button type="button" disabled={busy} onClick={() => setIsConfirmingUnlink(true)} className={buttonClass}>
               Huỷ liên kết
             </button>
           )}

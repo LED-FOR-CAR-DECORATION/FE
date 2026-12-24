@@ -1,4 +1,4 @@
-// Quy tắc trang trí hội viên. Chỉ gồm hàm thuần: bậc được suy từ quyền lợi gói, backend không lưu gì thêm.
+// Quy tắc trang trí hội viên. Chỉ gồm hàm thuần: bậc lấy theo hạng quản lý chọn cho gói, chưa chọn thì suy từ quyền lợi.
 
 export type MemberTier = "bronze" | "silver" | "gold" | "legend";
 
@@ -21,6 +21,8 @@ const LEGEND_COMMISSION_REVISIONS = 10;
 export const CELEBRATION_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 export interface PlanBenefits {
+  /** Hạng quản lý chọn cho gói ("GOLD"...); trống thì suy từ quyền lợi. */
+  memberTier?: string | null;
   allAccessCharacters?: boolean | null;
   maxCommissionRevisions?: number | null;
   maxMobileProfiles?: number | null;
@@ -28,6 +30,13 @@ export interface PlanBenefits {
 }
 
 export function planTier(plan: PlanBenefits): MemberTier {
+  const chosen = plan.memberTier?.toLowerCase() as MemberTier | undefined;
+  if (chosen && TIER_ORDER.includes(chosen)) return chosen;
+  return benefitTier(plan);
+}
+
+/** Bậc suy từ quyền lợi, dùng khi gói chưa được gán hạng. */
+export function benefitTier(plan: PlanBenefits): MemberTier {
   const profiles = Number(plan.maxMobileProfiles ?? DEFAULT_MOBILE_PROFILES);
   const diy = Number(plan.maxDiyDesigns ?? DEFAULT_DIY_DESIGNS);
   const revisions = Number(plan.maxCommissionRevisions ?? 0);
@@ -67,10 +76,14 @@ export function planPerks(plan: PlanBenefits): string[] {
   ].filter((perk): perk is string => perk !== null);
 }
 
+/** Kèm thời điểm kích hoạt vì mã gói đếm lại từ 1 khi database được tạo lại. */
+export const activationKey = (subscription: { subscriptionId: number; activatedAt: string }) =>
+  `${subscription.subscriptionId}@${Date.parse(subscription.activatedAt)}`;
+
 /** Gói kích hoạt trong 24 giờ mà trình duyệt chưa ăn mừng, xếp bậc cao nhất lên đầu. */
 export function newActivations<T extends PlanBenefits & { subscriptionId: number; activatedAt: string }>(
   subscriptions: readonly T[],
-  celebratedIds: readonly number[],
+  celebratedKeys: readonly string[],
   now: number,
 ): T[] {
   return subscriptions
@@ -79,7 +92,7 @@ export function newActivations<T extends PlanBenefits & { subscriptionId: number
       return (
         !Number.isNaN(activatedAt) &&
         now - activatedAt < CELEBRATION_WINDOW_MS &&
-        !celebratedIds.includes(subscription.subscriptionId)
+        !celebratedKeys.includes(activationKey(subscription))
       );
     })
     .sort((first, second) => rank(planTier(second)) - rank(planTier(first)));

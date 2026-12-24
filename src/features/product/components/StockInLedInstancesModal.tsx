@@ -10,7 +10,6 @@ import {
   Loader2,
   PackagePlus,
   Plus,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -460,7 +459,6 @@ export default function StockInLedInstancesModal({
                 onClick={handleGenerateBatch}
                 className="btn-primary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
               >
-                <Sparkles size={14} aria-hidden="true" />
                 Tạo nhanh mã lô
               </button>
 

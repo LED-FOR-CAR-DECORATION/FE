@@ -103,6 +103,15 @@ export default function ManagementCommissionQueue({ embedded = false }: { embedd
   }, []);
 
   useEffect(() => {
+    if (embedded || typeof window === "undefined") return;
+    const rawId = new URLSearchParams(window.location.search).get("commissionId");
+    const parsedId = rawId ? Number(rawId) : NaN;
+    if (Number.isInteger(parsedId) && parsedId > 0) {
+      setDetailModal({ commissionId: parsedId, initialTab: "OVERVIEW" });
+    }
+  }, [embedded]);
+
+  useEffect(() => {
     if (!ready) return;
     let active = true;
     setLoading(true);

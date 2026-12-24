@@ -17,7 +17,6 @@ import {
   Receipt,
   ShieldCheck,
   Sliders,
-  Sparkles,
 } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
 import type { PublicCommissionPricingResponse } from "@/api_client/models/PublicCommissionPricingResponse";
@@ -31,7 +30,8 @@ import { commissionPricingLabel } from "../localization";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { getCommissionPricing, submitCommission, uploadCommissionReference } from "../services/customer-commission.api";
 import { CommissionBrief } from "./FixedCommissionSteps";
-import { ROUTES, commissionPaymentPath, loginPath } from "@/config/routes";
+import { ROUTES, loginPath } from "@/config/routes";
+import { SUBMIT_NAVIGATION_FALLBACK_MS, SUBMIT_SLOW_NOTICE_MS, commissionSubmitDestination } from "../submitNavigation";
 
 type Rule = PricingRuleResponse & {
   configId: number;
@@ -46,6 +46,33 @@ const REFERENCE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 function optionLabel(option: PricingOptionResponse): string {
   return commissionPricingLabel((option.optionLabel ?? "").replace(/\s*\(\+\d+(?:[.,]\d+)?%\s+(?:Base|Subtotal)\)\s*$/i, ""));
+}
+
+/** Rule key of the per-frame QUANTITY rule (frame count of an animated design). */
+const FRAME_COUNT_RULE_KEY = "FRAME_RANGE";
+
+function quantityUnitLabel(rule: Rule): string {
+  return rule.ruleKey === FRAME_COUNT_RULE_KEY ? "khung hình" : "đơn vị";
+}
+
+/** The frame count shows its whole range; other quantities keep their "minimum" hint. */
+function quantityRangeText(rule: Rule): string | undefined {
+  if (rule.ruleKey === FRAME_COUNT_RULE_KEY && rule.minQuantity != null && rule.maxQuantity != null) {
+    return `Từ ${rule.minQuantity} đến ${rule.maxQuantity}`;
+  }
+  return rule.minQuantity != null ? `Tối thiểu ${rule.minQuantity}` : undefined;
+}
+
+/** Why a typed quantity is not accepted, or undefined when it is empty or within the rule's bounds. */
+function quantityError(rule: Rule, raw: string): string | undefined {
+  if (!raw.trim()) return undefined;
+  const qty = Number(raw);
+  const min = rule.minQuantity ?? 0;
+  const max = rule.maxQuantity ?? Number.MAX_SAFE_INTEGER;
+  if (Number.isInteger(qty) && qty >= min && qty <= max) return undefined;
+  return rule.maxQuantity != null
+    ? `${rule.configName} phải là số nguyên từ ${min} đến ${rule.maxQuantity}.`
+    : `${rule.configName} phải là số nguyên từ ${min} trở lên.`;
 }
 
 function optionPriceTag(option: PricingOptionResponse, isBundled = false): string {
@@ -204,11 +231,17 @@ export default function ApiCommissionForm() {
   const [referenceError, setReferenceError] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slowSubmit, setSlowSubmit] = useState(false);
+  /** Đã tạo xong commission, đang chuyển trang: không cho gửi lại để tránh tạo trùng. */
+  const [createdPath, setCreatedPath] = useState<string | null>(null);
   const pending = useRef(false);
+  const submitTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const { user } = useAuth();
   const { extraCommissionRevisions } = useGallery({ includeOwned: false });
   const router = useRouter();
   const { isDesktop, step2BodyBudget, maxVisibleSummaryLines } = useCommissionWizardViewport();
+
+  useEffect(() => () => submitTimers.current.forEach(clearTimeout), []);
 
   useEffect(() => {
     const request = getCommissionPricing();
@@ -248,9 +281,9 @@ export default function ApiCommissionForm() {
     rules.map((rule) => [
       rule.configId,
       choices[rule.configId] ??
-        (rule.options ?? []).flatMap((option) =>
-          option.isDefault && option.optionId !== undefined ? [option.optionId] : [],
-        ),
+      (rule.options ?? []).flatMap((option) =>
+        option.isDefault && option.optionId !== undefined ? [option.optionId] : [],
+      ),
     ]),
   );
   const ruleByOption = new Map(
@@ -318,17 +351,22 @@ export default function ApiCommissionForm() {
     setValues({});
   }
 
+  /** A required quantity (the frame count) starts at its minimum so the estimate is complete from the start. */
+  function quantityInput(rule: Rule): string {
+    return values[rule.configId] ?? (rule.isRequired && rule.minQuantity != null ? String(rule.minQuantity) : "");
+  }
+
   const basePrice = tier?.basePrice ?? 0;
   const baseCents = Math.round(basePrice * 100);
   const selectedLines = enabledVisible.flatMap((rule) => {
     const selected = optionsByRule.get(rule.configId) ?? [];
-    const quantity = rule.selectionType === "QUANTITY" ? Number(values[rule.configId] || 0) : 1;
+    const quantity = rule.selectionType === "QUANTITY" ? Number(quantityInput(rule) || 0) : 1;
     const options =
       rule.selectionType === "QUANTITY"
         ? (rule.options ?? []).slice(0, 1)
         : (rule.options ?? []).filter(
-            ({ optionId }) => optionId !== undefined && selected.includes(optionId),
-          );
+          ({ optionId }) => optionId !== undefined && selected.includes(optionId),
+        );
     return options
       .filter((option) => !bundledIds.has(option.optionId!))
       .map((option) => ({
@@ -380,7 +418,8 @@ export default function ApiCommissionForm() {
       return text ? [{ configId, textValue: text }] : [];
     }
     if (rule.selectionType === "QUANTITY") {
-      const qty = values[configId]?.trim() ? Number(values[configId]) : undefined;
+      const raw = quantityInput(rule).trim();
+      const qty = raw ? Number(raw) : undefined;
       return qty !== undefined && qty !== null ? [{ configId, quantity: qty }] : [];
     }
     const optionIds = optionsByRule.get(configId) ?? [];
@@ -392,7 +431,10 @@ export default function ApiCommissionForm() {
     return !selectedOptions.some(({ configId }) => configId === rule.configId);
   });
   const step1Complete = Boolean(tier?.tierCode);
-  const step2Complete = !missingRequiredRule;
+  const invalidQuantityRule = enabledVisible.find(
+    (rule) => rule.selectionType === "QUANTITY" && quantityError(rule, quantityInput(rule)) !== undefined,
+  );
+  const step2Complete = !missingRequiredRule && !invalidQuantityRule;
   const step3Complete = Boolean(title.trim() && note.trim());
 
   function addReferences(files: File[]) {
@@ -417,13 +459,18 @@ export default function ApiCommissionForm() {
       return;
     }
 
-    if (missingRequiredRule) {
+    const blockingRule = missingRequiredRule ?? invalidQuantityRule;
+    if (blockingRule) {
       const targetSubPage = rulePages.findIndex((group) =>
-        group.some((rule) => rule.configId === missingRequiredRule.configId),
+        group.some((rule) => rule.configId === blockingRule.configId),
       );
       setStep(2);
       if (targetSubPage >= 0) setRuleSubPage(targetSubPage);
-      setError(`Vui lòng hoàn thành thông số bắt buộc: ${missingRequiredRule.configName}.`);
+      setError(
+        missingRequiredRule
+          ? `Vui lòng hoàn thành thông số bắt buộc: ${missingRequiredRule.configName}.`
+          : quantityError(blockingRule, quantityInput(blockingRule)) ?? "",
+      );
       return;
     }
 
@@ -444,11 +491,15 @@ export default function ApiCommissionForm() {
 
     pending.current = true;
     setBusy(true);
+    setSlowSubmit(false);
     setError("");
+    const slowTimer = setTimeout(() => setSlowSubmit(true), SUBMIT_SLOW_NOTICE_MS);
+    submitTimers.current.push(slowTimer);
+    let created = false;
     try {
       const attachments = await Promise.all(references.map(uploadCommissionReference));
       if (loadSession()?.userId !== user.userId) throw new Error("Session changed");
-      const { data } = await submitCommission({
+      const response = await submitCommission({
         title: trimmedTitle,
         description: trimmedDescription,
         tierCode: tier.tierCode,
@@ -456,18 +507,31 @@ export default function ApiCommissionForm() {
         openPaymentImmediately: false,
         selectedOptions,
       });
-      router.replace(commissionPaymentPath(data.commissionId));
+      created = true;
+      const destination = commissionSubmitDestination(response?.data);
+      setCreatedPath(destination);
+      router.replace(destination);
+      // Chuyển trang mềm có thể không hoàn tất (vd. tải RSC/chunk bị treo); form sẽ kẹt "Đang gửi" mãi.
+      // Trang này unmount khi chuyển xong và huỷ hẹn giờ; còn ở lại thì chuyển cứng.
+      submitTimers.current.push(setTimeout(() => window.location.assign(destination), SUBMIT_NAVIGATION_FALLBACK_MS));
     } catch (cause) {
+      if (created) {
+        // Yêu cầu đã tạo ở BE: không mở lại nút gửi (tránh tạo trùng), chỉ chuyển cứng sang danh sách.
+        window.location.assign(ROUTES.profile.commissions);
+        return;
+      }
       setError(commissionErrorMessage(cause, "Không thể gửi yêu cầu thiết kế riêng. Hãy thử lại."));
       pending.current = false;
       setBusy(false);
+    } finally {
+      clearTimeout(slowTimer);
+      setSlowSubmit(false);
     }
   }
 
   const pageHeader = (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
       <div className="flex items-center gap-2.5">
-        <Sparkles size={22} className="shrink-0 text-primary-ink" />
         <div>
           <h1 className="text-xl font-black uppercase tracking-tight sm:text-2xl">
             Tạo yêu cầu thiết kế riêng
@@ -544,11 +608,10 @@ export default function ApiCommissionForm() {
                     setStep(item.id);
                     setError("");
                   }}
-                  className={`flex h-9 cursor-pointer items-center justify-between gap-1.5 border-2 border-black px-2.5 text-left text-[11px] font-black uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                    isActive
+                  className={`flex h-9 cursor-pointer items-center justify-between gap-1.5 border-2 border-black px-2.5 text-left text-[11px] font-black uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isActive
                       ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
                       : "bg-gray-50 text-text-main hover:bg-white"
-                  }`}
+                    }`}
                 >
                   <span className="flex min-w-0 items-center gap-1.5 truncate">
                     <Icon size={14} className="shrink-0 text-primary-ink" />
@@ -610,13 +673,11 @@ export default function ApiCommissionForm() {
                     return (
                       <label
                         key={item.tierId ?? item.tierCode}
-                        className={`flex flex-col justify-between gap-1.5 border-2 p-3 transition-colors ${
-                          busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                        } ${
-                          isSelected
+                        className={`flex flex-col justify-between gap-1.5 border-2 p-3 transition-colors ${busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+                          } ${isSelected
                             ? "border-primary-ink bg-primary/10 shadow-[3px_3px_0_0_#000]"
                             : "border-black bg-white hover:bg-gray-50"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="flex items-center gap-2">
@@ -755,15 +816,14 @@ export default function ApiCommissionForm() {
                               return (
                                 <label
                                   key={optionId}
-                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${
-                                    isBundled
+                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${isBundled
                                       ? "cursor-default border-primary-ink bg-primary/20 shadow-[2px_2px_0_0_#000]"
                                       : optionDisabled
                                         ? "cursor-not-allowed border-black/30 bg-gray-100 opacity-40 grayscale"
                                         : checked
                                           ? "cursor-pointer border-primary-ink bg-primary/15 shadow-[2px_2px_0_0_#000]"
                                           : "cursor-pointer border-black bg-white hover:bg-gray-50"
-                                  }`}
+                                    }`}
                                 >
                                   <input
                                     type="checkbox"
@@ -820,15 +880,14 @@ export default function ApiCommissionForm() {
                               return (
                                 <label
                                   key={optionId}
-                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${
-                                    isBundled && checked
+                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${isBundled && checked
                                       ? "cursor-default border-primary-ink bg-primary/20 shadow-[2px_2px_0_0_#000]"
                                       : optionDisabled
                                         ? "cursor-not-allowed border-black/30 bg-gray-100 opacity-40 grayscale"
                                         : checked
                                           ? "cursor-pointer border-primary-ink bg-primary/15 shadow-[2px_2px_0_0_#000]"
                                           : "cursor-pointer border-black bg-white hover:bg-gray-50"
-                                  }`}
+                                    }`}
                                 >
                                   <input
                                     type="radio"
@@ -853,6 +912,7 @@ export default function ApiCommissionForm() {
 
                     const isQuantity = rule.selectionType === "QUANTITY";
                     const isText = rule.selectionType === "TEXT_INPUT";
+                    const quantityErrorText = isQuantity && ruleEnabled ? quantityError(rule, quantityInput(rule)) : undefined;
                     const isLockedChoiceByPreset = !isQuantity && !isText && ruleEnabled && selected.some((optionId) => bundledIds.has(optionId));
                     const bundledSingleOption = isLockedChoiceByPreset
                       ? validOptions.find((opt) => bundledIds.has(opt.optionId!))
@@ -888,14 +948,16 @@ export default function ApiCommissionForm() {
                               min={rule.minQuantity ?? undefined}
                               max={rule.maxQuantity ?? undefined}
                               maxLength={500}
+                              step={isQuantity ? 1 : undefined}
+                              aria-invalid={isQuantity && quantityErrorText ? true : undefined}
                               placeholder={
                                 ruleDimmed
                                   ? "Không áp dụng cho gói đang chọn"
-                                  : isQuantity && rule.minQuantity != null
-                                    ? `Tối thiểu ${rule.minQuantity}`
+                                  : isQuantity && quantityRangeText(rule)
+                                    ? quantityRangeText(rule)
                                     : rule.description || undefined
                               }
-                              value={values[id] ?? ""}
+                              value={isQuantity ? quantityInput(rule) : values[id] ?? ""}
                               onChange={(event) => {
                                 if (!ruleDimmed) {
                                   setValues({ ...values, [id]: event.target.value });
@@ -952,10 +1014,16 @@ export default function ApiCommissionForm() {
                           )}
                         </div>
 
-                        {isQuantity && ruleEnabled && rule.options?.[0] && (
-                          <p className="mt-1 text-[10px] font-semibold tabular-nums text-primary-ink">
-                            {`Đơn giá: ${optionPriceTag(rule.options[0])} / đơn vị · Tạm tính: ${formatPrice(selectedPrice / 100)}`}
+                        {quantityErrorText ? (
+                          <p role="alert" className="mt-1 text-[10px] font-semibold text-red-600">
+                            {quantityErrorText}
                           </p>
+                        ) : (
+                          isQuantity && ruleEnabled && rule.options?.[0] && (
+                            <p className="mt-1 text-[10px] font-semibold tabular-nums text-primary-ink">
+                              {`${rule.ruleKey === FRAME_COUNT_RULE_KEY && quantityRangeText(rule) ? `${quantityRangeText(rule)} · ` : ""}Đơn giá: ${optionPriceTag(rule.options[0])} / ${quantityUnitLabel(rule)} · Tạm tính: ${formatPrice(selectedPrice / 100)}`}
+                            </p>
+                          )
                         )}
                       </div>
                     );
@@ -1129,8 +1197,25 @@ export default function ApiCommissionForm() {
                 aria-busy={busy}
                 className="btn-primary mt-2.5 flex h-10 w-full items-center justify-center gap-2 text-xs font-black uppercase"
               >
-                {busy ? "Đang gửi yêu cầu…" : "Gửi yêu cầu thiết kế"}
+                {createdPath ? "Đã gửi, đang chuyển trang…" : busy ? "Đang gửi yêu cầu…" : "Gửi yêu cầu thiết kế"}
               </button>
+
+              {(createdPath || slowSubmit) && (
+                <p role="status" className="mt-2 text-center text-[11px] font-bold text-text-muted">
+                  {createdPath ? (
+                    <>
+                      Yêu cầu đã được tạo. Nếu trang chưa tự chuyển,{" "}
+                      <a href={createdPath} className="underline">bấm vào đây</a>.
+                    </>
+                  ) : (
+                    <>
+                      Yêu cầu đang được xử lý lâu hơn bình thường. Đừng gửi lại; hãy kiểm tra{" "}
+                      <a href={ROUTES.profile.commissions} className="underline">danh sách yêu cầu</a>{" "}
+                      trước khi thử lại.
+                    </>
+                  )}
+                </p>
+              )}
 
               {user?.role !== "CUSTOMER" && (
                 <p className="mt-2 text-center text-[11px] font-bold text-red-600">

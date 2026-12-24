@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useGallery } from "@/features/character/context/GalleryContext";
-import { markCelebrated, readCelebratedIds } from "../storage";
-import { highestTier, isHigherTier, newActivations, planPerks, planTier } from "../tier";
+import { markCelebrated, readCelebratedKeys } from "../storage";
+import { activationKey, highestTier, isHigherTier, newActivations, planPerks, planTier } from "../tier";
 import { useCosmeticsPreference } from "../useMemberTier";
 import CelebrationScreen, { type CelebrationScreenProps } from "./CelebrationScreen";
 import { initialOf } from "./MemberHero";
@@ -21,10 +21,10 @@ export default function MembershipCelebration() {
 
   useEffect(() => {
     if (!userId) return;
-    const fresh = newActivations(activeSubscriptions, readCelebratedIds(userId), Date.now());
+    const fresh = newActivations(activeSubscriptions, readCelebratedKeys(userId), Date.now());
     if (fresh.length === 0) return;
     // Ghi nhận ngay lúc hiện để tải lại trang không lặp lại. Đã tắt trang trí thì ghi nhận mà không hiện.
-    markCelebrated(userId, fresh.map((subscription) => subscription.subscriptionId));
+    markCelebrated(userId, fresh.map(activationKey));
     if (!enabled) return;
     const [plan] = fresh;
     const tier = planTier(plan);

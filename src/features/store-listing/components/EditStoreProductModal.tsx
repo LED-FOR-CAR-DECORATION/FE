@@ -9,7 +9,6 @@ import {
   Image as ImageIcon,
   Loader2,
   Monitor,
-  Sparkles,
   Sun,
   Upload,
   User,
@@ -381,7 +380,6 @@ export default function EditStoreProductModal({
           <div className="border-2 border-black bg-[#f7fbf8] p-3.5 shadow-[3px_3px_0_0_#000]">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b-2 border-black/15 pb-2.5">
               <div className="flex items-center gap-2">
-                <Sparkles size={15} className="shrink-0 text-primary-ink" aria-hidden="true" />
                 <span className="text-xs font-black uppercase tracking-wider text-black">
                   Thông tin thẩm định nhân vật
                 </span>
@@ -410,9 +408,8 @@ export default function EditStoreProductModal({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
               {/* Khung xem trước bản vẽ GIF */}
               <div
-                className={`relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[3px_3px_0_0_#000] ${
-                  darkLedPreview ? "bg-[#111111]" : "bg-white"
-                }`}
+                className={`relative flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden border-2 border-black shadow-[3px_3px_0_0_#000] ${darkLedPreview ? "bg-[#111111]" : "bg-white"
+                  }`}
               >
                 {reviewPreviewSrc ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -509,16 +506,12 @@ export default function EditStoreProductModal({
           </div>
         )}
 
-        {isPublishFlow ? (
+        {isPublishFlow && (
           <div className="border-2 border-black bg-[#eef8f0] p-3 text-xs font-medium text-black">
             <span className="font-black uppercase">
               {isRepublishMode ? "Mở bán lại:" : "Duyệt mở bán:"}
             </span>{" "}
             Kiểm tra bản vẽ, xét giá niêm yết và tinh chỉnh tên, mô tả hoặc thẻ phân loại nếu cần. Khi xác nhận, sản phẩm sẽ chuyển ngay sang trạng thái <strong className="font-black">Đang bán</strong>.
-          </div>
-        ) : (
-          <div className="border-2 border-black bg-[#fef08a]/60 p-3 text-xs font-medium text-black">
-            <span className="font-black uppercase">Lưu ý BR-FL5-03:</span> Việc thay đổi giá bán cơ bản chỉ áp dụng cho các đơn hàng tương lai, hoàn toàn không làm thay đổi giá trên các đơn hàng lịch sử của khách hàng.
           </div>
         )}
 
@@ -562,11 +555,10 @@ export default function EditStoreProductModal({
                           key={preset}
                           type="button"
                           onClick={() => setBasePrice(String(preset))}
-                          className={`cursor-pointer border border-black px-1.5 py-0.5 text-[10px] font-black tabular-nums transition-colors ${
-                            active
-                              ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
-                              : "bg-white text-black hover:bg-primary/20"
-                          }`}
+                          className={`cursor-pointer border border-black px-1.5 py-0.5 text-[10px] font-black tabular-nums transition-colors ${active
+                            ? "bg-primary text-black shadow-[1px_1px_0_0_#000]"
+                            : "bg-white text-black hover:bg-primary/20"
+                            }`}
                         >
                           {preset / 1000}k
                         </button>

@@ -11,7 +11,6 @@ import {
   Monitor,
   PackageCheck,
   ShoppingCart,
-  Sparkles,
 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { useCart } from "@/features/cart/context/CartContext";
@@ -21,11 +20,15 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
+import LedReviewVideo from "@/features/storefront/components/LedReviewVideo";
+import ProductReviewsSection, { ProductRatingLink } from "@/features/storefront/components/ProductReviewsSection";
+import { bundlePeriodText, describedTags, productDetailTexts } from "@/features/storefront/productDetails";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
 import { getApiErrorMessage } from "@/lib/api/auth";
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
 
 /** Vietnamese labels for the LED spec keys the backend stores (seeders and the create-product form). */
 const LED_SPEC_LABELS: Record<string, string> = {
@@ -199,7 +202,7 @@ export default function ProductDetailPage() {
   const productTypeLabel = isSubscription
     ? "Gói thành viên"
     : item.productType === "BUNDLE"
-      ? "Gói Bundle"
+      ? "Bundle"
       : isCharacter
         ? "Nhân vật Pixel"
         : "Thiết bị LED";
@@ -229,6 +232,8 @@ export default function ProductDetailPage() {
     if (stockQty !== null) {
       specifications.push(["Tồn kho khả dụng", `${stockQty} gói`]);
     }
+    const period = bundlePeriodText(item.bundleDetails);
+    if (period) specifications.push(["Thời gian ưu đãi", period]);
     specifications.push([
       "Thành phần gói",
       item.bundleDetails.items
@@ -240,8 +245,8 @@ export default function ProductDetailPage() {
     specifications.push([
       "Thời hạn",
       item.subscriptionDetails.isLifetime
-        ? "Trọn đời (Lifetime)"
-        : `${item.subscriptionDetails.durationDays ?? 30} ngày`,
+        ? "Trọn đời"
+        : formatPlanDuration(item.subscriptionDetails as { durationSeconds?: number | null; durationDays?: number | null }, "30 ngày"),
     ]);
     const perks: string[] = [];
     if (subMobileProfiles > 3) perks.push(`Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`);
@@ -252,6 +257,9 @@ export default function ProductDetailPage() {
       specifications.push(["Quyền lợi", perks.join(" · ")]);
     }
   }
+
+  const detailTexts = productDetailTexts(item);
+  const tagNotes = describedTags(item);
 
   const showCartToast = (title: string, desc: string) => {
     setToastNotice({ title, desc });
@@ -322,17 +330,16 @@ export default function ProductDetailPage() {
                       key={index}
                       type="button"
                       onClick={() => setActiveMedia(index)}
-                      className={`cursor-pointer relative aspect-square border-2 transition-all ${
-                        activeMedia === index
-                          ? "border-black bg-primary/20 shadow-[2px_2px_0_0_#000]"
-                          : "border-black bg-white hover:bg-gray-100"
-                      }`}
+                      className={`cursor-pointer relative aspect-square border-2 transition-all ${activeMedia === index
+                        ? "border-black bg-primary/20 shadow-[2px_2px_0_0_#000]"
+                        : "border-black bg-white hover:bg-gray-100"
+                        }`}
                       aria-label={`Xem ảnh ${index + 1}`}
                     >
                       {image ? (
                         <Image src={image} alt="" fill sizes="64px" className="object-contain p-1" />
                       ) : (
-                        <Sparkles size={16} className="m-auto text-primary-ink" />
+                        <Monitor size={16} className="m-auto text-primary-ink" />
                       )}
                     </button>
                   ))}
@@ -340,9 +347,8 @@ export default function ProductDetailPage() {
               )}
 
               <div
-                className={`neo-box-no-hover relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden bg-white p-6 ${
-                  outOfStock ? "opacity-60 grayscale-[35%]" : ""
-                }`}
+                className={`neo-box-no-hover relative flex min-h-[360px] flex-1 items-center justify-center overflow-hidden bg-white p-6 ${outOfStock ? "opacity-60 grayscale-[35%]" : ""
+                  }`}
               >
                 {currentPreview ? (
                   <Image
@@ -387,6 +393,7 @@ export default function ProductDetailPage() {
                 <h1 className="mt-3 text-2xl font-black uppercase leading-tight tracking-tight text-black sm:text-3xl">
                   {item.name}
                 </h1>
+                <ProductRatingLink productId={Number(item.id)} />
 
                 <p className="mt-1 text-xs font-bold uppercase text-text-muted">
                   Sản phẩm chính hãng Lumintra Ecosystem
@@ -395,9 +402,9 @@ export default function ProductDetailPage() {
                 <div className="mt-4 border-b-2 border-dashed border-gray-300 pb-4">
                   <span className="block text-xs font-bold uppercase text-text-muted">
                     {bundleOwnedDeduction > 0
-                      ? "Giá hoàn tất gói Bundle dành riêng cho bạn"
+                      ? "Giá hoàn tất Bundle dành riêng cho bạn"
                       : isBundle && Number(item.bundleDetails?.originalPrice ?? 0) > effectiveItemPrice
-                        ? "Giá ưu đãi gói Bundle"
+                        ? "Giá ưu đãi Bundle"
                         : "Giá niêm yết"}
                   </span>
                   {bundleOwnedDeduction > 0 && bundlePricing && (
@@ -436,18 +443,18 @@ export default function ProductDetailPage() {
                 <p className="mt-4 text-sm font-medium leading-relaxed text-text-muted">
                   {isSubscription
                     ? [
-                        subMobileProfiles > 3
-                          ? `Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`
-                          : null,
-                        subDiyDesigns > 3
-                          ? `Tối đa ${subDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại`
-                          : null,
-                        subCommissionRevisions > 0
-                          ? `Cộng thêm +${subCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ") || item.description || "Chưa có mô tả chi tiết cho sản phẩm này."
+                      subMobileProfiles > 3
+                        ? `Tối đa ${subMobileProfiles} mẫu chữ trên ứng dụng điện thoại`
+                        : null,
+                      subDiyDesigns > 3
+                        ? `Tối đa ${subDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại`
+                        : null,
+                      subCommissionRevisions > 0
+                        ? `Cộng thêm +${subCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`
+                        : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ") || item.description || "Chưa có mô tả chi tiết cho sản phẩm này."
                     : item.description || "Chưa có mô tả chi tiết cho sản phẩm này."}
                 </p>
 
@@ -537,14 +544,32 @@ export default function ProductDetailPage() {
           {/* ── Specifications Section ── */}
           <section className="neo-box-no-hover mt-8 bg-white p-6">
             <h2 className="mb-4 flex items-center gap-2 border-b-2 border-black pb-3 text-sm font-black uppercase tracking-wider text-black">
-              <Sparkles size={18} className="text-primary-ink" /> Thông số kỹ thuật &amp; Chi tiết
+              Thông số kỹ thuật &amp; Chi tiết
             </h2>
             <div className="grid gap-6 md:grid-cols-2">
-              <div>
-                <p className="text-xs font-black uppercase text-black mb-2">Giới thiệu sản phẩm</p>
-                <p className="text-xs font-medium leading-relaxed text-text-muted">
-                  {item.description || "Sản phẩm được tối ưu cho hệ thống tấm LED ma trận Lumintra gắn kính xe ô tô."}
-                </p>
+              <div className="min-w-0 space-y-5">
+                {detailTexts.length === 0 && (
+                  <p className="text-sm font-medium text-text-muted">Chưa có mô tả chi tiết cho sản phẩm này.</p>
+                )}
+                {detailTexts.map(({ title, text }) => (
+                  <div key={title}>
+                    <h3 className="mb-2 text-xs font-black uppercase text-black">{title}</h3>
+                    <p className="whitespace-pre-line break-words text-sm font-medium leading-relaxed text-text-muted">{text}</p>
+                  </div>
+                ))}
+                {tagNotes.length > 0 && (
+                  <div>
+                    <h3 className="mb-2 text-xs font-black uppercase text-black">Phân loại</h3>
+                    <dl className="space-y-1.5 text-sm">
+                      {tagNotes.map((tag) => (
+                        <div key={tag.name}>
+                          <dt className="inline font-black text-black">{tag.name}: </dt>
+                          <dd className="inline font-medium text-text-muted">{tag.description}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
               </div>
               <div>
                 <p className="text-xs font-black uppercase text-black mb-2">Thông số chi tiết</p>
@@ -559,6 +584,10 @@ export default function ProductDetailPage() {
               </div>
             </div>
           </section>
+
+          <ProductReviewsSection productId={Number(item.id)} />
+
+          {item.productType === "LED_MODEL" && <LedReviewVideo />}
 
           {/* ── Related Products ── */}
           {relatedProducts.length > 0 && (
@@ -579,9 +608,8 @@ export default function ProductDetailPage() {
                       key={p.id}
                       href={productPath(p.id)}
                       prefetch={false}
-                      className={`cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${
-                        relatedOutOfStock ? "opacity-60 grayscale-[35%]" : ""
-                      }`}
+                      className={`cursor-pointer neo-box group flex flex-col justify-between overflow-hidden bg-white p-3 transition-transform hover:-translate-y-0.5 ${relatedOutOfStock ? "opacity-60 grayscale-[35%]" : ""
+                        }`}
                     >
                       <div className="relative aspect-square border-2 border-black bg-gray-50 flex items-center justify-center overflow-hidden">
                         {p.previewUrl ? (

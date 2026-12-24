@@ -42,16 +42,16 @@ export function subscribeCosmetics(onChange: () => void) {
   };
 }
 
-export function readCelebratedIds(userId: string): number[] {
+export function readCelebratedKeys(userId: string): string[] {
   try {
     const saved: unknown = JSON.parse(read(celebratedKey(userId)) ?? "[]");
-    return Array.isArray(saved) ? saved.filter((id): id is number => typeof id === "number") : [];
+    return Array.isArray(saved) ? saved.filter((key): key is string => typeof key === "string") : [];
   } catch {
     return [];
   }
 }
 
-export function markCelebrated(userId: string, subscriptionIds: number[]) {
-  const ids = Array.from(new Set([...readCelebratedIds(userId), ...subscriptionIds]));
-  write(celebratedKey(userId), JSON.stringify(ids.slice(-50)));
+export function markCelebrated(userId: string, activationKeys: string[]) {
+  const keys = Array.from(new Set([...readCelebratedKeys(userId), ...activationKeys]));
+  write(celebratedKey(userId), JSON.stringify(keys.slice(-50)));
 }

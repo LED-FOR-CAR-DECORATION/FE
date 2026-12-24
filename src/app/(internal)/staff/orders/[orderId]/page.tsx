@@ -68,8 +68,8 @@ function getOrderSteps(orderKind: OrderKind, status: string) {
 
   const packingStep =
     orderKind === "MIXED" ||
-    status === "PARTIALLY_FULFILLED" ||
-    status === "HandedOver"
+      status === "PARTIALLY_FULFILLED" ||
+      status === "HandedOver"
       ? { key: "PARTIALLY_FULFILLED", label: "Đã cấp nhân vật &\nchờ đóng hàng" }
       : { key: "PROCESSING", label: "Chờ đóng hàng" };
 
@@ -568,19 +568,19 @@ export default function OrderDetailPage({
   const physicalLineItems = (
     staffDetail?.items?.length
       ? staffDetail.items.map((item) => ({
-          orderItemId: item.orderItemId,
-          productName: item.productName,
-          productType: item.productType ?? "LED",
+        orderItemId: item.orderItemId,
+        productName: item.productName,
+        productType: item.productType ?? "LED",
+        quantity: item.quantity,
+      }))
+      : order.items
+        .filter((item) => typeof item.orderItemId === "number")
+        .map((item) => ({
+          orderItemId: item.orderItemId as number,
+          productName: item.name,
+          productType: item.productType,
           quantity: item.quantity,
         }))
-      : order.items
-          .filter((item) => typeof item.orderItemId === "number")
-          .map((item) => ({
-            orderItemId: item.orderItemId as number,
-            productName: item.name,
-            productType: item.productType,
-            quantity: item.quantity,
-          }))
   ).filter(
     (item) =>
       item.productType !== "CHARACTER" && item.productType !== "SUBSCRIPTION",
@@ -1042,20 +1042,20 @@ export default function OrderDetailPage({
       {/* Dispatch Success Notification Banner */}
       {dispatchSuccessBanner && (
         <OrderActionNotice notice={{ title: `Đã bàn giao AhaMove · Mã vận đơn #${dispatchSuccessBanner.trackingNumber}` }} onClose={() => setDispatchSuccessBanner(null)}>
-            {dispatchSuccessBanner.trackingUrl && (() => {
-              const tracking = resolveAhamoveTrackingUrl(dispatchSuccessBanner.trackingUrl);
-              if (!tracking) return null;
-              return (
-                <a
-                  href={tracking.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
-                >
-                  <ExternalLink size={13} /> Theo dõi vận đơn
-                </a>
-              );
-            })()}
+          {dispatchSuccessBanner.trackingUrl && (() => {
+            const tracking = resolveAhamoveTrackingUrl(dispatchSuccessBanner.trackingUrl);
+            if (!tracking) return null;
+            return (
+              <a
+                href={tracking.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs font-black uppercase text-primary-ink underline"
+              >
+                <ExternalLink size={13} /> Theo dõi vận đơn
+              </a>
+            );
+          })()}
         </OrderActionNotice>
       )}
 
@@ -1082,9 +1082,8 @@ export default function OrderDetailPage({
                   </span>
                   {hasPhysicalItem && (
                     <span
-                      className={`border border-black px-2 py-0.5 text-[11px] font-black uppercase text-black ${
-                        isReturnInspected ? "bg-primary" : "bg-[#fef08a]"
-                      }`}
+                      className={`border border-black px-2 py-0.5 text-[11px] font-black uppercase text-black ${isReturnInspected ? "bg-primary" : "bg-[#fef08a]"
+                        }`}
                     >
                       {isReturnInspected ? "Đã kiểm tra hàng hoàn" : "Chưa kiểm tra hàng hoàn"}
                     </span>
@@ -1142,9 +1141,8 @@ export default function OrderDetailPage({
                   type="button"
                   onClick={handleOpenInspectReturnModal}
                   disabled={isSubmitting}
-                  className={`${
-                    isReturnInspected ? "btn-secondary" : "btn-primary"
-                  } inline-flex items-center gap-1.5 px-3.5! py-1.5! text-xs font-black uppercase`}
+                  className={`${isReturnInspected ? "btn-secondary" : "btn-primary"
+                    } inline-flex items-center gap-1.5 px-3.5! py-1.5! text-xs font-black uppercase`}
                 >
                   <ClipboardCheck size={14} />
                   {isReturnInspected ? "Kiểm tra lại hàng hoàn" : "Xác nhận tình trạng hàng hoàn"}
@@ -1301,113 +1299,113 @@ export default function OrderDetailPage({
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.55fr)_minmax(360px,1fr)]">
         {/* Left Column: Danh sách sản phẩm & Quét/Gán thiết bị LED */}
         <div className="flex flex-col gap-5">
-        <div className="neo-box-no-hover bg-white p-5">
-          <h2 className="mb-4 border-b-2 border-black pb-2.5 text-sm font-black uppercase tracking-wider text-black">
-            Danh sách sản phẩm
-          </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[550px] border-collapse text-left text-xs text-black">
-              <thead>
-                <tr className="border-b-2 border-black bg-[#e9f5ed] text-[11px] font-black uppercase tracking-wider text-black">
-                  <th className="px-3 py-2.5 text-left">Ảnh</th>
-                  <th className="px-3 py-2.5 text-left">Tên</th>
-                  <th className="px-3 py-2.5 text-left">Phân loại</th>
-                  <th className="px-3 py-2.5 text-right">Đơn giá</th>
-                  <th className="px-3 py-2.5 text-center">SL</th>
-                  <th className="px-3 py-2.5 text-right">Thành tiền</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y-2 divide-black/10">
-                {order.items.map((item, index) => {
-                  const isCharacter = item.productType === "CHARACTER";
-                  const isLed = item.productType === "LED_MODEL";
+          <div className="neo-box-no-hover bg-white p-5">
+            <h2 className="mb-4 border-b-2 border-black pb-2.5 text-sm font-black uppercase tracking-wider text-black">
+              Danh sách sản phẩm
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[550px] border-collapse text-left text-xs text-black">
+                <thead>
+                  <tr className="border-b-2 border-black bg-[#e9f5ed] text-[11px] font-black uppercase tracking-wider text-black">
+                    <th className="px-3 py-2.5 text-left">Ảnh</th>
+                    <th className="px-3 py-2.5 text-left">Tên</th>
+                    <th className="px-3 py-2.5 text-left">Phân loại</th>
+                    <th className="px-3 py-2.5 text-right">Đơn giá</th>
+                    <th className="px-3 py-2.5 text-center">SL</th>
+                    <th className="px-3 py-2.5 text-right">Thành tiền</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y-2 divide-black/10">
+                  {order.items.map((item, index) => {
+                    const isCharacter = item.productType === "CHARACTER";
+                    const isLed = item.productType === "LED_MODEL";
 
-                  return (
-                    <tr key={`${item.id}-${index}`} className="hover:bg-[#f3faf5]">
-                      <td className="px-3 py-3">
-                        <div className="flex h-12 w-12 items-center justify-center overflow-hidden border-2 border-black bg-gray-100">
-                          {item.previewUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={item.previewUrl}
-                              alt={item.name}
-                              className="h-full w-full object-cover"
-                            />
+                    return (
+                      <tr key={`${item.id}-${index}`} className="hover:bg-[#f3faf5]">
+                        <td className="px-3 py-3">
+                          <div className="flex h-12 w-12 items-center justify-center overflow-hidden border-2 border-black bg-gray-100">
+                            {item.previewUrl ? (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={item.previewUrl}
+                                alt={item.name}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="text-lg">🦊</div>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-3 py-3">
+                          <p className="text-xs font-black text-black">{item.name}</p>
+                          <p className="mt-0.5 text-[11px] font-medium text-text-muted">
+                            {isCharacter
+                              ? "Đã cấp trực tiếp"
+                              : isLed
+                                ? "Thiết bị phần cứng"
+                                : "Sản phẩm hệ thống"}
+                          </p>
+                        </td>
+                        <td className="px-3 py-3">
+                          {isCharacter ? (
+                            <span className="inline-block whitespace-nowrap border border-black bg-[#ede9fe] px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                              Vật phẩm ảo (Digital)
+                            </span>
+                          ) : isLed ? (
+                            <span className="inline-block whitespace-nowrap border border-black bg-[#e0f2fe] px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                              Bảng LED (Vật lý)
+                            </span>
                           ) : (
-                            <div className="text-lg">🦊</div>
+                            <span className="inline-block whitespace-nowrap border border-black bg-primary/40 px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                              Bundle
+                            </span>
                           )}
-                        </div>
-                      </td>
-                      <td className="px-3 py-3">
-                        <p className="text-xs font-black text-black">{item.name}</p>
-                        <p className="mt-0.5 text-[11px] font-medium text-text-muted">
-                          {isCharacter
-                            ? "Đã cấp trực tiếp"
-                            : isLed
-                            ? "Thiết bị phần cứng"
-                            : "Sản phẩm hệ thống"}
-                        </p>
-                      </td>
-                      <td className="px-3 py-3">
-                        {isCharacter ? (
-                          <span className="inline-block whitespace-nowrap border border-black bg-[#ede9fe] px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            Vật phẩm ảo (Digital)
-                          </span>
-                        ) : isLed ? (
-                          <span className="inline-block whitespace-nowrap border border-black bg-[#e0f2fe] px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            Bảng LED (Vật lý)
-                          </span>
-                        ) : (
-                          <span className="inline-block whitespace-nowrap border border-black bg-primary/40 px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            Gói Bundle
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono font-bold text-black">
-                        {formatPrice(item.price)}
-                      </td>
-                      <td className="px-3 py-3 text-center font-mono font-black text-black">
-                        {item.quantity}
-                      </td>
-                      <td className="px-3 py-3 text-right font-mono font-black text-black">
-                        {formatPrice(item.price * item.quantity)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* Pricing Summary Block */}
-          <div className="mt-5 flex flex-col items-end gap-1.5 border-t-2 border-black pt-4 text-xs">
-            <div className="flex w-64 justify-between font-semibold text-text-muted">
-              <span>Tạm tính:</span>
-              <span className="font-mono font-bold text-black">{formatPrice(order.subtotal)}</span>
-            </div>
-            <div className="flex w-64 justify-between font-semibold text-text-muted">
-              <span>Phí vận chuyển:</span>
-              <span className="font-mono font-bold text-black">{formatPrice(order.shipping)}</span>
-            </div>
-            <div className="flex w-64 justify-between font-semibold text-text-muted">
-              <span>Giảm giá:</span>
-              <span className="font-mono font-bold text-black">{formatPrice(0)}</span>
-            </div>
-            <div className="mt-1 flex w-64 justify-between border-t-2 border-dashed border-gray-300 pt-2 text-sm font-black uppercase text-black">
-              <span>Tổng cộng:</span>
-              <span className="font-mono">{formatPrice(order.total)}</span>
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono font-bold text-black">
+                          {formatPrice(item.price)}
+                        </td>
+                        <td className="px-3 py-3 text-center font-mono font-black text-black">
+                          {item.quantity}
+                        </td>
+                        <td className="px-3 py-3 text-right font-mono font-black text-black">
+                          {formatPrice(item.price * item.quantity)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
 
-            <div className="mt-2.5 flex items-center gap-1.5 border border-black bg-[#e9f5ed] px-2.5 py-1 text-xs font-black text-primary-ink">
-              <CheckCircle2 size={14} />
-              <span>
-                {order.paymentStatus === "Paid"
-                  ? `Đã thanh toán (SePay - ${formatDate(order.paidAt || order.createdAt)})`
-                  : "Chờ thanh toán (SePay)"}
-              </span>
+            {/* Pricing Summary Block */}
+            <div className="mt-5 flex flex-col items-end gap-1.5 border-t-2 border-black pt-4 text-xs">
+              <div className="flex w-64 justify-between font-semibold text-text-muted">
+                <span>Tạm tính:</span>
+                <span className="font-mono font-bold text-black">{formatPrice(order.subtotal)}</span>
+              </div>
+              <div className="flex w-64 justify-between font-semibold text-text-muted">
+                <span>Phí vận chuyển:</span>
+                <span className="font-mono font-bold text-black">{formatPrice(order.shipping)}</span>
+              </div>
+              <div className="flex w-64 justify-between font-semibold text-text-muted">
+                <span>Giảm giá:</span>
+                <span className="font-mono font-bold text-black">{formatPrice(0)}</span>
+              </div>
+              <div className="mt-1 flex w-64 justify-between border-t-2 border-dashed border-gray-300 pt-2 text-sm font-black uppercase text-black">
+                <span>Tổng cộng:</span>
+                <span className="font-mono">{formatPrice(order.total)}</span>
+              </div>
+
+              <div className="mt-2.5 flex items-center gap-1.5 border border-black bg-[#e9f5ed] px-2.5 py-1 text-xs font-black text-primary-ink">
+                <CheckCircle2 size={14} />
+                <span>
+                  {order.paymentStatus === "Paid"
+                    ? `Đã thanh toán (SePay - ${formatDate(order.paidAt || order.createdAt)})`
+                    : "Chờ thanh toán (SePay)"}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
         </div>
 
         {/* Right Column: 2 Cards */}
@@ -1544,9 +1542,8 @@ export default function OrderDetailPage({
                   <div key={milestone.title} className="relative flex items-start gap-3">
                     {!isLast && (
                       <div
-                        className={`absolute left-[7px] top-[18px] bottom-[-14px] w-0.5 ${
-                          milestone.status === "done" ? "bg-black" : "bg-gray-200"
-                        }`}
+                        className={`absolute left-[7px] top-[18px] bottom-[-14px] w-0.5 ${milestone.status === "done" ? "bg-black" : "bg-gray-200"
+                          }`}
                       />
                     )}
 
@@ -1572,13 +1569,12 @@ export default function OrderDetailPage({
                           </span>
                         )}
                         <span
-                          className={`text-xs font-black ${
-                            milestone.status === "done"
-                              ? "text-primary-ink"
-                              : milestone.status === "current"
+                          className={`text-xs font-black ${milestone.status === "done"
+                            ? "text-primary-ink"
+                            : milestone.status === "current"
                               ? "text-black"
                               : "text-gray-400"
-                          }`}
+                            }`}
                         >
                           {milestone.title}
                         </span>
@@ -1760,8 +1756,8 @@ export default function OrderDetailPage({
                                 {item.productType === "CHARACTER"
                                   ? "Vật phẩm ảo (Đã cấp trực tiếp)"
                                   : item.productType === "LED_MODEL"
-                                  ? "Bảng LED (Cần đóng gói vật lý)"
-                                  : "Gói Bundle"}
+                                    ? "Bảng LED (Cần đóng gói vật lý)"
+                                    : "Bundle"}
                               </p>
                             </div>
                           </div>
@@ -2156,11 +2152,10 @@ function FulfillmentDevicesPanel({
 
         <div className="flex items-center gap-2">
           <span
-            className={`inline-flex items-center border border-black px-2 py-0.5 font-mono text-[11px] font-black ${
-              isComplete
-                ? "bg-primary text-black"
-                : "bg-[#fef08a] text-black"
-            }`}
+            className={`inline-flex items-center border border-black px-2 py-0.5 font-mono text-[11px] font-black ${isComplete
+              ? "bg-primary text-black"
+              : "bg-[#fef08a] text-black"
+              }`}
           >
             Đã gán {totalLinked} / {totalRequired} thiết bị LED
           </span>
@@ -2248,17 +2243,16 @@ function FulfillmentDevicesPanel({
                             MAC: {inst.macAddress}
                           </span>
                           <span
-                            className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black ${
-                              inst.status === "RETURNED"
-                                ? "bg-[#fef08a]"
-                                : inst.status === "DECOMMISSIONED"
-                                  ? "bg-[#fecaca]"
-                                  : inst.status === "IN_STOCK"
-                                    ? "bg-primary"
-                                    : inst.status === "BOUND"
-                                      ? "bg-[#ede9fe]"
-                                      : "bg-[#e0f2fe]"
-                            }`}
+                            className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black ${inst.status === "RETURNED"
+                              ? "bg-[#fef08a]"
+                              : inst.status === "DECOMMISSIONED"
+                                ? "bg-[#fecaca]"
+                                : inst.status === "IN_STOCK"
+                                  ? "bg-primary"
+                                  : inst.status === "BOUND"
+                                    ? "bg-[#ede9fe]"
+                                    : "bg-[#e0f2fe]"
+                              }`}
                           >
                             {inst.status === "RETURNED"
                               ? "Đã hoàn trả"

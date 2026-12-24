@@ -1,6 +1,7 @@
 /** Menu entries and role helpers for the internal (back-office) shell. */
 import {
   Activity,
+  Award,
   Boxes,
   ClipboardList,
   Cpu,
@@ -9,7 +10,6 @@ import {
   Settings2,
   ShieldCheck,
   ShoppingCart,
-  Sparkles,
   Store,
   Tag,
   Truck,
@@ -48,6 +48,13 @@ export const menuItems: MenuItem[] = [
     description: "Thực hiện và nộp bản thiết kế cho yêu cầu riêng được giao",
     href: ROUTES.designer.commissions,
     icon: ClipboardList,
+    roles: ["DESIGNER"],
+  },
+  {
+    label: "Kỹ năng của tôi",
+    description: "Chọn tiêu chí bạn làm tốt để được phân công đúng việc",
+    href: ROUTES.designer.skills,
+    icon: Award,
     roles: ["DESIGNER"],
   },
   {
@@ -133,6 +140,13 @@ export const menuItems: MenuItem[] = [
     description: "Thiết lập tiêu chí, tùy chọn và phụ thu",
     href: ROUTES.manager.commissionPricing,
     icon: Settings2,
+    roles: ["MANAGER"],
+  },
+  {
+    label: "Tiêu chí họa sĩ",
+    description: "Đặt tiêu chí và gắn cho từng họa sĩ để phân công đúng người",
+    href: ROUTES.manager.designCriteria,
+    icon: Award,
     roles: ["MANAGER"],
   },
   {

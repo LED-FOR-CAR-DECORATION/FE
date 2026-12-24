@@ -1,12 +1,24 @@
 "use client";
 
+import { commissionSlaLabels } from "../deadline";
+import { formatCommissionDate as formatDeadline } from "../config/statusMeta";
 import { fetchCommissionCharactersCached, fetchCharacterVersionsCached } from "@/features/designer/designer-characters-cache";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, ClipboardList, Grid, History, Layers, Loader2,
-  Palette, Plus, RefreshCw, Send, Sparkles,
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  ClipboardList,
+  Grid,
+  History,
+  Layers,
+  Loader2,
+  Palette,
+  Plus,
+  RefreshCw,
+  Send,
 } from "lucide-react";
 import "@/styles/transitions.css";
 import { getApiErrorMessage } from "@/lib/api/auth";
@@ -37,6 +49,8 @@ import {
   latestBy,
   statusMeta,
   submitCommissionDraftVersion,
+  CustomerCopyLink,
+  VersionArtwork,
 } from "./designer-commission-shared";
 import {
   getCommissionQueue, getManagementCommission,
@@ -341,7 +355,6 @@ export function DesignerCommissionBoard() {
 
       {loading ? <SkeletonGrid count={pageSize} rows={rows} columns={columns} isViewportLocked={isViewportLocked} /> : visible.length === 0 ? (
         <div className="neo-box-no-hover flex min-h-0 flex-1 flex-col items-center justify-center bg-white p-8 text-center">
-          <Sparkles size={30} className="mx-auto mb-2 text-black/40" />
           <h2 className="text-base font-black uppercase text-black">{tab === "todo" ? "Không có yêu cầu thiết kế nào cần làm" : "Chưa có yêu cầu thiết kế ở mục này"}</h2>
           <p className="mx-auto mt-1 max-w-md text-xs font-medium text-text-muted">Yêu cầu thiết kế mới được phân công sẽ xuất hiện ở mục “Cần làm”.</p>
           {tab !== "all" && <button type="button" onClick={() => handleTabChange("all")} className={`${secondaryBtn} mt-4`}>Xem tất cả</button>}
@@ -439,7 +452,7 @@ export function DesignerCommissionBoard() {
                           className="btn-secondary inline-flex items-center justify-center gap-1 px-2 py-1 text-[10px] font-black uppercase disabled:opacity-60"
                           title="Tạo tệp nhân vật và mở ngay trình vẽ điểm ảnh"
                         >
-                          {isCreatingThis ? <Loader2 size={11} className="animate-spin" /> : <Sparkles size={11} />}
+                          {isCreatingThis ? <Loader2 size={11} className="animate-spin" /> : <Palette size={11} />}
                           {isCreatingThis ? "Đang tạo…" : "Bắt đầu vẽ"}
                         </button>
                       ) : null}
@@ -710,8 +723,8 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
             )}
             {formatCommissionDate(detail.slaDueAt) && (
               <>
-                <dt className="font-bold text-text-muted">Hạn hoàn thành</dt>
-                <dd className="text-right font-mono font-black text-black">{formatCommissionDate(detail.slaDueAt)}</dd>
+                <dt className="font-bold text-text-muted">{commissionSlaLabels(detail.status).deadline}</dt>
+                <dd className="text-right font-mono font-black text-black">{formatDeadline(detail.slaDueAt, true)}</dd>
               </>
             )}
           </dl>
@@ -775,13 +788,12 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
             <div className="mt-4"><SkeletonGrid count={3} /></div>
           ) : character === null ? (
             <div className="mt-4 border-2 border-dashed border-black bg-[#f7fbf8] p-10 text-center">
-              <Sparkles size={36} className="mx-auto mb-3 text-black/40" />
               <h3 className="text-lg font-black uppercase text-black">Chưa có nhân vật cho yêu cầu thiết kế này</h3>
               <p className="mx-auto mt-1 max-w-md text-sm font-medium text-text-muted">
                 Nhân vật mới sẽ mang tên yêu cầu thiết kế{matrix ? ` và khóa khổ ${matrix}` : ""}, dùng riêng để vẽ và nộp bản thiết kế này.
               </p>
               <button type="button" onClick={() => void createCharacter()} disabled={creating} className={`${primaryBtn} mt-5`}>
-                {creating ? <Loader2 size={15} className="animate-spin" /> : <Sparkles size={15} />} {creating ? "Đang tạo…" : "Tạo nhân vật"}
+                {creating ? <Loader2 size={15} className="animate-spin" /> : <Palette size={15} />} {creating ? "Đang tạo…" : "Tạo nhân vật"}
               </button>
               {commissionCharacters.length > 0 && (
                 <div className="mx-auto mt-4 max-w-sm border-t-2 border-black pt-4 text-left">
@@ -894,6 +906,13 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
                   </p>
                 ) : (
                   <>
+                    <div className="border-2 border-black bg-[#090d14] p-3">
+                      <VersionArtwork version={selected} commissionId={detail.commissionId}
+                        className="h-56 max-w-full object-contain [image-rendering:pixelated]" />
+                    </div>
+                    <p className="text-xs font-medium text-black">
+                      Khi nộp, hệ thống gửi kèm một bản có watermark cho khách xem. Khách nhận bản gốc sau khi chấp nhận.
+                    </p>
                     <div>
                       <label htmlFor="designer-note" className="mb-1 block text-xs font-black uppercase tracking-wider text-black">
                         Ghi chú gửi nhân viên (không bắt buộc)
@@ -965,6 +984,7 @@ function SubmissionHistory({ submissions }: { submissions: CommissionSubmissionI
                 <p className="font-black text-black">Bản nộp #{item.versionNumber} · <span className="font-semibold text-text-muted">{SUBMISSION_LABELS[item.status] ?? item.status}</span></p>
                 {item.designerNote && <p className="break-words text-xs font-medium text-text-muted">Ghi chú: {item.designerNote}</p>}
                 {item.staffReviewNote && <p className="break-words text-xs font-bold text-amber-800">Ghi chú kiểm duyệt: {item.staffReviewNote}</p>}
+                <CustomerCopyLink url={item.watermarkedImageUrl} />
               </div>
             </li>
           ))}

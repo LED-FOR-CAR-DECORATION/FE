@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import {
   AlertCircle,
+  ArrowLeft,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Circle,
@@ -15,6 +18,7 @@ import {
   FlipHorizontal2,
   FlipVertical2,
   ImagePlus,
+  Info,
   Keyboard,
   Layers,
   LayoutGrid,
@@ -22,6 +26,7 @@ import {
   Minus,
   Move,
   PaintBucket,
+  Palette,
   Pause,
   Pen,
   Pencil,
@@ -33,14 +38,12 @@ import {
   Save,
   Scan,
   Scissors,
-  Sparkles,
   Square,
   Star,
   Store,
   Trash,
   Type,
   Undo2,
-  Wand2,
   X,
   ZoomIn,
   ZoomOut,
@@ -74,6 +77,7 @@ import {
   type PalettePreset,
 } from "../palette-storage";
 import StudioLayersPanel from "./StudioLayersPanel";
+import ReferenceImagePicker from "./ReferenceImagePicker";
 import {
   decodeGifBytesToFrames,
   encodeFramesToGifBlob,
@@ -196,8 +200,9 @@ export interface PixelArtStudioProps {
   onPublishToStore?: (payload: PixelArtExportPayload & { versionId?: number; isNewCharacter?: boolean }) => void;
   /** Legacy callback */
   onCharacterSaved?: (payload: PixelArtExportPayload) => void;
-  /** Callback tùy chọn để hủy/thu gọn Studio */
-  onCancel?: () => void;
+  /** Nút quay lại ở đầu thanh công cụ */
+  backHref?: string;
+  backLabel?: string;
   /** Ẩn nút "Đăng bày bán" (ví dụ character thuộc commission riêng của khách). */
   hideStoreActions?: boolean;
   /** Loại character (STORE hoặc COMMISSION) */
@@ -224,7 +229,8 @@ export default function PixelArtStudio({
   onSaveVersion,
   onPublishToStore,
   onCharacterSaved,
-  onCancel,
+  backHref,
+  backLabel = "Quay lại",
   hideStoreActions = false,
   characterType = "STORE",
   commissionId,
@@ -382,6 +388,7 @@ export default function PixelArtStudio({
 
   // Import Image modal state
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [referencePickerOpen, setReferencePickerOpen] = useState(false);
   const [importedImageEl, setImportedImageEl] =
     useState<HTMLImageElement | null>(null);
   const [importFit, setImportFit] = useState<ImportFitMode>("CONTAIN");
@@ -436,6 +443,27 @@ export default function PixelArtStudio({
   useEffect(() => {
     saveCharacterPalette(activeCharacterId ?? propCharacterId ?? null, paletteSwatches);
   }, [activeCharacterId, propCharacterId, paletteSwatches]);
+
+  // Menu "Thông tin" và "Nhập ảnh" trên thanh đầu trang
+  const [openMenu, setOpenMenu] = useState<"INFO" | "IMAGE" | null>(null);
+  const infoMenuRef = useRef<HTMLDivElement | null>(null);
+  const imageMenuRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!openMenu) return;
+    const menuRef = openMenu === "INFO" ? infoMenuRef : imageMenuRef;
+    const onMouseDown = (event: MouseEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) setOpenMenu(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenMenu(null);
+    };
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [openMenu]);
 
   // Close shortcuts popover when clicking outside
   useEffect(() => {
@@ -2480,6 +2508,7 @@ export default function PixelArtStudio({
 
     const trimmedName = characterName.trim();
     if (!trimmedName) {
+      setOpenMenu("INFO");
       setStatusNotice({
         type: "error",
         message: "Vui lòng nhập tên nhân vật trước khi lưu phiên bản.",
@@ -2747,6 +2776,9 @@ export default function PixelArtStudio({
             target.isContentEditable),
       );
 
+      // The picker handles its own Escape; keep drawing shortcuts off while it is open.
+      if (referencePickerOpen) return;
+
       if (importModalOpen || exportModalOpen) {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -2852,6 +2884,7 @@ export default function PixelArtStudio({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
     importModalOpen,
+    referencePickerOpen,
     exportModalOpen,
     shortcutsOpen,
     activeTool,
@@ -2874,190 +2907,230 @@ export default function PixelArtStudio({
   const primarySaveVersionNumber = shouldUpdateCurrent
     ? (currentVersionNumber ?? 1)
     : (targetVersionNumber ?? 1);
+  const versionLabel = !currentVersionNumber
+    ? "Chưa lưu v1"
+    : createNewVersionMode
+      ? `Tạo v${primarySaveVersionNumber} từ v${currentVersionNumber}`
+      : shouldUpdateCurrent
+        ? `Đang sửa v${currentVersionNumber}`
+        : `v${currentVersionNumber} đã lên Store, lưu thành v${primarySaveVersionNumber}`;
 
   return (
     <section
       aria-label="Pixel Art Studio"
       className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--ps-chrome)] text-[var(--ps-text)]"
     >
-      {/* 1. Top Document & Action Bar */}
-      <div className="ase-bar flex flex-col gap-2 px-3 py-1.5 xl:flex-row xl:items-center xl:justify-between">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex h-7 w-7 items-center justify-center rounded-[2px] border border-[#163d2c] bg-[#2d6a4f] text-white">
-            <Sparkles size={14} />
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xs font-black uppercase tracking-wider text-[#1f2a24]">
-              Aseprite Studio
-            </h2>
-            <span className="rounded-[2px] border border-[#8a948e] bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-[#1f2a24]">
-              {doc.width}×{doc.height} px
-            </span>
-            {activeCharacterId ? (
-              <span className="rounded-[2px] border border-[#2d6a4f] bg-[#dcebe2] px-2 py-0.5 text-[11px] font-bold text-[#163d2c]">
-                {createNewVersionMode && currentVersionNumber
-                  ? `Bản mới v${targetVersionNumber ?? currentVersionNumber + 1}`
-                  : currentVersionNumber
-                    ? `Đang mở v${currentVersionNumber}`
-                    : "Chưa lưu v1"}
-              </span>
-            ) : (
-              <span className="rounded-[2px] border border-[#8a948e] bg-white px-2 py-0.5 text-[11px] font-bold text-[#4b554f]">
-                Nhân vật mới
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#9aa49e] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4b554f]">
-              {isAutoSaving
-                ? "Đang tự động lưu..."
-                : hasLocalDraft
-                  ? `Tự động lưu · ${draftSavedLabel ?? "Đã lưu"}`
-                  : "Tự động lưu bật"}
-            </span>
-            {hasLocalDraft && currentVersionId && (
-              <button
-                type="button"
-                onClick={handleDiscardDraftToCommitted}
-                title={`Bỏ thay đổi nháp hiện tại và nạp lại v${currentVersionNumber}`}
-                className="ase-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-[#1f2a24]"
-              >
-                <RotateCcw size={12} />
-                Khôi phục v{currentVersionNumber}
-              </button>
-            )}
-          </div>
+      {/* 1. Document & action bar */}
+      <div className="ase-bar flex flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          {backHref && (
+            <Link href={backHref} className="ase-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold text-[#1f2a24]">
+              <ArrowLeft size={14} /> {backLabel}
+            </Link>
+          )}
+          <h1 className="max-w-64 truncate text-sm font-black text-[#1f2a24]" title={characterName}>
+            {characterName || "Nhân vật mới"}
+          </h1>
+          <span className="font-mono text-[11px] font-bold text-[#4b554f]">
+            {doc.width}×{doc.height}
+          </span>
+          <span className="rounded-[2px] border border-[#2d6a4f] bg-[#dcebe2] px-2 py-0.5 text-[11px] font-bold text-[#163d2c]">
+            {versionLabel}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#9aa49e] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#4b554f]">
+            {isAutoSaving
+              ? "Đang tự động lưu..."
+              : hasLocalDraft
+                ? `Tự động lưu · ${draftSavedLabel ?? "Đã lưu"}`
+                : "Tự động lưu bật"}
+          </span>
+          {hasLocalDraft && currentVersionId && (
+            <button
+              type="button"
+              onClick={handleDiscardDraftToCommitted}
+              title={`Bỏ thay đổi nháp hiện tại và nạp lại v${currentVersionNumber}`}
+              className="ase-btn inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold text-[#1f2a24]"
+            >
+              <RotateCcw size={12} />
+              Khôi phục v{currentVersionNumber}
+            </button>
+          )}
         </div>
 
-        {/* Metadata Inputs & File Actions */}
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
-          <input
-            type="text"
-            value={characterName}
-            onChange={(e) => {
-              userDirtyRef.current = true;
-              setCharacterName(e.target.value);
-            }}
-            maxLength={255}
-            placeholder="Tên nhân vật (VD: Cyber Cat)..."
-            aria-label="Tên nhân vật"
-            className="ase-input w-full px-2.5 py-1.5 text-xs font-semibold sm:w-44"
-          />
-
-          <input
-            type="text"
-            value={description}
-            onChange={(e) => {
-              userDirtyRef.current = true;
-              setDescription(e.target.value);
-            }}
-            maxLength={255}
-            placeholder="Mô tả ngắn..."
-            aria-label="Mô tả nhân vật"
-            className="ase-input w-full px-2.5 py-1.5 text-xs sm:w-40"
-          />
-
-          <select
-            value={sizeKey}
-            disabled={Boolean(lockedMatrixSize)}
-            title={
-              lockedMatrixSize
-                ? `Kích thước bản vẽ đã khóa cố định ở mức ${lockedMatrixSize}`
-                : "Chọn kích thước bản vẽ"
-            }
-            onChange={(e) =>
-              handleSizePresetChange(e.target.value as "32x32" | "64x32" | "64x64")
-            }
-            aria-label="Kích thước bảng vẽ"
-            className="ase-input cursor-pointer px-2 py-1.5 text-xs font-bold disabled:cursor-not-allowed disabled:bg-[#e1e6e3] disabled:text-[#6b756f]"
-          >
-            {CANVAS_SIZE_OPTIONS.map((opt) => (
-              <option key={opt.key} value={opt.key}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            <input
-              ref={importInputRef}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => {
-                handleImportFileChosen(e.target.files?.[0]);
-                e.target.value = "";
-              }}
-            />
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div ref={infoMenuRef} className="relative">
             <button
               type="button"
-              onClick={() => importInputRef.current?.click()}
+              aria-expanded={openMenu === "INFO"}
+              aria-pressed={openMenu === "INFO"}
+              onClick={() => setOpenMenu((menu) => (menu === "INFO" ? null : "INFO"))}
               className="ase-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold"
             >
-              <ImagePlus size={14} />
-              Nhập ảnh
+              <Info size={14} /> Thông tin
             </button>
+            {openMenu === "INFO" && (
+              <div role="dialog" aria-label="Thông tin nhân vật" className="ase-panel absolute right-0 top-full z-40 mt-1.5 w-72 space-y-2.5 p-3 text-xs font-bold text-[#4b554f] shadow-xl">
+                <label className="block space-y-1">
+                  <span>Tên nhân vật</span>
+                  <input
+                    type="text"
+                    value={characterName}
+                    onChange={(e) => {
+                      userDirtyRef.current = true;
+                      setCharacterName(e.target.value);
+                    }}
+                    maxLength={255}
+                    placeholder="Tên nhân vật (VD: Cyber Cat)..."
+                    aria-label="Tên nhân vật"
+                    className="ase-input w-full px-2.5 py-1.5 text-xs font-semibold"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span>Mô tả</span>
+                  <input
+                    type="text"
+                    value={description}
+                    onChange={(e) => {
+                      userDirtyRef.current = true;
+                      setDescription(e.target.value);
+                    }}
+                    maxLength={255}
+                    placeholder="Mô tả ngắn..."
+                    aria-label="Mô tả nhân vật"
+                    className="ase-input w-full px-2.5 py-1.5 text-xs"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span>Kích thước bảng vẽ</span>
+                  <select
+                    value={sizeKey}
+                    disabled={Boolean(lockedMatrixSize)}
+                    title={
+                      lockedMatrixSize
+                        ? `Kích thước bản vẽ đã khóa cố định ở mức ${lockedMatrixSize}`
+                        : "Chọn kích thước bản vẽ"
+                    }
+                    onChange={(e) =>
+                      handleSizePresetChange(e.target.value as "32x32" | "64x32" | "64x64")
+                    }
+                    aria-label="Kích thước bảng vẽ"
+                    className="ase-input w-full cursor-pointer px-2 py-1.5 text-xs font-bold disabled:cursor-not-allowed disabled:bg-[#e1e6e3] disabled:text-[#6b756f]"
+                  >
+                    {CANVAS_SIZE_OPTIONS.map((opt) => (
+                      <option key={opt.key} value={opt.key}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {commissionId && (
+                  <p className="font-medium">
+                    Thuộc yêu cầu thiết kế #{commissionId}. Lưu phiên bản xong, quay lại yêu cầu để chọn bản nộp duyệt.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
 
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(e) => {
+              handleImportFileChosen(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <div ref={imageMenuRef} className="relative">
             <button
               type="button"
-              onClick={() => {
-                setExportFormat(frames.length > 1 ? "GIF" : "PNG");
-                setExportModalOpen(true);
-              }}
-              className="ase-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold"
-            >
-              <Download size={14} />
-              Xuất file
-            </button>
-
-            <button
-              type="button"
+              aria-expanded={commissionId ? openMenu === "IMAGE" : undefined}
               onClick={() =>
-                void performSaveFlow(shouldUpdateCurrent ? "UPDATE_CURRENT" : "NEW_VERSION")
+                commissionId
+                  ? setOpenMenu((menu) => (menu === "IMAGE" ? null : "IMAGE"))
+                  : importInputRef.current?.click()
               }
+              className="ase-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold"
+            >
+              <ImagePlus size={14} /> Nhập ảnh
+              {commissionId && <ChevronDown size={13} />}
+            </button>
+            {openMenu === "IMAGE" && (
+              <div className="ase-panel absolute right-0 top-full z-40 mt-1.5 flex w-52 flex-col gap-1 p-1.5 shadow-xl">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    setReferencePickerOpen(true);
+                  }}
+                  className="ase-btn px-2.5 py-2 text-left text-xs font-bold"
+                >
+                  Ảnh khách gửi
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    importInputRef.current?.click();
+                  }}
+                  className="ase-btn px-2.5 py-2 text-left text-xs font-bold"
+                >
+                  Ảnh từ máy
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setExportFormat(frames.length > 1 ? "GIF" : "PNG");
+              setExportModalOpen(true);
+            }}
+            className="ase-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold"
+          >
+            <Download size={14} />
+            Xuất file
+          </button>
+
+          <button
+            type="button"
+            onClick={() =>
+              void performSaveFlow(shouldUpdateCurrent ? "UPDATE_CURRENT" : "NEW_VERSION")
+            }
+            disabled={isSaving || isInheriting}
+            title={
+              shouldUpdateCurrent
+                ? `Lưu bản vẽ hiện tại vào v${primarySaveVersionNumber}`
+                : `Lưu bản vẽ thành phiên bản hoàn thiện v${primarySaveVersionNumber}`
+            }
+            className="ase-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold disabled:cursor-wait"
+          >
+            {isSaving ? (
+              <Loader2 size={14} className="animate-spin" />
+            ) : (
+              <Save size={14} />
+            )}
+            Lưu v{primarySaveVersionNumber}
+          </button>
+
+          {!effectiveHideStoreActions && Boolean(onPublishToStore) && (
+            <button
+              type="button"
+              onClick={() => void performSaveFlow("PUBLISH")}
               disabled={isSaving || isInheriting}
-              title={
-                shouldUpdateCurrent
-                  ? `Lưu bản vẽ hiện tại vào v${primarySaveVersionNumber}`
-                  : `Lưu bản vẽ thành phiên bản hoàn thiện v${primarySaveVersionNumber}`
-              }
+              title="Chốt phiên bản và tự động tạo niêm yết Cửa hàng ở trạng thái CHƯA CÔNG KHAI (Chờ Manager phê duyệt)"
               className="ase-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold disabled:cursor-wait"
             >
               {isSaving ? (
                 <Loader2 size={14} className="animate-spin" />
               ) : (
-                <Save size={14} />
+                <Store size={14} />
               )}
-              Lưu v{primarySaveVersionNumber}
+              Đăng bày bán
             </button>
-
-            {!effectiveHideStoreActions && Boolean(onPublishToStore) && (
-              <button
-                type="button"
-                onClick={() => void performSaveFlow("PUBLISH")}
-                disabled={isSaving || isInheriting}
-                title="Chốt phiên bản và tự động tạo niêm yết Cửa hàng ở trạng thái CHƯA CÔNG KHAI (Chờ Manager phê duyệt)"
-                className="ase-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold disabled:cursor-wait"
-              >
-                {isSaving ? (
-                  <Loader2 size={14} className="animate-spin" />
-                ) : (
-                  <Store size={14} />
-                )}
-                Đăng bày bán
-              </button>
-            )}
-
-            {onCancel && (
-              <button
-                type="button"
-                onClick={onCancel}
-                disabled={isSaving}
-                className="ase-btn inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold"
-              >
-                <X size={14} />
-                Đóng
-              </button>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
@@ -3499,7 +3572,7 @@ export default function PixelArtStudio({
                         title="Trích bảng màu từ tất cả frame của nhân vật hiện tại"
                         className="ase-btn inline-flex shrink-0 items-center gap-1 px-2 py-1 text-[10px] font-bold"
                       >
-                        <Wand2 size={10} /> Trích
+                        Trích
                       </button>
                     </div>
 
@@ -4345,6 +4418,17 @@ export default function PixelArtStudio({
           </aside>
         </div>
       </div>
+
+      {referencePickerOpen && commissionId && (
+        <ReferenceImagePicker
+          commissionId={commissionId}
+          onClose={() => setReferencePickerOpen(false)}
+          onPick={(file) => {
+            setReferencePickerOpen(false);
+            void handleImportFileChosen(file);
+          }}
+        />
+      )}
 
       {/* Import Image Modal (Aseprite Pixel-Bevel Dialog) */}
       {importModalOpen && (

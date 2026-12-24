@@ -47,6 +47,8 @@ type ProductItemWithPlan = ProductItem & {
   stockQuantity?: number | null;
   subscriptionDetails?: ProductDetailResponse["subscriptionDetails"];
   ledDetails?: ProductDetailResponse["ledDetails"];
+  characterDetails?: ProductDetailResponse["characterDetails"];
+  bundleDetails?: ProductDetailResponse["bundleDetails"];
 };
 
 type ProductDetailWithStock = ProductDetailResponse & {
@@ -86,6 +88,8 @@ export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProdu
         ? { stockQuantity: item.ledDetails.stockQuantity }
         : {}),
     ...(item.ledDetails ? { ledDetails: item.ledDetails } : {}),
+    ...(item.characterDetails ? { characterDetails: item.characterDetails } : {}),
+    ...(item.bundleDetails ? { bundleDetails: item.bundleDetails } : {}),
     ...(item.subscriptionDetails ? { subscriptionDetails: item.subscriptionDetails } : {}),
   };
 }

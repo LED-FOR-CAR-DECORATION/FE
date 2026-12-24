@@ -8,7 +8,6 @@ import {
   ExternalLink,
   ImagePlus,
   Send,
-  Sparkles,
   X,
   ZoomIn,
 } from "lucide-react";
@@ -186,7 +185,8 @@ export default function CommissionMediaManager({
       result.push({
         id: `sub-${sub.submissionId}`,
         url: sub.imageUrl,
-        category: isSent ? "SENT_TO_CUSTOMER" : "DESIGNER_DRAFT",
+        // Khách chỉ nhận bản gốc sau khi chấp nhận; trước đó họ xem bản có watermark bên dưới.
+        category: isSent && (sub.status === "CUSTOMER_ACCEPTED" || !sub.watermarkedImageUrl) ? "SENT_TO_CUSTOMER" : "DESIGNER_DRAFT",
         title: `Bản vẽ v${sub.versionNumber}`,
         badgeText: badge.label,
         badgeClassName: badge.className,
@@ -194,6 +194,20 @@ export default function CommissionMediaManager({
         note: sub.staffReviewNote || sub.designerNote || null,
         createdAt: sub.deliveredAt || sub.reviewedAt || sub.createdAt || null,
       });
+      if (sub.watermarkedImageUrl) {
+        if (isSent) sentUrlsSeen.add(sub.watermarkedImageUrl);
+        result.push({
+          id: `sub-${sub.submissionId}-watermark`,
+          url: sub.watermarkedImageUrl,
+          category: isSent ? "SENT_TO_CUSTOMER" : "DESIGNER_DRAFT",
+          title: `Bản vẽ v${sub.versionNumber} (có watermark)`,
+          badgeText: isSent ? "Khách xem bản này" : badge.label,
+          badgeClassName: badge.className,
+          subtitle: sub.designerName ? `Họa sĩ: ${sub.designerName}` : null,
+          note: null,
+          createdAt: sub.deliveredAt || sub.reviewedAt || sub.createdAt || null,
+        });
+      }
     }
 
     // 2. Chat messages (DELIVERABLE_CARD & IMAGE)
@@ -358,7 +372,6 @@ export default function CommissionMediaManager({
               onChange={(event) => setPixelated(event.target.checked)}
               className="h-3.5 w-3.5 accent-black"
             />
-            <Sparkles className="h-3.5 w-3.5 text-primary-ink" />
             Pixel sắc nét
           </label>
         </div>

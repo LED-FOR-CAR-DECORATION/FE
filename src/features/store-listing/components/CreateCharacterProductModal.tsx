@@ -11,9 +11,7 @@ import {
   Loader2,
   Palette,
   RefreshCw,
-  Rocket,
   Search,
-  Sparkles,
   Upload,
 } from "lucide-react";
 import StoreModal from "./StoreModal";
@@ -359,12 +357,10 @@ export default function CreateCharacterProductModal({
               </>
             ) : publishImmediately ? (
               <>
-                <Rocket size={16} aria-hidden="true" />
                 Tạo &amp; Mở bán ngay
               </>
             ) : (
               <>
-                <Sparkles size={16} aria-hidden="true" />
                 Tạo sản phẩm (Chưa mở bán)
               </>
             )}
@@ -558,7 +554,6 @@ export default function CreateCharacterProductModal({
           <div className="space-y-4 lg:col-span-7">
             <div className="border-2 border-black bg-white p-4 shadow-[2px_2px_0_0_#000]">
               <label className="mb-3 flex items-center gap-2 border-b-2 border-black pb-2 text-xs font-black uppercase tracking-wider text-black">
-                <Sparkles size={15} className="text-primary-ink" aria-hidden="true" />
                 3. Thông Tin Sản Phẩm Cửa Hàng
               </label>
 

@@ -29,7 +29,7 @@ export class SystemMonitoringService {
             errors: {
                 400: `Bad Request: invalid window, sort or limit`,
                 401: `Unauthorized: missing, expired, or invalid JWT authentication token`,
-                403: `Forbidden: caller is not an ADMIN (BR-GEN-22)`,
+                403: `Forbidden: caller is not an ADMIN`,
                 500: `Internal server error`,
             },
         });
@@ -53,7 +53,7 @@ export class SystemMonitoringService {
             errors: {
                 400: `Bad Request: missing or malformed parameters (VALIDATION_FAILED), or a range that is reversed, older than 30 days, in the future or would produce more than 1,500 points (INVALID_METRICS_RANGE)`,
                 401: `Unauthorized: missing, expired, or invalid JWT authentication token`,
-                403: `Forbidden: caller is not an ADMIN (BR-GEN-22)`,
+                403: `Forbidden: caller is not an ADMIN`,
                 500: `Internal server error`,
             },
         });

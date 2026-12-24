@@ -1,5 +1,6 @@
 "use client";
 
+import { revisionQuotaLabel } from "@/features/commission/designerFacts";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { CircleDollarSign, FileText, Images, MessageSquare } from "lucide-react";
@@ -18,6 +19,8 @@ const UNRELEASED_LABELS: Record<string, string> = {
   PENDING_STAFF_REVIEW: "Chờ nhân viên duyệt",
   STAFF_REJECTED: "Nhân viên từ chối",
 };
+
+const TERMINAL_STATUSES = new Set(["COMPLETED", "CANCELLED", "EXPIRED"]);
 
 type Sheet = "request" | "price" | "references";
 
@@ -40,7 +43,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
   historyLoaded: boolean;
   readable: boolean;
   cardCtx: CardContext;
-  /** Khối thao tác của staff (duyệt bản nháp, tạo phiếu sửa). */
+  /** Khối thao tác của staff (phân công họa sĩ, duyệt bản nháp, tạo phiếu sửa). */
   staffActions?: ReactNode;
   onShowInChat: (messageId: number) => void;
 }) {
@@ -57,8 +60,9 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
   const waiting = progress.filter((entry) => entry.needsCustomer);
   const unreleased = viewer === "STAFF" ? info.deliveredPreviews.filter((item) => item.status in UNRELEASED_LABELS) : [];
   const references = info.attachments.filter((item) => isHttpUrl(item.imageUrl));
-  const deadline = formatDateTime(info.slaDueAt);
-  const staffHasWork = info.status === "INTERNAL_REVIEW" || info.status === "PREVIEW_DELIVERED";
+  // Hạn bàn giao chỉ còn ý nghĩa khi commission đang chạy; đã xong/hủy/hết hạn thì ẩn để không gây hiểu nhầm.
+  const deadline = TERMINAL_STATUSES.has(info.status) ? null : formatDateTime(info.slaDueAt);
+  const staffHasWork = info.status === "PAID" || info.status === "INTERNAL_REVIEW" || info.status === "PREVIEW_DELIVERED";
   const completedForCustomer = viewer === "CUSTOMER" && info.status === "COMPLETED";
 
   return (
@@ -66,14 +70,14 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
       <header className="space-y-3 border-2 border-black bg-white p-3 shadow-[3px_3px_0_0_#000]">
         <div>
           <h2 className="break-words text-base font-black uppercase text-black">{info.title}</h2>
-          <span className="mt-1.5 inline-block border border-black bg-primary/15 px-2 py-0.5 text-[11px] font-black uppercase text-primary-ink">
+          <span className="mt-1.5 inline-block max-w-full break-words border border-black bg-primary/15 px-2 py-0.5 text-[11px] font-black uppercase leading-snug text-primary-ink">
             {commissionStatusLabel(info.status)}
           </span>
         </div>
         {(deadline || typeof info.maxRevisions === "number") && (
           <dl className="space-y-1">
             {deadline && <Row label="Hạn bàn giao" value={deadline} />}
-            {typeof info.maxRevisions === "number" && <Row label="Lượt chỉnh sửa" value={`${info.revisionsUsed ?? 0}/${info.maxRevisions}`} />}
+            {typeof info.maxRevisions === "number" && <Row label="Lượt chỉnh sửa" value={revisionQuotaLabel(info.revisionsUsed, info.maxRevisions, info.lateBonusRevisions)} />}
           </dl>
         )}
         <div className="grid grid-cols-3 gap-2">
@@ -154,6 +158,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
               ["Kích thước LED", info.targetMatrixDimensions],
               ["Nhân viên phụ trách", info.assignedStaffName],
               ["Họa sĩ", viewer === "STAFF" ? info.assignedDesignerName : undefined],
+              ["Tiêu chí phân công", viewer === "STAFF" ? info.criteria?.map((item) => item.name).join(", ") : undefined],
               ["Ngày tạo", formatDateTime(info.createdAt)],
             ]} />
             <div>
@@ -173,7 +178,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
               ["Giá ban đầu", typeof info.initialPrice === "number" ? formatPrice(info.initialPrice) : undefined],
               ["Phí bổ sung", info.extraRevisionFee ? formatPrice(info.extraRevisionFee) : undefined],
               ["Tổng", typeof info.totalPrice === "number" ? formatPrice(info.totalPrice) : undefined],
-              ["Lượt chỉnh sửa", typeof info.maxRevisions === "number" ? `${info.revisionsUsed ?? 0}/${info.maxRevisions}` : undefined],
+              ["Lượt chỉnh sửa", typeof info.maxRevisions === "number" ? revisionQuotaLabel(info.revisionsUsed, info.maxRevisions, info.lateBonusRevisions) : undefined],
             ]} />
           </div>
         </StoreModal>
@@ -253,9 +258,9 @@ function SheetButton({ icon, label, onClick, disabled = false }: { icon: ReactNo
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-3">
-      <dt className="font-semibold text-text-muted">{label}</dt>
-      <dd className="text-right font-black text-black">{value}</dd>
+    <div className="flex items-baseline justify-between gap-3">
+      <dt className="shrink-0 font-semibold text-text-muted">{label}</dt>
+      <dd className="min-w-0 break-words text-right font-black text-black">{value}</dd>
     </div>
   );
 }

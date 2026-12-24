@@ -1,7 +1,8 @@
 "use client";
 
 import NeoDialog from "@/components/ui/NeoDialog";
-import { TIER_LABEL, type MemberTier } from "../tier";
+import type { MemberTier } from "../tier";
+import { useTierLook } from "../useTierLook";
 import MemberAvatar from "./MemberAvatar";
 import { initialOf } from "./MemberHero";
 import TierBackdrop from "./TierBackdrop";
@@ -17,9 +18,10 @@ interface TierPreviewDialogProps {
 
 export default function TierPreviewDialog({ tier, planName, userName, onClose }: TierPreviewDialogProps) {
   const name = userName?.trim() || "Tên của bạn";
+  const look = useTierLook();
   return (
     <NeoDialog
-      title={`Trang trí bậc ${TIER_LABEL[tier]}`}
+      title={`Trang trí bậc ${look.label(tier)}`}
       description={`Bạn sẽ nhận được khi kích hoạt ${planName}. Nếu đang có gói bậc cao hơn, bạn vẫn giữ trang trí bậc cao hơn.`}
       onClose={onClose}
     >

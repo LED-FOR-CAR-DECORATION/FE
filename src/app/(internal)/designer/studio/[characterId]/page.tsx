@@ -4,7 +4,7 @@ import { fetchCharacterWithVersionsCached } from "@/features/designer/designer-c
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Grid, Loader2, Sparkles } from "lucide-react";
+import { ArrowLeft, Loader2 } from "lucide-react";
 import PixelArtStudio from "@/features/designer/components/PixelArtStudio";
 import { linkedCommissionId } from "@/features/designer/commission-link";
 import { recordRecentCharacterAccess } from "@/features/designer/studio-draft";
@@ -150,68 +150,6 @@ export default function DesignerCharacterStudioPage() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      {/* Studio document bar */}
-      <div className="ase-bar flex flex-wrap items-center justify-between gap-3 px-3 py-1.5">
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            href={backHref}
-            className="ase-btn inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold text-[#1f2a24]"
-          >
-            <ArrowLeft size={14} /> {commissionId ? `Về yêu cầu #${commissionId}` : "Về nhân vật cửa hàng"}
-          </Link>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-[13px] font-black uppercase tracking-tight text-[#1f2a24]">
-                {character.characterName}
-              </h1>
-              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#163d2c] bg-[#2d6a4f] px-2 py-0.5 font-mono text-[11px] font-bold text-white">
-                <Grid size={11} /> {lockedMatrixSize}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 text-[11px] font-bold ${
-                  isCommissionCharacter
-                    ? "border-amber-400 bg-amber-100 text-amber-900"
-                    : "border-sky-400 bg-sky-100 text-sky-900"
-                }`}
-              >
-                {isCommissionCharacter
-                  ? commissionId
-                    ? `Yêu cầu thiết kế #${commissionId}`
-                    : "Loại: Yêu cầu thiết kế"
-                  : "Loại: Bán Store"}
-              </span>
-              <span className="inline-flex items-center gap-1 rounded-[2px] border border-[#2d6a4f] bg-[#dcebe2] px-2 py-0.5 text-[11px] font-bold text-[#163d2c]">
-                <Sparkles size={11} />
-                {isCreateNewVersionMode && currentVersionNumber
-                  ? `Tạo phiên bản mới v${nextVersionNumber} (từ v${currentVersionNumber})`
-                  : currentVersionNumber
-                    ? currentVersionListedOnStore
-                      ? `v${currentVersionNumber} (Đã lên Store) → Lưu mới v${nextVersionNumber}`
-                      : `Đang chỉnh sửa v${currentVersionNumber}`
-                    : "Chưa có phiên bản · Bản nháp v1"}
-              </span>
-            </div>
-            <p className="mt-0.5 text-[11px] text-[#4b554f]">
-              {isCreateNewVersionMode && currentVersionNumber
-                ? `Đang phác thảo phiên bản mới v${nextVersionNumber} từ v${currentVersionNumber}. Tự động lưu nháp liên tục; bấm "Lưu v${nextVersionNumber}" khi hoàn thành.`
-                : currentVersionNumber
-                  ? currentVersionListedOnStore
-                    ? `v${currentVersionNumber} đã niêm yết trên Store nên được bảo vệ. Tự động lưu nháp khi vẽ và bấm "Lưu v${nextVersionNumber}" khi hoàn thành.`
-                    : `Đang chỉnh sửa v${currentVersionNumber}. Tự động lưu nháp liên tục như Word; bấm "Lưu v${currentVersionNumber}" để cập nhật bản vẽ.`
-                  : `Nhân vật chưa có phiên bản hoàn thiện — tự động lưu nháp khi vẽ trên khung ${lockedMatrixSize} và bấm "Lưu v1" khi hoàn thành.`}
-            </p>
-          </div>
-        </div>
-        {commissionId && (
-          <p className="max-w-sm text-[11px] text-[#4b554f]">
-            Nhân vật của <strong className="text-[#1f2a24]">Yêu cầu thiết kế #{commissionId}</strong>. Lưu bao nhiêu phiên bản tùy ý,
-            rồi{" "}
-            <Link href={backHref} className="font-bold text-[#2d6a4f] underline">quay lại yêu cầu thiết kế</Link> để chọn phiên bản nộp duyệt.
-          </p>
-        )}
-      </div>
-
-      {/* Pixel Art Studio Canvas */}
       <PixelArtStudio
         key={`${character.characterId}-${lockedMatrixSize}-${currentVersionId ?? 0}-${isCreateNewVersionMode ? "new" : "edit"}`}
         characterId={character.characterId}
@@ -237,9 +175,8 @@ export default function DesignerCharacterStudioPage() {
             );
           }
         }}
-        onCancel={() => {
-          router.push(backHref);
-        }}
+        backHref={backHref}
+        backLabel={commissionId ? `Về yêu cầu #${commissionId}` : "Về nhân vật cửa hàng"}
       />
     </div>
   );

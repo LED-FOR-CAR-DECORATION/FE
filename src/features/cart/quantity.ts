@@ -4,7 +4,7 @@ import type { CartItem, ProductDefinition } from "@/features/cart/types";
 export function bundleIncludesCharacter(product: Pick<ProductDefinition, "bundleDetails" | "components">): boolean {
   return Boolean(
     product.bundleDetails?.items?.some((item) => String(item.itemType ?? "").toUpperCase() === "CHARACTER") ||
-      product.components?.some((component) => component.productType === "CHARACTER"),
+    product.components?.some((component) => component.productType === "CHARACTER"),
   );
 }
 

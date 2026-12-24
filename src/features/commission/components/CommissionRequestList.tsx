@@ -14,7 +14,6 @@ import {
   Plus,
   QrCode,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import { CustomerCommissionsService } from "@/api_client/services/CustomerCommissionsService";
 import { CustomerCommissionFilterRequest } from "@/api_client/models/CustomerCommissionFilterRequest";
@@ -157,7 +156,6 @@ export default function CommissionRequestList() {
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
         <div className="flex items-center gap-2.5">
-          <Sparkles size={24} className="shrink-0 text-primary-ink" />
           <div>
             <h1 id="commission-list-heading" className="text-xl font-black uppercase tracking-tight sm:text-2xl">
               Yêu cầu thiết kế riêng
@@ -427,7 +425,6 @@ function ServerCommissionRequests() {
         </div>
       ) : isEmpty ? (
         <div className="neo-box-no-hover flex flex-1 flex-col items-center justify-center bg-white p-10 text-center">
-          <Sparkles size={40} className="mx-auto mb-3 text-primary-ink" />
           <p className="text-base font-black uppercase text-black">
             {activeTab === "ALL"
               ? "Bạn chưa có yêu cầu thiết kế riêng nào"

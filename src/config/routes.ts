@@ -21,6 +21,7 @@ export const ROUTES = {
 
   about: "/about",
   contact: "/contact",
+  guide: "/guide",
   privacy: "/privacy",
   shippingReturns: "/shipping-returns",
   support: "/support",
@@ -52,6 +53,7 @@ export const ROUTES = {
     characterOrders: "/manager/character-orders",
     commissions: "/manager/commissions",
     commissionPricing: "/manager/commissions/pricing",
+    designCriteria: "/manager/commissions/criteria",
   },
   designer: {
     root: "/designer",
@@ -59,6 +61,7 @@ export const ROUTES = {
     publish: "/designer/publish",
     commissions: "/designer/commissions",
     studio: "/designer/studio",
+    skills: "/designer/skills",
   },
   admin: {
     root: "/admin",

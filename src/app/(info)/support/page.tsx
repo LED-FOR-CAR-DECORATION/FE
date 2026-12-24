@@ -19,6 +19,20 @@ const FAQ: { q: string; a: ReactNode }[] = [
 export default function SupportPage() {
   return (
     <InfoPage title="Hỗ trợ kỹ thuật" currentHref={ROUTES.support} intro="Giải đáp nhanh các vấn đề thường gặp. Không tìm thấy câu trả lời? Liên hệ đội ngũ hỗ trợ.">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-black bg-[#e9f5ed] p-4 shadow-[3px_3px_0_#000]">
+        <div>
+          <p className="text-sm font-black uppercase text-black">Mới dùng Lumintra lần đầu?</p>
+          <p className="mt-0.5 text-xs font-medium text-[#26352f]">
+            Xem hướng dẫn từng bước cho 5 luồng: Mua hàng, Kết nối App &amp; LED, Thiết kế riêng, Gói hội viên và Bảo hành.
+          </p>
+        </div>
+        <Link
+          href={ROUTES.guide}
+          className="btn-primary inline-flex shrink-0 items-center px-4 py-2 text-xs font-black uppercase shadow-[2px_2px_0_0_#000]"
+        >
+          Mở hướng dẫn sử dụng →
+        </Link>
+      </div>
       <InfoSection title="Câu hỏi thường gặp">
         <div className="space-y-3">
           {FAQ.map(({ q, a }) => (

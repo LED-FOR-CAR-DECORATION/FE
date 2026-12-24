@@ -60,11 +60,11 @@ export default function StudioLayersPanel({
 
   return (
     <div className="ase-panel">
-      <div className="ase-panel-head flex items-center justify-between px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wide">
+      <div className="ase-panel-head px-2.5 py-1.5 text-[11px] font-black uppercase tracking-wide">
         <span className="inline-flex items-center gap-1">
           <Layers size={12} /> Layers ({layers.length})
         </span>
-        <div className="flex items-center gap-0.5">
+        <div className="mt-1.5 grid grid-cols-6 gap-1 [&>button]:flex [&>button]:h-7 [&>button]:items-center [&>button]:justify-center">
           <button
             type="button"
             onClick={onAddLayer}
@@ -72,7 +72,7 @@ export default function StudioLayersPanel({
             aria-label="Thêm layer mới"
             className="ase-btn p-1"
           >
-            <Plus size={11} />
+            <Plus size={14} />
           </button>
           <button
             type="button"
@@ -81,7 +81,7 @@ export default function StudioLayersPanel({
             aria-label="Nhân bản layer hiện tại"
             className="ase-btn p-1"
           >
-            <CopyPlus size={11} />
+            <CopyPlus size={14} />
           </button>
           <button
             type="button"
@@ -91,7 +91,7 @@ export default function StudioLayersPanel({
             aria-label="Đưa layer lên trên"
             className="ase-btn p-1"
           >
-            <ChevronUp size={11} />
+            <ChevronUp size={14} />
           </button>
           <button
             type="button"
@@ -101,7 +101,7 @@ export default function StudioLayersPanel({
             aria-label="Đưa layer xuống dưới"
             className="ase-btn p-1"
           >
-            <ChevronDown size={11} />
+            <ChevronDown size={14} />
           </button>
           <button
             type="button"
@@ -111,7 +111,7 @@ export default function StudioLayersPanel({
             aria-label="Gộp xuống layer bên dưới"
             className="ase-btn p-1"
           >
-            <Merge size={11} />
+            <Merge size={14} />
           </button>
           <button
             type="button"
@@ -121,12 +121,12 @@ export default function StudioLayersPanel({
             aria-label="Xóa layer hiện tại"
             className="ase-btn p-1 text-red-700"
           >
-            <Trash2 size={11} />
+            <Trash2 size={14} />
           </button>
         </div>
       </div>
 
-      <div className="max-h-[128px] space-y-1 overflow-y-auto p-1.5">
+      <div className="max-h-[176px] space-y-1 overflow-y-auto p-1.5">
         {layers.map((layer) => {
           const isSelected = layer.id === activeLayer?.id;
           const isRenaming = renamingId === layer.id;

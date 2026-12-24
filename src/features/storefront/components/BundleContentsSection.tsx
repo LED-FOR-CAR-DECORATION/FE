@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, Check, Cpu, Monitor, Package, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Cpu, Monitor, Package } from "lucide-react";
 import type { BundleDetail, BundleItemDetail } from "@/api_client";
 import type { CustomerGalleryItem } from "@/lib/api/customerCharacters";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
@@ -97,7 +97,7 @@ export function BundleContentsSection({
             id="bundle-contents-heading"
             className="text-sm font-black uppercase tracking-wider text-black sm:text-base"
           >
-            Sản phẩm có trong gói Bundle
+            Sản phẩm có trong Bundle
           </h2>
           <span className="border-2 border-black bg-primary/25 px-2.5 py-0.5 text-[11px] font-black uppercase text-black shadow-[1px_1px_0_0_#000] tabular-nums">
             {items.length} sản phẩm ({totalUnits} món)
@@ -111,12 +111,10 @@ export function BundleContentsSection({
 
         {!isFullyOwned && ownedDeduction > 0 ? (
           <span className="inline-flex items-center gap-1.5 border-2 border-black bg-emerald-300 px-3 py-1 text-xs font-black uppercase text-black shadow-[2px_2px_0_0_#000] tabular-nums">
-            <Sparkles size={13} className="shrink-0 text-black" aria-hidden />
             Đã trừ {formatPrice(ownedDeduction)} sản phẩm sở hữu
           </span>
         ) : savedAmount > 0 ? (
           <span className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fef08a] px-3 py-1 text-xs font-black uppercase text-black shadow-[2px_2px_0_0_#000] tabular-nums">
-            <Sparkles size={13} className="shrink-0 text-black" aria-hidden />
             Tiết kiệm {formatPrice(savedAmount)}
             {bundleDiscountPercent > 0 ? ` (-${bundleDiscountPercent}%)` : ""}
           </span>
@@ -142,18 +140,16 @@ export function BundleContentsSection({
           return (
             <article
               key={`${item.itemType}-${item.modelId ?? item.versionId ?? idx}`}
-              className={`flex flex-col justify-between border-2 border-black shadow-[3px_3px_0_0_#000] transition-transform hover:-translate-y-0.5 ${
-                isOwnedChar ? "bg-emerald-50/40" : "bg-white"
-              }`}
+              className={`flex flex-col justify-between border-2 border-black shadow-[3px_3px_0_0_#000] transition-transform hover:-translate-y-0.5 ${isOwnedChar ? "bg-emerald-50/40" : "bg-white"
+                }`}
             >
               <div>
                 {/* Preview */}
                 <div className="relative aspect-[4/3] overflow-hidden border-b-2 border-black bg-gray-50">
                   <BundleItemThumbnail src={previewSrc} alt={name} isLed={isLed} />
                   <span
-                    className={`absolute left-2.5 top-2.5 border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${
-                      isLed ? "bg-[#fef08a]" : "bg-[#bae6fd]"
-                    }`}
+                    className={`absolute left-2.5 top-2.5 border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${isLed ? "bg-[#fef08a]" : "bg-[#bae6fd]"
+                      }`}
                   >
                     {isLed ? "Tấm LED" : "Nhân vật"}
                   </span>
@@ -170,7 +166,7 @@ export function BundleContentsSection({
 
                 {/* Metadata */}
                 <div className="p-3.5">
-                  <h3 className="line-clamp-2 text-sm font-black uppercase leading-snug text-black">
+                  <h3 className="line-clamp-2 pt-0.5 text-sm font-black uppercase leading-snug text-black">
                     {name}
                   </h3>
 
@@ -184,11 +180,10 @@ export function BundleContentsSection({
                         )}
                         {item.stockQuantity != null && (
                           <span
-                            className={`border px-1.5 py-0.5 font-black ${
-                              item.stockQuantity > 0
-                                ? "border-emerald-700/40 bg-emerald-50 text-emerald-900"
-                                : "border-red-700/40 bg-red-50 text-red-700"
-                            }`}
+                            className={`border px-1.5 py-0.5 font-black ${item.stockQuantity > 0
+                              ? "border-emerald-700/40 bg-emerald-50 text-emerald-900"
+                              : "border-red-700/40 bg-red-50 text-red-700"
+                              }`}
                           >
                             {item.stockQuantity > 0
                               ? `Tồn kho: ${item.stockQuantity}`
@@ -271,9 +266,8 @@ export function BundleContentsSection({
                 {ownedDeduction > 0 ? "Giá gói gốc" : "Tổng giá mua lẻ"}
               </span>
               <span
-                className={`text-sm font-black tabular-nums ${
-                  ownedDeduction > 0 || savedAmount > 0 ? "text-text-muted line-through" : "text-black"
-                }`}
+                className={`text-sm font-black tabular-nums ${ownedDeduction > 0 || savedAmount > 0 ? "text-text-muted line-through" : "text-black"
+                  }`}
               >
                 {formatProductPrice(ownedDeduction > 0 ? bundlePrice : originalPrice)}
               </span>
@@ -296,7 +290,7 @@ export function BundleContentsSection({
                   ? "Trạng thái"
                   : ownedDeduction > 0
                     ? "Giá hoàn tất gói cho bạn"
-                    : "Giá gói Bundle"}
+                    : "Giá Bundle"}
               </span>
               <strong className="text-base font-black text-primary-ink tabular-nums">
                 {isFullyOwned ? "Đã sở hữu toàn bộ" : formatProductPrice(effectivePrice)}

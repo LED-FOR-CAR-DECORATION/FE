@@ -6,6 +6,7 @@ import {
   type CommissionDesign, type CommissionDesignField,
 } from "../config/fixedPricing";
 import { formatPrice } from "@/lib/currency";
+import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 
 export const commissionButton = "rounded-lg bg-[#155e59] px-4 py-2.5 font-semibold text-white hover:bg-[#0e4b47] disabled:opacity-50";
 const field = "mt-1 block w-full rounded-lg border border-[#819e8c] bg-white p-2.5 text-[#26352f]";
@@ -82,6 +83,7 @@ export function CommissionBrief({ note, onNote, references, onFiles, onRemove, e
     event.currentTarget.value = "";
   }
 
+  const noteInput = useAutoGrowTextarea(note, compact ? 240 : 420);
   return (
     <div className={compact ? "space-y-3" : "space-y-5"}>
       <div>
@@ -94,8 +96,9 @@ export function CommissionBrief({ note, onNote, references, onFiles, onRemove, e
           </span>
         </div>
         <textarea
+          ref={noteInput}
           id="commission-brief-note"
-          className={`block w-full border-2 border-black bg-gray-50 text-sm font-medium text-text-main transition-colors focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`block w-full resize-none border-2 border-black bg-gray-50 text-sm font-medium text-text-main transition-colors focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-60 ${
             compact ? "p-2.5 text-xs" : "p-3"
           }`}
           rows={compact ? 3 : 5}

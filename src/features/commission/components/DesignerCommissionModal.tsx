@@ -1,4 +1,6 @@
 "use client";
+import { commissionSlaLabels } from "../deadline";
+import { formatCommissionDate as formatDeadline } from "../config/statusMeta";
 import { commissionStatusLabel } from "@/features/commission-chat/commission-status";
 
 import Link from "next/link";
@@ -16,7 +18,6 @@ import {
   Palette,
   Plus,
   Send,
-  Sparkles,
 } from "lucide-react";
 import StoreModal from "@/features/store-listing/components/StoreModal";
 import {
@@ -52,6 +53,7 @@ import {
   isHttpUrl,
   latestBy,
   submitCommissionDraftVersion,
+  VersionArtwork,
 } from "./designer-commission-shared";
 
 interface DesignerCommissionModalProps {
@@ -268,7 +270,7 @@ export default function DesignerCommissionModal({
                 {creating ? (
                   <Loader2 size={14} className="animate-spin" />
                 ) : (
-                  <Sparkles size={14} />
+                  <Palette size={14} />
                 )}
                 {creating ? "Đang tạo…" : "Tạo nhân vật & Vẽ ngay"}
               </button>
@@ -340,7 +342,7 @@ export default function DesignerCommissionModal({
           </div>
           {formatCommissionDate(detail?.slaDueAt) && (
             <span className="font-mono text-[11px] font-bold text-text-muted">
-              Hạn hoàn thành: <strong className="text-black">{formatCommissionDate(detail?.slaDueAt)}</strong>
+              {commissionSlaLabels(detail?.status).deadline}: <strong className="text-black">{formatDeadline(detail?.slaDueAt, true)}</strong>
             </span>
           )}
         </div>
@@ -428,10 +430,9 @@ export default function DesignerCommissionModal({
                 </div>
 
                 {selectedVersion && isHttpUrl(selectedVersion.previewGifUrl) ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={selectedVersion.previewGifUrl}
-                    alt={`v${selectedVersion.versionNumber}`}
+                  <VersionArtwork
+                    version={selectedVersion}
+                    commissionId={commissionId}
                     className="max-h-48 w-full object-contain [image-rendering:pixelated]"
                   />
                 ) : (

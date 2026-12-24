@@ -15,10 +15,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
-  Flame,
   Monitor,
   PawPrint,
-  Sparkles,
+  PencilRuler,
 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -87,7 +86,7 @@ const MVP_PILLARS = [
     desc: "Đặt vẽ nhân vật độc bản 1-1 theo đúng ý tưởng của bạn.",
     cta: "Tạo yêu cầu",
     href: ROUTES.newCommission,
-    Icon: Sparkles,
+    Icon: PencilRuler,
   },
 ] as const;
 
@@ -292,7 +291,6 @@ function HeroShowcase({
                 href={ROUTES.newCommission}
                 className="btn-secondary inline-flex min-h-12 items-center gap-2 border-2 border-black px-6 py-3 text-xs font-black uppercase shadow-[4px_4px_0_0_#000]"
               >
-                <Sparkles size={15} className="text-primary-ink" />
                 <span>Đặt thiết kế riêng</span>
               </Link>
             </div>
@@ -358,11 +356,10 @@ function HeroShowcase({
                   onClick={() => goToSlide(index)}
                   aria-label={`Chuyển tới ${s.tag}`}
                   aria-pressed={isActive}
-                  className={`relative h-3 cursor-pointer overflow-hidden border-2 border-black transition-all ${
-                    isActive
-                      ? "w-12 bg-white shadow-[2px_2px_0_0_#000]"
-                      : "w-3 bg-white hover:bg-gray-100"
-                  }`}
+                  className={`relative h-3 cursor-pointer overflow-hidden border-2 border-black transition-all ${isActive
+                    ? "w-12 bg-white shadow-[2px_2px_0_0_#000]"
+                    : "w-3 bg-white hover:bg-gray-100"
+                    }`}
                 >
                   {isActive &&
                     (prefersReducedMotion ? (
@@ -548,7 +545,6 @@ export default function LandingPage() {
             <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 border-2 border-black bg-[#fef08a] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[2px_2px_0_0_#000]">
-                  <Flame size={12} aria-hidden="true" />
                   Đề xuất bán chạy
                 </span>
                 <h2 id="featured-products-heading" className="mt-2 text-2xl font-black uppercase tracking-tight text-black sm:text-3xl">
@@ -639,9 +635,8 @@ export default function LandingPage() {
                           onClick={() => setBestSellerPage(idx)}
                           aria-label={`Chuyển đến nhóm bán chạy ${idx + 1}`}
                           aria-current={active ? "true" : undefined}
-                          className={`h-2.5 cursor-pointer border-2 border-black transition-all ${
-                            active ? "w-10 bg-primary" : "w-2.5 bg-white hover:bg-primary/40"
-                          }`}
+                          className={`h-2.5 cursor-pointer border-2 border-black transition-all ${active ? "w-10 bg-primary" : "w-2.5 bg-white hover:bg-primary/40"
+                            }`}
                         />
                       );
                     })}
@@ -672,7 +667,7 @@ export default function LandingPage() {
           <div className="mx-auto grid w-full max-w-[1280px] gap-6 px-4 md:grid-cols-2 lg:px-8">
             <div className="neo-box-no-hover flex flex-col justify-between bg-background p-7">
               <div>
-                <Sparkles size={24} className="text-primary-ink" />
+                <PencilRuler size={24} className="text-primary-ink" />
                 <h2 className="mt-3 text-xl font-black uppercase text-black">
                   Đặt thiết kế Pixel Art riêng
                 </h2>

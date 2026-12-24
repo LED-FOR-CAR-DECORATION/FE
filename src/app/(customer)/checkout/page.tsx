@@ -16,7 +16,6 @@ import {
   Plus,
   QrCode,
   ShoppingBag,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import Header from "@/components/layout/Header";
@@ -95,12 +94,12 @@ export default function CheckoutPage() {
         const detail = await fetchStoreProductDetailCached(queryClient, bundle.productId ?? bundle.id).catch(() => null);
         const hasLed = detail
           ? Boolean(
-              detail.components?.some((c) => c.productType === "LED_MODEL") ||
-                detail.bundleDetails?.items?.some((b) => {
-                  const t = String(b.itemType ?? "").toUpperCase();
-                  return t === "LED" || t === "LED_MODEL";
-                }),
-            )
+            detail.components?.some((c) => c.productType === "LED_MODEL") ||
+            detail.bundleDetails?.items?.some((b) => {
+              const t = String(b.itemType ?? "").toUpperCase();
+              return t === "LED" || t === "LED_MODEL";
+            }),
+          )
           : false;
         return [bundle.id, hasLed] as const;
       }),
@@ -197,8 +196,7 @@ export default function CheckoutPage() {
         return;
       }
       router.push(
-        `${ROUTES.checkoutResult}?orderId=${encodeURIComponent(order.id)}${
-          order.paymentCode ? `&paymentCode=${encodeURIComponent(order.paymentCode)}` : ""
+        `${ROUTES.checkoutResult}?orderId=${encodeURIComponent(order.id)}${order.paymentCode ? `&paymentCode=${encodeURIComponent(order.paymentCode)}` : ""
         }`,
       );
     } catch (err) {
@@ -283,11 +281,10 @@ export default function CheckoutPage() {
                         {addresses.map((entry) => (
                           <label
                             key={entry.id}
-                            className={`block cursor-pointer border-2 p-3 text-sm transition-colors ${
-                              selectedAddressId === entry.id
-                                ? "border-primary-ink bg-primary/10"
-                                : "border-black hover:bg-gray-50"
-                            }`}
+                            className={`block cursor-pointer border-2 p-3 text-sm transition-colors ${selectedAddressId === entry.id
+                              ? "border-primary-ink bg-primary/10"
+                              : "border-black hover:bg-gray-50"
+                              }`}
                           >
                             <div className="flex items-start gap-3">
                               <input
@@ -359,7 +356,6 @@ export default function CheckoutPage() {
                 ) : (
                   <section className="neo-box-no-hover bg-white p-5">
                     <div className="mb-3 flex items-center gap-2 border-b-2 border-black pb-3">
-                      <Sparkles size={18} className="text-primary-ink" />
                       <h2 className="font-black uppercase text-sm">Hình thức nhận hàng</h2>
                     </div>
                     <div className="border-2 border-primary-ink bg-primary/10 p-4 text-xs">
@@ -474,15 +470,15 @@ export default function CheckoutPage() {
                       Đơn hàng 0 VND nên không cần thanh toán. Bấm xác nhận để nhận ngay.
                     </p>
                   ) : (
-                  <div className="flex items-start gap-2.5 border-2 border-primary-ink bg-primary/10 p-3 text-xs">
-                    <QrCode size={18} className="mt-0.5 shrink-0 text-primary-ink" aria-hidden />
-                    <div>
-                      <p className="font-bold text-black">Chuyển khoản VietQR qua SePay</p>
-                      <p className="mt-0.5 text-[11px] text-text-muted leading-relaxed">
-                        Sau khi đặt hàng, bạn sẽ quét mã VietQR để thanh toán. Đơn hàng được hệ thống xác nhận tự động.
-                      </p>
+                    <div className="flex items-start gap-2.5 border-2 border-primary-ink bg-primary/10 p-3 text-xs">
+                      <QrCode size={18} className="mt-0.5 shrink-0 text-primary-ink" aria-hidden />
+                      <div>
+                        <p className="font-bold text-black">Chuyển khoản VietQR qua SePay</p>
+                        <p className="mt-0.5 text-[11px] text-text-muted leading-relaxed">
+                          Sau khi đặt hàng, bạn sẽ quét mã VietQR để thanh toán. Đơn hàng được hệ thống xác nhận tự động.
+                        </p>
+                      </div>
                     </div>
-                  </div>
                   )}
                 </div>
 

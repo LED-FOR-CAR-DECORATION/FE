@@ -41,9 +41,9 @@ const COPY: Record<CatalogKind, { label: string; unitLabel: string; nameHeading:
     nameHeading: "Tên mẫu LED",
   },
   BUNDLE: {
-    label: "Gói sản phẩm",
-    unitLabel: "gói sản phẩm",
-    nameHeading: "Tên gói sản phẩm",
+    label: "Bundle",
+    unitLabel: "Bundle",
+    nameHeading: "Tên Bundle",
   },
 };
 
@@ -277,8 +277,8 @@ export default function CatalogListingTable({
                       >
                         {isBundle
                           ? `${item.components?.length ?? 0} sản phẩm: ${(item.components ?? [])
-                              .map((component) => component.name)
-                              .join(", ")}`
+                            .map((component) => component.name)
+                            .join(", ")}`
                           : item.description || "—"}
                       </span>
                     </td>

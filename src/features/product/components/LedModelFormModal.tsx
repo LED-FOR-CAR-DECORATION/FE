@@ -12,7 +12,6 @@ import {
   Info,
   Loader2,
   Save,
-  Sparkles,
   Trash2,
   Upload,
   X,
@@ -52,6 +51,12 @@ import type {
   TagItem,
   UpdateStoreProductRequest,
 } from "@/api_client";
+import InitialFirmwareSection from "@/features/firmware/components/InitialFirmwareSection";
+import {
+  EMPTY_INITIAL_FIRMWARE,
+  initialFirmwareError,
+  type InitialFirmwareDraft,
+} from "@/features/firmware/initial-firmware";
 import LedSpecAttributesEditor from "./LedSpecAttributesEditor";
 import MoneyInput from "@/components/ui/MoneyInput";
 
@@ -151,6 +156,9 @@ export default function LedModelFormModal({
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [tagsInitialized, setTagsInitialized] = useState(!isEdit);
 
+  // Firmware đầu tiên, bắt buộc khi tạo mẫu mới (Create mode only)
+  const [firmware, setFirmware] = useState<InitialFirmwareDraft>(EMPTY_INITIAL_FIRMWARE);
+
   // Excel stock-in state (Create mode only)
   const [excelFileName, setExcelFileName] = useState<string | null>(null);
   const [excelItems, setExcelItems] = useState<StockInLedInstanceItemInput[]>([]);
@@ -160,6 +168,11 @@ export default function LedModelFormModal({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   const titleId = useId();
   const descriptionId = useId();
@@ -437,6 +450,14 @@ export default function LedModelFormModal({
       cleanedAttributes.push({ label, value });
     }
 
+    if (!isEdit) {
+      const firmwareError = initialFirmwareError(firmware);
+      if (firmwareError) {
+        setError(firmwareError);
+        return;
+      }
+    }
+
     const shouldSyncProduct =
       (!isEdit && syncStoreProduct) ||
       (isEdit && linkedProductId != null && syncStoreProduct);
@@ -543,11 +564,19 @@ export default function LedModelFormModal({
       }
 
       // DEV-02: POST /api/management/admin/led-models
-      let savedModel: ManagedLedModelItem = await apiCreateLedModel({
-        modelName: trimmedModelName,
-        stockQuantity: parsedStock,
-        spec: specPayload,
-      });
+      if (!firmware.file) return;
+      let savedModel: ManagedLedModelItem = await apiCreateLedModel(
+        {
+          modelName: trimmedModelName,
+          stockQuantity: parsedStock,
+          spec: specPayload,
+        },
+        {
+          file: firmware.file,
+          version: firmware.version.trim(),
+          changelog: firmware.changelog.trim(),
+        },
+      );
 
       let importedCount = 0;
       let stockInError: string | undefined;
@@ -656,7 +685,7 @@ export default function LedModelFormModal({
     ? linkedProductId != null
       ? `Chỉnh sửa thông tin Mẫu LED và đồng bộ trực tiếp sang sản phẩm Cửa hàng #${linkedProductId}.`
       : "Chỉnh sửa tên mẫu LED và danh sách thông số kỹ thuật."
-    : "Đăng ký mẫu phần cứng LED, tùy chọn nhập kho hàng loạt qua Excel và tạo sản phẩm bày bán trên Cửa hàng.";
+    : "Đăng ký mẫu phần cứng LED kèm firmware đầu tiên, tùy chọn nhập kho hàng loạt qua Excel và tạo sản phẩm bày bán trên Cửa hàng.";
 
   if (!mounted) return null;
 
@@ -727,6 +756,7 @@ export default function LedModelFormModal({
           <form id="led-model-form" onSubmit={handleSubmit} className="flex flex-col gap-5 text-sm">
             {error && (
               <div
+                ref={errorRef}
                 role="alert"
                 className="flex items-start gap-2 border-2 border-black bg-[#fee2e2] p-3 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]"
               >
@@ -820,6 +850,10 @@ export default function LedModelFormModal({
                     </div>
                   </div>
                 </div>
+
+                {!isEdit && (
+                  <InitialFirmwareSection value={firmware} onChange={setFirmware} disabled={isSubmitting} />
+                )}
 
                 {/* Danh sách thông số kỹ thuật có thứ tự */}
                 <LedSpecAttributesEditor
@@ -1019,7 +1053,6 @@ export default function LedModelFormModal({
                     <label className="flex cursor-pointer items-center justify-between gap-3">
                       <div>
                         <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                          <Sparkles size={14} className="text-primary-ink" aria-hidden="true" />
                           {isEdit
                             ? `Đồng bộ cập nhật sản phẩm Cửa hàng (SP #${linkedProductId})`
                             : "Tạo đồng thời sản phẩm bày bán trên Cửa hàng"}

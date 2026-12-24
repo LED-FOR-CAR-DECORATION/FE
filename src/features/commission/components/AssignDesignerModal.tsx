@@ -9,7 +9,10 @@ import {
   type CommissionQueueItem,
   type DesignerOption,
 } from "../services/management-commission.api";
+import { listDesignCriteria, MAX_ASSIGNMENT_CRITERIA, type DesignCriterion } from "../services/design-criteria.api";
 import { commissionErrorMessage, isRequestCancelled } from "../errors";
+import CriteriaPicker from "./CriteriaPicker";
+import DesignerMatch from "./DesignerMatch";
 
 const DESIGNER_PAGE_SIZE = 5;
 const SEARCH_DEBOUNCE_MS = 250;
@@ -19,6 +22,8 @@ export interface AssignDesignerModalProps {
     CommissionQueueItem,
     "commissionId" | "title" | "customerName" | "targetMatrixDimensions"
   >;
+  /** Tiêu chí đã chọn sẵn ở nơi mở hộp thoại. */
+  initialCriterionIds?: number[];
   onClose: () => void;
   onAssigned: () => void;
 }
@@ -35,12 +40,15 @@ function filterFallbackDesigners(pool: DesignerOption[], search: string) {
 
 export default function AssignDesignerModal({
   commission,
+  initialCriterionIds,
   onClose,
   onAssigned,
 }: AssignDesignerModalProps) {
   const [dropdownOpen, setDropdownOpen] = useState(true);
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [criteria, setCriteria] = useState<DesignCriterion[]>([]);
+  const [criterionIds, setCriterionIds] = useState<number[]>(initialCriterionIds ?? []);
 
   const [designers, setDesigners] = useState<DesignerOption[]>([]);
   const [selectedDesigner, setSelectedDesigner] = useState<DesignerOption | null>(null);
@@ -67,6 +75,17 @@ export default function AssignDesignerModal({
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  // The picker still works without criteria; designers are then ordered by workload.
+  useEffect(() => {
+    const req = listDesignCriteria();
+    let active = true;
+    req.then((res) => { if (active) setCriteria(res.data ?? []); }).catch(() => {});
+    return () => {
+      active = false;
+      req.cancel();
+    };
+  }, []);
+
   // Fetch first page (size = 5) whenever debounced search changes or modal mounts
   useEffect(() => {
     let active = true;
@@ -78,6 +97,7 @@ export default function AssignDesignerModal({
 
     const req = listCommissionDesigners({
       search: debouncedSearch || undefined,
+      criterionIds,
       page: 0,
       size: DESIGNER_PAGE_SIZE,
     });
@@ -116,7 +136,7 @@ export default function AssignDesignerModal({
       active = false;
       req.cancel();
     };
-  }, [debouncedSearch, commission.commissionId]);
+  }, [debouncedSearch, criterionIds, commission.commissionId]);
 
   const handleLoadMore = useCallback(() => {
     if (loadMoreLockRef.current || loadingInitial || loadingMore || !hasMore) return;
@@ -140,6 +160,7 @@ export default function AssignDesignerModal({
 
     const req = listCommissionDesigners({
       search: debouncedSearch || undefined,
+      criterionIds,
       page: nextPage,
       size: DESIGNER_PAGE_SIZE,
     });
@@ -175,7 +196,7 @@ export default function AssignDesignerModal({
         setLoadingMore(false);
         loadMoreLockRef.current = false;
       });
-  }, [debouncedSearch, hasMore, loadingInitial, loadingMore, page]);
+  }, [debouncedSearch, criterionIds, hasMore, loadingInitial, loadingMore, page]);
 
   // IntersectionObserver auto-load at bottom of dropdown scroll container
   useEffect(() => {
@@ -212,7 +233,7 @@ export default function AssignDesignerModal({
     setBusy(true);
     setError("");
     try {
-      await assignCommissionDesigner(commission.commissionId, selectedDesigner.designerId);
+      await assignCommissionDesigner(commission.commissionId, selectedDesigner.designerId, criterionIds);
       onAssigned();
       onClose();
     } catch (failure) {
@@ -268,6 +289,17 @@ export default function AssignDesignerModal({
             </p>
           )}
         </div>
+
+        {criteria.length > 0 && (
+          <fieldset className="space-y-2">
+            <legend className="text-xs font-black uppercase tracking-wider text-black">Tiêu chí yêu cầu này cần</legend>
+            <CriteriaPicker criteria={criteria} selected={criterionIds} onChange={setCriterionIds}
+              disabled={busy} max={MAX_ASSIGNMENT_CRITERIA} />
+            <p className="text-[11px] font-medium text-black/65">
+              Họa sĩ nhiều điểm nhất ở các tiêu chí này đứng trước; bằng điểm thì xét ít việc hơn, rồi tỉ lệ đúng hạn cao hơn.
+            </p>
+          </fieldset>
+        )}
 
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
@@ -335,7 +367,7 @@ export default function AssignDesignerModal({
                   )}
                 </div>
 
-                {/* Scrollable list: 44px*4 = 176px max height so 5 items scroll naturally to load more */}
+                {/* Scrollable list: max height below 5 rows so the list scrolls naturally to load more */}
                 <div
                   ref={listContainerRef}
                   role="listbox"
@@ -374,8 +406,8 @@ export default function AssignDesignerModal({
                             }}
                             className={
                               isSelected
-                                ? "flex h-11 w-full cursor-pointer items-center justify-between gap-2 bg-primary/25 px-3 text-left text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-50"
-                                : "flex h-11 w-full cursor-pointer items-center justify-between gap-2 bg-white px-3 text-left text-xs font-bold text-black hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                ? "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 bg-primary/25 px-3 py-1.5 text-left text-xs font-black text-black disabled:cursor-not-allowed disabled:opacity-50"
+                                : "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 bg-white px-3 py-1.5 text-left text-xs font-bold text-black hover:bg-neutral-100 disabled:cursor-not-allowed disabled:opacity-50"
                             }
                           >
                             <span className="flex min-w-0 items-center gap-2">
@@ -386,7 +418,10 @@ export default function AssignDesignerModal({
                               >
                                 {isSelected && <Check className="h-3 w-3 text-black" />}
                               </span>
-                              <span className="truncate">{designer.fullName}</span>
+                              <span className="min-w-0">
+                                <span className="block truncate">{designer.fullName}</span>
+                                <DesignerMatch designer={designer} requested={criterionIds.length} />
+                              </span>
                             </span>
                             <span className="shrink-0 border border-black bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-black">
                               #{designer.designerId}

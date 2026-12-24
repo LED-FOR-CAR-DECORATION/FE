@@ -5,16 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Edit2, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import DeadlineAlertBell from "@/features/commission/components/DeadlineAlertBell";
 import type { UserRole } from "@/features/auth/types";
 import { SITE } from "@/config/site";
 import { menuItems, roleLabels, type MenuItem } from "@/components/layout/internal-nav";
 import { ROUTES, getRoleHomePath } from "@/config/routes";
 import { fetchManagerKpiOverview, MANAGER_COUNTS_CHANGED_EVENT } from "@/lib/api/dashboard";
 import { WARRANTY_CHANGED_EVENT } from "@/lib/api/warranty";
+import AvatarContent from "@/features/profile/components/AvatarContent";
 
 const COLLAPSE_KEY = "internal_rail_collapsed";
 const AVATAR_CLASS =
-  "flex h-10 w-10 shrink-0 items-center justify-center border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]";
+  "flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden border-2 border-black bg-primary text-sm font-black text-black shadow-[2px_2px_0_0_#000]";
 
 const RAIL_BUTTON_CLASS =
   "flex cursor-pointer items-center gap-2 border-2 border-black bg-white text-xs font-black uppercase tracking-wider text-black transition-all hover:bg-gray-50 hover:shadow-[2px_2px_0_0_#000] disabled:cursor-not-allowed disabled:opacity-50";
@@ -128,11 +130,14 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   const role = user?.role;
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
-  const [collapsed, setCollapsed] = useState(false);
+  const [railCollapsed, setRailCollapsed] = useState(false);
+  // Trình vẽ cần chỗ cho bảng vẽ nên menu luôn mở ở dạng thu gọn, không đổi lựa chọn đã lưu của các trang khác.
+  const [studioCollapsed, setStudioCollapsed] = useState(true);
   const [sidebarBadges, setSidebarBadges] = useState<Record<string, number>>({});
   const { main, account } = buildNav(role);
   const active = findActive(pathname, [...main, ...account]);
   const isStudio = pathname.startsWith(ROUTES.designer.studio);
+  const collapsed = isStudio ? studioCollapsed : railCollapsed;
   const initial = user?.fullName?.trim().charAt(0)?.toUpperCase() || "L";
 
   useEffect(() => {
@@ -180,7 +185,7 @@ export default function InternalShell({ children }: { children: React.ReactNode 
     const root = document.documentElement;
     root.classList.add("ps-theme");
     try {
-      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+      setRailCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
     } catch {
       // storage unavailable
     }
@@ -188,7 +193,8 @@ export default function InternalShell({ children }: { children: React.ReactNode 
   }, []);
 
   const toggleCollapsed = () => {
-    setCollapsed((current) => {
+    if (isStudio) return setStudioCollapsed((current) => !current);
+    setRailCollapsed((current) => {
       try {
         window.localStorage.setItem(COLLAPSE_KEY, current ? "0" : "1");
       } catch {
@@ -223,18 +229,20 @@ export default function InternalShell({ children }: { children: React.ReactNode 
           {/* User / Role header matching CustomerSidebar */}
           <div
             className={`mb-3 flex shrink-0 items-center border-b-2 border-black pb-3 ${
-              collapsed ? "justify-center" : "gap-2.5"
+              collapsed ? "flex-col justify-center gap-2" : "gap-2.5"
             }`}
           >
             {collapsed && role === "STAFF" ? (
               <Link href={ROUTES.staff.profile} aria-label="Hồ sơ của tôi" title="Hồ sơ của tôi" className={AVATAR_CLASS}>
-                {initial}
+                <AvatarContent src={user?.avatarUrl} initial={initial} />
               </Link>
             ) : (
-              <div className={AVATAR_CLASS}>{initial}</div>
+              <div className={AVATAR_CLASS}>
+                <AvatarContent src={user?.avatarUrl} initial={initial} />
+              </div>
             )}
             {!collapsed && (
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-black uppercase text-black">
                   {user?.fullName ?? "Người dùng"}
                 </p>
@@ -251,6 +259,9 @@ export default function InternalShell({ children }: { children: React.ReactNode 
                   </p>
                 )}
               </div>
+            )}
+            {user && (role === "DESIGNER" || role === "STAFF" || role === "MANAGER") && (
+              <DeadlineAlertBell key={user.userId} role={role} userId={String(user.userId)} collapsed={collapsed} />
             )}
           </div>
 

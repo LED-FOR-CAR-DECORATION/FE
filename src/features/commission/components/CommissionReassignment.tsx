@@ -1,5 +1,6 @@
 "use client";
 
+import { designerFacts } from "../designerFacts";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { commissionErrorMessage, isRequestCancelled } from "../errors";
@@ -89,7 +90,7 @@ export default function CommissionReassignment({ detail, onChanged, defaultOpen 
                   .filter((item) => item.designerId !== detail.assignedDesignerId)
                   .map((item) => (
                     <option key={item.designerId} value={item.designerId}>
-                      {item.fullName} (#{item.designerId})
+                      {item.fullName} (#{item.designerId}){item.criteria?.length ? ` · ${item.criteria.map((criterion) => `${criterion.name} ${criterion.points}`).join(", ")}` : ""} · {designerFacts(item, 0)}{item.lateFlags ? ` · trễ hạn ${item.lateFlags} lần` : ""}
                     </option>
                   ))}
               </select>

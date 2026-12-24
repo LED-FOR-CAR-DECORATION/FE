@@ -42,22 +42,22 @@ type TabId = "characters" | "led-models" | "bundles" | "subscriptions";
 
 type ModalState =
   | {
-      kind: "select-product-type";
-    }
+    kind: "select-product-type";
+  }
   | {
-      kind: "edit";
-      product: EditableProductData;
-      reviewInfo?: CharacterReviewContext;
-      previewFallbackUrl?: string;
-    }
+    kind: "edit";
+    product: EditableProductData;
+    reviewInfo?: CharacterReviewContext;
+    previewFallbackUrl?: string;
+  }
   | {
-      kind: "approve-character";
-      mode: "approve" | "republish";
-      product: EditableProductData;
-      creatorName?: string;
-      reviewInfo?: CharacterReviewContext;
-      previewFallbackUrl?: string;
-    }
+    kind: "approve-character";
+    mode: "approve" | "republish";
+    product: EditableProductData;
+    creatorName?: string;
+    reviewInfo?: CharacterReviewContext;
+    previewFallbackUrl?: string;
+  }
   | { kind: "unlist"; character: StoreCharacterRow }
   | { kind: "archive"; productId: string | number; productName: string }
   | { kind: "reject"; productId: string | number; productName: string }
@@ -190,7 +190,7 @@ export default function StoreListingDashboard() {
     },
     {
       id: "bundles",
-      label: "Gói sản phẩm",
+      label: "Bundle",
       count: bundleCount,
     },
     {
@@ -296,18 +296,16 @@ export default function StoreListingDashboard() {
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActiveTab(tab.id)}
                 onKeyDown={(event) => onTabKeyDown(event, index)}
-                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wider transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                  selected
-                    ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
-                    : "bg-white text-black hover:bg-primary/20"
-                }`}
+                className={`inline-flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap border-2 border-black px-3 py-1.5 text-xs font-black uppercase tracking-wider transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${selected
+                  ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
+                  : "bg-white text-black hover:bg-primary/20"
+                  }`}
               >
                 {tab.label}
                 {tab.count !== null && (
                   <span
-                    className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${
-                      selected ? "bg-white text-black" : "bg-gray-100 text-black"
-                    }`}
+                    className={`border border-black px-1.5 py-0.2 text-[10px] font-black tabular-nums ${selected ? "bg-white text-black" : "bg-gray-100 text-black"
+                      }`}
                   >
                     {tab.count}
                   </span>
@@ -513,19 +511,19 @@ export default function StoreListingDashboard() {
               onPublish={async (bundle) => {
                 try {
                   await apiUpdateProductStatus(bundle.productId, "PUBLISHED");
-                  setNotice(`Đã chuyển gói sản phẩm "${bundle.bundleName}" sang Đang bán.`);
+                  setNotice(`Đã chuyển Bundle "${bundle.bundleName}" sang Đang bán.`);
                   setBundleRefreshTrigger((prev) => prev + 1);
                 } catch {
-                  setNotice(`Mở bán gói sản phẩm thất bại.`);
+                  setNotice(`Mở bán Bundle thất bại.`);
                 }
               }}
               onUnlist={async (bundle) => {
                 try {
                   await apiUpdateProductStatus(bundle.productId, "UNPUBLISHED");
-                  setNotice(`Đã chuyển gói sản phẩm "${bundle.bundleName}" sang Chờ duyệt.`);
+                  setNotice(`Đã chuyển Bundle "${bundle.bundleName}" sang Chờ duyệt.`);
                   setBundleRefreshTrigger((prev) => prev + 1);
                 } catch {
-                  setNotice(`Cập nhật trạng thái gói sản phẩm thất bại.`);
+                  setNotice(`Cập nhật trạng thái Bundle thất bại.`);
                 }
               }}
             />
@@ -678,7 +676,7 @@ export default function StoreListingDashboard() {
             setBundleRefreshTrigger((prev) => prev + 1);
             setActiveTab("bundles");
             setNotice(
-              `Đã tạo và mở bán gói Bundle "${created.bundleName}" (#${created.bundleId}) thành công.`,
+              `Đã tạo và mở bán Bundle "${created.bundleName}" (#${created.bundleId}) thành công.`,
             );
           }}
         />
@@ -692,7 +690,7 @@ export default function StoreListingDashboard() {
             setModal(null);
             refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setNotice(`Cập nhật gói Bundle "${updated.bundleName}" thành công.`);
+            setNotice(`Cập nhật Bundle "${updated.bundleName}" thành công.`);
           }}
         />
       )}
@@ -705,7 +703,7 @@ export default function StoreListingDashboard() {
             setModal(null);
             refreshCatalog();
             setBundleRefreshTrigger((prev) => prev + 1);
-            setNotice(`Đã xóa hoặc lưu trữ gói Bundle thành công.`);
+            setNotice(`Đã xóa hoặc lưu trữ Bundle thành công.`);
           }}
         />
       )}

@@ -18,6 +18,7 @@ import { ApiError, OrdersService } from "@/api_client";
 import { request } from "@/api_client/core/request";
 import { fetchAllPages } from "./paging";
 import { OpenAPI } from "./client";
+import { getApiErrorMessage } from "./auth";
 
 export interface FetchOrdersParams {
   status?: OrderFilterRequest.status;
@@ -82,14 +83,8 @@ export function getConfirmDeliveryErrorMessage(error: unknown): string {
     if (code === "ORDER_NOT_FOUND") {
       return "Đơn hàng không tồn tại hoặc không thuộc quyền sở hữu của bạn.";
     }
-    const detail = body?.details?.find((d) => d.message)?.message;
-    if (body?.message) return body.message;
-    if (detail) return detail;
   }
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return "Không thể xác nhận đã nhận hàng. Vui lòng thử lại.";
+  return getApiErrorMessage(error, "Không thể xác nhận đã nhận hàng. Vui lòng thử lại.");
 }
 
 export async function apiConfirmOrderDelivery(
@@ -122,14 +117,8 @@ export function getCancelOrderErrorMessage(error: unknown): string {
     if (code === "ORDER_NOT_FOUND") {
       return "Đơn hàng không tồn tại hoặc không thuộc quyền sở hữu của bạn.";
     }
-    const detail = body?.details?.find((d) => d.message)?.message;
-    if (body?.message) return body.message;
-    if (detail) return detail;
   }
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return "Không thể hủy đơn hàng. Vui lòng thử lại.";
+  return getApiErrorMessage(error, "Không thể hủy đơn hàng. Vui lòng thử lại.");
 }
 
 export async function apiCancelOrder(

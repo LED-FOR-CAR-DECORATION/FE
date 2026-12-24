@@ -166,7 +166,7 @@ export function BundleContentsSection({
 
                 {/* Metadata */}
                 <div className="p-3.5">
-                  <h3 className="line-clamp-2 text-sm font-black uppercase leading-snug text-black">
+                  <h3 className="line-clamp-2 pt-0.5 text-sm font-black uppercase leading-snug text-black">
                     {name}
                   </h3>
 

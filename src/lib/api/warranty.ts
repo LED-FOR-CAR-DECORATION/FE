@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getApiBaseUrl, OpenAPI } from "./client";
+import { getApiErrorMessage } from "./auth";
 import { getSessionToken } from "../auth/session";
 import type { CustomerDeviceItem } from "@/api_client/models/CustomerDeviceItem";
 
@@ -87,7 +88,7 @@ export async function getCustomerDevices(): Promise<CustomerDeviceItem[]> {
     return res.data?.data || [];
   } catch (err: any) {
     console.error("Lỗi khi tải danh sách thiết bị:", err);
-    throw new Error(err.response?.data?.message || "Không thể tải danh sách thiết bị.");
+    throw new Error(getApiErrorMessage(err, "Không thể tải danh sách thiết bị."));
   }
 }
 
@@ -168,7 +169,7 @@ export async function getCustomerDeviceWarranty(
     };
   } catch (error: any) {
     console.error(`Lỗi khi lấy thông tin bảo hành thiết bị #${deviceId}:`, error);
-    throw new Error(error.response?.data?.message || "Không thể tải thông tin bảo hành của thiết bị.");
+    throw new Error(getApiErrorMessage(error, "Không thể tải thông tin bảo hành của thiết bị."));
   }
 }
 
@@ -213,7 +214,7 @@ export async function createWarrantyClaim(
     return response.data.data;
   } catch (error: any) {
     console.error("Lỗi khi tạo yêu cầu bảo hành:", error);
-    throw new Error(error.response?.data?.message || error.message || "Gửi yêu cầu bảo hành thất bại.");
+    throw new Error(getApiErrorMessage(error, "Gửi yêu cầu bảo hành thất bại."));
   }
 }
 
@@ -265,10 +266,10 @@ export async function getManagementWarrantyClaims(params: {
         });
         responseData = res.data;
       } catch (aliasErr: any) {
-        throw new Error(aliasErr.response?.data?.message || "Không thể tải danh sách phiếu bảo hành.");
+        throw new Error(getApiErrorMessage(aliasErr, "Không thể tải danh sách phiếu bảo hành."));
       }
     } else {
-      throw new Error(primaryErr.response?.data?.message || "Không thể tải danh sách phiếu bảo hành.");
+      throw new Error(getApiErrorMessage(primaryErr, "Không thể tải danh sách phiếu bảo hành."));
     }
   }
 
@@ -367,9 +368,9 @@ export async function processWarrantyClaim(
 
         return response.data.data;
       } catch (aliasErr: any) {
-        throw new Error(aliasErr.response?.data?.message || "Xử lý phiếu bảo hành thất bại.");
+        throw new Error(getApiErrorMessage(aliasErr, "Xử lý phiếu bảo hành thất bại."));
       }
     }
-    throw new Error(primaryErr.response?.data?.message || "Xử lý phiếu bảo hành thất bại.");
+    throw new Error(getApiErrorMessage(primaryErr, "Xử lý phiếu bảo hành thất bại."));
   }
 }

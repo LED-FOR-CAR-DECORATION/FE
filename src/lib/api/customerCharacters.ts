@@ -1,6 +1,7 @@
 import { ApiError } from "@/api_client";
 import { request } from "@/api_client/core/request";
 import { OpenAPI } from "./client";
+import { getApiErrorMessage } from "./auth";
 import type { CustomerCommissionSummaryItem } from "@/api_client/models/CustomerCommissionSummaryItem";
 import { getCustomerCommission } from "@/features/commission/services/customer-commission.api";
 
@@ -97,19 +98,8 @@ export function formatOwnedCharactersError(
     if (error.status === 403) {
       return "Chỉ tài khoản Khách hàng mới có thể truy cập thư viện nhân vật đã mua.";
     }
-    const serverMessage =
-      error.body &&
-      typeof error.body === "object" &&
-      typeof (error.body as { message?: unknown }).message === "string"
-        ? (error.body as { message: string }).message
-        : null;
-    if (serverMessage) return serverMessage;
   }
-
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return fallbackMessage;
+  return getApiErrorMessage(error, fallbackMessage);
 }
 
 /** Item thô từ BE; BE mới có thêm sourceType/commissionId/submissionId (API #7). */
@@ -126,8 +116,8 @@ async function fetchRawOwnedItems(includeCommissions: boolean): Promise<RawOwned
     url: "/api/customer/characters/owned",
     query: includeCommissions ? { includeCommissions: true } : undefined,
     errors: {
-      401: "Authentication is required.",
-      403: "Access is denied.",
+      401: "Vui lòng đăng nhập để xem thư viện nhân vật đã sở hữu.",
+      403: "Bạn không có quyền truy cập danh sách này.",
     },
   });
   return Array.isArray(res.data) ? res.data : [];
@@ -266,8 +256,8 @@ export async function fetchActiveCustomerSubscription(): Promise<CustomerActiveS
     method: "GET",
     url: "/api/customer/subscriptions/active",
     errors: {
-      401: "Authentication is required.",
-      403: "Access is denied.",
+      401: "Vui lòng đăng nhập để xem thư viện nhân vật đã sở hữu.",
+      403: "Bạn không có quyền truy cập danh sách này.",
     },
   });
 
@@ -297,8 +287,8 @@ export async function fetchCustomerSubscriptionBenefits(): Promise<CustomerSubsc
     method: "GET",
     url: "/api/customer/subscriptions/benefits",
     errors: {
-      401: "Authentication is required.",
-      403: "Access is denied.",
+      401: "Vui lòng đăng nhập để xem thư viện nhân vật đã sở hữu.",
+      403: "Bạn không có quyền truy cập danh sách này.",
     },
   });
 

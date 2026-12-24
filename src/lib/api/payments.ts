@@ -5,6 +5,8 @@ import {
   type PaymentSessionResponse,
 } from "@/api_client";
 import { OpenAPI } from "./client";
+import { getApiErrorMessage } from "./auth";
+import { translateEnglishMessage } from "./errorMessages";
 
 export type { PaymentSessionResponse };
 
@@ -28,15 +30,8 @@ export function getPaymentErrorMessage(error: unknown): string {
     if (error.status === 403) return PAYMENT_ERROR_MESSAGES.FORBIDDEN;
     if (error.status === 404) return PAYMENT_ERROR_MESSAGES.PAYMENT_SESSION_NOT_FOUND;
     if (error.status >= 500) return PAYMENT_ERROR_MESSAGES.INTERNAL_SERVER_ERROR;
-
-    const detail = body?.details?.find((d) => d.message)?.message;
-    if (body?.message) return body.message;
-    if (detail) return detail;
   }
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return "Không thể tải thông tin thanh toán SePay. Vui lòng thử lại.";
+  return getApiErrorMessage(error, "Không thể tải thông tin thanh toán SePay. Vui lòng thử lại.");
 }
 
 export async function fetchPaymentSession(paymentCode: string): Promise<PaymentSessionResponse> {
@@ -73,7 +68,7 @@ export async function mockPaymentSuccess(paymentCode: string): Promise<PaymentSe
   });
   const body = await res.json().catch(() => null);
   if (!res.ok || !body?.data) {
-    throw new Error(body?.message || "Không thể giả lập thanh toán.");
+    throw new Error(translateEnglishMessage(body?.message) || "Không thể giả lập thanh toán.");
   }
   return body.data as PaymentSessionResponse;
 }

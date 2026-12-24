@@ -36,6 +36,7 @@ import Link from "next/link";
 import { use, useState } from "react";
 import { CancelOrderDialog, ConfirmReceivedDialog } from "@/features/order/components/OrderActionDialogs";
 import { ROUTES } from "@/config/routes";
+import { storeImageUrl } from "@/lib/characterImage";
 
 const STATUS_LABEL: Record<OrderStatus, string> = {
   PENDING_PAYMENT: "CHỜ THANH TOÁN",
@@ -590,7 +591,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                           <div className="flex min-w-0 items-center gap-3.5">
                             {item.previewUrl ? (
                               <img
-                                src={item.previewUrl}
+                                src={storeImageUrl(item.previewUrl)}
                                 alt={item.name}
                                 className="h-20 w-20 shrink-0 border-2 border-black bg-gray-50 object-contain p-1"
                               />

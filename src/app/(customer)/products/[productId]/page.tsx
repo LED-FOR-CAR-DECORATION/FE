@@ -29,6 +29,7 @@ import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { isOutOfStock, isSingleUnit, stockQuantityOf } from "@/features/cart/quantity";
 import { ROUTES, productPath, loginPath } from "@/config/routes";
 import { formatPlanDuration } from "@/lib/subscriptionDuration";
+import { storeImageUrl } from "@/lib/characterImage";
 
 /** Vietnamese labels for the LED spec keys the backend stores (seeders and the create-product form). */
 const LED_SPEC_LABELS: Record<string, string> = {
@@ -337,7 +338,7 @@ export default function ProductDetailPage() {
                       aria-label={`Xem ảnh ${index + 1}`}
                     >
                       {image ? (
-                        <Image src={image} alt="" fill sizes="64px" className="object-contain p-1" />
+                        <Image src={storeImageUrl(image)} alt="" fill sizes="64px" className="object-contain p-1" />
                       ) : (
                         <Monitor size={16} className="m-auto text-primary-ink" />
                       )}
@@ -352,7 +353,7 @@ export default function ProductDetailPage() {
               >
                 {currentPreview ? (
                   <Image
-                    src={currentPreview}
+                    src={storeImageUrl(currentPreview)}
                     alt={`Ảnh sản phẩm ${item.name}`}
                     fill
                     sizes="(max-width: 1024px) 100vw, 45vw"
@@ -614,7 +615,7 @@ export default function ProductDetailPage() {
                       <div className="relative aspect-square border-2 border-black bg-gray-50 flex items-center justify-center overflow-hidden">
                         {p.previewUrl ? (
                           <Image
-                            src={p.previewUrl}
+                            src={storeImageUrl(p.previewUrl)}
                             alt={p.name}
                             fill
                             sizes="(max-width: 640px) 50vw, 25vw"

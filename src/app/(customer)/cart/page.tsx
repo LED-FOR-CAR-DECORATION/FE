@@ -26,6 +26,7 @@ import { CartRecommendationsSection } from "@/features/storefront/components/Car
 
 import { formatPrice, formatProductPrice } from "@/lib/currency";
 import { ROUTES } from "@/config/routes";
+import { storeImageUrl } from "@/lib/characterImage";
 
 export default function CartPage() {
   const router = useRouter();
@@ -332,7 +333,7 @@ export default function CartPage() {
                       />
                       <div className="relative h-20 w-20 overflow-hidden border-2 border-black bg-gray-100">
                         {item.previewUrl ? (
-                          <Image src={item.previewUrl} alt={item.name} fill sizes="80px" className="object-contain p-1" />
+                          <Image src={storeImageUrl(item.previewUrl)} alt={item.name} fill sizes="80px" className="object-contain p-1" />
                         ) : (
                           <span className="grid h-full place-items-center text-xs font-bold">[IMG]</span>
                         )}
@@ -427,7 +428,7 @@ export default function CartPage() {
                         />
                         <div className="relative h-20 w-20 overflow-hidden border-2 border-black bg-gray-100">
                           {item.previewUrl ? (
-                            <Image src={item.previewUrl} alt={item.name} fill sizes="80px" className="object-contain p-1" />
+                            <Image src={storeImageUrl(item.previewUrl)} alt={item.name} fill sizes="80px" className="object-contain p-1" />
                           ) : (
                             <span className="grid h-full place-items-center text-xs font-bold">[IMG]</span>
                           )}

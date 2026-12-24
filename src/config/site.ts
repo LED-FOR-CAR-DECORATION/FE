@@ -44,6 +44,7 @@ export const INFO_LINKS = [
   { href: ROUTES.support, label: "Hỗ trợ kỹ thuật" },
   { href: ROUTES.shippingReturns, label: "Vận chuyển & đổi trả" },
   { href: ROUTES.terms, label: "Điều khoản dịch vụ" },
+  { href: ROUTES.commissionSla, label: "Cam kết thiết kế riêng" },
   { href: ROUTES.privacy, label: "Chính sách bảo mật" },
   { href: ROUTES.contact, label: "Liên hệ" },
 ] as const;

@@ -33,6 +33,7 @@ export default function TermsPage() {
         <ul>
           <li>Số lượt chỉnh sửa miễn phí phụ thuộc gói bạn chọn; chỉnh sửa vượt lượt có phí và chỉ thực hiện sau khi bạn xác nhận.</li>
           <li>Commission hoàn tất khi bạn chấp nhận bản xem trước, hoặc sau 7 ngày nếu không có phản hồi.</li>
+          <li>Thời hạn thực hiện và quyền lợi khi trễ hạn: xem <Link href={ROUTES.commissionSla}>Cam kết dịch vụ thiết kế riêng</Link>.</li>
         </ul>
       </InfoSection>
       <InfoSection title="5. Liên hệ">

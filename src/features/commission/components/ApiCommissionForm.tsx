@@ -29,7 +29,9 @@ import { commissionErrorMessage, isRequestCancelled } from "@/features/commissio
 import { commissionPricingLabel } from "../localization";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { getCommissionPricing, submitCommission, uploadCommissionReference } from "../services/customer-commission.api";
+import { saveCommissionDraft, takeCommissionDraft } from "../guestDraft";
 import { CommissionBrief } from "./FixedCommissionSteps";
+import ConsentCheckbox, { PolicyLink } from "@/components/ui/ConsentCheckbox";
 import { ROUTES, loginPath } from "@/config/routes";
 import { SUBMIT_NAVIGATION_FALLBACK_MS, SUBMIT_SLOW_NOTICE_MS, commissionSubmitDestination } from "../submitNavigation";
 
@@ -229,6 +231,7 @@ export default function ApiCommissionForm() {
   const [note, setNote] = useState("");
   const [references, setReferences] = useState<File[]>([]);
   const [referenceError, setReferenceError] = useState("");
+  const [agreedToSla, setAgreedToSla] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [slowSubmit, setSlowSubmit] = useState(false);
@@ -236,12 +239,28 @@ export default function ApiCommissionForm() {
   const [createdPath, setCreatedPath] = useState<string | null>(null);
   const pending = useRef(false);
   const submitTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const { user } = useAuth();
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const isGuest = !isAuthLoading && !user;
   const { extraCommissionRevisions } = useGallery({ includeOwned: false });
   const router = useRouter();
   const { isDesktop, step2BodyBudget, maxVisibleSummaryLines } = useCommissionWizardViewport();
 
   useEffect(() => () => submitTimers.current.forEach(clearTimeout), []);
+
+  // Khôi phục những gì khách đã điền trước khi chuyển sang trang đăng nhập.
+  useEffect(() => {
+    void takeCommissionDraft().then((draft) => {
+      if (!draft) return;
+      setTierCode(draft.tierCode);
+      setChoices(draft.choices);
+      setValues(draft.values);
+      setTitle(draft.title);
+      setNote(draft.note);
+      setReferences(draft.references);
+      setAgreedToSla(draft.agreedToSla);
+      setStep(3);
+    });
+  }, []);
 
   useEffect(() => {
     const request = getCommissionPricing();
@@ -451,6 +470,11 @@ export default function ApiCommissionForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isGuest) {
+      await saveCommissionDraft({ tierCode, choices, values, title, note, references, agreedToSla });
+      router.push(loginPath(ROUTES.newCommission));
+      return;
+    }
     if (pending.current || user?.role !== "CUSTOMER") return;
 
     if (!tier?.tierCode) {
@@ -486,6 +510,11 @@ export default function ApiCommissionForm() {
     if (!trimmedTitle || !trimmedDescription) {
       setStep(3);
       setError("Vui lòng nhập đầy đủ tiêu đề và mô tả ý tưởng thiết kế.");
+      return;
+    }
+
+    if (!agreedToSla) {
+      setError("Vui lòng đồng ý với Cam kết dịch vụ (SLA) trước khi gửi.");
       return;
     }
 
@@ -541,13 +570,15 @@ export default function ApiCommissionForm() {
           </p>
         </div>
       </div>
-      <Link
-        href={ROUTES.profile.commissions}
-        className="btn-secondary inline-flex h-9 shrink-0 items-center gap-1.5 px-3! py-0! text-xs font-black uppercase"
-      >
-        <ArrowLeft size={14} />
-        Quay lại danh sách
-      </Link>
+      {user && (
+        <Link
+          href={ROUTES.profile.commissions}
+          className="btn-secondary inline-flex h-9 shrink-0 items-center gap-1.5 px-3! py-0! text-xs font-black uppercase"
+        >
+          <ArrowLeft size={14} />
+          Quay lại danh sách
+        </Link>
+      )}
     </div>
   );
 
@@ -1100,7 +1131,7 @@ export default function ApiCommissionForm() {
               </button>
             ) : (
               <span className="text-[11px] font-bold text-primary-ink">
-                Kiểm tra chi phí & bấm Gửi →
+                {isGuest ? "Đăng nhập để gửi yêu cầu →" : "Kiểm tra chi phí & bấm Gửi →"}
               </span>
             )}
           </div>
@@ -1112,7 +1143,7 @@ export default function ApiCommissionForm() {
             aria-labelledby="commission-price-heading"
             className="neo-box-no-hover flex flex-col justify-between bg-white p-3.5 sm:p-4 lg:h-full lg:min-h-0"
           >
-            <div className="min-h-0 flex-1">
+            <div className="min-h-0 flex-1 lg:overflow-y-auto">
               <div className="mb-2.5 flex items-center gap-2 border-b-2 border-black pb-2">
                 <Receipt size={16} className="text-primary-ink" />
                 <h2 id="commission-price-heading" className="text-sm font-black uppercase">
@@ -1193,12 +1224,31 @@ export default function ApiCommissionForm() {
 
               <button
                 type="submit"
-                disabled={busy || user?.role !== "CUSTOMER"}
+                disabled={busy || (!isGuest && user?.role !== "CUSTOMER")}
                 aria-busy={busy}
                 className="btn-primary mt-2.5 flex h-10 w-full items-center justify-center gap-2 text-xs font-black uppercase"
               >
-                {createdPath ? "Đã gửi, đang chuyển trang…" : busy ? "Đang gửi yêu cầu…" : "Gửi yêu cầu thiết kế"}
+                {createdPath
+                  ? "Đã gửi, đang chuyển trang…"
+                  : busy
+                    ? "Đang gửi yêu cầu…"
+                    : isGuest
+                      ? "Đăng nhập để gửi yêu cầu"
+                      : "Gửi yêu cầu thiết kế"}
               </button>
+
+              <ConsentCheckbox
+                checked={agreedToSla}
+                onChange={(checked) => {
+                  setAgreedToSla(checked);
+                  setError("");
+                }}
+                disabled={busy}
+                className="mt-2.5"
+              >
+                Tôi đã đọc và đồng ý với{" "}
+                <PolicyLink href={ROUTES.commissionSla}>Cam kết dịch vụ (SLA)</PolicyLink>.
+              </ConsentCheckbox>
 
               {(createdPath || slowSubmit) && (
                 <p role="status" className="mt-2 text-center text-[11px] font-bold text-text-muted">
@@ -1217,17 +1267,8 @@ export default function ApiCommissionForm() {
                 </p>
               )}
 
-              {user?.role !== "CUSTOMER" && (
-                <p className="mt-2 text-center text-[11px] font-bold text-red-600">
-                  Vui lòng{" "}
-                  <Link href={loginPath(ROUTES.newCommission)} className="underline">
-                    đăng nhập tài khoản khách hàng
-                  </Link>{" "}
-                  để gửi yêu cầu.
-                </p>
-              )}
-
-              <div className="mt-2.5 flex items-start gap-2 border-t border-black/15 pt-2 text-[11px] leading-snug font-medium text-text-muted">
+              {/* Màn hình thấp: ẩn ghi chú (đã có trong SLA) để nhường chỗ cho bảng giá. */}
+              <div className="mt-2.5 flex items-start gap-2 border-t border-black/15 pt-2 text-[11px] lg:[@media(max-height:779px)]:hidden leading-snug font-medium text-text-muted">
                 <ShieldCheck size={14} className="mt-0.5 shrink-0 text-primary-ink" />
                 <span>
                   Nhân viên xác nhận báo giá trước khi mở thanh toán. Phòng trao đổi với họa sĩ mở ngay sau khi thanh toán.

@@ -20,6 +20,7 @@ export const ROUTES = {
   newCommission: "/commissions/new",
 
   about: "/about",
+  commissionSla: "/commission-sla",
   contact: "/contact",
   guide: "/guide",
   privacy: "/privacy",

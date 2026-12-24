@@ -8,6 +8,7 @@ import { useGallery } from "@/features/character/context/GalleryContext";
 import OrderItemReview from "@/features/order/components/OrderItemReview";
 import SePayOrderPaymentCard from "@/features/order/components/SePayOrderPaymentCard";
 import { useOrder } from "@/features/order/context/OrderContext";
+import { formatDeliveryFailureReason, formatDeliveryStatusLabel } from "@/features/order/deliveryLocalization";
 import { getOrderFulfillment, getOrderKind, isCharacterOnlyOrder, type OrderFulfillment } from "@/features/order/fulfillment";
 import { getReviewableItemIndexes } from "@/features/order/reviews";
 import type { OrderKind, OrderStatus, PaymentStatus } from "@/features/order/types";
@@ -487,7 +488,7 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                   status={effectiveStatus}
                   orderKind={orderKind}
                   fulfillment={fulfillment}
-                  failureReason={order.delivery?.failureReason}
+                  failureReason={formatDeliveryFailureReason(order.delivery?.failureReason)}
                   attemptCount={order.delivery?.attemptCount}
                   maxAttempts={order.delivery?.maxAttempts}
                 />
@@ -739,8 +740,8 @@ export default function CustomerOrderDetailPage({ params }: { params: Promise<{ 
                           </div>
                           <div className="flex items-center justify-between gap-2">
                             <span className="font-bold text-text-muted">Trạng thái vận chuyển</span>
-                            <span className="font-black uppercase text-black">
-                              {order.delivery.rawStatus || order.delivery.status}
+                            <span className="text-right font-black text-black">
+                              {formatDeliveryStatusLabel(order.delivery.rawStatus, order.delivery.status)}
                             </span>
                           </div>
                           {order.delivery.trackingUrl && (() => {

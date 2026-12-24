@@ -227,13 +227,6 @@ export default function Header() {
               Gói hội viên
             </Link>
             <Link
-              href={ROUTES.about}
-              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname === ROUTES.about ? "border-b-2 border-black pb-0.5" : ""
-                }`}
-            >
-              Giới thiệu
-            </Link>
-            <Link
               href={ROUTES.newCommission}
               className={`cursor-pointer inline-flex items-center gap-1.5 transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname.startsWith(ROUTES.commissionsArea) ? "border-b-2 border-black pb-0.5" : ""
                 }`}
@@ -246,6 +239,13 @@ export default function Header() {
                 }`}
             >
               Hướng dẫn
+            </Link>
+            <Link
+              href={ROUTES.about}
+              className={`cursor-pointer transition-colors hover:text-primary-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${pathname === ROUTES.about ? "border-b-2 border-black pb-0.5" : ""
+                }`}
+            >
+              Giới thiệu
             </Link>
           </nav>
         </div>
@@ -310,13 +310,6 @@ export default function Header() {
             Gói hội viên
           </Link>
           <Link
-            href={ROUTES.about}
-            onClick={() => setMobileOpen(false)}
-            className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
-          >
-            Giới thiệu
-          </Link>
-          <Link
             href={ROUTES.newCommission}
             onClick={() => setMobileOpen(false)}
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
@@ -329,6 +322,13 @@ export default function Header() {
             className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
           >
             Hướng dẫn sử dụng
+          </Link>
+          <Link
+            href={ROUTES.about}
+            onClick={() => setMobileOpen(false)}
+            className="cursor-pointer border-b-2 border-black pb-2 text-black hover:text-primary-ink"
+          >
+            Giới thiệu
           </Link>
           {!isLoading && !isAuthenticated && (
             <div className="flex gap-2 border-t-2 border-black pt-3">

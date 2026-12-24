@@ -1,4 +1,5 @@
 import type { DeadlineAlert } from "../deadlineAlerts";
+import type { DeadlineRecord } from "../designerFacts";
 import axios from "axios";
 import { request } from "@/api_client/core/request";
 import { getApiBaseUrl, OpenAPI } from "@/lib/api/client";
@@ -41,6 +42,8 @@ export type CommissionManagementDetail = CommissionQueueItem & {
   customerPhone?: string | null;
   revisionsUsed?: number;
   maxRevisions?: number;
+  /** Lượt sửa tặng khách vì trễ hạn, đã tính trong maxRevisions. */
+  lateBonusRevisions?: number;
   chatActive?: boolean;
   autoCompleteAt?: string | null;
   activePaymentCode?: string | null;
@@ -114,11 +117,11 @@ export type DesignerOption = {
   totalPoints?: number;
   /** Số yêu cầu họa sĩ đang làm. */
   activeCommissions?: number;
-};
+} & DeadlineRecord;
 
 export type DesignerQueryOptions = {
   search?: string;
-  /** Họa sĩ nhiều điểm nhất ở các tiêu chí này đứng đầu. */
+  /** Xếp theo điểm ở các tiêu chí này, rồi ít việc hơn, rồi tỉ lệ đúng hạn cao hơn. */
   criterionIds?: number[];
   page?: number;
   size?: number;
@@ -150,6 +153,11 @@ export function getCommissionQueue(
 /** Yêu cầu sắp hoặc đã quá hạn mà người đang đăng nhập cần để ý, gấp nhất trước. */
 export function listDeadlineAlerts() {
   return request<{ data: DeadlineAlert[] }>(OpenAPI, { method: "GET", url: endpoint + "/deadline-alerts" });
+}
+
+/** Tỉ lệ đúng hạn và số lần trễ của họa sĩ đang đăng nhập. */
+export function getMyDeadlineRecord() {
+  return request<{ data: DeadlineRecord }>(OpenAPI, { method: "GET", url: "/api/management/designer/deadline-record" });
 }
 
 export function getManagementCommission(id: number) {

@@ -1,4 +1,6 @@
 "use client";
+import { commissionSlaLabels } from "../deadline";
+import { formatCommissionDate as formatDeadline } from "../config/statusMeta";
 import { commissionStatusLabel } from "@/features/commission-chat/commission-status";
 
 import Link from "next/link";
@@ -340,7 +342,7 @@ export default function DesignerCommissionModal({
           </div>
           {formatCommissionDate(detail?.slaDueAt) && (
             <span className="font-mono text-[11px] font-bold text-text-muted">
-              Hạn hoàn thành: <strong className="text-black">{formatCommissionDate(detail?.slaDueAt)}</strong>
+              {commissionSlaLabels(detail?.status).deadline}: <strong className="text-black">{formatDeadline(detail?.slaDueAt, true)}</strong>
             </span>
           )}
         </div>

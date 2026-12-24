@@ -57,6 +57,10 @@ export type CustomerCommissionDetailResponse = {
      */
     maxRevisions: number;
     /**
+     * Free revisions granted because a drawing was late; already included in maxRevisions
+     */
+    lateBonusRevisions?: number;
+    /**
      * Current commission lifecycle status
      */
     status: CustomerCommissionDetailResponse.status;

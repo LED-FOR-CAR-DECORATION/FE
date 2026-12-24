@@ -1,5 +1,6 @@
 "use client";
 
+import { revisionQuotaLabel } from "../designerFacts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -266,9 +267,9 @@ function PaymentDetails({ commissionId }: { commissionId: number }) {
           )}
 
           <div className="flex items-center justify-between gap-2">
-            <dt className="font-semibold text-text-muted">Lượt chỉnh sửa</dt>
+            <dt className="font-semibold text-text-muted">Lượt sửa miễn phí</dt>
             <dd className="font-black tabular-nums text-black">
-              {detail.revisionsUsed}/{detail.maxRevisions} lượt miễn phí
+              {revisionQuotaLabel(detail.revisionsUsed, detail.maxRevisions, detail.lateBonusRevisions)}
             </dd>
           </div>
 

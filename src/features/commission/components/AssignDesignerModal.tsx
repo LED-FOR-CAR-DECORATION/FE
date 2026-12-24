@@ -296,7 +296,7 @@ export default function AssignDesignerModal({
             <CriteriaPicker criteria={criteria} selected={criterionIds} onChange={setCriterionIds}
               disabled={busy} max={MAX_ASSIGNMENT_CRITERIA} />
             <p className="text-[11px] font-medium text-black/65">
-              Họa sĩ nhiều điểm nhất ở các tiêu chí này đứng trước, bằng điểm thì người ít việc hơn đứng trước.
+              Họa sĩ nhiều điểm nhất ở các tiêu chí này đứng trước; bằng điểm thì xét ít việc hơn, rồi tỉ lệ đúng hạn cao hơn.
             </p>
           </fieldset>
         )}

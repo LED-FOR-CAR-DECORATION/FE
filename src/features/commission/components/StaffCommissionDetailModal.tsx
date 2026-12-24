@@ -1,5 +1,6 @@
 "use client";
 
+import { revisionQuotaLabel } from "../designerFacts";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -305,7 +306,7 @@ export default function StaffCommissionDetailModal({
                     {getTierLabel(detail.tierCode)} · {detail.targetMatrixDimensions || "Tùy chỉnh"}
                   </p>
                   <p className="mt-0.5 font-mono text-[11px] text-black/70">
-                    Lượt sửa: {detail.revisionsUsed ?? 0}/{detail.maxRevisions ?? 0}
+                    Lượt sửa: {revisionQuotaLabel(detail.revisionsUsed, detail.maxRevisions, detail.lateBonusRevisions)}
                   </p>
                 </div>
               </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { revisionQuotaLabel } from "@/features/commission/designerFacts";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 import { CircleDollarSign, FileText, Images, MessageSquare } from "lucide-react";
@@ -76,7 +77,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
         {(deadline || typeof info.maxRevisions === "number") && (
           <dl className="space-y-1">
             {deadline && <Row label="Hạn bàn giao" value={deadline} />}
-            {typeof info.maxRevisions === "number" && <Row label="Lượt chỉnh sửa" value={`${info.revisionsUsed ?? 0}/${info.maxRevisions}`} />}
+            {typeof info.maxRevisions === "number" && <Row label="Lượt chỉnh sửa" value={revisionQuotaLabel(info.revisionsUsed, info.maxRevisions, info.lateBonusRevisions)} />}
           </dl>
         )}
         <div className="grid grid-cols-3 gap-2">
@@ -177,7 +178,7 @@ export default function CommissionSidePanel({ info, viewer, messages, historyLoa
               ["Giá ban đầu", typeof info.initialPrice === "number" ? formatPrice(info.initialPrice) : undefined],
               ["Phí bổ sung", info.extraRevisionFee ? formatPrice(info.extraRevisionFee) : undefined],
               ["Tổng", typeof info.totalPrice === "number" ? formatPrice(info.totalPrice) : undefined],
-              ["Lượt chỉnh sửa", typeof info.maxRevisions === "number" ? `${info.revisionsUsed ?? 0}/${info.maxRevisions}` : undefined],
+              ["Lượt chỉnh sửa", typeof info.maxRevisions === "number" ? revisionQuotaLabel(info.revisionsUsed, info.maxRevisions, info.lateBonusRevisions) : undefined],
             ]} />
           </div>
         </StoreModal>

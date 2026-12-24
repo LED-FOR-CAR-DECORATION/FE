@@ -109,7 +109,7 @@ export default function DesignCriteriaManager() {
       <header>
         <h1 className="text-2xl font-black text-black">Tiêu chí họa sĩ</h1>
         <p className="mt-1 text-sm font-medium text-black/70">
-          Nhân viên chọn tiêu chí của yêu cầu, hệ thống gợi ý họa sĩ nhiều điểm nhất ở các tiêu chí đó và đang ít việc nhất.
+          Nhân viên chọn tiêu chí của yêu cầu, hệ thống gợi ý họa sĩ nhiều điểm nhất ở các tiêu chí đó, rồi xét ít việc hơn và tỉ lệ đúng hạn cao hơn.
         </p>
       </header>
 

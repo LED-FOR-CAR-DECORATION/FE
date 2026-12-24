@@ -1,5 +1,6 @@
 "use client";
 
+import DeadlineRecordPanel from "./DeadlineRecordPanel";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import SkillPointsEditor from "@/features/commission/components/SkillPointsEditor";
@@ -61,6 +62,8 @@ export default function DesignerSkillsPanel() {
           Cộng điểm vào những gì bạn làm tốt. Khi phân công, họa sĩ nhiều điểm nhất ở các tiêu chí cần được gợi ý trước.
         </p>
       </header>
+
+      <DeadlineRecordPanel />
 
       <section className="neo-box-no-hover space-y-4 bg-white p-4 sm:p-5">
         {error && (

@@ -1,5 +1,7 @@
 "use client";
 
+import { commissionSlaLabels } from "../deadline";
+import { formatCommissionDate as formatDeadline } from "../config/statusMeta";
 import { fetchCommissionCharactersCached, fetchCharacterVersionsCached } from "@/features/designer/designer-characters-cache";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -721,8 +723,8 @@ export function DesignerCommissionOverview({ commissionId }: { commissionId: num
             )}
             {formatCommissionDate(detail.slaDueAt) && (
               <>
-                <dt className="font-bold text-text-muted">Hạn hoàn thành</dt>
-                <dd className="text-right font-mono font-black text-black">{formatCommissionDate(detail.slaDueAt)}</dd>
+                <dt className="font-bold text-text-muted">{commissionSlaLabels(detail.status).deadline}</dt>
+                <dd className="text-right font-mono font-black text-black">{formatDeadline(detail.slaDueAt, true)}</dd>
               </>
             )}
           </dl>

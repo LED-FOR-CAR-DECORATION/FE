@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star } from "lucide-react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { ReviewForm, Stars } from "@/features/storefront/components/ProductReviewsSection";
+import { MyReviewCard, ReviewForm } from "@/features/storefront/components/ProductReviewsSection";
 import { fetchMyProductReview } from "@/lib/api/productReviews";
 import { queryKeys } from "@/lib/query/keys";
 
@@ -78,22 +78,8 @@ export default function OrderItemReview({ productId, productName }: { productId:
   }
 
   return (
-    <div className="mt-3 border-2 border-black bg-[#f7fbf8] p-3">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-xs font-black uppercase text-black">Đánh giá của bạn</span>
-        <Stars value={review.rating} />
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          aria-label={`Sửa đánh giá sản phẩm ${productName}`}
-          className="ml-auto cursor-pointer text-xs font-bold text-black underline"
-        >
-          Sửa
-        </button>
-      </div>
-      {review.comment && (
-        <p className="mt-1.5 whitespace-pre-line break-words text-sm font-medium leading-relaxed text-black">{review.comment}</p>
-      )}
+    <div className="mt-3">
+      <MyReviewCard review={review} onEdit={() => setIsOpen(true)} editLabel={`Sửa đánh giá sản phẩm ${productName}`} />
     </div>
   );
 }

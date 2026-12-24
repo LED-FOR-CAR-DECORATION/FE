@@ -20,6 +20,7 @@ import type { CatalogProduct } from "@/features/cart/catalog";
 import { AddToCartModal } from "@/features/storefront/components/AddToCartModal";
 import { StoreCartToast } from "@/features/storefront/components/ProductCard";
 import { BundleContentsSection } from "@/features/storefront/components/BundleContentsSection";
+import LedReviewVideo from "@/features/storefront/components/LedReviewVideo";
 import ProductReviewsSection, { ProductRatingLink } from "@/features/storefront/components/ProductReviewsSection";
 import { bundlePeriodText, describedTags, productDetailTexts } from "@/features/storefront/productDetails";
 import { computeBundlePricing } from "@/features/storefront/bundlePricing";
@@ -582,6 +583,8 @@ export default function ProductDetailPage() {
           </section>
 
           <ProductReviewsSection productId={Number(item.id)} />
+
+          {item.productType === "LED_MODEL" && <LedReviewVideo />}
 
           {/* ── Related Products ── */}
           {relatedProducts.length > 0 && (

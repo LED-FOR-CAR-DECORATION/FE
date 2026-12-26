@@ -22,7 +22,7 @@ function collectCharacters(item: ProductDefinition, result: CharacterSaleItem[],
   if (item.productType === "CHARACTER") {
     const quantity = (item.quantity ?? 1) * multiplier;
     result.push({
-      id: `${bundleId ?? item.id}-${item.id}`,
+      id: `${bundleId ?? item.id} -${item.id} `,
       name: item.name,
       quantity,
       unitPrice: item.price,

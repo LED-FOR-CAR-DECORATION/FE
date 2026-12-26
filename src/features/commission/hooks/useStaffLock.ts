@@ -19,7 +19,7 @@ export function useStaffLock(commission: StaffAssignment | null | undefined) {
 
   return {
     lockedReason: locked
-      ? `Đơn này do ${commission?.assignedStaffName || "staff khác"} phụ trách. Chỉ người này, Manager hoặc Admin được xử lý.`
+      ? `Đơn này do ${commission?.assignedStaffName || "nhân viên khác"} phụ trách. Chỉ người này, Quản lý hoặc Quản trị viên được xử lý.`
       : undefined,
     /** PostRevisionCardUseCase chỉ nhận đúng staff được gán, Manager/Admin cũng không được bỏ qua. */
     canPostRevisionCard: !notMine,

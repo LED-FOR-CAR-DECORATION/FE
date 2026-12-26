@@ -1,5 +1,6 @@
 "use client";
 
+import { revisionQuotaLabel } from "../designerFacts";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -109,7 +110,7 @@ function PaymentDetails({ commissionId }: { commissionId: number }) {
       request
         .then(({ data }) => {
           if (!active) return;
-          if (!data) throw new Error("Missing commission");
+          if (!data) throw new Error("Không tìm thấy yêu cầu thiết kế");
           setDetail(data);
           setFailed(false);
           if (
@@ -227,9 +228,6 @@ function PaymentDetails({ commissionId }: { commissionId: number }) {
         {/* Summary Metadata */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="border-2 border-black bg-gray-100 px-2 py-0.5 font-black tabular-nums">
-              #{detail.commissionId}
-            </span>
             <span className="border-2 border-black bg-white px-2 py-0.5 text-[11px] font-black uppercase">
               {getTierLabel(detail.tierCode)}
             </span>
@@ -266,9 +264,9 @@ function PaymentDetails({ commissionId }: { commissionId: number }) {
           )}
 
           <div className="flex items-center justify-between gap-2">
-            <dt className="font-semibold text-text-muted">Lượt chỉnh sửa</dt>
+            <dt className="font-semibold text-text-muted">Lượt sửa miễn phí</dt>
             <dd className="font-black tabular-nums text-black">
-              {detail.revisionsUsed}/{detail.maxRevisions} lượt miễn phí
+              {revisionQuotaLabel(detail.revisionsUsed, detail.maxRevisions, detail.lateBonusRevisions)}
             </dd>
           </div>
 

@@ -16,7 +16,9 @@ import {
   X,
 } from "lucide-react";
 import { authService } from "../services/auth.service";
+import { PASSWORD_HINT, isStrongPassword } from "../passwordRules";
 import AuthField from "./AuthField";
+import PasswordChecklist from "./PasswordChecklist";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -124,8 +126,8 @@ export default function ForgotPasswordModal({
       setError("Vui lòng nhập mật khẩu mới.");
       return;
     }
-    if (newPassword.length < 8) {
-      setError("Mật khẩu mới phải có ít nhất 8 ký tự.");
+    if (!isStrongPassword(newPassword)) {
+      setError(`Mật khẩu mới phải có ${PASSWORD_HINT}`);
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -251,7 +253,7 @@ export default function ForgotPasswordModal({
             {/* Người dùng có thể nhập trước 2 ô mật khẩu này trong khi chờ mail */}
             <AuthField
               id="new-password"
-              label="Mật khẩu mới (tối thiểu 8 ký tự)"
+              label="Mật khẩu mới"
               type={showPassword ? "text" : "password"}
               value={newPassword}
               onChange={(val) => {
@@ -271,6 +273,8 @@ export default function ForgotPasswordModal({
                 </button>
               }
             />
+
+            <PasswordChecklist password={newPassword} className="-mt-1.5" />
 
             <AuthField
               id="confirm-new-password"

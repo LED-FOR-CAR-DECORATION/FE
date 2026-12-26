@@ -14,6 +14,7 @@ import {
 } from "@/features/commission/services/customer-commission.api";
 import type { ChatViewer, CommissionRoomInfo } from "../hooks/useCommissionRoom";
 import { deliverableCardState, revisionCardState } from "../card-state";
+import { formatCommissionDeliverableMessage } from "../commission-status";
 import { parseMetadata, type CommissionMessage } from "../services/commission-messages.api";
 import { commissionPaymentPath } from "@/config/routes";
 
@@ -105,7 +106,14 @@ export function DeliverableCard({ message, ctx }: { message: CommissionMessage; 
             className="h-60 w-full bg-black object-contain [image-rendering:pixelated]" />
         </a>
       )}
-      {message.content && <p className="whitespace-pre-wrap break-words px-3 py-2 text-sm text-text-main">{message.content}</p>}
+      {meta?.watermarked === true && !accepted && (
+        <p className="border-b-2 border-black bg-amber-50 px-3 py-2 text-xs font-semibold text-black">
+          {viewer === "CUSTOMER"
+            ? "Ảnh xem trước có watermark. Bản gốc sẽ vào thư viện của bạn sau khi bạn chấp nhận."
+            : "Khách đang xem bản có watermark."}
+        </p>
+      )}
+      {message.content && <p className="whitespace-pre-wrap break-words px-3 py-2 text-sm text-text-main">{formatCommissionDeliverableMessage(message.content)}</p>}
       {(revisions || (awaitingCustomer && autoComplete)) && (
         <dl className="space-y-1 border-t-2 border-dashed border-black px-3 py-2 text-xs text-text-muted">
           {revisions && <div className="flex justify-between gap-2"><dt>Lượt chỉnh sửa đã dùng</dt><dd className="font-bold text-black">{revisions}</dd></div>}

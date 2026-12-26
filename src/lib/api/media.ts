@@ -1,5 +1,6 @@
 import axios from "axios";
 import { getApiBaseUrl, OpenAPI } from "./client";
+import { getApiErrorMessage } from "./auth";
 import { getSessionToken } from "../auth/session";
 
 export type MediaPurposeType =
@@ -11,7 +12,9 @@ export type MediaPurposeType =
   | "COMMISSION_REFERENCE"
   | "COMMISSION_CHAT"
   | "COMMISSION_DRAFT"
-  | "WARRANTY_EVIDENCE";
+  | "WARRANTY_EVIDENCE"
+  | "PROFILE_AVATAR"
+  | "PROFILE_COVER";
 
 export interface SignedUploadUrlResult {
   signedUploadUrl: string;
@@ -183,18 +186,16 @@ export async function uploadMediaFile(
       serverMsg,
     });
     if (status === 401) {
-      throw new Error("Phiên đăng nhập hết hạn (401). Vui lòng đăng nhập lại.");
+      throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
     }
     if (status === 403) {
-      throw new Error("Tài khoản không có quyền upload ảnh cho mục đích này (403).");
+      throw new Error("Tài khoản không có quyền tải ảnh lên cho mục đích này.");
     }
     if (status === 500) {
-      throw new Error(
-        "Backend Media Service lỗi 500 khi ký URL upload .",
-      );
+      throw new Error("Máy chủ lưu trữ ảnh tạm thời gặp sự cố. Vui lòng thử lại sau.");
     }
     throw new Error(
-      serverMsg || `Không thể xin URL upload từ Media Service (${status ?? "lỗi mạng"}).`,
+      getApiErrorMessage(err, "Không thể tải ảnh lên. Vui lòng kiểm tra kết nối mạng và thử lại."),
     );
   }
 

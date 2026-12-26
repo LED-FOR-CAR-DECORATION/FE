@@ -1,5 +1,10 @@
+import type { DeadlineAlert } from "../deadlineAlerts";
+import type { DeadlineRecord } from "../designerFacts";
+import axios from "axios";
 import { request } from "@/api_client/core/request";
-import { OpenAPI } from "@/lib/api/client";
+import { getApiBaseUrl, OpenAPI } from "@/lib/api/client";
+import { getSessionToken } from "@/lib/auth/session";
+import type { DesignCriterion, DesignerCriterion } from "./design-criteria.api";
 import type { CommissionMessage } from "@/features/commission-chat/services/commission-messages.api";
 
 const endpoint = "/api/management/commissions";
@@ -32,10 +37,13 @@ export type CommissionQueueItem = {
 export type CommissionManagementDetail = CommissionQueueItem & {
   assignedToMe?: boolean;
   description?: string | null;
+  priceBreakdownJson?: string | null;
   attachments?: { attachmentId: number; imageUrl: string; caption?: string | null }[];
   customerPhone?: string | null;
   revisionsUsed?: number;
   maxRevisions?: number;
+  /** Lượt sửa tặng khách vì trễ hạn, đã tính trong maxRevisions. */
+  lateBonusRevisions?: number;
   chatActive?: boolean;
   autoCompleteAt?: string | null;
   activePaymentCode?: string | null;
@@ -43,6 +51,8 @@ export type CommissionManagementDetail = CommissionQueueItem & {
   rejectionReason?: string | null;
   submissions?: CommissionSubmissionItem[];
   revisionRequests?: CommissionRevisionRequest[];
+  /** Tiêu chí nhân viên chọn khi phân công họa sĩ. */
+  criteria?: DesignCriterion[] | null;
 };
 
 export type CommissionRevisionRequest = {
@@ -64,6 +74,8 @@ export type CommissionSubmissionItem = {
   designerId?: number;
   versionNumber: number;
   imageUrl: string;
+  /** Bản có watermark, là bản khách xem cho tới khi chấp nhận; bản nộp cũ không có. */
+  watermarkedImageUrl?: string | null;
   designerNote?: string | null;
   characterVersionId?: number | null;
   revisionRequestId?: number | null;
@@ -93,10 +105,24 @@ export type CommissionQueueQueryOptions = {
   assigned?: boolean;
 };
 
-export type DesignerOption = { designerId: number; fullName: string };
+export type DesignerOption = {
+  designerId: number;
+  fullName: string;
+  criteria?: DesignerCriterion[];
+  /** Số tiêu chí đang chọn mà họa sĩ có. */
+  matchedCriteria?: number;
+  /** Tổng điểm họa sĩ có ở các tiêu chí đang chọn. */
+  matchedPoints?: number;
+  /** Tổng điểm kỹ năng họa sĩ được dùng. */
+  totalPoints?: number;
+  /** Số yêu cầu họa sĩ đang làm. */
+  activeCommissions?: number;
+} & DeadlineRecord;
 
 export type DesignerQueryOptions = {
   search?: string;
+  /** Xếp theo điểm ở các tiêu chí này, rồi ít việc hơn, rồi tỉ lệ đúng hạn cao hơn. */
+  criterionIds?: number[];
   page?: number;
   size?: number;
 };
@@ -124,6 +150,16 @@ export function getCommissionQueue(
   });
 }
 
+/** Yêu cầu sắp hoặc đã quá hạn mà người đang đăng nhập cần để ý, gấp nhất trước. */
+export function listDeadlineAlerts() {
+  return request<{ data: DeadlineAlert[] }>(OpenAPI, { method: "GET", url: endpoint + "/deadline-alerts" });
+}
+
+/** Tỉ lệ đúng hạn và số lần trễ của họa sĩ đang đăng nhập. */
+export function getMyDeadlineRecord() {
+  return request<{ data: DeadlineRecord }>(OpenAPI, { method: "GET", url: "/api/management/designer/deadline-record" });
+}
+
 export function getManagementCommission(id: number) {
   return request<{ data: CommissionManagementDetail }>(OpenAPI, {
     method: "GET", url: endpoint + "/{id}", path: { id },
@@ -138,12 +174,34 @@ export function listCommissionDesigners(options?: DesignerQueryOptions) {
       ? {
           query: {
             ...(options.search?.trim() ? { search: options.search.trim() } : {}),
+            ...(options.criterionIds?.length ? { criterionIds: options.criterionIds } : {}),
             ...(options.page !== undefined ? { page: options.page } : {}),
             ...(options.size !== undefined ? { size: options.size } : {}),
           },
         }
       : {}),
   });
+}
+
+/**
+ * Tải ảnh tham khảo của khách qua BE (bucket riêng tư, không đọc pixel trực tiếp từ signed URL được).
+ * Chỉ designer được giao commission mới tải được.
+ */
+export async function fetchCommissionReferenceImage(
+  id: number,
+  attachmentId: number,
+  signal?: AbortSignal,
+): Promise<File> {
+  const token = await getSessionToken();
+  const { data } = await axios.get<Blob>(`${endpoint}/${id}/attachments/${attachmentId}/content`, {
+    baseURL: getApiBaseUrl(),
+    withCredentials: OpenAPI.WITH_CREDENTIALS,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+    responseType: "blob",
+    signal,
+  });
+  const extension = data.type.split("/")[1] || "png";
+  return new File([data], `anh-tham-khao-${attachmentId}.${extension}`, { type: data.type });
 }
 
 export function approveCommission(id: number) {
@@ -157,9 +215,9 @@ export function rejectCommission(id: number, rejectionReason: string) {
   });
 }
 
-export function assignCommissionDesigner(id: number, designerId: number) {
+export function assignCommissionDesigner(id: number, designerId: number, criterionIds: number[] = []) {
   return request(OpenAPI, {
-    method: "POST", url: endpoint + "/{id}/assign", path: { id }, mediaType: "application/json", body: { designerId },
+    method: "POST", url: endpoint + "/{id}/assign", path: { id }, mediaType: "application/json", body: { designerId, criterionIds },
   });
 }
 
@@ -201,7 +259,7 @@ export function postRevisionCard(id: number, brief: string) {
 /** CMS-15: designer được giao nộp bản nháp từ phiên bản nhân vật COMMISSION (ảnh upload qua MED-01 purpose COMMISSION_DRAFT) → INTERNAL_REVIEW. */
 export function uploadCommissionDraft(
   id: number,
-  body: { imageUrl: string; designerNote?: string; characterVersionId: number },
+  body: { imageUrl: string; watermarkedImageUrl: string; designerNote?: string; characterVersionId: number },
 ) {
   return request<{ data: {
     submissionId: number; commissionId: number; versionNumber: number; imageUrl: string;

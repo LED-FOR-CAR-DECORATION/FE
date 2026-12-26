@@ -39,10 +39,12 @@ export const GMAIL_COMPOSE_URL = `https://mail.google.com/mail/?view=cm&to=${enc
 
 /** Các trang thông tin công khai (Footer + điều hướng giữa các trang chính sách). */
 export const INFO_LINKS = [
+  { href: ROUTES.guide, label: "Hướng dẫn sử dụng" },
   { href: ROUTES.about, label: "Về chúng tôi" },
   { href: ROUTES.support, label: "Hỗ trợ kỹ thuật" },
   { href: ROUTES.shippingReturns, label: "Vận chuyển & đổi trả" },
   { href: ROUTES.terms, label: "Điều khoản dịch vụ" },
+  { href: ROUTES.commissionSla, label: "Cam kết thiết kế riêng" },
   { href: ROUTES.privacy, label: "Chính sách bảo mật" },
   { href: ROUTES.contact, label: "Liên hệ" },
 ] as const;

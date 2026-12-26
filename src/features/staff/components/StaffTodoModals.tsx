@@ -209,7 +209,6 @@ export function StaffPendingOrdersModal({
   onClose,
   statusLabel,
   statusClass,
-  formatMoney,
   formatDateTime,
 }: {
   orders: MockOrder[];
@@ -218,7 +217,6 @@ export function StaffPendingOrdersModal({
   onClose: () => void;
   statusLabel: Record<OrderStatus, string>;
   statusClass: Record<OrderStatus, string>;
-  formatMoney: (value: number) => string;
   formatDateTime: (value: string) => string;
 }) {
   const { rows: modalPageSize } = useAdaptiveListRows({
@@ -349,7 +347,7 @@ export function StaffPendingOrdersModal({
                         <p className="text-xs text-black/65">Tổng SL: ×{itemCount}</p>
                       </td>
                       <td className="whitespace-nowrap px-3 py-2 text-right font-mono text-sm font-black text-primary-ink tabular-nums">
-                        {formatMoney(order.total)}
+                        {formatPrice(order.total)}
                       </td>
                       <td className="px-3 py-2">
                         <span

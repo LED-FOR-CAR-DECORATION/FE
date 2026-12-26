@@ -10,10 +10,10 @@ import {
   Package,
   ShieldCheck,
   Smartphone,
-  Sparkles,
 } from "lucide-react";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import { formatPrice } from "@/lib/currency";
+import { formatPlanDuration } from "@/lib/subscriptionDuration";
 
 interface CompatibilityHighlight {
   icon: LucideIcon;
@@ -80,15 +80,15 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
     const checklist: string[] =
       bundleItems.length > 0
         ? bundleItems.map((bi) => {
-            const name = bi.modelName ?? bi.characterName ?? "Sản phẩm trong gói";
-            const kind = bi.itemType === "LED" ? "Tấm LED" : "Nhân vật GIF";
-            return `${name} (${kind} ×${bi.quantity})`;
-          })
+          const name = bi.modelName ?? bi.characterName ?? "Sản phẩm trong gói";
+          const kind = bi.itemType === "LED" ? "Tấm LED" : "Nhân vật GIF";
+          return `${name} (${kind} ×${bi.quantity})`;
+        })
         : [
-            "Bao gồm trọn bộ sản phẩm đồng bộ trong gói Combo",
-            "Tương thích đầy đủ trên hệ sinh thái tấm LED Lumintra",
-            "Điều khiển đồng bộ qua ứng dụng điện thoại Lumintra",
-          ];
+          "Bao gồm trọn bộ sản phẩm đồng bộ trong Bundle",
+          "Tương thích đầy đủ trên hệ sinh thái tấm LED Lumintra",
+          "Điều khiển đồng bộ qua ứng dụng điện thoại Lumintra",
+        ];
 
     const summary =
       hasLed && hasCharacter
@@ -111,7 +111,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
             : "Tải ảnh động GIF về thiết bị LED qua App trong tích tắc.",
         },
         {
-          icon: Sparkles,
+          icon: Package,
           title: savedAmount > 0 ? `Tiết kiệm ${formatPrice(savedAmount)}` : "Ưu đãi trọn bộ",
           desc: "Chi phí tối ưu hơn so với mua lẻ từng sản phẩm riêng biệt.",
         },
@@ -124,15 +124,15 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
     const isLifetime = Boolean(sub?.isLifetime);
     const durationText = isLifetime
       ? "Hiệu lực vĩnh viễn (Trọn đời)"
-      : `Thời hạn sử dụng ${sub?.durationDays ?? 30} ngày`;
+      : `Thời hạn sử dụng ${formatPlanDuration((sub ?? {}) as { durationSeconds?: number | null; durationDays?: number | null }, "30 ngày")}`;
 
     const checklist: string[] = [
       durationText,
-      ...(sub?.allAccessCharacters
-        ? ["Mở khóa toàn bộ thư viện nhân vật"]
-        : []),
       ...((sub?.maxMobileProfiles ?? 3) > 3
         ? [`Tối đa ${sub?.maxMobileProfiles} mẫu chữ trên ứng dụng điện thoại`]
+        : []),
+      ...((sub?.maxDiyDesigns ?? 3) > 3
+        ? [`Tối đa ${sub?.maxDiyDesigns} bản DIY tự vẽ trên ứng dụng điện thoại`]
         : []),
       ...((sub?.maxCommissionRevisions ?? 0) > 0
         ? [`Cộng thêm +${sub?.maxCommissionRevisions} lượt chỉnh sửa miễn phí cho mỗi đơn thiết kế riêng`]
@@ -148,7 +148,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
       checklist,
       highlights: [
         {
-          icon: Sparkles,
+          icon: Check,
           title: "Kích hoạt tự động",
           desc: "Quyền lợi hội viên có hiệu lực ngay sau khi thanh toán thành công.",
         },
@@ -186,7 +186,7 @@ function buildCompatibilityViewModel(item: CatalogProduct): CompatibilityViewMod
         desc: "Tải ảnh động GIF và phát lên thiết bị LED trong tích tắc.",
       },
       {
-        icon: Sparkles,
+        icon: ShieldCheck,
         title: "Bản quyền trọn đời",
         desc: "Sử dụng vĩnh viễn trong Thư viện nhân vật Lumintra.",
       },

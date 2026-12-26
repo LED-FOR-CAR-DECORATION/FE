@@ -20,7 +20,3 @@ export function formatDate(iso: string) {
 export function formatBytes(bytes: number) {
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KB`;
 }
-
-export function formatVnd(amount: number) {
-  return `${amount.toLocaleString(LOCALE)} VNĐ`;
-}

@@ -1,6 +1,7 @@
 /** Menu entries and role helpers for the internal (back-office) shell. */
 import {
   Activity,
+  Award,
   Boxes,
   ClipboardList,
   Cpu,
@@ -9,11 +10,9 @@ import {
   Settings2,
   ShieldCheck,
   ShoppingCart,
-  Sparkles,
   Store,
   Tag,
   Truck,
-  UserRound,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -29,25 +28,33 @@ export type MenuItem = {
 };
 
 export const menuItems: MenuItem[] = [
+  // First entry: the admin sidebar starts with it, and it is the admin's home page (getRoleHomePath).
   {
-    label: "Danh sách nhân vật",
-    description: "Quản lý danh sách nhân vật & phiên bản",
-    href: ROUTES.designer.characters,
-    icon: Sparkles,
-    roles: ["DESIGNER"],
+    label: "Giám sát hệ thống",
+    description: "Lưu lượng API, độ trễ, lỗi và tình trạng máy chủ",
+    href: ROUTES.admin.monitoring,
+    icon: Activity,
+    roles: ["ADMIN"],
   },
   {
-    label: "Đăng bán",
-    description: "Chỉnh sửa thông tin và gửi phiên bản nhân vật lên Store",
-    href: ROUTES.designer.publish,
+    label: "Nhân vật cửa hàng",
+    description: "Quản lý nhân vật cửa hàng tự tạo và đăng bán lên Store",
+    href: ROUTES.designer.characters,
     icon: Store,
     roles: ["DESIGNER"],
   },
   {
-    label: "Đăng tải yêu cầu thiết kế",
-    description: "Tải bản thiết kế cho yêu cầu được giao",
+    label: "Yêu cầu thiết kế riêng",
+    description: "Thực hiện và nộp bản thiết kế cho yêu cầu riêng được giao",
     href: ROUTES.designer.commissions,
     icon: ClipboardList,
+    roles: ["DESIGNER"],
+  },
+  {
+    label: "Kỹ năng của tôi",
+    description: "Chọn tiêu chí bạn làm tốt để được phân công đúng việc",
+    href: ROUTES.designer.skills,
+    icon: Award,
     roles: ["DESIGNER"],
   },
   {
@@ -55,7 +62,7 @@ export const menuItems: MenuItem[] = [
     description: "Thống kê và tình trạng hoạt động hệ thống",
     href: "/",
     icon: LayoutDashboard,
-    roles: ["DESIGNER", "STAFF", "MANAGER", "ADMIN"],
+    roles: ["DESIGNER", "STAFF", "MANAGER"],
   },
   {
     label: "Quản lý đơn hàng",
@@ -101,13 +108,6 @@ export const menuItems: MenuItem[] = [
     roles: ["MANAGER"],
   },
   {
-    label: "Đơn nhân vật",
-    description: "Theo dõi đơn mua và doanh thu nhân vật",
-    href: ROUTES.manager.characterOrders,
-    icon: UserRound,
-    roles: ["MANAGER"],
-  },
-  {
     label: "Quản lý thẻ sản phẩm",
     description: "Tạo, sửa và xóa thẻ danh mục phân loại",
     href: ROUTES.manager.tags,
@@ -115,24 +115,38 @@ export const menuItems: MenuItem[] = [
     roles: ["MANAGER"],
   },
   {
-    label: "Quản lý bảo hành",
+    label: "Ghi nhận bảo hành",
     description: "Thẩm định, duyệt và theo dõi phiếu bảo hành",
     href: ROUTES.manager.warranty,
     icon: ShieldCheck,
     roles: ["MANAGER"],
   },
   {
-    label: "Quản lý bảo hành",
+    label: "Ghi nhận bảo hành",
     description: "Tiếp nhận tại quầy, hoàn thành và từ chối bảo hành",
     href: ROUTES.staff.warranty,
     icon: ShieldCheck,
     roles: ["STAFF"],
   },
   {
+    label: "Quản lý yêu cầu thiết kế",
+    description: "Theo dõi yêu cầu, phân công họa sĩ, duyệt bản nháp và quản lý ảnh gửi khách hàng",
+    href: ROUTES.manager.commissions,
+    icon: ClipboardList,
+    roles: ["MANAGER"],
+  },
+  {
     label: "Cấu hình giá Yêu cầu thiết kế",
     description: "Thiết lập tiêu chí, tùy chọn và phụ thu",
     href: ROUTES.manager.commissionPricing,
     icon: Settings2,
+    roles: ["MANAGER"],
+  },
+  {
+    label: "Tiêu chí họa sĩ",
+    description: "Đặt tiêu chí và gắn cho từng họa sĩ để phân công đúng người",
+    href: ROUTES.manager.designCriteria,
+    icon: Award,
     roles: ["MANAGER"],
   },
   {
@@ -147,13 +161,6 @@ export const menuItems: MenuItem[] = [
     description: "Phát hành, theo dõi và thu hồi firmware OTA cho mẫu LED",
     href: ROUTES.admin.firmware,
     icon: Cpu,
-    roles: ["ADMIN"],
-  },
-  {
-    label: "Giám sát Endpoint",
-    description: "Danh sách endpoint API, bộ lọc số liệu trực tiếp và lịch sử",
-    href: ROUTES.admin.monitoring,
-    icon: Activity,
     roles: ["ADMIN"],
   },
 ];

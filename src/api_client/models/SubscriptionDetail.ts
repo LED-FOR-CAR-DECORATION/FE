@@ -27,9 +27,9 @@ export type SubscriptionDetail = {
      */
     durationDays?: number | null;
     /**
-     * Store benefit: grants unlimited access to all catalog characters
+     * Store benefit: retired (always false)
      */
-    allAccessCharacters: boolean;
+    allAccessCharacters?: boolean;
     /**
      * Commission benefit: number of commission redraw/revision requests included
      */
@@ -38,6 +38,10 @@ export type SubscriptionDetail = {
      * Mobile app benefit: maximum saved profile slots allowed on mobile
      */
     maxMobileProfiles: number;
+    /**
+     * Mobile app benefit: maximum saved DIY pixel-art designs allowed on mobile
+     */
+    maxDiyDesigns?: number;
     /**
      * Extensible key-value map of additional multi-module feature flags and perks
      */

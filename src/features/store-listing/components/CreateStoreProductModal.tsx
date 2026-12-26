@@ -7,13 +7,12 @@ import {
   Cpu,
   Image as ImageIcon,
   Loader2,
-  Rocket,
-  Sparkles,
   Upload,
   X,
 } from "lucide-react";
 import StoreModal from "./StoreModal";
 import CategoryTagSelector from "./CategoryTagSelector";
+import ReviewVideoField from "./ReviewVideoField";
 import {
   apiCreateStoreProduct,
   apiUpdateProductStatus,
@@ -23,6 +22,8 @@ import { uploadMediaFile } from "@/lib/api/media";
 import type { CreatedStoreProductResponse, TagItem } from "@/api_client";
 import { CreateStoreProductRequest } from "@/api_client/models/CreateStoreProductRequest";
 import { saveCreatedStoreProduct } from "../services/store-listing.service";
+import MoneyInput from "@/components/ui/MoneyInput";
+import { reviewVideoError } from "@/lib/youtube";
 
 interface CreateStoreProductModalProps {
   onClose: () => void;
@@ -130,6 +131,7 @@ export default function CreateStoreProductModal({
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [galleryUrlsText, setGalleryUrlsText] = useState("");
+  const [reviewVideoUrl, setReviewVideoUrl] = useState("");
   const [publishImmediately, setPublishImmediately] = useState(false);
 
   // Thông tin Phần cứng Mẫu LED (bắt buộc để tạo đồng thời LedModel + Product)
@@ -268,7 +270,7 @@ export default function CreateStoreProductModal({
 
     const priceNum = Number(basePrice);
     if (basePrice.trim() === "" || !Number.isFinite(priceNum) || priceNum < 0) {
-      setError("Giá bán phải là số lớn hơn hoặc bằng 0 VNĐ.");
+      setError("Giá bán phải là số lớn hơn hoặc bằng 0 VND.");
       return;
     }
 
@@ -320,6 +322,12 @@ export default function CreateStoreProductModal({
       if (check.value) galleryUrls.push(check.value);
     }
 
+    const videoError = reviewVideoError(reviewVideoUrl);
+    if (videoError) {
+      setError(videoError);
+      return;
+    }
+
     const attributes: Array<{ label: string; value: string }> = [];
     if (connectivity.trim()) {
       attributes.push({ label: "Kết nối", value: connectivity.trim() });
@@ -348,6 +356,7 @@ export default function CreateStoreProductModal({
       description: description.trim() || undefined,
       thumbnailUrl: thumbCheck.value,
       galleryUrls: galleryUrls.length > 0 ? galleryUrls : undefined,
+      reviewVideoUrl: reviewVideoUrl.trim() || undefined,
       tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
       ledDetails: {
         modelName: resolvedModelName,
@@ -424,12 +433,10 @@ export default function CreateStoreProductModal({
               </>
             ) : publishImmediately ? (
               <>
-                <Rocket size={15} aria-hidden="true" />
                 Tạo &amp; Mở bán ngay
               </>
             ) : (
               <>
-                <Sparkles size={15} aria-hidden="true" />
                 Tạo mẫu LED &amp; Sản phẩm
               </>
             )}
@@ -451,7 +458,6 @@ export default function CreateStoreProductModal({
         {/* Thông tin Sản phẩm */}
         <div className="space-y-3 border-2 border-black bg-white p-4 shadow-[2px_2px_0_0_#000]">
           <h4 className="flex items-center gap-1.5 border-b-2 border-black pb-2 text-xs font-black uppercase tracking-wider text-black">
-            <Sparkles size={14} className="text-primary-ink" aria-hidden="true" />
             1. Thông tin sản phẩm trên Cửa hàng
           </h4>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -471,16 +477,14 @@ export default function CreateStoreProductModal({
             </div>
             <div>
               <label className="mb-1 block text-xs font-black uppercase tracking-wide text-black">
-                Giá bán (VNĐ) <span className="text-red-600">*</span>
+                Giá bán (VND) <span className="text-red-600">*</span>
               </label>
-              <input
-                type="number"
-                min={0}
-                step="1000"
+              <MoneyInput
                 required
+                max={9999999999.99}
                 value={basePrice}
-                onChange={(e) => setBasePrice(e.target.value)}
-                placeholder="1490000"
+                onValueChange={setBasePrice}
+                placeholder="1.490.000"
                 className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-sm font-black text-primary-ink tabular-nums focus:bg-white focus:shadow-[2px_2px_0_0_#000] focus:outline-2 focus:outline-offset-2 focus:outline-black"
               />
             </div>
@@ -791,6 +795,8 @@ export default function CreateStoreProductModal({
             </div>
           </div>
         </div>
+
+        <ReviewVideoField value={reviewVideoUrl} onChange={setReviewVideoUrl} />
 
         {/* Thẻ phân loại */}
         <CategoryTagSelector

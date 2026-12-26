@@ -61,6 +61,8 @@ export interface DesignerCharactersProviderProps {
   ready?: boolean;
   /** Set false on pages that manage their own character fetch (e.g. /designer/publish). */
   autoLoadCharacters?: boolean;
+  /** Initial character type filter (e.g. "STORE" on /designer/characters). Defaults to "ALL". */
+  initialCharacterTypeFilter?: CharacterType | "ALL";
 }
 
 interface DesignerCharactersContextValue {
@@ -85,7 +87,7 @@ interface DesignerCharactersContextValue {
     characterType?: CharacterType;
     commissionId?: number;
   }) => Promise<DesignerCharacterItem>;
-  loadVersions: (characterId: number) => Promise<void>;
+  loadVersions: (characterId: number, force?: boolean) => Promise<void>;
   deleteVersion: (characterId: number, versionId: number) => Promise<void>;
   getMatrixSize: (characterId: number) => MatrixSize;
   publishVersionToStore: (input: PublishToStoreInput) => Promise<CreatedStoreProductResponse>;
@@ -99,6 +101,7 @@ export function DesignerCharactersProvider({
   reserveCreateSlotOnFirstPage = false,
   ready = true,
   autoLoadCharacters = true,
+  initialCharacterTypeFilter = "ALL",
 }: DesignerCharactersProviderProps) {
   const safePageSize = Math.max(1, pageSize);
   const hasCreateSlot = Boolean(reserveCreateSlotOnFirstPage && safePageSize >= 2);
@@ -114,7 +117,9 @@ export function DesignerCharactersProvider({
   });
   const [page, setPage] = useState(0);
   const [query, setQuery] = useState("");
-  const [characterTypeFilter, setCharacterTypeFilter] = useState<CharacterType | "ALL">("ALL");
+  const [characterTypeFilter, setCharacterTypeFilter] = useState<CharacterType | "ALL">(
+    initialCharacterTypeFilter,
+  );
   const [loading, setLoading] = useState(autoLoadCharacters);
   const [error, setError] = useState("");
   const [versionsByCharacter, setVersionsByCharacter] = useState<
@@ -283,12 +288,12 @@ export function DesignerCharactersProvider({
   );
 
   const loadVersions = useCallback(
-    async (characterId: number) => {
+    async (characterId: number, force = false) => {
       const requestId = Symbol();
       latestVersionRequests.current.set(characterId, requestId);
       setLoadingVersions((prev) => ({ ...prev, [characterId]: true }));
       try {
-        const list = await fetchCharacterVersionsCached(characterId);
+        const list = await fetchCharacterVersionsCached(characterId, { force });
         if (latestVersionRequests.current.get(characterId) === requestId) {
           setVersionsByCharacter((prev) => ({ ...prev, [characterId]: sortVersionsNewestFirst(list) }));
         }
@@ -322,10 +327,10 @@ export function DesignerCharactersProvider({
       tagIds,
     }: PublishToStoreInput): Promise<CreatedStoreProductResponse> => {
       if (!isStoreCharacterType(character.characterType)) {
-        throw new Error("Nhân vật thuộc loại Commission không thể đăng bán lên Store.");
+        throw new Error("Nhân vật thuộc loại thiết kế riêng không thể đăng bán lên cửa hàng.");
       }
       if (version.isListedOnStore) {
-        throw new Error("Phiên bản này đã được đăng bán trên Store trước đó.");
+        throw new Error("Phiên bản này đã được đăng bán trên cửa hàng trước đó.");
       }
 
       const token = await getSessionToken();
@@ -353,7 +358,7 @@ export function DesignerCharactersProvider({
       });
 
       const created = envelope.data;
-      await loadVersions(character.characterId).catch(() => {
+      await loadVersions(character.characterId, true).catch(() => {
         // The draft was saved. The details dialog will retry the history request when it opens.
       });
       await refreshCharacters();

@@ -18,7 +18,9 @@ import StoreModal from "@/features/store-listing/components/StoreModal";
 import { ApiError } from "@/api_client/core/ApiError";
 import {
   formatDesignerApiError,
+  getVersionStoreBadgeMeta,
   isStoreCharacterType,
+  isVersionActivelyListed,
   type CharacterVersionItem,
   type DesignerCharacterItem,
 } from "@/lib/api/designerCharacters";
@@ -114,8 +116,8 @@ export default function CharacterDetailsModal({
                 onClick={() => onOpenPublish(character, versions)}
                 title={
                   versions.length === 0
-                    ? "Cần có ít nhất 1 phiên bản trước khi đăng bán lên Store"
-                    : "Chọn 1 phiên bản để gửi duyệt bán lên Store"
+                    ? "Cần có ít nhất 1 phiên bản trước khi đăng bán lên cửa hàng"
+                    : "Chọn 1 phiên bản để gửi duyệt bán lên cửa hàng"
                 }
                 className="btn-secondary inline-flex items-center gap-2 text-sm"
               >
@@ -168,7 +170,7 @@ export default function CharacterDetailsModal({
               <History size={14} /> Danh sách phiên bản (Mới nhất trước)
             </h4>
             <span className="text-[11px] font-medium text-text-muted">
-              Phiên bản đã đăng Store sẽ bị khóa chỉnh sửa/xóa
+              Phiên bản đã đăng cửa hàng sẽ bị khóa chỉnh sửa/xóa
             </span>
           </div>
 
@@ -196,18 +198,18 @@ export default function CharacterDetailsModal({
           ) : (
             <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
               {versions.map((ver, idx) => {
-                const isLocked = Boolean(ver.isListedOnStore);
+                const isLocked = isVersionActivelyListed(ver);
+                const badgeMeta = getVersionStoreBadgeMeta(ver);
                 const isLatest = idx === 0;
                 const isDeleting = deletingVersionId === ver.versionId;
 
                 return (
                   <div
                     key={ver.versionId}
-                    className={`flex items-center gap-3 border-2 border-black p-3 transition ${
-                      isLocked
-                        ? "bg-amber-50"
-                        : "bg-white hover:bg-[#eef8f0]"
-                    }`}
+                    className={`flex items-center gap-3 border-2 border-black p-3 transition ${isLocked
+                      ? "bg-amber-50"
+                      : "bg-white hover:bg-[#eef8f0]"
+                      }`}
                   >
                     <div className="h-14 w-14 shrink-0 overflow-hidden border-2 border-black bg-[#090d14]">
                       {ver.previewGifUrl ? (
@@ -235,9 +237,12 @@ export default function CharacterDetailsModal({
                             Mới nhất
                           </span>
                         )}
-                        {isLocked ? (
-                          <span className="inline-flex items-center gap-1 border border-black bg-amber-200 px-2 py-0.5 text-[10px] font-black uppercase text-black">
-                            <Lock size={10} /> Đã đăng Store ({ver.productStatus ?? "LISTED"})
+                        {badgeMeta ? (
+                          <span
+                            className={`inline-flex items-center gap-1 border border-black px-2 py-0.5 text-[10px] font-black uppercase ${badgeMeta.className}`}
+                          >
+                            {badgeMeta.locked && <Lock size={10} />}
+                            {badgeMeta.label}
                           </span>
                         ) : (
                           <span className="border border-black bg-gray-100 px-2 py-0.5 text-[10px] font-bold uppercase text-black">
@@ -254,6 +259,11 @@ export default function CharacterDetailsModal({
                           {new Date(ver.createdAt).toLocaleString("vi-VN")}
                         </span>
                       </div>
+                      {ver.productStatus === "REJECTED" && ver.rejectionReason && (
+                        <p className="mt-1 text-[11px] font-bold text-red-700">
+                          Lý do từ chối: {ver.rejectionReason}
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-1.5">
@@ -264,7 +274,7 @@ export default function CharacterDetailsModal({
                           onClick={handleDrawNewVersion}
                           title={
                             isLocked
-                              ? "Phiên bản đã đăng bán lên Store — không thể chỉnh sửa"
+                              ? "Phiên bản đã đăng bán lên cửa hàng — không thể chỉnh sửa"
                               : "Mở Studio chỉnh sửa bản mới nhất"
                           }
                           className="btn-secondary inline-flex items-center gap-1 px-2.5! py-1.5! text-xs"
@@ -279,7 +289,7 @@ export default function CharacterDetailsModal({
                         onClick={() => handleDeleteVersion(ver)}
                         title={
                           isLocked
-                            ? "Phiên bản đã đăng bán lên Store — không thể xóa"
+                            ? "Phiên bản đã đăng bán lên cửa hàng — không thể xóa"
                             : "Xóa phiên bản này"
                         }
                         className="inline-flex cursor-pointer items-center gap-1 border-2 border-black bg-white px-2.5 py-1.5 text-xs font-bold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"

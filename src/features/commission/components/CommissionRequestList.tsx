@@ -14,7 +14,6 @@ import {
   Plus,
   QrCode,
   RefreshCw,
-  Sparkles,
 } from "lucide-react";
 import { CustomerCommissionsService } from "@/api_client/services/CustomerCommissionsService";
 import { CustomerCommissionFilterRequest } from "@/api_client/models/CustomerCommissionFilterRequest";
@@ -157,13 +156,12 @@ export default function CommissionRequestList() {
     >
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
         <div className="flex items-center gap-2.5">
-          <Sparkles size={24} className="shrink-0 text-primary-ink" />
           <div>
             <h1 id="commission-list-heading" className="text-xl font-black uppercase tracking-tight sm:text-2xl">
               Yêu cầu thiết kế riêng
             </h1>
             <p className="text-[11px] font-semibold text-text-muted">
-              Theo dõi báo giá, thanh toán và trao đổi trực tiếp với họa sĩ thiết kế Pixel Art.
+              Theo dõi báo giá, thanh toán và trao đổi trực tiếp với họa sĩ thiết kế đồ họa điểm ảnh.
             </p>
           </div>
         </div>
@@ -356,7 +354,7 @@ function ServerCommissionRequests() {
     <div className="flex flex-1 flex-col gap-2.5 lg:min-h-0">
       {/* Status Tabs & Sort Bar */}
       <div className="neo-box-no-hover flex shrink-0 flex-col gap-2 bg-white p-2 sm:flex-row sm:items-center sm:justify-between">
-        <div role="tablist" aria-label="Lọc theo trạng thái Commission" className="flex flex-wrap gap-1.5">
+        <div role="tablist" aria-label="Lọc theo trạng thái yêu cầu thiết kế" className="flex flex-wrap gap-1.5">
           {COMMISSION_TABS.map((tab) => {
             const isActive = activeTab === tab.key;
             return (
@@ -418,7 +416,7 @@ function ServerCommissionRequests() {
           style={isViewportLocked ? { gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` } : undefined}
           role="status"
           aria-busy="true"
-          aria-label="Đang tải yêu cầu Commission"
+          aria-label="Đang tải yêu cầu yêu cầu thiết kế"
         >
           <span className="sr-only">Đang tải danh sách yêu cầu thiết kế riêng...</span>
           {Array.from({ length: ready ? pageSize : 4 }).map((_, idx) => (
@@ -427,7 +425,6 @@ function ServerCommissionRequests() {
         </div>
       ) : isEmpty ? (
         <div className="neo-box-no-hover flex flex-1 flex-col items-center justify-center bg-white p-10 text-center">
-          <Sparkles size={40} className="mx-auto mb-3 text-primary-ink" />
           <p className="text-base font-black uppercase text-black">
             {activeTab === "ALL"
               ? "Bạn chưa có yêu cầu thiết kế riêng nào"
@@ -435,7 +432,7 @@ function ServerCommissionRequests() {
           </p>
           <p className="mt-1 text-xs font-semibold text-text-muted">
             {activeTab === "ALL"
-              ? "Đặt vẽ Pixel Art theo ý tưởng riêng để hiển thị trên thiết bị LED của bạn."
+              ? "Đặt vẽ đồ họa điểm ảnh theo ý tưởng riêng để hiển thị trên thiết bị LED của bạn."
               : "Thử chuyển sang trạng thái khác hoặc tạo một yêu cầu thiết kế mới."}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-3">
@@ -601,7 +598,7 @@ function ServerCommissionRequests() {
           totalItems={totalElements}
           pageSize={pageSize}
           itemLabel="yêu cầu"
-          ariaLabel="Phân trang yêu cầu Commission"
+          ariaLabel="Phân trang yêu cầu yêu cầu thiết kế"
           variant="neo"
           alwaysShow
           className="mt-auto shrink-0 py-2!"

@@ -6,12 +6,14 @@ import { useAuth } from "@/features/auth/hooks/useAuth";
 import { ROUTES, getRoleHomePath } from "@/config/routes";
 
 const protectedRoutes: string[] = [ROUTES.cart, ROUTES.checkout, ROUTES.commissionsArea, ROUTES.messages, ROUTES.profile.root];
+/** Trang con của khu vực trên nhưng khách chưa đăng nhập vẫn xem được; chỉ yêu cầu đăng nhập khi gửi. */
+const guestRoutes: string[] = [ROUTES.newCommission];
 
 export default function CustomerRouteGuard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, isAuthenticated, isLoading } = useAuth();
-  const protectedPage = protectedRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+  const protectedPage = !guestRoutes.includes(pathname) && protectedRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
   const isInternalUser = isAuthenticated && Boolean(user?.role) && user?.role !== "CUSTOMER";
 
   useEffect(() => {

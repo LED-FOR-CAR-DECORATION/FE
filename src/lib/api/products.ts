@@ -19,6 +19,7 @@ import { request } from "@/api_client/core/request";
 import type { CatalogProduct } from "@/features/cart/catalog";
 import type { ProductType } from "@/features/cart/types";
 import { getApiBaseUrl, OpenAPI } from "./client";
+import { notifyManagerCountsChanged } from "./dashboard";
 import { getSessionToken } from "../auth/session";
 
 export function mapBackendProductType(type?: string): ProductType {
@@ -43,8 +44,15 @@ export function mapFrontendToBackendProductType(
 /** Plan items of the list carry their benefits on a newer BE (absent on an older one). */
 type ProductItemWithPlan = ProductItem & {
   soldCount?: number;
+  stockQuantity?: number | null;
   subscriptionDetails?: ProductDetailResponse["subscriptionDetails"];
   ledDetails?: ProductDetailResponse["ledDetails"];
+  characterDetails?: ProductDetailResponse["characterDetails"];
+  bundleDetails?: ProductDetailResponse["bundleDetails"];
+};
+
+type ProductDetailWithStock = ProductDetailResponse & {
+  stockQuantity?: number | null;
 };
 
 export interface RecommendedProductApiItem extends ProductItemWithPlan {
@@ -74,7 +82,14 @@ export function mapProductItemToCatalog(item: ProductItemWithPlan): CatalogProdu
     galleryUrls: item.galleryUrls ?? [],
     tags: item.tags ?? [],
     ...(typeof item.soldCount === "number" ? { soldCount: item.soldCount } : {}),
+    ...(item.stockQuantity !== undefined
+      ? { stockQuantity: item.stockQuantity }
+      : typeof item.ledDetails?.stockQuantity === "number"
+        ? { stockQuantity: item.ledDetails.stockQuantity }
+        : {}),
     ...(item.ledDetails ? { ledDetails: item.ledDetails } : {}),
+    ...(item.characterDetails ? { characterDetails: item.characterDetails } : {}),
+    ...(item.bundleDetails ? { bundleDetails: item.bundleDetails } : {}),
     ...(item.subscriptionDetails ? { subscriptionDetails: item.subscriptionDetails } : {}),
   };
 }
@@ -89,7 +104,7 @@ export function mapRecommendedItemToCatalog(item: RecommendedProductApiItem): Re
   };
 }
 
-export function mapProductDetailToCatalog(detail: ProductDetailResponse): CatalogProduct {
+export function mapProductDetailToCatalog(detail: ProductDetailWithStock): CatalogProduct {
   const components: CatalogProduct[] | undefined = detail.bundleDetails?.items?.map((bItem, idx) => ({
     id: String(bItem.productId ?? bItem.modelId ?? bItem.versionId ?? idx),
     productId: bItem.productId ?? undefined,
@@ -98,7 +113,15 @@ export function mapProductDetailToCatalog(detail: ProductDetailResponse): Catalo
     price: Number(bItem.unitPrice ?? 0),
     quantity: bItem.quantity,
     previewUrl: bItem.previewGifUrl || bItem.thumbnailUrl || undefined,
+    ...(typeof bItem.stockQuantity === "number" ? { stockQuantity: bItem.stockQuantity } : {}),
   }));
+
+  const resolvedStock =
+    detail.stockQuantity !== undefined
+      ? detail.stockQuantity
+      : typeof detail.ledDetails?.stockQuantity === "number"
+        ? detail.ledDetails.stockQuantity
+        : undefined;
 
   return {
     id: String(detail.productId),
@@ -113,7 +136,9 @@ export function mapProductDetailToCatalog(detail: ProductDetailResponse): Catalo
       detail.galleryUrls?.[0] ||
       undefined,
     galleryUrls: detail.galleryUrls ?? [],
+    reviewVideoUrl: detail.reviewVideoUrl,
     tags: detail.tags ?? [],
+    ...(resolvedStock !== undefined ? { stockQuantity: resolvedStock } : {}),
     format: detail.characterDetails ? "GIF" : undefined,
     animationType:
       detail.characterDetails && (detail.characterDetails.frameCount ?? 0) > 1
@@ -271,22 +296,41 @@ export async function apiDeleteStoreTag(id: number): Promise<void> {
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   markStoreChanged();
+  notifyManagerCountsChanged();
 }
 
-export type BackendProductStatus = "UNPUBLISHED" | "PUBLISHED" | "ARCHIVED" | "DELETED";
+export type BackendProductStatus =
+  | "UNPUBLISHED"
+  | "PUBLISHED"
+  | "ARCHIVED"
+  | "REJECTED"
+  | "DELETED";
+
+export interface ManagedCharacterReviewInfo {
+  characterId?: number | null;
+  characterName?: string | null;
+  previewGifUrl?: string | null;
+  frameCount?: number | null;
+  frameDelayMs?: number | null;
+  creatorName?: string | null;
+  creatorEmail?: string | null;
+}
 
 export interface ManagedStoreProductItem {
   productId: number;
   productName: string;
   description?: string | null;
+  rejectionReason?: string | null;
   productType: "LED" | "CHARACTER" | "BUNDLE" | "SUBSCRIPTION";
   status: BackendProductStatus;
   basePrice: number;
   thumbnailUrl?: string | null;
   galleryUrls: string[];
+  reviewVideoUrl?: string | null;
   tags: TagItem[];
   createdAt?: string | null;
   updatedAt?: string | null;
+  characterInfo?: ManagedCharacterReviewInfo | null;
 }
 
 async function fetchManagedStoreProductsPage(params?: {
@@ -384,12 +428,17 @@ export function fetchManagedStoreProducts(params?: Parameters<typeof fetchManage
 
 export async function apiUpdateProductStatus(
   productId: number,
-  status: "PUBLISHED" | "UNPUBLISHED" | "ARCHIVED",
+  status: "PUBLISHED" | "UNPUBLISHED" | "ARCHIVED" | "REJECTED",
+  rejectionReason?: string,
 ): Promise<void> {
   const token = await getSessionToken();
+  const trimmedReason = rejectionReason?.trim();
   await axios.patch(
     `/api/management/admin/store/products/${productId}/status`,
-    { status },
+    {
+      status,
+      ...(status === "REJECTED" && trimmedReason ? { rejectionReason: trimmedReason } : {}),
+    },
     {
       baseURL: getApiBaseUrl(),
       withCredentials: OpenAPI.WITH_CREDENTIALS,
@@ -397,6 +446,7 @@ export async function apiUpdateProductStatus(
     },
   );
   markStoreChanged();
+  notifyManagerCountsChanged();
 }
 
 export async function apiCreateStoreProduct(
@@ -451,6 +501,7 @@ export async function apiDeleteStoreProduct(productId: number): Promise<void> {
     throw err;
   }
   markStoreChanged();
+  notifyManagerCountsChanged();
 }
 
 export interface AdminCharacterSummary {

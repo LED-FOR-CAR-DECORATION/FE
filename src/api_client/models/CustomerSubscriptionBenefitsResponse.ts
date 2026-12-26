@@ -25,6 +25,14 @@ export type CustomerSubscriptionBenefitsResponse = {
      */
     maxMobileProfiles?: number;
     /**
+     * Default mobile DIY pixel-art design limit for free accounts
+     */
+    defaultDiyDesigns?: number;
+    /**
+     * Effective maximum mobile DIY pixel-art design limit currently granted
+     */
+    maxDiyDesigns?: number;
+    /**
      * Default free commission revisions per commission request
      */
     defaultCommissionRevisions?: number;

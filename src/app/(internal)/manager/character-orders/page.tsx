@@ -265,7 +265,7 @@ export default function CharacterOrdersPage() {
             <option value="All">Tất cả loại đơn</option>
             <option value="Character-only">Chỉ nhân vật</option>
             <option value="Mixed order">Đơn hỗn hợp (LED + NV)</option>
-            <option value="Bundle">Gói combo</option>
+            <option value="Bundle">Bundle</option>
           </select>
         </div>
       </div>
@@ -339,7 +339,7 @@ export default function CharacterOrdersPage() {
                       ? "Chỉ nhân vật"
                       : composition === "Mixed order"
                         ? "Đơn hỗn hợp"
-                        : "Gói combo"}
+                        : "Bundle"}
                   </td>
                   <td className="px-3 py-2 text-right font-mono font-black text-primary-ink tabular-nums">
                     {rowRevenue === null ? (
@@ -351,9 +351,8 @@ export default function CharacterOrdersPage() {
                   <td className="px-3 py-2 text-center">
                     <span
                       title={PAYMENT_LABEL[order.paymentStatus]}
-                      className={`inline-flex max-w-full items-center gap-1 truncate border-2 border-black px-2 py-0.5 text-xs font-black uppercase leading-normal ${
-                        PAYMENT_CLASS[order.paymentStatus]
-                      }`}
+                      className={`inline-flex max-w-full items-center gap-1 truncate border-2 border-black px-2 py-0.5 text-xs font-black uppercase leading-normal ${PAYMENT_CLASS[order.paymentStatus]
+                        }`}
                     >
                       {order.paymentStatus === "Paid" && <CheckCircle size={11} className="shrink-0" />}
                       {PAYMENT_LABEL[order.paymentStatus]}

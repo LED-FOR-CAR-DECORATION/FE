@@ -2,6 +2,7 @@
 
 import CommissionPagination from "@/features/commission/components/CommissionPagination";
 import { useOrders } from "@/features/order/context/OrderContext";
+import { formatDeliveryFailureReason } from "@/features/order/deliveryLocalization";
 import type { OrderStatus } from "@/features/order/types";
 import { useAdaptiveListRows } from "@/hooks/useAdaptiveListRows";
 import {
@@ -20,6 +21,7 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { ROUTES, staffOrderPath } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
 
 type StatusFilter = OrderStatus | "All";
 type Delivery = {
@@ -89,10 +91,6 @@ function StatusBadge({ status }: { status: string }) {
       {config.label}
     </span>
   );
-}
-
-function formatMoney(value: number) {
-  return `${value.toLocaleString("vi-VN")} VNĐ`;
 }
 
 function ActivityTimeline({ delivery }: { delivery: Delivery }) {
@@ -193,8 +191,10 @@ export default function DeliveriesPage() {
           expectedAt: new Date(order.delivery!.expectedAt).toLocaleDateString("vi-VN"),
           cod: order.paymentStatus === "Paid" ? 0 : order.total,
           status: order.status,
-          lastUpdate: order.delivery!.failureReason || "Đơn vận chuyển đã được tạo",
-          failureReason: order.delivery!.failureReason,
+          lastUpdate:
+            formatDeliveryFailureReason(order.delivery!.failureReason) ||
+            "Đơn vận chuyển đã được tạo",
+          failureReason: formatDeliveryFailureReason(order.delivery!.failureReason),
           attemptCount: order.delivery!.attemptCount,
           maxAttempts: order.delivery!.maxAttempts,
         })),
@@ -513,7 +513,7 @@ export default function DeliveriesPage() {
                     <p className="flex justify-between font-bold">
                       <span>Phí dự kiến</span>
                       <span className="font-mono font-black text-primary-ink">
-                        {formatMoney(selected.cod > 0 ? Math.max(0, selected.cod * 0.05) : 0)}
+                        {formatPrice(selected.cod > 0 ? Math.max(0, selected.cod * 0.05) : 0)}
                       </span>
                     </p>
                   </div>

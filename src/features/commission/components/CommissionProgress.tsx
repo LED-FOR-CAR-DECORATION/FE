@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 
-export const commissionStages = ["Thiết kế", "Brief", "Thanh toán", "Chat"];
+export const commissionStages = ["Thiết kế", "Mô tả yêu cầu", "Thanh toán", "Trò chuyện"];
 
 export function CommissionProgress({ stage }: { stage: number }) {
   return (

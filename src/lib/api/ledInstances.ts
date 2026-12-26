@@ -11,6 +11,7 @@ import {
 } from "@/api_client";
 import { request } from "@/api_client/core/request";
 import { OpenAPI } from "./client";
+import { notifyManagerCountsChanged } from "./dashboard";
 
 export {
   LedInstanceDetailResponse,
@@ -212,6 +213,7 @@ export async function apiStockInLedInstances(
     throw new Error("Máy chủ không trả về kết quả nhập kho.");
   }
 
+  notifyManagerCountsChanged();
   return res.data;
 }
 

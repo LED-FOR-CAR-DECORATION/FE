@@ -12,5 +12,9 @@ export type UpdateStoreProductRequest = {
     thumbnailUrl?: string;
     galleryUrls?: Array<string>;
     tagIds?: Array<number>;
+    /**
+     * YouTube review link, LED products only. Omit to keep it, or send an empty string to remove it.
+     */
+    reviewVideoUrl?: string;
 };
 

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { ROUTES } from "@/config/routes";
 import { INFO_LINKS } from "@/config/site";
 import Footer from "./Footer";
 import Header from "./Header";
@@ -39,7 +40,7 @@ export default function InfoPage({ title, intro, currentHref, updatedAt, childre
             <article className="info-prose min-w-0 space-y-8">{children}</article>
             <nav aria-label="Trang thông tin" className="lg:sticky lg:top-6 lg:self-start">
               <ul className="overflow-hidden border-2 border-black bg-white shadow-[3px_3px_0_#000]">
-                {INFO_LINKS.map((link) => (
+                {INFO_LINKS.filter((link) => link.href !== ROUTES.guide).map((link) => (
                   <li key={link.href} className="border-b-2 border-black last:border-b-0">
                     <Link href={link.href} aria-current={link.href === currentHref ? "page" : undefined}
                       className={`flex min-h-11 items-center px-4 text-sm font-bold transition ${link.href === currentHref ? "bg-black text-white" : "hover:bg-[#eaf5e8]"}`}>

@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowLeft, ImagePlus, Loader2, RotateCcw, Send, Trash2, X } from "lucide-react";
 import "@/styles/transitions.css";
+import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 import StaffDraftReview from "@/features/commission/components/StaffDraftReview";
 import StaffRevisionCard from "@/features/commission/components/StaffRevisionCard";
+import QuickAssignDesigner from "@/features/commission/components/QuickAssignDesigner";
 import { useStaffLock } from "@/features/commission/hooks/useStaffLock";
 import { DeliverableCard, RevisionCard, type CardContext } from "./CommissionCards";
 import CommissionAvatar from "./CommissionAvatar";
@@ -83,6 +85,9 @@ export default function CommissionChatRoom({ commissionId, viewer, variant = "pa
 
   const staffPanels = viewer === "STAFF" && (
     <>
+      {info.status === "PAID" && (
+        <QuickAssignDesigner key={info.commissionId} commission={info} lockedReason={lockedReason} onAssigned={() => onCardChanged()} />
+      )}
       <StaffDraftReview commissionId={info.commissionId} status={info.status}
         drafts={info.deliveredPreviews.map((item) => ({ ...item, submissionId: item.id }))}
         onChanged={() => void room.refreshInfo()} lockedReason={lockedReason} />
@@ -211,7 +216,7 @@ function ChatPanel({ room, info, viewer, cardCtx, variant = "page", onBack, lock
   }, [messages]);
 
   return (
-    <section aria-label="Phòng chat thiết kế riêng" className={variant === "messenger"
+    <section aria-label="Phòng trò chuyện thiết kế riêng" className={variant === "messenger"
       ? "flex h-full min-h-0 flex-col overflow-hidden bg-white"
       : "neo-box-no-hover flex h-[calc(100vh-180px)] min-h-[480px] flex-col overflow-hidden bg-white"}>
       <header className="flex items-center justify-between gap-3 border-b-2 border-black bg-white px-4 py-3">
@@ -350,7 +355,7 @@ function ChatNotReady({ info, viewer }: { info: CommissionRoomInfo; viewer: Chat
 function senderLabel(message: CommissionMessage, viewer: ChatViewer, info: CommissionRoomInfo) {
   if (message.senderRole === "CUSTOMER") return viewer === "CUSTOMER" ? "Bạn" : info.customerName || "Khách hàng";
   if (viewer === "CUSTOMER") return info.assignedStaffName || "Nhân viên LUMINTRA";
-  const role = message.senderRole === "MANAGER" ? "Manager" : message.senderRole === "ADMIN" ? "Admin" : "Staff";
+  const role = message.senderRole === "MANAGER" ? "Quản lý" : message.senderRole === "ADMIN" ? "Quản trị viên" : "Nhân viên";
   return message.senderId ? `${role} #${message.senderId}` : role;
 }
 
@@ -422,6 +427,7 @@ function PendingItem({ item, onRetry, onDiscard }: { item: PendingMessage; onRet
 
 function Composer({ onSend }: { onSend: (text: string, file?: File) => void }) {
   const [text, setText] = useState("");
+  const textInput = useAutoGrowTextarea(text, 160);
   const [file, setFile] = useState<File>();
   const [preview, setPreview] = useState<string>();
   const [error, setError] = useState("");
@@ -511,10 +517,10 @@ function Composer({ onSend }: { onSend: (text: string, file?: File) => void }) {
           <ImagePlus size={18} />
         </button>
         <label className="sr-only" htmlFor="commission-chat-input">Tin nhắn</label>
-        <textarea id="commission-chat-input" rows={1} value={text} onChange={(event) => { setText(event.target.value); if (error) clearError(); }} onKeyDown={onKeyDown}
+        <textarea ref={textInput} id="commission-chat-input" rows={1} value={text} onChange={(event) => { setText(event.target.value); if (error) clearError(); }} onKeyDown={onKeyDown}
           aria-invalid={Boolean(error) || tooLong}
           placeholder={file ? "Thêm chú thích cho ảnh (không bắt buộc)…" : "Nhập tin nhắn… (Enter để gửi, Shift+Enter xuống dòng)"}
-          className={`max-h-40 min-h-11 flex-1 resize-y border-2 bg-gray-50 px-3 py-2.5 text-sm font-medium text-text-main transition-colors focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${error || tooLong ? "border-red-600" : "border-black"}`} />
+          className={`max-h-40 min-h-11 flex-1 resize-none border-2 bg-gray-50 px-3 py-2.5 text-sm font-medium text-text-main transition-colors focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${error || tooLong ? "border-red-600" : "border-black"}`} />
         <button type="submit" disabled={!file && trimmed.length === 0} aria-label="Gửi"
           className="btn-primary flex h-11 w-11 shrink-0 items-center justify-center p-0">
           <Send size={18} />

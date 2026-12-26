@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { BarChart3, Calendar } from "lucide-react";
 import type { DailyRevenuePoint } from "../types";
+import { formatPrice } from "@/lib/currency";
 
 interface MonthlyRevenueChartCardProps {
   month: string;
@@ -13,26 +14,13 @@ interface MonthlyRevenueChartCardProps {
   accent?: "primary" | "compare" | "blue" | "emerald";
   /** Shared Y-axis ceiling so two side-by-side comparison charts share identical bar scale. */
   sharedMaxRevenue?: number;
-  onDrilldown?: () => void;
+  onDrilldown?: (date?: string) => void;
 }
 
 function formatMonthDisplay(ym: string): string {
   const [y, m] = ym.split("-");
   if (!y || !m) return ym;
   return `Tháng ${Number(m)}/${y}`;
-}
-
-function formatCompactVnd(value: number): string {
-  if (value >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(1).replace(/\.0$/, "")} tỷ`;
-  }
-  if (value >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, "")} tr`;
-  }
-  if (value >= 1_000) {
-    return `${Math.round(value / 1_000)}k`;
-  }
-  return value.toLocaleString("vi-VN");
 }
 
 function formatDateShort(isoDate: string, fallbackDay: number): string {
@@ -151,12 +139,12 @@ export default function MonthlyRevenueChartCard({
             <span
               className={`inline-flex items-center border-2 border-black px-2.5 py-1 text-xs font-black tabular-nums shadow-[2px_2px_0_0_#000] ${badgeClass}`}
             >
-              {loading ? "…" : `${totalRevenue.toLocaleString("vi-VN")} VNĐ`}
+              {loading ? "…" : formatPrice(totalRevenue)}
             </span>
             {onDrilldown && (
               <button
                 type="button"
-                onClick={onDrilldown}
+                onClick={() => onDrilldown()}
                 className="btn-secondary px-2.5 py-1 text-xs font-black uppercase tracking-wide shadow-[2px_2px_0_0_#000]"
               >
                 Truy xuất đơn
@@ -183,7 +171,7 @@ export default function MonthlyRevenueChartCard({
               </span>
               <div className="flex items-center gap-3 tabular-nums">
                 <span className="font-black text-primary-ink">
-                  {Number(activePoint.revenue).toLocaleString("vi-VN")} VNĐ
+                  {formatPrice(Number(activePoint.revenue))}
                 </span>
                 <span className="font-bold text-text-muted">
                   ({activePoint.orderCount} giao dịch)
@@ -192,7 +180,7 @@ export default function MonthlyRevenueChartCard({
             </>
           ) : (
             <span className="font-medium text-text-muted">
-              Di chuột hoặc dùng phím Tab qua từng cột ngày để xem doanh thu &amp; số giao dịch chi tiết.
+              Di chuột hoặc nhấn vào từng cột ngày để xem và đối soát đơn hàng trong ngày đó.
             </span>
           )}
         </div>
@@ -200,11 +188,11 @@ export default function MonthlyRevenueChartCard({
         {/* Daily Bar Chart */}
         {localMax > 0 ? (
           <div className="mt-5">
-            <div className="grid grid-cols-[48px_minmax(0,1fr)] gap-2">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-2">
               {/* Y-Axis Labels */}
-              <div className="flex h-48 flex-col justify-between pb-6 text-right text-[10px] font-black text-text-muted tabular-nums">
-                <span>{formatCompactVnd(chartMax)}</span>
-                <span>{formatCompactVnd(chartMax / 2)}</span>
+              <div className="flex h-48 flex-col justify-between pb-6 whitespace-nowrap text-right text-[10px] font-black text-text-muted tabular-nums">
+                <span>{formatPrice(chartMax)}</span>
+                <span>{formatPrice(chartMax / 2)}</span>
                 <span>0</span>
               </div>
 
@@ -234,9 +222,9 @@ export default function MonthlyRevenueChartCard({
                         onMouseLeave={() => setActiveDay(null)}
                         onFocus={() => setActiveDay(pt.day)}
                         onBlur={() => setActiveDay(null)}
-                        onClick={() => onDrilldown?.()}
-                        aria-label={`${dateLabel}: ${rev.toLocaleString("vi-VN")} VNĐ, ${pt.orderCount} giao dịch`}
-                        title={`${dateLabel}: ${rev.toLocaleString("vi-VN")} VNĐ (${pt.orderCount} giao dịch)`}
+                        onClick={() => onDrilldown?.(pt.date)}
+                        aria-label={`${dateLabel}: ${formatPrice(rev)}, ${pt.orderCount} giao dịch. Nhấn để truy xuất đơn ngày ${dateLabel}`}
+                        title={`${dateLabel}: ${formatPrice(rev)} (${pt.orderCount} giao dịch) · Nhấn để xem đơn ngày này`}
                         className="group relative flex h-full flex-1 cursor-pointer flex-col items-center justify-end bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                       >
                         <div className="flex h-full w-full items-end justify-center">
@@ -289,7 +277,7 @@ export default function MonthlyRevenueChartCard({
           Ngày cao nhất:{" "}
           <strong className="font-black text-primary-ink tabular-nums">
             {peakPoint && Number(peakPoint.revenue) > 0
-              ? `Ngày ${peakPoint.day}/${month.split("-")[1]} (${Number(peakPoint.revenue).toLocaleString("vi-VN")} VNĐ)`
+              ? `Ngày ${peakPoint.day}/${month.split("-")[1]} (${formatPrice(Number(peakPoint.revenue))})`
               : "—"}
           </strong>
         </span>
@@ -297,8 +285,8 @@ export default function MonthlyRevenueChartCard({
           TB ngày có đơn:{" "}
           <strong className="font-black text-primary-ink tabular-nums">
             {activeDaysCount > 0
-              ? `${Math.round(totalRevenue / activeDaysCount).toLocaleString("vi-VN")} VNĐ`
-              : "0 VNĐ"}
+              ? formatPrice(Math.round(totalRevenue / activeDaysCount))
+              : formatPrice(0)}
           </strong>
         </span>
       </div>

@@ -3,16 +3,24 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { authService, normalizeUserRole } from "@/features/auth/services/auth.service";
 import type { AuthUser } from "@/features/auth/types";
-import { apiGetMyProfile, apiUpdateMyProfile } from "@/lib/api/addresses";
+import { apiGetMyProfile, apiUpdateMyCover, apiUpdateMyProfile } from "@/lib/api/addresses";
 import { clearQueryCache } from "@/lib/query/client";
+import { avatarForUpdate } from "@/features/profile/avatarUrl";
 import { clearSession, clearTokens, emitAuthChanged, getSessionToken, loadSession, saveSession, SESSION_EXPIRED_EVENT } from "@/lib/auth/session";
+
+/** `avatarUrl` bỏ trống (undefined) thì giữ avatar hiện tại; `null` thì xóa avatar. */
+export type ProfileUpdate = Pick<AuthUser, "fullName" | "phoneNumber" | "dateOfBirth"> & { avatarUrl?: string | null };
 
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (user: AuthUser) => void;
-  updateProfile: (profile: Pick<AuthUser, "fullName" | "phoneNumber" | "dateOfBirth">) => Promise<void>;
+  updateProfile: (profile: ProfileUpdate) => Promise<void>;
+  /** Đổi (URL) hoặc xóa (null) ảnh đại diện, giữ nguyên các thông tin khác. */
+  updateAvatar: (avatarUrl: string | null) => Promise<void>;
+  /** Đổi (URL) hoặc xóa (null) ảnh bìa. */
+  updateCover: (coverUrl: string | null) => Promise<void>;
   /** Tải lại hồ sơ từ /api/users/me. */
   refreshProfile: () => Promise<void>;
   logout: () => Promise<void>;
@@ -31,6 +39,7 @@ function mergeRemoteProfile(
     fullName: remoteProfile.name ?? base.fullName,
     phoneNumber: remoteProfile.phone ?? undefined,
     avatarUrl: remoteProfile.avatar ?? undefined,
+    coverUrl: remoteProfile.cover ?? undefined,
     role: remoteProfile.roles?.length ? normalizeUserRole(remoteProfile.roles, base.role) : base.role,
   };
 }
@@ -114,13 +123,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateProfile = useCallback(
-    async (profile: Pick<AuthUser, "fullName" | "phoneNumber" | "dateOfBirth">) => {
+    async (profile: ProfileUpdate) => {
       // PUT thay toàn bộ hồ sơ: không gửi avatar thì backend xóa avatar đang có.
-      const avatarUrl = loadSession()?.avatarUrl;
+      const avatarUrl = avatarForUpdate(profile.avatarUrl, loadSession()?.avatarUrl);
       const updated = await apiUpdateMyProfile({
         name: profile.fullName,
         phone: profile.phoneNumber || null,
-        avatarUrl: avatarUrl && /^https?:\/\/\S+$/.test(avatarUrl) && avatarUrl.length <= 255 ? avatarUrl : null,
+        avatarUrl,
       });
       setUser((currentUser) => {
         if (!currentUser) return currentUser;
@@ -129,6 +138,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           fullName: updated?.name ?? profile.fullName,
           phoneNumber: updated ? (updated.phone ?? undefined) : profile.phoneNumber,
           dateOfBirth: profile.dateOfBirth,
+          avatarUrl: updated ? (updated.avatar ?? undefined) : (avatarUrl ?? undefined),
+          coverUrl: updated ? (updated.cover ?? undefined) : currentUser.coverUrl,
         };
         saveSession(nextUser);
         return nextUser;
@@ -136,6 +147,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
+
+  const updateAvatar = useCallback(
+    async (avatarUrl: string | null) => {
+      const saved = loadSession();
+      if (!saved) throw new Error("Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.");
+      await updateProfile({
+        fullName: saved.fullName,
+        phoneNumber: saved.phoneNumber,
+        dateOfBirth: saved.dateOfBirth,
+        avatarUrl,
+      });
+    },
+    [updateProfile],
+  );
+
+  const updateCover = useCallback(async (coverUrl: string | null) => {
+    const updated = await apiUpdateMyCover(coverUrl);
+    setUser((currentUser) => {
+      if (!currentUser) return currentUser;
+      const nextUser: AuthUser = updated ? mergeRemoteProfile(currentUser, updated) : { ...currentUser, coverUrl: coverUrl ?? undefined };
+      saveSession(nextUser);
+      return nextUser;
+    });
+  }, []);
 
   const logout = useCallback(async () => {
     ++sessionVersion.current;
@@ -150,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: user !== null, isLoading, login, updateProfile, refreshProfile, logout }}>
+    <AuthContext.Provider value={{ user, isAuthenticated: user !== null, isLoading, login, updateProfile, updateAvatar, updateCover, refreshProfile, logout }}>
       {children}
     </AuthContext.Provider>
   );

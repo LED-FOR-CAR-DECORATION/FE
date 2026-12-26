@@ -40,6 +40,13 @@ export interface CreateLedModelPayload {
   spec: LedModelSpecInput;
 }
 
+/** Firmware bắt buộc đi kèm khi tạo mẫu LED; backend lưu cả hai hoặc không lưu gì. */
+export interface InitialFirmwareInput {
+  file: File;
+  version: string;
+  changelog: string;
+}
+
 export interface UpdateLedModelPayload {
   modelName: string;
   stockQuantity: number;
@@ -150,6 +157,12 @@ export function formatLedModelError(
   if (code === "DUPLICATE_LED_MODEL_NAME") {
     return "Tên mẫu LED đã tồn tại trong kho. Vui lòng chọn một tên khác.";
   }
+  if (code === "INVALID_FIRMWARE_BINARY") {
+    return "Tệp không phải firmware ESP32 hợp lệ (sai byte 0xE9, rỗng hoặc vượt dung lượng cho phép). Mẫu LED chưa được tạo.";
+  }
+  if (code === "PAYLOAD_TOO_LARGE" || status === 413) {
+    return "Tệp firmware vượt quá giới hạn tải lên của máy chủ. Mẫu LED chưa được tạo.";
+  }
   if (code === "LED_MODEL_NOT_FOUND" || status === 404) {
     return "Không tìm thấy mẫu LED yêu cầu trên hệ thống (404).";
   }
@@ -212,16 +225,22 @@ export async function fetchLedModelsPage(
 }
 
 /**
- * DEV-02: Tạo mới Mẫu LED phần cứng trong kho
+ * DEV-02: Tạo mới Mẫu LED phần cứng trong kho kèm bản firmware đầu tiên (multipart)
  * POST /api/management/admin/led-models
  */
 export async function apiCreateLedModel(
   payload: CreateLedModelPayload,
+  firmware: InitialFirmwareInput,
 ): Promise<ManagedLedModelItem> {
   const token = await getSessionToken();
+  const form = new FormData();
+  form.append("model", new Blob([JSON.stringify(payload)], { type: "application/json" }));
+  form.append("file", firmware.file);
+  form.append("version", firmware.version);
+  form.append("changelog", firmware.changelog);
   const { data } = await axios.post<ApiEnvelope<ManagedLedModelItem>>(
     "/api/management/admin/led-models",
-    payload,
+    form,
     {
       baseURL: getApiBaseUrl(),
       withCredentials: OpenAPI.WITH_CREDENTIALS,

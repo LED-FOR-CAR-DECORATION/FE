@@ -13,6 +13,9 @@ export default function AuthField({
   icon,
   action,
   required = false,
+  name,
+  autoComplete,
+  inputMode,
 }: {
   id: string;
   label: string;
@@ -24,6 +27,10 @@ export default function AuthField({
   icon?: ReactNode;
   action?: ReactNode;
   required?: boolean;
+  /** `name` và `autoComplete` để trình quản lý mật khẩu nhận ra ô nhập. */
+  name?: string;
+  autoComplete?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
 }) {
   return (
     <div className="flex flex-col gap-1.5">
@@ -43,6 +50,9 @@ export default function AuthField({
         <input
           id={id}
           type={type}
+          name={name}
+          autoComplete={autoComplete}
+          inputMode={inputMode}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}

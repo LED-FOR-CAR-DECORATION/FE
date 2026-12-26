@@ -11,9 +11,10 @@ export type CreateSubscriptionRequest = {
     galleryUrls?: Array<string>;
     isLifetime: boolean;
     durationDays?: number;
-    allAccessCharacters: boolean;
+    allAccessCharacters?: boolean;
     maxCommissionRevisions?: number;
     maxMobileProfiles?: number;
+    maxDiyDesigns?: number;
     tagIds?: Array<number>;
 };
 

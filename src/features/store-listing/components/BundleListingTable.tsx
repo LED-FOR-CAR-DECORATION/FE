@@ -21,7 +21,7 @@ import {
   type ManagedBundleItem,
 } from "@/lib/api/bundles";
 import { fetchManagedStoreProducts, fetchStoreProductDetail } from "@/lib/api/products";
-import { formatDateTime, formatVnd } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreListingToolbar, {
   computeStatusCounts,
@@ -43,6 +43,7 @@ import {
   storeRowClass,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
 
 interface EnrichedBundleItem extends ManagedBundleItem {
   thumbnailUrl?: string;
@@ -64,7 +65,7 @@ interface BundleListingTableProps {
 const HEADINGS: { label: string; className?: string }[] = [
   { label: "Mã sản phẩm", className: "w-[108px]" },
   { label: "Ảnh đại diện", className: "w-[88px]" },
-  { label: "Tên gói sản phẩm" },
+  { label: "Tên Bundle" },
   { label: "Thành phần", className: "w-[132px]" },
   { label: "Giá bán", className: "w-[160px]" },
   { label: "Trạng thái", className: "w-[132px]" },
@@ -121,7 +122,7 @@ export default function BundleListingTable({
           })),
         );
       } catch {
-        setInspectError("Không thể tải danh sách sản phẩm trong gói Combo.");
+        setInspectError("Không thể tải danh sách sản phẩm trong Bundle.");
       }
     } finally {
       setInspectLoading(false);
@@ -138,8 +139,8 @@ export default function BundleListingTable({
       const productsRes = hasEmbeddedProductInfo
         ? { items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"] }
         : await fetchManagedStoreProducts({ productType: "BUNDLE", size: 200 }).catch(() => ({
-            items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
-          }));
+          items: [] as Awaited<ReturnType<typeof fetchManagedStoreProducts>>["items"],
+        }));
 
       const productById = new Map(
         productsRes.items.map((product) => [product.productId, product]),
@@ -158,7 +159,7 @@ export default function BundleListingTable({
       onCountChange?.(bundlesRes.totalElements);
     } catch (err) {
       console.error("Failed to load managed bundles:", err);
-      setError("Không thể tải danh sách gói sản phẩm. Vui lòng thử lại.");
+      setError("Không thể tải danh sách Bundle. Vui lòng thử lại.");
     } finally {
       setIsLoading(false);
     }
@@ -217,16 +218,17 @@ export default function BundleListingTable({
         isLoading={isLoading}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
-        searchPlaceholder="Tìm kiếm gói sản phẩm theo tên hoặc mã…"
+        searchPlaceholder="Tìm kiếm Bundle theo tên hoặc mã…"
         onRefresh={loadBundles}
         onReset={resetFilters}
         canReset={hasFilters}
+        hiddenStatuses={["REJECTED", "UNPUBLISHED"]}
       />
 
       <div className="min-h-0 flex-1 overflow-y-auto overflow-x-auto lg:overflow-x-hidden">
         <table className={STORE_TABLE_CLASS}>
           <caption className="sr-only">
-            Danh sách gói sản phẩm đang quản lý trên cửa hàng
+            Danh sách Bundle đang quản lý trên cửa hàng
           </caption>
           <thead className={STORE_THEAD_CLASS}>
             <tr>
@@ -255,8 +257,8 @@ export default function BundleListingTable({
                 colSpan={HEADINGS.length}
                 message={
                   bundles.length === 0
-                    ? "Chưa có gói sản phẩm nào được niêm yết trên cửa hàng."
-                    : "Không tìm thấy gói sản phẩm phù hợp với bộ lọc."
+                    ? "Chưa có Bundle nào được niêm yết trên cửa hàng."
+                    : "Không tìm thấy Bundle phù hợp với bộ lọc."
                 }
                 hasActiveFilters={bundles.length > 0 && hasFilters}
                 onResetFilters={resetFilters}
@@ -267,7 +269,7 @@ export default function BundleListingTable({
                       onClick={onCreate}
                       icon={<Plus size={13} />}
                     >
-                      Tạo gói sản phẩm
+                      Tạo Bundle
                     </StoreActionButton>
                   ) : undefined
                 }
@@ -316,7 +318,7 @@ export default function BundleListingTable({
                       <button
                         type="button"
                         onClick={() => void openInspectModal(bundle)}
-                        title="Xem các sản phẩm có trong gói Combo"
+                        title="Xem các sản phẩm có trong Bundle"
                         className="inline-flex cursor-pointer items-center gap-1.5 border border-black bg-primary/35 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] transition-colors hover:bg-primary tabular-nums"
                       >
                         <Eye size={12} className="text-black" aria-hidden="true" />
@@ -325,12 +327,12 @@ export default function BundleListingTable({
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <p className="text-sm font-black text-primary-ink tabular-nums">
-                        {formatVnd(bundle.bundlePrice)}
+                        {formatPrice(bundle.bundlePrice)}
                       </p>
                       {discount > 0 && (
                         <div className="mt-0.5 flex items-center gap-1.5">
                           <span className="text-[11px] font-medium text-text-muted line-through tabular-nums">
-                            {formatVnd(bundle.originalPrice)}
+                            {formatPrice(bundle.originalPrice)}
                           </span>
                           <span className="border border-black bg-[#fecaca] px-1.5 py-0.2 text-[10px] font-black text-black tabular-nums">
                             -{discount}%
@@ -408,8 +410,8 @@ export default function BundleListingTable({
                 );
               })}
           </tbody>
-        </table>
-      </div>
+        </table >
+      </div >
 
       {!error && (
         <StoreTablePagination
@@ -418,18 +420,18 @@ export default function BundleListingTable({
           totalElements={totalElements}
           totalPages={totalPages}
           totalUnfilteredCount={bundles.length}
-          unitLabel="gói sản phẩm"
+          unitLabel="Bundle"
           onPageChange={setPage}
           disabled={isLoading || !ready}
-          ariaLabel="Phân trang danh sách gói sản phẩm"
+          ariaLabel="Phân trang danh sách Bundle"
         />
       )}
 
       {inspectBundle && (
         <StoreModal
           title={inspectBundle.bundleName}
-          badge={`THÀNH PHẦN GÓI COMBO #${inspectBundle.bundleId}`}
-          description={inspectBundle.description || "Danh sách các sản phẩm cấu thành gói Combo."}
+          badge={`THÀNH PHẦN Bundle #${inspectBundle.bundleId}`}
+          description={inspectBundle.description || "Danh sách các sản phẩm cấu thành Bundle."}
           icon={<Boxes size={18} />}
           iconBoxClassName="bg-primary/35"
           onClose={() => setInspectBundle(null)}
@@ -455,7 +457,7 @@ export default function BundleListingTable({
             </div>
           ) : inspectItems.length === 0 ? (
             <div className="border-2 border-dashed border-black/30 bg-gray-50 p-6 text-center text-xs font-bold text-text-muted">
-              Gói Combo này hiện chưa có thành phần nào.
+              Bundle này hiện chưa có thành phần nào.
             </div>
           ) : (
             <div className="space-y-4">
@@ -463,8 +465,8 @@ export default function BundleListingTable({
                 {inspectItems.map((it, idx) => {
                   const isLed = it.itemType === "LED" || it.modelId != null;
                   const name = isLed
-                    ? it.modelName || `Tấm LED #${it.modelId ?? idx + 1}`
-                    : it.characterName || `Nhân vật #${it.characterId ?? it.versionId ?? idx + 1}`;
+                    ? it.modelName || `Tấm LED #${it.modelId ?? idx + 1} `
+                    : it.characterName || `Nhân vật #${it.characterId ?? it.versionId ?? idx + 1} `;
                   const thumb = isLed ? it.thumbnailUrl : it.previewGifUrl || it.thumbnailUrl;
                   const resolution =
                     isLed && it.specifications && it.specifications.resolution
@@ -474,7 +476,7 @@ export default function BundleListingTable({
 
                   return (
                     <div
-                      key={`${isLed ? "LED" : "CHAR"}-${it.modelId ?? it.versionId ?? idx}`}
+                      key={`${isLed ? "LED" : "CHAR"} -${it.modelId ?? it.versionId ?? idx} `}
                       className="flex items-center justify-between gap-3 p-3"
                     >
                       <div className="flex min-w-0 items-center gap-3">
@@ -484,9 +486,8 @@ export default function BundleListingTable({
                             <img
                               src={thumb}
                               alt={name}
-                              className={`h-full w-full object-contain p-1 ${
-                                isLed ? "" : "[image-rendering:pixelated]"
-                              }`}
+                              className={`h - full w - full object - contain p - 1 ${isLed ? "" : "[image-rendering:pixelated]"
+                                } `}
                             />
                           ) : isLed ? (
                             <Cpu size={20} className="text-primary-ink" aria-hidden="true" />
@@ -498,9 +499,8 @@ export default function BundleListingTable({
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`border border-black px-1.5 py-0.5 text-[10px] font-black uppercase text-black ${
-                                isLed ? "bg-[#fef08a]" : "bg-[#bae6fd]"
-                              }`}
+                              className={`border border - black px - 1.5 py - 0.5 text - [10px] font - black uppercase text - black ${isLed ? "bg-[#fef08a]" : "bg-[#bae6fd]"
+                                } `}
                             >
                               {isLed ? "Tấm LED" : "Nhân vật"}
                             </span>
@@ -519,9 +519,9 @@ export default function BundleListingTable({
                             {name}
                           </p>
                           <p className="text-[11px] font-medium text-text-muted tabular-nums">
-                            {unitPrice != null ? `Giá lẻ: ${formatVnd(unitPrice)}` : "Đã bao gồm"}
+                            {unitPrice != null ? `Giá lẻ: ${formatPrice(unitPrice)} ` : "Đã bao gồm"}
                             {isLed && it.stockQuantity != null
-                              ? ` · Tồn kho: ${it.stockQuantity}`
+                              ? ` · Tồn kho: ${it.stockQuantity} `
                               : ""}
                           </p>
                         </div>
@@ -533,7 +533,7 @@ export default function BundleListingTable({
                         </span>
                         {unitPrice != null && (
                           <p className="mt-1 text-xs font-black text-primary-ink tabular-nums">
-                            {formatVnd(unitPrice * it.quantity)}
+                            {formatPrice(unitPrice * it.quantity)}
                           </p>
                         )}
                       </div>
@@ -546,13 +546,13 @@ export default function BundleListingTable({
                 <div>
                   <span className="font-bold text-text-muted">Giá gốc: </span>
                   <span className="font-black text-black line-through tabular-nums">
-                    {formatVnd(inspectBundle.originalPrice)}
+                    {formatPrice(inspectBundle.originalPrice)}
                   </span>
                 </div>
                 <div>
-                  <span className="font-bold text-text-muted">Giá bán Combo: </span>
+                  <span className="font-bold text-text-muted">Giá bán Bundle: </span>
                   <span className="text-sm font-black text-primary-ink tabular-nums">
-                    {formatVnd(inspectBundle.bundlePrice)}
+                    {formatPrice(inspectBundle.bundlePrice)}
                   </span>
                 </div>
               </div>

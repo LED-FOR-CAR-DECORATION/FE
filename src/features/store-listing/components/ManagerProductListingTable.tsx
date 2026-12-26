@@ -12,9 +12,10 @@ import {
   Search,
   ShieldCheck,
   X,
+  XCircle,
 } from "lucide-react";
 import type { StoreCharacterRow } from "../types";
-import { formatVnd, formatDateTime } from "../format";
+import { formatDateTime } from "../format";
 import StatusBadge from "./StatusBadge";
 import StoreModal from "./StoreModal";
 import EditStoreProductModal from "./EditStoreProductModal";
@@ -28,6 +29,7 @@ import {
   StoreTablePagination,
   useStoreTablePagination,
 } from "./StoreTablePrimitives";
+import { formatPrice } from "@/lib/currency";
 
 interface ManagerProductListingTableProps {
   rows: StoreCharacterRow[];
@@ -35,6 +37,7 @@ interface ManagerProductListingTableProps {
   canManage: boolean;
   onApprove?: (character: StoreCharacterRow, price?: number) => Promise<void>;
   onOpenApprove?: (character: StoreCharacterRow) => void;
+  onReject?: (character: StoreCharacterRow) => void;
   onRefresh: () => void;
   onEdit?: (character: StoreCharacterRow) => void;
   externalQuery?: string;
@@ -46,6 +49,7 @@ export default function ManagerProductListingTable({
   isLoading,
   canManage,
   onOpenApprove,
+  onReject,
   onRefresh,
   onEdit,
   externalQuery,
@@ -259,9 +263,29 @@ export default function ManagerProductListingTable({
                       <p className="line-clamp-1 text-xs font-medium text-text-muted">
                         {row.description || "Chưa có mô tả chi tiết."}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] font-medium text-text-muted tabular-nums">
-                        Cập nhật: {formatDateTime(row.updatedAt)}
-                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-medium text-text-muted tabular-nums">
+                          Cập nhật: {formatDateTime(row.updatedAt)}
+                        </span>
+                        {row.tags && row.tags.length > 0 && (
+                          <>
+                            <span className="text-text-muted">·</span>
+                            {row.tags.slice(0, 3).map((tag) => (
+                              <span
+                                key={tag.tagId ?? tag.name}
+                                className="border border-black/40 bg-primary/15 px-1.5 py-0.2 text-[10px] font-black uppercase text-black"
+                              >
+                                #{tag.name}
+                              </span>
+                            ))}
+                            {row.tags.length > 3 && (
+                              <span className="text-[10px] font-bold text-text-muted">
+                                +{row.tags.length - 3}
+                              </span>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </td>
 
                     <td className="truncate whitespace-nowrap px-4 py-2.5 text-xs font-bold text-black">
@@ -284,6 +308,20 @@ export default function ManagerProductListingTable({
                             title={canManage ? "Chỉnh sửa chi tiết, mô tả hoặc gắn thẻ" : STORE_FORBIDDEN_HINT}
                             onClick={() => onEdit(row)}
                             icon={<Edit className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+                          />
+                        )}
+
+                        {/* Dedicated "Reject" (Từ chối) button */}
+                        {onReject && (
+                          <StoreHoverActionButton
+                            tone="danger"
+                            labelSize="medium"
+                            label="Từ chối"
+                            aria-label={`Từ chối ${row.name}`}
+                            disabled={!canManage}
+                            title={canManage ? "Từ chối mở bán nhân vật và mở khóa phiên bản cho Designer sửa lại" : STORE_FORBIDDEN_HINT}
+                            onClick={() => onReject(row)}
+                            icon={<XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
                           />
                         )}
 
@@ -337,6 +375,21 @@ export default function ManagerProductListingTable({
               >
                 Đóng
               </button>
+              {onReject && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = zoomedRow;
+                    setZoomedRow(null);
+                    onReject(target);
+                  }}
+                  disabled={!canManage}
+                  className="btn-danger inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                >
+                  <XCircle size={14} aria-hidden="true" />
+                  Từ chối
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -371,6 +424,16 @@ export default function ManagerProductListingTable({
         <EditStoreProductModal
           mode="approve"
           creatorName={approveTarget.creatorName}
+          reviewInfo={{
+            creatorName: approveTarget.creatorName,
+            creatorEmail: approveTarget.creatorEmail ?? approveTarget.characterInfo?.creatorEmail ?? null,
+            previewGifUrl: approveTarget.characterInfo?.previewGifUrl ?? approveTarget.thumbnailUrl,
+            frameCount: approveTarget.characterInfo?.frameCount ?? null,
+            frameDelayMs: approveTarget.characterInfo?.frameDelayMs ?? null,
+            createdAt: approveTarget.createdAt,
+            updatedAt: approveTarget.updatedAt,
+            status: approveTarget.status,
+          }}
           previewFallbackUrl={approveTarget.thumbnailUrl}
           product={{
             id: approveTarget.characterId,
@@ -378,13 +441,13 @@ export default function ManagerProductListingTable({
             productName: approveTarget.name,
             basePrice: approveTarget.draft?.basePrice ?? approveTarget.basePrice ?? 0,
             description: approveTarget.description,
-            thumbnailUrl: approveTarget.draft?.thumbnailUrl ?? undefined,
+            thumbnailUrl: approveTarget.draft?.thumbnailUrl ?? approveTarget.thumbnailUrl ?? undefined,
             galleryUrls: approveTarget.draft?.galleryUrls ?? approveTarget.galleryUrls ?? [],
             tags: approveTarget.tags ?? [],
           }}
           onClose={() => setApproveTarget(null)}
           onSuccess={(productName, savedPrice) => {
-            const priceLabel = savedPrice !== undefined ? ` (${formatVnd(savedPrice)})` : "";
+            const priceLabel = savedPrice !== undefined ? ` (${formatPrice(savedPrice)})` : "";
             setActionNotice(
               `Đã xét duyệt nhân vật "${productName}"${priceLabel} sang trạng thái Đang bán!`,
             );

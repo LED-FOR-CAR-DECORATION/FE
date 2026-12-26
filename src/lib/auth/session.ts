@@ -12,6 +12,7 @@ export function saveSession(user: AuthUser): void {
 /** Load a user session from localStorage (returns null if none) */
 export function loadSession(): AuthUser | null {
     if (typeof window === "undefined") return null;
+    dropForgottenSession();
     try {
         const raw = localStorage.getItem(SESSION_KEY);
         const parsed = raw ? JSON.parse(raw) as Partial<AuthUser> : null;
@@ -45,6 +46,32 @@ export function emitAuthChanged(loggedIn: boolean): void {
     window.dispatchEvent(new CustomEvent(AUTH_CHANGED_EVENT, { detail: { loggedIn } }));
 }
 
+// ---------------------------------------------------------------------------
+// Bỏ tick "Ghi nhớ đăng nhập": phiên chỉ sống tới khi đóng trình duyệt.
+// Cờ trong localStorage cho biết phiên này không được giữ; cookie phiên (không có max-age) dùng chung giữa các tab
+// và tự mất khi đóng trình duyệt. Còn cờ mà mất cookie nghĩa là trình duyệt đã đóng → bỏ phiên.
+// ---------------------------------------------------------------------------
+const FORGET_FLAG_KEY = "led_controller_session_forget";
+const ALIVE_COOKIE = "session_alive";
+
+export function setRememberSession(remember: boolean): void {
+    if (typeof window === "undefined") return;
+    if (remember) {
+        localStorage.removeItem(FORGET_FLAG_KEY);
+        document.cookie = `${ALIVE_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+    } else {
+        document.cookie = `${ALIVE_COOKIE}=1; path=/; SameSite=Lax`;
+        localStorage.setItem(FORGET_FLAG_KEY, "1");
+    }
+}
+
+function dropForgottenSession(): void {
+    if (localStorage.getItem(FORGET_FLAG_KEY) !== "1") return;
+    if (new RegExp(`(?:^|;\\s*)${ALIVE_COOKIE}=1`).test(document.cookie)) return;
+    clearTokens();
+    localStorage.removeItem(SESSION_KEY);
+}
+
 /** Lưu cặp token trả về từ login / refresh / google login. */
 export function saveTokens(accessToken: string, refreshToken?: string, expiresInSeconds?: number): void {
     if (typeof window === "undefined") return;
@@ -56,6 +83,7 @@ export function saveTokens(accessToken: string, refreshToken?: string, expiresIn
 
 export function getRefreshToken(): string | null {
     if (typeof window === "undefined") return null;
+    dropForgottenSession();
     return localStorage.getItem(REFRESH_TOKEN_KEY);
 }
 
@@ -64,6 +92,7 @@ export function clearTokens(): void {
     if (typeof window === "undefined") return;
     document.cookie = `${ACCESS_TOKEN_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
     localStorage.removeItem(REFRESH_TOKEN_KEY);
+    setRememberSession(true);
 }
 
 export function expireSession(): void {
@@ -75,6 +104,7 @@ export function expireSession(): void {
 /** Read without triggering refresh, particularly for the refresh/logout requests themselves. */
 export function readAccessToken(): string {
     if (typeof window === "undefined") return "";
+    dropForgottenSession();
     const match = document.cookie.match(/(?:^|;\s*)access_token=([^;]+)/);
     return match ? decodeURIComponent(match[1]) : "";
 }

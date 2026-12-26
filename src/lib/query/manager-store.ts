@@ -1,5 +1,5 @@
 /**
- * Danh sách quản lý cửa hàng (sản phẩm, bundle, gói hội viên) trong cache ngắn hạn.
+ * Danh sách quản lý cửa hàng (sản phẩm, Bundle, gói hội viên) trong cache ngắn hạn.
  *
  * Trang "Niêm yết & giá" mount nhiều bảng cùng lúc, mỗi bảng tự gọi các list này (vd. admin/store/products ×5),
  * và đây là nhóm endpoint chậm nhất trên monitoring (TB ~2s, p95 6–8s). Cache 30s gộp các lần gọi trùng; mọi thao

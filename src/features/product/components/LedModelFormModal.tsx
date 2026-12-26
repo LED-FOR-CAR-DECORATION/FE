@@ -4,16 +4,20 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   AlertCircle,
+  CheckCircle2,
   Cpu,
+  Download,
+  FileSpreadsheet,
   Image as ImageIcon,
   Info,
   Loader2,
   Save,
-  Sparkles,
+  Trash2,
   Upload,
   X,
 } from "lucide-react";
 import CategoryTagSelector from "@/features/store-listing/components/CategoryTagSelector";
+import ReviewVideoField from "@/features/store-listing/components/ReviewVideoField";
 import {
   getCreatedStoreProducts,
   saveCreatedStoreProduct,
@@ -25,6 +29,15 @@ import {
   type LedSpecAttributeInput,
   type ManagedLedModelItem,
 } from "@/lib/api/ledModels";
+import {
+  apiStockInLedInstances,
+  formatLedInventoryError,
+  type StockInLedInstanceItemInput,
+} from "@/lib/api/ledInstances";
+import {
+  downloadLedStockInTemplate,
+  parseLedInstancesExcelFile,
+} from "@/lib/excel/ledInstanceExcel";
 import {
   apiCreateStoreProduct,
   apiUpdateProductStatus,
@@ -39,7 +52,15 @@ import type {
   TagItem,
   UpdateStoreProductRequest,
 } from "@/api_client";
+import InitialFirmwareSection from "@/features/firmware/components/InitialFirmwareSection";
+import {
+  EMPTY_INITIAL_FIRMWARE,
+  initialFirmwareError,
+  type InitialFirmwareDraft,
+} from "@/features/firmware/initial-firmware";
 import LedSpecAttributesEditor from "./LedSpecAttributesEditor";
+import MoneyInput from "@/components/ui/MoneyInput";
+import { reviewVideoError, reviewVideoUpdate } from "@/lib/youtube";
 
 interface LedModelFormModalProps {
   mode: "create" | "edit";
@@ -47,7 +68,13 @@ interface LedModelFormModalProps {
   onClose: () => void;
   onSuccess: (
     saved: ManagedLedModelItem,
-    meta?: { linkedProductId?: number; productError?: string },
+    meta?: {
+      linkedProductId?: number;
+      productError?: string;
+      importedCount?: number;
+      stockInError?: string;
+      published?: boolean;
+    },
   ) => void;
 }
 
@@ -119,6 +146,8 @@ export default function LedModelFormModal({
   const [description, setDescription] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [galleryUrlsText, setGalleryUrlsText] = useState("");
+  const [reviewVideoUrl, setReviewVideoUrl] = useState("");
+  const [initialReviewVideo, setInitialReviewVideo] = useState("");
   const [publishImmediately, setPublishImmediately] = useState(false);
 
   const [isUploadingThumb, setIsUploadingThumb] = useState(false);
@@ -131,8 +160,23 @@ export default function LedModelFormModal({
   const [selectedTagIds, setSelectedTagIds] = useState<number[]>([]);
   const [tagsInitialized, setTagsInitialized] = useState(!isEdit);
 
+  // Firmware đầu tiên, bắt buộc khi tạo mẫu mới (Create mode only)
+  const [firmware, setFirmware] = useState<InitialFirmwareDraft>(EMPTY_INITIAL_FIRMWARE);
+
+  // Excel stock-in state (Create mode only)
+  const [excelFileName, setExcelFileName] = useState<string | null>(null);
+  const [excelItems, setExcelItems] = useState<StockInLedInstanceItemInput[]>([]);
+  const [excelErrors, setExcelErrors] = useState<string[]>([]);
+  const [isParsingExcel, setIsParsingExcel] = useState(false);
+  const excelInputRef = useRef<HTMLInputElement>(null);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [error]);
 
   const titleId = useId();
   const descriptionId = useId();
@@ -200,6 +244,11 @@ export default function LedModelFormModal({
           setTagsInitialized(true);
         };
 
+        const hydrateReviewVideo = (link: string | null | undefined) => {
+          setReviewVideoUrl(link ?? "");
+          setInitialReviewVideo(link ?? "");
+        };
+
         if (managedItem) {
           setProductName(managedItem.productName || initialModel?.modelName || "");
           setProductNameCustomized(false);
@@ -207,6 +256,7 @@ export default function LedModelFormModal({
           setDescription(managedItem.description ?? "");
           setThumbnailUrl(managedItem.thumbnailUrl ?? "");
           setGalleryUrlsText((managedItem.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(managedItem.reviewVideoUrl);
           applyTagSelection(managedItem.tags);
           setProductHydrated(true);
           setSyncStoreProduct(true);
@@ -220,6 +270,7 @@ export default function LedModelFormModal({
           setDescription(detail.description ?? "");
           setThumbnailUrl(detail.previewUrl ?? "");
           setGalleryUrlsText((detail.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(detail.reviewVideoUrl);
           applyTagSelection(detail.tags);
           setProductHydrated(true);
           setSyncStoreProduct(true);
@@ -237,6 +288,7 @@ export default function LedModelFormModal({
           setDescription(cached.description ?? "");
           setThumbnailUrl(cached.thumbnailUrl ?? "");
           setGalleryUrlsText((cached.galleryUrls ?? []).join("\n"));
+          hydrateReviewVideo(cached.reviewVideoUrl);
           if (Array.isArray(cached.tagIds)) {
             setSelectedTagIds(cached.tagIds);
             setTagsInitialized(true);
@@ -331,6 +383,37 @@ export default function LedModelFormModal({
     setGalleryUrlsText(list.filter((_, idx) => idx !== indexToRemove).join("\n"));
   };
 
+  const handleExcelFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsParsingExcel(true);
+    setError(null);
+    try {
+      const result = await parseLedInstancesExcelFile(file);
+      setExcelFileName(result.fileName);
+      setExcelErrors(result.errors);
+      setExcelItems(result.items);
+      // Nếu nhập kho bằng file Excel hợp lệ -> mặc định mở bán trên Store; ngược lại chưa mở bán.
+      if (result.errors.length === 0 && result.items.length > 0) {
+        setPublishImmediately(true);
+      } else {
+        setPublishImmediately(false);
+      }
+    } finally {
+      setIsParsingExcel(false);
+      if (excelInputRef.current) excelInputRef.current.value = "";
+    }
+  };
+
+  const handleClearExcel = () => {
+    setExcelFileName(null);
+    setExcelItems([]);
+    setExcelErrors([]);
+    setPublishImmediately(false);
+    setError(null);
+    if (excelInputRef.current) excelInputRef.current.value = "";
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -379,6 +462,14 @@ export default function LedModelFormModal({
       cleanedAttributes.push({ label, value });
     }
 
+    if (!isEdit) {
+      const firmwareError = initialFirmwareError(firmware);
+      if (firmwareError) {
+        setError(firmwareError);
+        return;
+      }
+    }
+
     const shouldSyncProduct =
       (!isEdit && syncStoreProduct) ||
       (isEdit && linkedProductId != null && syncStoreProduct);
@@ -396,7 +487,7 @@ export default function LedModelFormModal({
       }
       resolvedPrice = Number(basePrice);
       if (basePrice.trim() === "" || !Number.isFinite(resolvedPrice) || resolvedPrice < 0) {
-        setError("Giá bán sản phẩm trên Cửa hàng phải là số lớn hơn hoặc bằng 0 VNĐ.");
+        setError("Giá bán sản phẩm trên Cửa hàng phải là số lớn hơn hoặc bằng 0 VND.");
         return;
       }
       const thumbCheck = normalizeOptionalHttpUrl(thumbnailUrl, "Ảnh đại diện");
@@ -418,6 +509,19 @@ export default function LedModelFormModal({
         }
         if (gCheck.value) resolvedGallery.push(gCheck.value);
       }
+
+      const videoError = reviewVideoError(reviewVideoUrl);
+      if (videoError) {
+        setError(videoError);
+        return;
+      }
+    }
+
+    if (!isEdit && excelErrors.length > 0) {
+      setError(
+        "File Excel nhập kho đang có lỗi định dạng. Vui lòng sửa file và tải lại, hoặc bấm Xóa file để tạo mẫu LED chưa nhập kho.",
+      );
+      return;
     }
 
     setIsSubmitting(true);
@@ -432,13 +536,14 @@ export default function LedModelFormModal({
         const productUpdatePayload: UpdateStoreProductRequest | undefined =
           shouldSyncProduct
             ? {
-                productName: resolvedProductName,
-                basePrice: resolvedPrice,
-                description: description.trim() || undefined,
-                thumbnailUrl: resolvedThumb,
-                galleryUrls: resolvedGallery,
-                tagIds: tagsInitialized ? selectedTagIds : undefined,
-              }
+              productName: resolvedProductName,
+              basePrice: resolvedPrice,
+              description: description.trim() || undefined,
+              thumbnailUrl: resolvedThumb,
+              galleryUrls: resolvedGallery,
+              tagIds: tagsInitialized ? selectedTagIds : undefined,
+              reviewVideoUrl: reviewVideoUpdate(reviewVideoUrl, initialReviewVideo),
+            }
             : undefined;
 
         // DEV-03 + PUT /api/management/admin/store/products/{productId}
@@ -464,6 +569,7 @@ export default function LedModelFormModal({
             description: result.product.description,
             thumbnailUrl: result.product.thumbnailUrl,
             galleryUrls: result.product.galleryUrls,
+            reviewVideoUrl: result.product.reviewVideoUrl,
             status: result.product.status as CreatedStoreProductResponse["status"],
             tagIds: result.product.tagIds,
           });
@@ -478,14 +584,53 @@ export default function LedModelFormModal({
       }
 
       // DEV-02: POST /api/management/admin/led-models
-      const createdModel = await apiCreateLedModel({
-        modelName: trimmedModelName,
-        stockQuantity: parsedStock,
-        spec: specPayload,
-      });
+      if (!firmware.file) return;
+      let savedModel: ManagedLedModelItem = await apiCreateLedModel(
+        {
+          modelName: trimmedModelName,
+          stockQuantity: parsedStock,
+          spec: specPayload,
+        },
+        {
+          file: firmware.file,
+          version: firmware.version.trim(),
+          changelog: firmware.changelog.trim(),
+        },
+      );
+
+      let importedCount = 0;
+      let stockInError: string | undefined;
+
+      if (excelItems.length > 0) {
+        const STOCK_IN_BATCH_SIZE = 100;
+        for (let i = 0; i < excelItems.length; i += STOCK_IN_BATCH_SIZE) {
+          const chunk = excelItems.slice(i, i + STOCK_IN_BATCH_SIZE);
+          try {
+            const stockResult = await apiStockInLedInstances({
+              modelId: savedModel.modelId,
+              items: chunk,
+            });
+            importedCount += stockResult.importedCount;
+            savedModel = {
+              ...savedModel,
+              stockQuantity: stockResult.stockQuantity,
+              status: stockResult.modelStatus,
+            };
+          } catch (stockErr) {
+            stockInError = formatLedInventoryError(
+              stockErr,
+              "Không thể nhập kho thiết bị từ file Excel.",
+            );
+            break;
+          }
+        }
+      }
 
       if (!shouldSyncProduct) {
-        onSuccess(createdModel);
+        onSuccess(savedModel, {
+          importedCount: importedCount > 0 ? importedCount : undefined,
+          stockInError,
+        });
         onClose();
         return;
       }
@@ -498,28 +643,38 @@ export default function LedModelFormModal({
           description: description.trim() || undefined,
           thumbnailUrl: resolvedThumb,
           galleryUrls: resolvedGallery.length > 0 ? resolvedGallery : undefined,
+          reviewVideoUrl: reviewVideoUrl.trim() || undefined,
           tagIds: selectedTagIds.length > 0 ? selectedTagIds : undefined,
-          ledModelId: createdModel.modelId,
+          ledModelId: savedModel.modelId,
         });
-        if (publishImmediately && createdProduct.productId) {
+        let published = false;
+        if (publishImmediately && !stockInError && createdProduct.productId) {
           try {
             await apiUpdateProductStatus(createdProduct.productId, "PUBLISHED");
             createdProduct = {
               ...createdProduct,
               status: "PUBLISHED" as typeof createdProduct.status,
             };
+            published = true;
           } catch {
             // Keep UNPUBLISHED if publish call fails
           }
         }
         saveCreatedStoreProduct(createdProduct);
         onSuccess(
-          { ...createdModel, productId: createdProduct.productId ?? createdModel.productId },
-          { linkedProductId: createdProduct.productId },
+          { ...savedModel, productId: createdProduct.productId ?? savedModel.productId },
+          {
+            linkedProductId: createdProduct.productId,
+            importedCount: importedCount > 0 ? importedCount : undefined,
+            stockInError,
+            published,
+          },
         );
         onClose();
       } catch (productErr) {
-        onSuccess(createdModel, {
+        onSuccess(savedModel, {
+          importedCount: importedCount > 0 ? importedCount : undefined,
+          stockInError,
           productError: formatLedModelError(
             productErr,
             "Đã tạo mẫu LED trong kho nhưng chưa tạo được sản phẩm Cửa hàng đi kèm.",
@@ -542,6 +697,7 @@ export default function LedModelFormModal({
   };
 
   const showProductSection = !isEdit || linkedProductId != null;
+  const hasExcelStockIn = !isEdit && excelItems.length > 0 && excelErrors.length === 0;
 
   const modalTitle = isEdit
     ? `Cập nhật mẫu LED #${initialModel?.modelId}`
@@ -549,14 +705,14 @@ export default function LedModelFormModal({
   const modalDescription = isEdit
     ? linkedProductId != null
       ? `Chỉnh sửa thông tin Mẫu LED và đồng bộ trực tiếp sang sản phẩm Cửa hàng #${linkedProductId}.`
-      : "Chỉnh sửa tên mẫu LED, tồn kho và danh sách thông số kỹ thuật."
-    : "Đăng ký mẫu phần cứng LED mới vào kho và tùy chọn tạo đồng thời sản phẩm bày bán trên Cửa hàng.";
+      : "Chỉnh sửa tên mẫu LED và danh sách thông số kỹ thuật."
+    : "Đăng ký mẫu phần cứng LED kèm firmware đầu tiên, tùy chọn nhập kho hàng loạt qua Excel và tạo sản phẩm bày bán trên Cửa hàng.";
 
   if (!mounted) return null;
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4 font-sans text-text-main"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/55 p-3 font-sans text-text-main sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isSubmitting) onClose();
       }}
@@ -568,23 +724,44 @@ export default function LedModelFormModal({
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
         tabIndex={-1}
-        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden border-2 border-black bg-white shadow-[6px_6px_0_0_#000] outline-none"
+        className={`flex max-h-[92vh] w-full flex-col overflow-hidden border-2 border-black bg-white shadow-[8px_8px_0_0_#000] outline-none ${showProductSection ? "max-w-5xl" : "max-w-3xl"
+          }`}
       >
-        <header className="flex items-start justify-between gap-4 border-b-2 border-black bg-primary/20 px-6 py-4">
-          <div className="min-w-0">
-            <span className="inline-flex items-center border border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
-              {isEdit ? `MẪU LED #${initialModel?.modelId}` : "ĐĂNG KÝ MẪU LED MỚI"}
-            </span>
-            <h2
-              id={titleId}
-              className="mt-1.5 text-base font-black uppercase tracking-tight text-black sm:text-lg"
-            >
-              {modalTitle}
-            </h2>
-            <p id={descriptionId} className="mt-0.5 text-xs font-medium text-text-muted">
-              {modalDescription}
-            </p>
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-black bg-[#e9f5ed] px-6 py-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="mt-0.5 grid h-11 w-11 shrink-0 place-items-center border-2 border-black bg-primary shadow-[2px_2px_0_0_#000]">
+              <Cpu size={20} className="text-black" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center border border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000]">
+                  {isEdit ? `MẪU LED #${initialModel?.modelId}` : "ĐĂNG KÝ MẪU LED MỚI"}
+                </span>
+                {!isEdit && (
+                  <span
+                    className={`inline-flex items-center border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${hasExcelStockIn
+                        ? "bg-primary"
+                        : "bg-[#fef08a]"
+                      }`}
+                  >
+                    {hasExcelStockIn
+                      ? `ĐÃ NẠP ${excelItems.length} THIẾT BỊ · ${publishImmediately ? "MỞ BÁN NGAY" : "CHƯA MỞ BÁN"}`
+                      : "CHƯA NHẬP KHO · CHƯA MỞ BÁN"}
+                  </span>
+                )}
+              </div>
+              <h2
+                id={titleId}
+                className="mt-1.5 text-lg font-black uppercase tracking-tight text-black sm:text-xl"
+              >
+                {modalTitle}
+              </h2>
+              <p id={descriptionId} className="mt-0.5 text-xs font-medium text-text-muted">
+                {modalDescription}
+              </p>
+            </div>
           </div>
+
           <button
             type="button"
             onClick={onClose}
@@ -597,9 +774,10 @@ export default function LedModelFormModal({
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-          <form id="led-model-form" onSubmit={handleSubmit} className="flex flex-col gap-4 text-sm">
+          <form id="led-model-form" onSubmit={handleSubmit} className="flex flex-col gap-5 text-sm">
             {error && (
               <div
+                ref={errorRef}
                 role="alert"
                 className="flex items-start gap-2 border-2 border-black bg-[#fee2e2] p-3 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]"
               >
@@ -608,429 +786,617 @@ export default function LedModelFormModal({
               </div>
             )}
 
-            {/* Tên & Tồn kho */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="led-model-name-input"
-                  className="mb-1.5 block text-[11px] font-black uppercase tracking-wider text-black"
-                >
-                  Tên mẫu LED <span className="text-red-600">*</span>
-                </label>
-                <input
-                  id="led-model-name-input"
-                  type="text"
-                  required
-                  maxLength={255}
-                  value={modelName}
-                  onChange={(e) => handleModelNameChange(e.target.value)}
-                  placeholder="Ví dụ: Lumintra Matrix 64x64 Pro V2"
-                  className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-xs font-bold text-black focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                />
-              </div>
+            <div
+              className={
+                showProductSection
+                  ? "grid grid-cols-1 gap-5 lg:grid-cols-12"
+                  : "flex flex-col gap-4"
+              }
+            >
+              {/* Cột trái: Thông tin cơ bản, Kích thước & Thông số kỹ thuật */}
+              <div className={showProductSection ? "space-y-4 lg:col-span-5" : "space-y-4"}>
+                <div className="space-y-3.5 border-2 border-black bg-[#f3faf5] p-4 shadow-[3px_3px_0_0_#000]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-black/20 pb-2">
+                    <span className="text-xs font-black uppercase tracking-wider text-black">
+                      Thông tin cơ bản &amp; Ma trận LED
+                    </span>
+                    {isEdit && (
+                      <span className="inline-flex items-center gap-1 border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
+                        <Info size={12} aria-hidden="true" />
+                        Khóa kích thước nếu đã có thiết bị
+                      </span>
+                    )}
+                  </div>
 
-              <div>
-                <label className="mb-1.5 block text-[11px] font-black uppercase tracking-wider text-black">
-                  Số lượng tồn kho (theo thiết bị thực tế)
-                </label>
-                <div className="flex items-center justify-between gap-2 border-2 border-black bg-gray-100 px-3 py-1.5 text-xs">
-                  <span className="font-black text-black tabular-nums">
-                    {resolvedStockQuantity} thiết bị
-                  </span>
-                  <span className="border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-                    Chỉ tăng qua nhập kho Serial
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[11px] font-medium text-text-muted">
-                  {isEdit
-                    ? "Để nhập thêm hàng vào kho, hãy bấm vào mẫu LED và chọn \"Nhập kho thiết bị\" kèm Serial/MAC."
-                    : "Mẫu mới bắt đầu từ 0 thiết bị. Sau khi tạo, mở mẫu LED để nhập kho theo từng Serial & MAC."}
-                </p>
-              </div>
-            </div>
-
-            {/* Kích thước ma trận */}
-            <div className="border-2 border-black bg-[#f3faf5] p-3.5 shadow-[2px_2px_0_0_#000]">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b-2 border-dashed border-black/20 pb-2">
-                <span className="text-xs font-black uppercase tracking-wider text-black">
-                  Kích thước ma trận LED (Pixel)
-                </span>
-                {isEdit && (
-                  <span className="inline-flex items-center gap-1 border border-black bg-[#fef08a] px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black">
-                    <Info size={12} aria-hidden="true" />
-                    Khóa nếu đã có thiết bị trong kho
-                  </span>
-                )}
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label
-                    htmlFor="led-model-width-px"
-                    className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
-                  >
-                    Chiều rộng (widthPx) <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="led-model-width-px"
-                    type="number"
-                    min={1}
-                    step={1}
-                    required
-                    value={widthPx}
-                    onChange={(e) => setWidthPx(e.target.value)}
-                    className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-black text-black tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="led-model-height-px"
-                    className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
-                  >
-                    Chiều cao (heightPx) <span className="text-red-600">*</span>
-                  </label>
-                  <input
-                    id="led-model-height-px"
-                    type="number"
-                    min={1}
-                    step={1}
-                    required
-                    value={heightPx}
-                    onChange={(e) => setHeightPx(e.target.value)}
-                    className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-black text-black tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Danh sách thông số kỹ thuật có thứ tự */}
-            <LedSpecAttributesEditor
-              attributes={attributes}
-              onChange={setAttributes}
-              disabled={isSubmitting}
-            />
-
-            {isEdit && initialModel && (
-              <div className="flex items-start gap-2.5 border-2 border-black bg-[#e0f2fe] p-3 text-xs font-medium text-black shadow-[2px_2px_0_0_#000]">
-                <Info size={15} className="mt-0.5 shrink-0 text-black" aria-hidden="true" />
-                <p>
-                  {initialModel.status === "DEPRECATED" ? (
-                    <>
-                      Mẫu này hiện đang ở trạng thái <strong className="font-black">Ngừng kinh doanh</strong> và sẽ giữ nguyên trạng thái này dù thay đổi tồn kho.
-                    </>
-                  ) : (
-                    <>
-                      Trạng thái mẫu LED sẽ tự động cập nhật theo tồn kho: <strong className="font-black">Đang kinh doanh</strong> khi tồn kho &gt; 0 và <strong className="font-black">Hết hàng</strong> khi tồn kho = 0.
-                    </>
-                  )}
-                </p>
-              </div>
-            )}
-
-            {/* Đồng bộ / Tạo kèm Sản phẩm trên Cửa hàng */}
-            {showProductSection && (
-              <div className="space-y-3 border-2 border-black bg-[#f3faf5] p-3.5 shadow-[2px_2px_0_0_#000]">
-                <label className="flex cursor-pointer items-center justify-between gap-3">
                   <div>
-                    <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
-                      <Sparkles size={14} className="text-primary-ink" aria-hidden="true" />
-                      {isEdit
-                        ? `Đồng bộ cập nhật sản phẩm Cửa hàng (SP #${linkedProductId})`
-                        : "Tạo đồng thời sản phẩm bày bán trên Cửa hàng"}
-                    </span>
-                    <span className="mt-0.5 block text-[11px] font-medium text-text-muted">
-                      {isEdit
-                        ? "Khi bật, thông tin tên, giá bán, mô tả, hình ảnh và thẻ của sản phẩm Cửa hàng liên kết sẽ được cập nhật cùng lúc."
-                        : "Tắt tùy chọn này nếu chỉ muốn đăng ký mẫu phần cứng LED độc lập trong kho (chưa gắn sản phẩm)."}
-                    </span>
+                    <label
+                      htmlFor="led-model-name-input"
+                      className="mb-1.5 block text-[11px] font-black uppercase tracking-wider text-black"
+                    >
+                      Tên mẫu LED <span className="text-red-600">*</span>
+                    </label>
+                    <input
+                      id="led-model-name-input"
+                      type="text"
+                      required
+                      maxLength={255}
+                      value={modelName}
+                      onChange={(e) => handleModelNameChange(e.target.value)}
+                      placeholder="Ví dụ: Lumintra Matrix 64x64 Pro V2"
+                      className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-bold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                    />
                   </div>
-                  <input
-                    type="checkbox"
-                    checked={syncStoreProduct}
-                    disabled={isHydratingProduct}
-                    onChange={(e) => setSyncStoreProduct(e.target.checked)}
-                    className="h-4 w-4 shrink-0 cursor-pointer accent-black"
-                  />
-                </label>
 
-                {isHydratingProduct ? (
-                  <div className="flex items-center gap-2 border-t-2 border-dashed border-black/20 pt-3 text-xs font-bold text-text-muted">
-                    <Loader2 size={14} className="animate-spin text-primary-ink" aria-hidden="true" />
-                    Đang tải thông tin sản phẩm Cửa hàng #{linkedProductId}...
-                  </div>
-                ) : (
-                  syncStoreProduct && (
-                    <div className="space-y-3 border-t-2 border-dashed border-black/20 pt-3">
-                      {isEdit && !productHydrated && (
-                        <div className="flex items-start gap-2 border-2 border-black bg-[#fef08a] p-2.5 text-[11px] font-bold text-black shadow-[2px_2px_0_0_#000]">
-                          <Info size={14} className="mt-0.5 shrink-0 text-black" aria-hidden="true" />
-                          <span>
-                            Sản phẩm #{linkedProductId} đang ở trạng thái chưa mở bán nên không tự tải được dữ liệu cũ. Hãy kiểm tra kỹ giá bán, mô tả và hình ảnh bên dưới trước khi lưu đồng bộ.
-                          </span>
-                        </div>
-                      )}
-
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div>
-                          <label
-                            htmlFor="led-store-product-name"
-                            className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
-                          >
-                            Tên sản phẩm trên Cửa hàng <span className="text-red-600">*</span>
-                          </label>
-                          <input
-                            id="led-store-product-name"
-                            type="text"
-                            maxLength={255}
-                            value={productName}
-                            onChange={(e) => {
-                              setProductName(e.target.value);
-                              setProductNameCustomized(true);
-                            }}
-                            placeholder="Mặc định trùng tên mẫu LED"
-                            className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-bold text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                          />
-                        </div>
-                        <div>
-                          <label
-                            htmlFor="led-store-base-price"
-                            className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
-                          >
-                            Giá bán trên Cửa hàng (VNĐ) <span className="text-red-600">*</span>
-                          </label>
-                          <input
-                            id="led-store-base-price"
-                            type="number"
-                            min={0}
-                            step={1000}
-                            value={basePrice}
-                            onChange={(e) => setBasePrice(e.target.value)}
-                            className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-black text-primary-ink tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                          />
-                        </div>
-                      </div>
-
+                  <div>
+                    <span className="mb-1.5 block text-[11px] font-black uppercase tracking-wider text-black">
+                      Kích thước ma trận LED (Pixel)
+                    </span>
+                    <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label
-                          htmlFor="led-store-description"
+                          htmlFor="led-model-width-px"
                           className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
                         >
-                          Mô tả sản phẩm
+                          Chiều rộng <span className="text-red-600">*</span>
                         </label>
-                        <textarea
-                          id="led-store-description"
-                          rows={2}
-                          value={description}
-                          onChange={(e) => setDescription(e.target.value)}
-                          placeholder="Mô tả hiển thị trên Cửa hàng..."
-                          className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-medium text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                        <input
+                          id="led-model-width-px"
+                          type="number"
+                          min={1}
+                          step={1}
+                          required
+                          value={widthPx}
+                          onChange={(e) => setWidthPx(e.target.value)}
+                          className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-black text-black tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
                         />
                       </div>
+                      <div>
+                        <label
+                          htmlFor="led-model-height-px"
+                          className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
+                        >
+                          Chiều cao <span className="text-red-600">*</span>
+                        </label>
+                        <input
+                          id="led-model-height-px"
+                          type="number"
+                          min={1}
+                          step={1}
+                          required
+                          value={heightPx}
+                          onChange={(e) => setHeightPx(e.target.value)}
+                          className="w-full border-2 border-black bg-white px-3 py-2 text-xs font-black text-black tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
 
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                        <div className="space-y-2 border-2 border-black bg-white p-2.5 shadow-[2px_2px_0_0_#000]">
-                          <div className="flex items-center justify-between gap-2">
-                            <label className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-black">
-                              <ImageIcon size={13} aria-hidden="true" /> Ảnh đại diện
-                            </label>
-                            <button
-                              type="button"
-                              disabled={isUploadingThumb}
-                              onClick={() => thumbInputRef.current?.click()}
-                              className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
-                            >
-                              {isUploadingThumb ? (
-                                <Loader2 size={11} className="animate-spin" aria-hidden="true" />
-                              ) : (
-                                <Upload size={11} aria-hidden="true" />
-                              )}
-                              Chọn ảnh
-                            </button>
-                            <input
-                              ref={thumbInputRef}
-                              type="file"
-                              accept="image/png,image/jpeg,image/webp,image/gif"
-                              className="hidden"
-                              onChange={handleThumbUpload}
-                            />
+                {!isEdit && (
+                  <InitialFirmwareSection value={firmware} onChange={setFirmware} disabled={isSubmitting} />
+                )}
+
+                {/* Danh sách thông số kỹ thuật có thứ tự */}
+                <LedSpecAttributesEditor
+                  attributes={attributes}
+                  onChange={setAttributes}
+                  disabled={isSubmitting}
+                />
+
+                {isEdit && initialModel && (
+                  <div className="flex items-start gap-2.5 border-2 border-black bg-[#e0f2fe] p-3 text-xs font-medium text-black shadow-[2px_2px_0_0_#000]">
+                    <Info size={15} className="mt-0.5 shrink-0 text-black" aria-hidden="true" />
+                    <p>
+                      {initialModel.status === "DEPRECATED" ? (
+                        <>
+                          Mẫu này hiện đang ở trạng thái <strong className="font-black">Ngừng kinh doanh</strong> và sẽ giữ nguyên trạng thái này dù thay đổi tồn kho.
+                        </>
+                      ) : (
+                        <>
+                          Trạng thái mẫu LED sẽ tự động cập nhật theo tồn kho: <strong className="font-black">Đang kinh doanh</strong> khi tồn kho &gt; 0 và <strong className="font-black">Hết hàng</strong> khi tồn kho = 0.
+                        </>
+                      )}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Cột phải: Nhập kho Excel nổi bật (trên cùng) + Sản phẩm Cửa hàng */}
+              {showProductSection && (
+                <div className="space-y-4 lg:col-span-7">
+                  {/* Nhập kho thiết bị bằng Excel (Create mode only) */}
+                  {!isEdit && (
+                    <section
+                      aria-label="Nhập kho thiết bị bằng file Excel"
+                      className={`space-y-3 border-2 border-black border-l-8 p-4 shadow-[4px_4px_0_0_#000] transition-colors ${hasExcelStockIn
+                          ? "border-l-primary bg-[#e9f5ed]"
+                          : "border-l-[#f59e0b] bg-[#fffbeb]"
+                        }`}
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <div
+                            className={`mt-0.5 grid h-10 w-10 shrink-0 place-items-center border-2 border-black shadow-[2px_2px_0_0_#000] ${hasExcelStockIn ? "bg-primary" : "bg-[#fef08a]"
+                              }`}
+                          >
+                            <FileSpreadsheet size={18} className="text-black" aria-hidden="true" />
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <input
-                              type="text"
-                              value={thumbnailUrl}
-                              onChange={(e) => setThumbnailUrl(e.target.value)}
-                              placeholder="/images/products/led/matrix-64.png"
-                              aria-label="Đường dẫn ảnh đại diện"
-                              className="w-full border-2 border-black bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-black focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-                            />
-                            {thumbnailUrl && (
-                              <button
-                                type="button"
-                                onClick={() => setThumbnailUrl("")}
-                                aria-label="Xóa ảnh đại diện"
-                                className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center border-2 border-black bg-white text-red-700 hover:bg-[#fecaca]"
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h3 className="text-sm font-black uppercase tracking-wide text-black">
+                                Nhập kho thiết bị bằng file Excel (Tùy chọn)
+                              </h3>
+                              <span
+                                className={`border border-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[1px_1px_0_0_#000] ${hasExcelStockIn ? "bg-primary" : "bg-[#fef08a]"
+                                  }`}
                               >
-                                <X size={12} aria-hidden="true" />
-                              </button>
-                            )}
+                                {hasExcelStockIn
+                                  ? `Đã nạp ${excelItems.length} thiết bị`
+                                  : "Khuyến nghị khi có hàng"}
+                              </span>
+                            </div>
                           </div>
                         </div>
+                      </div>
 
-                        <div className="space-y-2 border-2 border-black bg-white p-2.5 shadow-[2px_2px_0_0_#000]">
-                          <div className="flex items-center justify-between gap-2">
-                            <label className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-black">
-                              <ImageIcon size={13} aria-hidden="true" /> Thư viện ảnh
-                            </label>
+                      {/* Dropzone / Action Bar */}
+                      <div className="flex flex-wrap items-center justify-between gap-2.5 border-2 border-dashed border-black bg-white p-3.5">
+                        <div className="min-w-0 flex-1 text-xs">
+                          <p className="font-bold text-black">
+                            {excelFileName
+                              ? `Tệp đang chọn: ${excelFileName}`
+                              : "Tải lên danh sách thiết bị từ nhà phân phối (.xlsx, .xls, .csv)"}
+                          </p>
+                          <p className="mt-0.5 text-[11px] font-medium text-text-muted">
+                            Cột bắt buộc: <code className="font-mono font-bold text-black">serialNumber</code>,{" "}
+                            <code className="font-mono font-bold text-black">macAddress</code> · Tùy chọn:{" "}
+                            <code className="font-mono font-bold text-black">manufacturedAt</code> (ISO-8601 / YYYY-MM-DD)
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => downloadLedStockInTemplate(modelName)}
+                            disabled={isSubmitting}
+                            className="btn-secondary inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                          >
+                            <Download size={13} aria-hidden="true" />
+                            Tải file mẫu
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => excelInputRef.current?.click()}
+                            disabled={isSubmitting || isParsingExcel}
+                            className="btn-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                          >
+                            {isParsingExcel ? (
+                              <Loader2 size={13} className="animate-spin" aria-hidden="true" />
+                            ) : (
+                              <Upload size={13} aria-hidden="true" />
+                            )}
+                            {excelFileName ? "Đổi file Excel" : "Chọn file Excel"}
+                          </button>
+                          {excelFileName && (
                             <button
                               type="button"
-                              disabled={isUploadingGallery}
-                              onClick={() => galleryInputRef.current?.click()}
-                              className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                              onClick={handleClearExcel}
+                              disabled={isSubmitting}
+                              aria-label="Xóa file Excel đã chọn"
+                              className="inline-flex cursor-pointer items-center gap-1 border-2 border-black bg-white px-3 py-2 text-xs font-black uppercase tracking-wider text-red-700 shadow-[2px_2px_0_0_#000] hover:bg-[#fecaca]"
                             >
-                              {isUploadingGallery ? (
-                                <Loader2 size={11} className="animate-spin" aria-hidden="true" />
-                              ) : (
-                                <Upload size={11} aria-hidden="true" />
-                              )}
-                              Tải ảnh
+                              <Trash2 size={13} aria-hidden="true" />
+                              Xóa
                             </button>
-                            <input
-                              ref={galleryInputRef}
-                              type="file"
-                              multiple
-                              accept="image/png,image/jpeg,image/webp,image/gif"
-                              className="hidden"
-                              onChange={handleGalleryUpload}
-                            />
-                          </div>
-                          {(() => {
-                            const list = galleryUrlsText
-                              .split(/[\n,]/)
-                              .map((u) => u.trim())
-                              .filter((u) => u.length > 0);
-                            if (list.length === 0) return null;
-                            return (
-                              <div className="flex flex-wrap gap-1.5">
-                                {list.map((url, idx) => (
-                                  <div
-                                    key={idx}
-                                    className="relative h-10 w-10 overflow-hidden border-2 border-black bg-gray-50"
-                                  >
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                      src={url}
-                                      alt={`Gallery ${idx + 1}`}
-                                      className="h-full w-full object-cover"
-                                    />
-                                    <button
-                                      type="button"
-                                      onClick={() => handleRemoveGalleryUrl(idx)}
-                                      aria-label={`Xóa ảnh thư viện ${idx + 1}`}
-                                      className="absolute right-0 top-0 cursor-pointer border-b border-l border-black bg-black p-0.5 text-white hover:bg-red-600"
-                                    >
-                                      <X size={9} aria-hidden="true" />
-                                    </button>
-                                  </div>
-                                ))}
-                              </div>
-                            );
-                          })()}
-                          <textarea
-                            rows={2}
-                            value={galleryUrlsText}
-                            onChange={(e) => setGalleryUrlsText(e.target.value)}
-                            placeholder="Mỗi dòng 1 URL ảnh"
-                            aria-label="Danh sách URL thư viện ảnh"
-                            className="w-full border-2 border-black bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-black focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                          )}
+                          <input
+                            ref={excelInputRef}
+                            type="file"
+                            accept=".xlsx,.xls,.csv"
+                            className="hidden"
+                            onChange={handleExcelFileChange}
                           />
                         </div>
                       </div>
 
-                      <CategoryTagSelector
-                        availableTags={availableTags}
-                        selectedTagIds={selectedTagIds}
-                        isLoading={isLoadingTags}
-                        label="Thẻ phân loại sản phẩm"
-                        onToggleTag={(tagId) => {
-                          setTagsInitialized(true);
-                          setSelectedTagIds((prev) =>
-                            prev.includes(tagId)
-                              ? prev.filter((id) => id !== tagId)
-                              : [...prev, tagId],
-                          );
-                        }}
-                        onTagCreated={(created) => {
-                          setTagsInitialized(true);
-                          setAvailableTags((prev) =>
-                            prev.some((t) => t.tagId === created.tagId) ? prev : [...prev, created],
-                          );
-                          if (created.tagId) {
-                            setSelectedTagIds((prev) =>
-                              prev.includes(created.tagId!) ? prev : [...prev, created.tagId!],
-                            );
-                          }
-                        }}
-                      />
-
-                      {!isEdit && (
-                        <label className="flex cursor-pointer items-center justify-between gap-2 border-2 border-black bg-white px-3 py-2 text-xs shadow-[2px_2px_0_0_#000]">
-                          <span className="font-black text-black">
-                            Mở bán ngay trên Cửa hàng (mặc định: Chưa mở bán)
-                          </span>
-                          <input
-                            type="checkbox"
-                            checked={publishImmediately}
-                            onChange={(e) => setPublishImmediately(e.target.checked)}
-                            className="h-4 w-4 shrink-0 cursor-pointer accent-black"
-                          />
-                        </label>
+                      {excelErrors.length > 0 && (
+                        <div
+                          role="alert"
+                          className="space-y-1 border-2 border-black bg-[#fee2e2] p-3 text-xs font-bold text-black shadow-[2px_2px_0_0_#000]"
+                        >
+                          <p className="flex items-center gap-1.5 font-black uppercase text-red-700">
+                            <AlertCircle size={14} aria-hidden="true" />
+                            File &quot;{excelFileName}&quot; có {excelErrors.length} lỗi:
+                          </p>
+                          <ul className="list-disc space-y-0.5 pl-4 text-[11px] font-medium">
+                            {excelErrors.slice(0, 5).map((msg, idx) => (
+                              <li key={idx}>{msg}</li>
+                            ))}
+                          </ul>
+                          {excelErrors.length > 5 && (
+                            <p className="text-[11px] font-black text-red-700">
+                              ...và {excelErrors.length - 5} lỗi khác.
+                            </p>
+                          )}
+                        </div>
                       )}
-                    </div>
-                  )
-                )}
-              </div>
-            )}
+
+                      {hasExcelStockIn && (
+                        <div className="space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-black bg-primary/35 px-3 py-2 text-xs font-bold text-black">
+                            <span className="inline-flex items-center gap-1.5">
+                              <CheckCircle2 size={14} className="shrink-0 text-primary-ink" aria-hidden="true" />
+                              Đã đọc <strong className="font-black tabular-nums">{excelItems.length}</strong> thiết bị hợp lệ từ{" "}
+                              <strong className="font-black">&quot;{excelFileName}&quot;</strong>
+                            </span>
+                            <span className="border border-black bg-white px-2 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                              Mặc định mở bán khi tạo
+                            </span>
+                          </div>
+
+                          <div className="max-h-40 overflow-y-auto border-2 border-black bg-white">
+                            <table className="w-full border-collapse text-left text-[11px]">
+                              <thead className="sticky top-0 border-b-2 border-black bg-[#e9f5ed] text-[10px] font-black uppercase tracking-wider text-black">
+                                <tr>
+                                  <th className="w-10 px-2.5 py-1.5 text-center">#</th>
+                                  <th className="px-2.5 py-1.5">Serial Number</th>
+                                  <th className="px-2.5 py-1.5">Địa chỉ MAC</th>
+                                  <th className="px-2.5 py-1.5">Ngày SX</th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-black/10">
+                                {excelItems.map((item, idx) => (
+                                  <tr key={`${item.serialNumber}-${idx}`} className="hover:bg-[#f3faf5]">
+                                    <td className="px-2.5 py-1 text-center font-mono font-bold tabular-nums">
+                                      {idx + 1}
+                                    </td>
+                                    <td className="px-2.5 py-1 font-mono font-bold text-black">
+                                      {item.serialNumber}
+                                    </td>
+                                    <td className="px-2.5 py-1 font-mono font-bold uppercase text-black">
+                                      {item.macAddress}
+                                    </td>
+                                    <td className="px-2.5 py-1 font-mono text-text-muted">
+                                      {item.manufacturedAt ? item.manufacturedAt.slice(0, 10) : "—"}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </div>
+                      )}
+                    </section>
+                  )}
+
+                  {/* Đồng bộ / Tạo kèm Sản phẩm trên Cửa hàng */}
+                  <div className="space-y-3 border-2 border-black bg-white p-4 shadow-[3px_3px_0_0_#000]">
+                    <label className="flex cursor-pointer items-center justify-between gap-3">
+                      <div>
+                        <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-black">
+                          {isEdit
+                            ? `Đồng bộ cập nhật sản phẩm Cửa hàng (SP #${linkedProductId})`
+                            : "Tạo đồng thời sản phẩm bày bán trên Cửa hàng"}
+                        </span>
+                        <span className="mt-0.5 block text-[11px] font-medium text-text-muted">
+                          {isEdit
+                            ? "Khi bật, thông tin tên, giá bán, mô tả, hình ảnh và thẻ của sản phẩm Cửa hàng liên kết sẽ được cập nhật cùng lúc."
+                            : "Tắt tùy chọn này nếu chỉ muốn đăng ký mẫu phần cứng LED độc lập trong kho (chưa gắn sản phẩm)."}
+                        </span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={syncStoreProduct}
+                        disabled={isHydratingProduct}
+                        onChange={(e) => setSyncStoreProduct(e.target.checked)}
+                        className="h-4 w-4 shrink-0 cursor-pointer accent-black"
+                      />
+                    </label>
+
+                    {isHydratingProduct ? (
+                      <div className="flex items-center gap-2 border-t-2 border-dashed border-black/20 pt-3 text-xs font-bold text-text-muted">
+                        <Loader2 size={14} className="animate-spin text-primary-ink" aria-hidden="true" />
+                        Đang tải thông tin sản phẩm Cửa hàng #{linkedProductId}...
+                      </div>
+                    ) : (
+                      syncStoreProduct && (
+                        <div className="space-y-3 border-t-2 border-dashed border-black/20 pt-3">
+                          {isEdit && !productHydrated && (
+                            <div className="flex items-start gap-2 border-2 border-black bg-[#fef08a] p-2.5 text-[11px] font-bold text-black shadow-[2px_2px_0_0_#000]">
+                              <Info size={14} className="mt-0.5 shrink-0 text-black" aria-hidden="true" />
+                              <span>
+                                Sản phẩm #{linkedProductId} đang ở trạng thái chưa mở bán nên không tự tải được dữ liệu cũ. Hãy kiểm tra kỹ giá bán, mô tả và hình ảnh bên dưới trước khi lưu đồng bộ.
+                              </span>
+                            </div>
+                          )}
+
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div>
+                              <label
+                                htmlFor="led-store-product-name"
+                                className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
+                              >
+                                Tên sản phẩm trên Cửa hàng <span className="text-red-600">*</span>
+                              </label>
+                              <input
+                                id="led-store-product-name"
+                                type="text"
+                                maxLength={255}
+                                value={productName}
+                                onChange={(e) => {
+                                  setProductName(e.target.value);
+                                  setProductNameCustomized(true);
+                                }}
+                                placeholder="Mặc định trùng tên mẫu LED"
+                                className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-xs font-bold text-black focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                              />
+                            </div>
+                            <div>
+                              <label
+                                htmlFor="led-store-base-price"
+                                className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
+                              >
+                                Giá bán trên Cửa hàng (VND) <span className="text-red-600">*</span>
+                              </label>
+                              <MoneyInput
+                                id="led-store-base-price"
+                                max={9999999999.99}
+                                value={basePrice}
+                                onValueChange={setBasePrice}
+                                className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-xs font-black text-primary-ink tabular-nums focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                              />
+                            </div>
+                          </div>
+
+                          <div>
+                            <label
+                              htmlFor="led-store-description"
+                              className="mb-1 block text-[11px] font-black uppercase tracking-wider text-black"
+                            >
+                              Mô tả sản phẩm
+                            </label>
+                            <textarea
+                              id="led-store-description"
+                              rows={2}
+                              value={description}
+                              onChange={(e) => setDescription(e.target.value)}
+                              placeholder="Mô tả hiển thị trên Cửa hàng..."
+                              className="w-full border-2 border-black bg-gray-50 px-3 py-2 text-xs font-medium text-black focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                            />
+                          </div>
+
+                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="space-y-2 border-2 border-black bg-gray-50 p-2.5 shadow-[2px_2px_0_0_#000]">
+                              <div className="flex items-center justify-between gap-2">
+                                <label className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-black">
+                                  <ImageIcon size={13} aria-hidden="true" /> Ảnh đại diện
+                                </label>
+                                <button
+                                  type="button"
+                                  disabled={isUploadingThumb}
+                                  onClick={() => thumbInputRef.current?.click()}
+                                  className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                                >
+                                  {isUploadingThumb ? (
+                                    <Loader2 size={11} className="animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <Upload size={11} aria-hidden="true" />
+                                  )}
+                                  Chọn ảnh
+                                </button>
+                                <input
+                                  ref={thumbInputRef}
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp,image/gif"
+                                  className="hidden"
+                                  onChange={handleThumbUpload}
+                                />
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={thumbnailUrl}
+                                  onChange={(e) => setThumbnailUrl(e.target.value)}
+                                  placeholder="/images/products/led/matrix-64.png"
+                                  aria-label="Đường dẫn ảnh đại diện"
+                                  className="w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-medium text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                                />
+                                {thumbnailUrl && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setThumbnailUrl("")}
+                                    aria-label="Xóa ảnh đại diện"
+                                    className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center border-2 border-black bg-white text-red-700 hover:bg-[#fecaca]"
+                                  >
+                                    <X size={12} aria-hidden="true" />
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="space-y-2 border-2 border-black bg-gray-50 p-2.5 shadow-[2px_2px_0_0_#000]">
+                              <div className="flex items-center justify-between gap-2">
+                                <label className="flex items-center gap-1 text-[11px] font-black uppercase tracking-wider text-black">
+                                  <ImageIcon size={13} aria-hidden="true" /> Thư viện ảnh
+                                </label>
+                                <button
+                                  type="button"
+                                  disabled={isUploadingGallery}
+                                  onClick={() => galleryInputRef.current?.click()}
+                                  className="btn-primary inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+                                >
+                                  {isUploadingGallery ? (
+                                    <Loader2 size={11} className="animate-spin" aria-hidden="true" />
+                                  ) : (
+                                    <Upload size={11} aria-hidden="true" />
+                                  )}
+                                  Tải ảnh
+                                </button>
+                                <input
+                                  ref={galleryInputRef}
+                                  type="file"
+                                  multiple
+                                  accept="image/png,image/jpeg,image/webp,image/gif"
+                                  className="hidden"
+                                  onChange={handleGalleryUpload}
+                                />
+                              </div>
+                              {(() => {
+                                const list = galleryUrlsText
+                                  .split(/[\n,]/)
+                                  .map((u) => u.trim())
+                                  .filter((u) => u.length > 0);
+                                if (list.length === 0) return null;
+                                return (
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {list.map((url, idx) => (
+                                      <div
+                                        key={idx}
+                                        className="relative h-10 w-10 overflow-hidden border-2 border-black bg-white"
+                                      >
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img
+                                          src={url}
+                                          alt={`Gallery ${idx + 1}`}
+                                          className="h-full w-full object-cover"
+                                        />
+                                        <button
+                                          type="button"
+                                          onClick={() => handleRemoveGalleryUrl(idx)}
+                                          aria-label={`Xóa ảnh thư viện ${idx + 1}`}
+                                          className="absolute right-0 top-0 cursor-pointer border-b border-l border-black bg-black p-0.5 text-white hover:bg-red-600"
+                                        >
+                                          <X size={9} aria-hidden="true" />
+                                        </button>
+                                      </div>
+                                    ))}
+                                  </div>
+                                );
+                              })()}
+                              <textarea
+                                rows={2}
+                                value={galleryUrlsText}
+                                onChange={(e) => setGalleryUrlsText(e.target.value)}
+                                placeholder="Mỗi dòng 1 URL ảnh"
+                                aria-label="Danh sách URL thư viện ảnh"
+                                className="w-full border-2 border-black bg-white px-2.5 py-1.5 text-xs font-medium text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
+                              />
+                            </div>
+                          </div>
+
+                          <ReviewVideoField value={reviewVideoUrl} onChange={setReviewVideoUrl} />
+
+                          <CategoryTagSelector
+                            availableTags={availableTags}
+                            selectedTagIds={selectedTagIds}
+                            isLoading={isLoadingTags}
+                            label="Thẻ phân loại sản phẩm"
+                            onToggleTag={(tagId) => {
+                              setTagsInitialized(true);
+                              setSelectedTagIds((prev) =>
+                                prev.includes(tagId)
+                                  ? prev.filter((id) => id !== tagId)
+                                  : [...prev, tagId],
+                              );
+                            }}
+                            onTagCreated={(created) => {
+                              setTagsInitialized(true);
+                              setAvailableTags((prev) =>
+                                prev.some((t) => t.tagId === created.tagId) ? prev : [...prev, created],
+                              );
+                              if (created.tagId) {
+                                setSelectedTagIds((prev) =>
+                                  prev.includes(created.tagId!) ? prev : [...prev, created.tagId!],
+                                );
+                              }
+                            }}
+                          />
+
+                          {!isEdit && (
+                            <label className="flex cursor-pointer items-center justify-between gap-2 border-2 border-black bg-[#f3faf5] px-3 py-2 text-xs shadow-[2px_2px_0_0_#000]">
+                              <span className="font-black text-black">
+                                {excelItems.length > 0
+                                  ? "Mở bán ngay trên Cửa hàng (mặc định bật vì đã có file nhập kho Excel)"
+                                  : "Mở bán ngay trên Cửa hàng (mặc định: Chưa mở bán vì chưa nhập kho)"}
+                              </span>
+                              <input
+                                type="checkbox"
+                                checked={publishImmediately}
+                                onChange={(e) => setPublishImmediately(e.target.checked)}
+                                className="h-4 w-4 shrink-0 cursor-pointer accent-black"
+                              />
+                            </label>
+                          )}
+                        </div>
+                      )
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </form>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-end gap-2.5 border-t-2 border-dashed border-gray-200 bg-white px-6 py-4">
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={isSubmitting}
-            className="btn-secondary px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
-          >
-            Hủy
-          </button>
-          <button
-            type="submit"
-            form="led-model-form"
-            disabled={
-              isSubmitting ||
-              isUploadingThumb ||
-              isUploadingGallery ||
-              isHydratingProduct
-            }
-            className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 size={14} className="animate-spin" aria-hidden="true" />
-                Đang lưu...
-              </>
-            ) : isEdit ? (
-              <>
-                <Save size={14} aria-hidden="true" />
-                {linkedProductId != null && syncStoreProduct
-                  ? "Lưu Mẫu LED & Sản phẩm"
-                  : "Lưu cập nhật"}
-              </>
-            ) : (
-              <>
-                <Cpu size={14} aria-hidden="true" />
-                {syncStoreProduct ? "Tạo mẫu LED & Sản phẩm" : "Tạo mẫu LED"}
-              </>
-            )}
-          </button>
+        <footer className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-black bg-[#fafafa] px-6 py-3.5">
+          <p className="text-xs font-medium text-text-muted">
+            {!isEdit
+              ? hasExcelStockIn
+                ? `Sẽ tạo mẫu mới, nhập kho ${excelItems.length} thiết bị${syncStoreProduct ? (publishImmediately ? " và mở bán ngay trên Cửa hàng." : " và tạo sản phẩm (chưa mở bán).") : "."}`
+                : syncStoreProduct
+                  ? "Sẽ tạo mẫu mới (0 thiết bị) và sản phẩm Cửa hàng ở trạng thái Chưa mở bán."
+                  : "Sẽ đăng ký mẫu phần cứng LED độc lập trong kho."
+              : "Kiểm tra kỹ thông tin trước khi lưu cập nhật."}
+          </p>
+
+          <div className="ml-auto flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={isSubmitting}
+              className="btn-secondary px-4 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+            >
+              Hủy
+            </button>
+            <button
+              type="submit"
+              form="led-model-form"
+              disabled={
+                isSubmitting ||
+                isUploadingThumb ||
+                isUploadingGallery ||
+                isHydratingProduct ||
+                isParsingExcel
+              }
+              className="btn-primary inline-flex items-center gap-2 px-5 py-2 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_0_#000]"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                  Đang lưu...
+                </>
+              ) : isEdit ? (
+                <>
+                  <Save size={14} aria-hidden="true" />
+                  {linkedProductId != null && syncStoreProduct
+                    ? "Lưu Mẫu LED & Sản phẩm"
+                    : "Lưu cập nhật"}
+                </>
+              ) : (
+                <>
+                  <Cpu size={14} aria-hidden="true" />
+                  {excelItems.length > 0
+                    ? syncStoreProduct
+                      ? publishImmediately
+                        ? "Tạo mẫu, nhập kho & mở bán"
+                        : "Tạo mẫu, nhập kho & SP"
+                      : "Tạo mẫu & nhập kho"
+                    : syncStoreProduct
+                      ? "Tạo mẫu LED & Sản phẩm"
+                      : "Tạo mẫu LED"}
+                </>
+              )}
+            </button>
+          </div>
         </footer>
       </div>
     </div>,

@@ -8,8 +8,9 @@ export type UpdateSubscriptionRequest = {
     description?: string;
     thumbnailUrl?: string;
     durationDays?: number;
-    allAccessCharacters: boolean;
+    allAccessCharacters?: boolean;
     maxCommissionRevisions?: number;
     maxMobileProfiles?: number;
+    maxDiyDesigns?: number;
 };
 

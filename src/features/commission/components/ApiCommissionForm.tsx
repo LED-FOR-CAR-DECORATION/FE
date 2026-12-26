@@ -17,7 +17,6 @@ import {
   Receipt,
   ShieldCheck,
   Sliders,
-  Sparkles,
 } from "lucide-react";
 import { formatPrice } from "@/lib/currency";
 import type { PublicCommissionPricingResponse } from "@/api_client/models/PublicCommissionPricingResponse";
@@ -26,11 +25,15 @@ import type { PricingOptionResponse } from "@/api_client/models/PricingOptionRes
 import { loadSession } from "@/lib/auth/session";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import { useGallery } from "@/features/character/context/GalleryContext";
-import { isRequestCancelled } from "@/features/commission/errors";
+import { commissionErrorMessage, isRequestCancelled } from "@/features/commission/errors";
+import { commissionPricingLabel } from "../localization";
 import { isViewportHeightLocked } from "@/hooks/useAdaptiveListRows";
 import { getCommissionPricing, submitCommission, uploadCommissionReference } from "../services/customer-commission.api";
+import { saveCommissionDraft, takeCommissionDraft } from "../guestDraft";
 import { CommissionBrief } from "./FixedCommissionSteps";
-import { ROUTES, commissionPaymentPath, loginPath } from "@/config/routes";
+import ConsentCheckbox, { PolicyLink } from "@/components/ui/ConsentCheckbox";
+import { ROUTES, loginPath } from "@/config/routes";
+import { SUBMIT_NAVIGATION_FALLBACK_MS, SUBMIT_SLOW_NOTICE_MS, commissionSubmitDestination } from "../submitNavigation";
 
 type Rule = PricingRuleResponse & {
   configId: number;
@@ -44,7 +47,34 @@ const CONTROL_CLASS =
 const REFERENCE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 function optionLabel(option: PricingOptionResponse): string {
-  return (option.optionLabel ?? "").replace(/\s*\(\+\d+(?:[.,]\d+)?%\s+(?:Base|Subtotal)\)\s*$/i, "");
+  return commissionPricingLabel((option.optionLabel ?? "").replace(/\s*\(\+\d+(?:[.,]\d+)?%\s+(?:Base|Subtotal)\)\s*$/i, ""));
+}
+
+/** Rule key of the per-frame QUANTITY rule (frame count of an animated design). */
+const FRAME_COUNT_RULE_KEY = "FRAME_RANGE";
+
+function quantityUnitLabel(rule: Rule): string {
+  return rule.ruleKey === FRAME_COUNT_RULE_KEY ? "khung hình" : "đơn vị";
+}
+
+/** The frame count shows its whole range; other quantities keep their "minimum" hint. */
+function quantityRangeText(rule: Rule): string | undefined {
+  if (rule.ruleKey === FRAME_COUNT_RULE_KEY && rule.minQuantity != null && rule.maxQuantity != null) {
+    return `Từ ${rule.minQuantity} đến ${rule.maxQuantity}`;
+  }
+  return rule.minQuantity != null ? `Tối thiểu ${rule.minQuantity}` : undefined;
+}
+
+/** Why a typed quantity is not accepted, or undefined when it is empty or within the rule's bounds. */
+function quantityError(rule: Rule, raw: string): string | undefined {
+  if (!raw.trim()) return undefined;
+  const qty = Number(raw);
+  const min = rule.minQuantity ?? 0;
+  const max = rule.maxQuantity ?? Number.MAX_SAFE_INTEGER;
+  if (Number.isInteger(qty) && qty >= min && qty <= max) return undefined;
+  return rule.maxQuantity != null
+    ? `${rule.configName} phải là số nguyên từ ${min} đến ${rule.maxQuantity}.`
+    : `${rule.configName} phải là số nguyên từ ${min} trở lên.`;
 }
 
 function optionPriceTag(option: PricingOptionResponse, isBundled = false): string {
@@ -201,20 +231,47 @@ export default function ApiCommissionForm() {
   const [note, setNote] = useState("");
   const [references, setReferences] = useState<File[]>([]);
   const [referenceError, setReferenceError] = useState("");
+  const [agreedToSla, setAgreedToSla] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [slowSubmit, setSlowSubmit] = useState(false);
+  /** Đã tạo xong commission, đang chuyển trang: không cho gửi lại để tránh tạo trùng. */
+  const [createdPath, setCreatedPath] = useState<string | null>(null);
   const pending = useRef(false);
-  const { user } = useAuth();
+  const submitTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const isGuest = !isAuthLoading && !user;
   const { extraCommissionRevisions } = useGallery({ includeOwned: false });
   const router = useRouter();
   const { isDesktop, step2BodyBudget, maxVisibleSummaryLines } = useCommissionWizardViewport();
+
+  useEffect(() => () => submitTimers.current.forEach(clearTimeout), []);
+
+  // Khôi phục những gì khách đã điền trước khi chuyển sang trang đăng nhập.
+  useEffect(() => {
+    void takeCommissionDraft().then((draft) => {
+      if (!draft) return;
+      setTierCode(draft.tierCode);
+      setChoices(draft.choices);
+      setValues(draft.values);
+      setTitle(draft.title);
+      setNote(draft.note);
+      setReferences(draft.references);
+      setAgreedToSla(draft.agreedToSla);
+      setStep(3);
+    });
+  }, []);
 
   useEffect(() => {
     const request = getCommissionPricing();
     let active = true;
     request
       .then(({ data }) => {
-        if (active) setPricing(data);
+        if (active) setPricing(data ? {
+          ...data,
+          tiers: data.tiers?.map((tier) => ({ ...tier, tierName: commissionPricingLabel(tier.tierName) })),
+          rules: data.rules?.map((rule) => ({ ...rule, configName: commissionPricingLabel(rule.configName) })),
+        } : data);
       })
       .catch((cause: unknown) => {
         if (active && !isRequestCancelled(cause)) setPricingError(true);
@@ -243,14 +300,21 @@ export default function ApiCommissionForm() {
     rules.map((rule) => [
       rule.configId,
       choices[rule.configId] ??
-        (rule.options ?? []).flatMap((option) =>
-          option.isDefault && option.optionId !== undefined ? [option.optionId] : [],
-        ),
+      (rule.options ?? []).flatMap((option) =>
+        option.isDefault && option.optionId !== undefined ? [option.optionId] : [],
+      ),
     ]),
   );
   const ruleByOption = new Map(
     rules.flatMap((rule) => (rule.options ?? []).map((option) => [option.optionId, rule] as const)),
   );
+
+  function isRuleEnabledForTier(rule: Rule): boolean {
+    if (!tier || tier.isCustom || bundledIds.size === 0) return true;
+    return (rule.options ?? []).some(
+      (option) => option.optionId !== undefined && bundledIds.has(option.optionId),
+    );
+  }
 
   function isVisible(rule: Rule, visited = new Set<number>()): boolean {
     if (rule.dependsOnOptionId == null) return true;
@@ -264,6 +328,7 @@ export default function ApiCommissionForm() {
   }
 
   const visible = rules.filter((rule) => isVisible(rule));
+  const enabledVisible = visible.filter((rule) => isRuleEnabledForTier(rule));
   const rulePages = paginateRulesByHeight(visible, step2BodyBudget, isDesktop);
   const safeRuleSubPage = Math.min(ruleSubPage, Math.max(0, rulePages.length - 1));
   const activeRuleSlice = rulePages[safeRuleSubPage] ?? [];
@@ -290,9 +355,11 @@ export default function ApiCommissionForm() {
     const next = pricing?.tiers?.find((item) => item.tierCode === code);
     if (!next) return;
     setTierCode(code);
+    setRuleSubPage(0);
     setError("");
     const optionIds = new Set([...(next.bundledOptionIds ?? []), ...(next.triggerOptionIds ?? [])]);
     const nextChoices: Record<number, number[]> = {};
+
     for (const rule of rules) {
       const selected = (rule.options ?? []).flatMap((option) =>
         option.optionId !== undefined && optionIds.has(option.optionId) ? [option.optionId] : [],
@@ -300,19 +367,25 @@ export default function ApiCommissionForm() {
       if (selected.length) nextChoices[rule.configId] = selected;
     }
     setChoices(nextChoices);
+    setValues({});
+  }
+
+  /** A required quantity (the frame count) starts at its minimum so the estimate is complete from the start. */
+  function quantityInput(rule: Rule): string {
+    return values[rule.configId] ?? (rule.isRequired && rule.minQuantity != null ? String(rule.minQuantity) : "");
   }
 
   const basePrice = tier?.basePrice ?? 0;
   const baseCents = Math.round(basePrice * 100);
-  const selectedLines = visible.flatMap((rule) => {
+  const selectedLines = enabledVisible.flatMap((rule) => {
     const selected = optionsByRule.get(rule.configId) ?? [];
-    const quantity = rule.selectionType === "QUANTITY" ? Number(values[rule.configId] || 0) : 1;
+    const quantity = rule.selectionType === "QUANTITY" ? Number(quantityInput(rule) || 0) : 1;
     const options =
       rule.selectionType === "QUANTITY"
         ? (rule.options ?? []).slice(0, 1)
         : (rule.options ?? []).filter(
-            ({ optionId }) => optionId !== undefined && selected.includes(optionId),
-          );
+          ({ optionId }) => optionId !== undefined && selected.includes(optionId),
+        );
     return options
       .filter((option) => !bundledIds.has(option.optionId!))
       .map((option) => ({
@@ -345,7 +418,7 @@ export default function ApiCommissionForm() {
     amounts.set(line.rule.configId, (amounts.get(line.rule.configId) ?? 0) + cents);
   }
 
-  const priceLines = visible.map((rule) => ({
+  const priceLines = enabledVisible.map((rule) => ({
     id: rule.configId,
     label: rule.configName,
     cents: amounts.get(rule.configId) ?? 0,
@@ -356,20 +429,31 @@ export default function ApiCommissionForm() {
   const hiddenSummaryCents = hiddenSummaryLines.reduce((sum, line) => sum + line.cents, 0);
   const total = (baseCents + priceLines.reduce((sum, line) => sum + line.cents, 0)) / 100;
 
-  const selectedOptions = visible.flatMap((rule): Parameters<typeof submitCommission>[0]["selectedOptions"] => {
+  const selectedOptions = enabledVisible.flatMap((rule): Parameters<typeof submitCommission>[0]["selectedOptions"] => {
     const configId = rule.configId;
-    const value = values[configId]?.trim();
-    if (rule.selectionType === "TEXT_INPUT") return value ? [{ configId, textValue: value }] : [];
-    if (rule.selectionType === "QUANTITY") return value ? [{ configId, quantity: Number(value) }] : [];
+
+    if (rule.selectionType === "TEXT_INPUT") {
+      const text = values[configId]?.trim();
+      return text ? [{ configId, textValue: text }] : [];
+    }
+    if (rule.selectionType === "QUANTITY") {
+      const raw = quantityInput(rule).trim();
+      const qty = raw ? Number(raw) : undefined;
+      return qty !== undefined && qty !== null ? [{ configId, quantity: qty }] : [];
+    }
     const optionIds = optionsByRule.get(configId) ?? [];
     return optionIds.length ? [{ configId, optionIds }] : [];
   });
 
-  const missingRequiredRule = visible.find(
-    (rule) => rule.isRequired && !selectedOptions.some(({ configId }) => configId === rule.configId),
-  );
+  const missingRequiredRule = enabledVisible.find((rule) => {
+    if (!rule.isRequired) return false;
+    return !selectedOptions.some(({ configId }) => configId === rule.configId);
+  });
   const step1Complete = Boolean(tier?.tierCode);
-  const step2Complete = !missingRequiredRule;
+  const invalidQuantityRule = enabledVisible.find(
+    (rule) => rule.selectionType === "QUANTITY" && quantityError(rule, quantityInput(rule)) !== undefined,
+  );
+  const step2Complete = !missingRequiredRule && !invalidQuantityRule;
   const step3Complete = Boolean(title.trim() && note.trim());
 
   function addReferences(files: File[]) {
@@ -386,6 +470,11 @@ export default function ApiCommissionForm() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (isGuest) {
+      await saveCommissionDraft({ tierCode, choices, values, title, note, references, agreedToSla });
+      router.push(loginPath(ROUTES.newCommission));
+      return;
+    }
     if (pending.current || user?.role !== "CUSTOMER") return;
 
     if (!tier?.tierCode) {
@@ -394,13 +483,18 @@ export default function ApiCommissionForm() {
       return;
     }
 
-    if (missingRequiredRule) {
+    const blockingRule = missingRequiredRule ?? invalidQuantityRule;
+    if (blockingRule) {
       const targetSubPage = rulePages.findIndex((group) =>
-        group.some((rule) => rule.configId === missingRequiredRule.configId),
+        group.some((rule) => rule.configId === blockingRule.configId),
       );
       setStep(2);
       if (targetSubPage >= 0) setRuleSubPage(targetSubPage);
-      setError(`Vui lòng hoàn thành thông số bắt buộc: ${missingRequiredRule.configName}.`);
+      setError(
+        missingRequiredRule
+          ? `Vui lòng hoàn thành thông số bắt buộc: ${missingRequiredRule.configName}.`
+          : quantityError(blockingRule, quantityInput(blockingRule)) ?? "",
+      );
       return;
     }
 
@@ -419,13 +513,22 @@ export default function ApiCommissionForm() {
       return;
     }
 
+    if (!agreedToSla) {
+      setError("Vui lòng đồng ý với Cam kết dịch vụ trước khi gửi.");
+      return;
+    }
+
     pending.current = true;
     setBusy(true);
+    setSlowSubmit(false);
     setError("");
+    const slowTimer = setTimeout(() => setSlowSubmit(true), SUBMIT_SLOW_NOTICE_MS);
+    submitTimers.current.push(slowTimer);
+    let created = false;
     try {
       const attachments = await Promise.all(references.map(uploadCommissionReference));
       if (loadSession()?.userId !== user.userId) throw new Error("Session changed");
-      const { data } = await submitCommission({
+      const response = await submitCommission({
         title: trimmedTitle,
         description: trimmedDescription,
         tierCode: tier.tierCode,
@@ -433,19 +536,31 @@ export default function ApiCommissionForm() {
         openPaymentImmediately: false,
         selectedOptions,
       });
-      router.replace(commissionPaymentPath(data.commissionId));
+      created = true;
+      const destination = commissionSubmitDestination(response?.data);
+      setCreatedPath(destination);
+      router.replace(destination);
+      // Chuyển trang mềm có thể không hoàn tất (vd. tải RSC/chunk bị treo); form sẽ kẹt "Đang gửi" mãi.
+      // Trang này unmount khi chuyển xong và huỷ hẹn giờ; còn ở lại thì chuyển cứng.
+      submitTimers.current.push(setTimeout(() => window.location.assign(destination), SUBMIT_NAVIGATION_FALLBACK_MS));
     } catch (cause) {
-      const body = (cause as { body?: { message?: string } }).body;
-      setError(body?.message || "Không thể gửi yêu cầu thiết kế riêng. Hãy thử lại.");
+      if (created) {
+        // Yêu cầu đã tạo ở BE: không mở lại nút gửi (tránh tạo trùng), chỉ chuyển cứng sang danh sách.
+        window.location.assign(ROUTES.profile.commissions);
+        return;
+      }
+      setError(commissionErrorMessage(cause, "Không thể gửi yêu cầu thiết kế riêng. Hãy thử lại."));
       pending.current = false;
       setBusy(false);
+    } finally {
+      clearTimeout(slowTimer);
+      setSlowSubmit(false);
     }
   }
 
   const pageHeader = (
     <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b-2 border-black pb-2.5">
       <div className="flex items-center gap-2.5">
-        <Sparkles size={22} className="shrink-0 text-primary-ink" />
         <div>
           <h1 className="text-xl font-black uppercase tracking-tight sm:text-2xl">
             Tạo yêu cầu thiết kế riêng
@@ -455,13 +570,15 @@ export default function ApiCommissionForm() {
           </p>
         </div>
       </div>
-      <Link
-        href={ROUTES.profile.commissions}
-        className="btn-secondary inline-flex h-9 shrink-0 items-center gap-1.5 px-3! py-0! text-xs font-black uppercase"
-      >
-        <ArrowLeft size={14} />
-        Quay lại danh sách
-      </Link>
+      {user && (
+        <Link
+          href={ROUTES.profile.commissions}
+          className="btn-secondary inline-flex h-9 shrink-0 items-center gap-1.5 px-3! py-0! text-xs font-black uppercase"
+        >
+          <ArrowLeft size={14} />
+          Quay lại danh sách
+        </Link>
+      )}
     </div>
   );
 
@@ -522,11 +639,10 @@ export default function ApiCommissionForm() {
                     setStep(item.id);
                     setError("");
                   }}
-                  className={`flex h-9 cursor-pointer items-center justify-between gap-1.5 border-2 border-black px-2.5 text-left text-[11px] font-black uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${
-                    isActive
+                  className={`flex h-9 cursor-pointer items-center justify-between gap-1.5 border-2 border-black px-2.5 text-left text-[11px] font-black uppercase transition-transform hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black ${isActive
                       ? "bg-primary text-black shadow-[2px_2px_0_0_#000]"
                       : "bg-gray-50 text-text-main hover:bg-white"
-                  }`}
+                    }`}
                 >
                   <span className="flex min-w-0 items-center gap-1.5 truncate">
                     <Icon size={14} className="shrink-0 text-primary-ink" />
@@ -588,13 +704,11 @@ export default function ApiCommissionForm() {
                     return (
                       <label
                         key={item.tierId ?? item.tierCode}
-                        className={`flex flex-col justify-between gap-1.5 border-2 p-3 transition-colors ${
-                          busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"
-                        } ${
-                          isSelected
+                        className={`flex flex-col justify-between gap-1.5 border-2 p-3 transition-colors ${busy ? "cursor-not-allowed opacity-60" : "cursor-pointer"
+                          } ${isSelected
                             ? "border-primary-ink bg-primary/10 shadow-[3px_3px_0_0_#000]"
                             : "border-black bg-white hover:bg-gray-50"
-                        }`}
+                          }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="flex items-center gap-2">
@@ -645,14 +759,25 @@ export default function ApiCommissionForm() {
             {step === 2 && (
               <div className="flex min-h-0 flex-1 flex-col gap-2.5">
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[11px] font-semibold text-text-muted">
-                      Cấu hình hiển thị & tùy chọn bổ sung cho tác phẩm LED.
+                      {tier?.isCustom
+                        ? "Tùy chỉnh tự do thông số & tùy chọn bổ sung cho tác phẩm LED."
+                        : "Thông số thuộc gói đang sáng; các lựa chọn khác tạm khóa."}
                     </span>
                     {!tier?.isCustom && (
-                      <span className="border border-black bg-primary/15 px-2 py-0.5 text-[10px] font-black uppercase text-primary-ink">
-                        Đang dùng gói {tier?.tierName}
-                      </span>
+                      <>
+                        <span className="border border-black bg-primary px-2 py-0.5 text-[10px] font-black uppercase text-black">
+                          Gói: {tier?.tierName}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => selectTier("CUSTOM")}
+                          className="cursor-pointer text-[11px] font-black text-primary-ink underline hover:text-black"
+                        >
+                          Đổi sang Tùy chỉnh →
+                        </button>
+                      </>
                     )}
                   </div>
 
@@ -690,15 +815,23 @@ export default function ApiCommissionForm() {
                     const selected = optionsByRule.get(id) ?? [];
                     const selectedPrice = priceLines.find((line) => line.id === id)?.cents ?? 0;
                     const validOptions = (rule.options ?? []).filter((opt) => opt.optionId !== undefined);
+                    const ruleEnabled = isRuleEnabledForTier(rule);
+                    const ruleDimmed = !tier?.isCustom && !ruleEnabled;
 
                     if (rule.selectionType === "MULTI_SELECT") {
+                      const allowExtraMulti = Boolean(tier?.isCustom) || bundledIds.size === 0;
                       return (
-                        <fieldset key={id} className="space-y-1.5 sm:col-span-2">
-                          <legend className="flex items-center gap-1.5 text-[11px] font-black uppercase text-text-main">
+                        <fieldset key={id} className={`space-y-1.5 sm:col-span-2 ${ruleDimmed ? "opacity-45 grayscale" : ""}`}>
+                          <legend className="flex flex-wrap items-center gap-1.5 text-[11px] font-black uppercase text-text-main">
                             <span>
                               {rule.configName}
-                              {rule.isRequired && <span aria-hidden className="ml-1 text-red-600">*</span>}
+                              {ruleEnabled && rule.isRequired && <span aria-hidden className="ml-1 text-red-600">*</span>}
                             </span>
+                            {ruleDimmed && (
+                              <span className="border border-black/40 bg-gray-100 px-1.5 py-0.5 text-[9px] font-bold text-text-muted">
+                                Không áp dụng cho gói
+                              </span>
+                            )}
                             {rule.description && (
                               <span title={rule.description} className="cursor-help text-text-muted" aria-label={rule.description}>
                                 <Info size={13} />
@@ -708,23 +841,25 @@ export default function ApiCommissionForm() {
                           <div className="flex flex-wrap gap-1.5">
                             {validOptions.map((option) => {
                               const optionId = option.optionId!;
-                              const checked = selected.includes(optionId);
-                              const isBundled = bundledIds.has(optionId);
+                              const checked = ruleEnabled && selected.includes(optionId);
+                              const isBundled = ruleEnabled && bundledIds.has(optionId);
+                              const optionDisabled = ruleDimmed || isBundled || (!isBundled && !allowExtraMulti);
                               return (
                                 <label
                                   key={optionId}
-                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${
-                                    isBundled ? "cursor-not-allowed opacity-75" : "cursor-pointer"
-                                  } ${
-                                    checked
-                                      ? "border-primary-ink bg-primary/15 shadow-[2px_2px_0_0_#000]"
-                                      : "border-black bg-white hover:bg-gray-50"
-                                  }`}
+                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${isBundled
+                                      ? "cursor-default border-primary-ink bg-primary/20 shadow-[2px_2px_0_0_#000]"
+                                      : optionDisabled
+                                        ? "cursor-not-allowed border-black/30 bg-gray-100 opacity-40 grayscale"
+                                        : checked
+                                          ? "cursor-pointer border-primary-ink bg-primary/15 shadow-[2px_2px_0_0_#000]"
+                                          : "cursor-pointer border-black bg-white hover:bg-gray-50"
+                                    }`}
                                 >
                                   <input
                                     type="checkbox"
                                     className="size-3.5 shrink-0 accent-[var(--color-primary-ink)] enabled:cursor-pointer disabled:cursor-not-allowed"
-                                    disabled={isBundled}
+                                    disabled={optionDisabled}
                                     checked={checked}
                                     onChange={(event) =>
                                       setChoices({
@@ -748,14 +883,19 @@ export default function ApiCommissionForm() {
                     }
 
                     if (rule.selectionType === "SINGLE_SELECT" && rule.uiType === "RADIO" && validOptions.length <= 4) {
-                      const isLockedByPreset = selected.some((optionId) => bundledIds.has(optionId));
+                      const isLockedByPreset = ruleEnabled && selected.some((optionId) => bundledIds.has(optionId));
                       return (
-                        <fieldset key={id} className="space-y-1.5 sm:col-span-2">
-                          <legend className="flex items-center gap-1.5 text-[11px] font-black uppercase text-text-main">
+                        <fieldset key={id} className={`space-y-1.5 sm:col-span-2 ${ruleDimmed ? "opacity-45 grayscale" : ""}`}>
+                          <legend className="flex flex-wrap items-center gap-1.5 text-[11px] font-black uppercase text-text-main">
                             <span>
                               {rule.configName}
-                              {rule.isRequired && <span aria-hidden className="ml-1 text-red-600">*</span>}
+                              {ruleEnabled && rule.isRequired && <span aria-hidden className="ml-1 text-red-600">*</span>}
                             </span>
+                            {ruleDimmed && (
+                              <span className="border border-black/40 bg-gray-100 px-1.5 py-0.5 text-[9px] font-bold text-text-muted">
+                                Không áp dụng cho gói
+                              </span>
+                            )}
                             {rule.description && (
                               <span title={rule.description} className="cursor-help text-text-muted" aria-label={rule.description}>
                                 <Info size={13} />
@@ -765,24 +905,26 @@ export default function ApiCommissionForm() {
                           <div className="flex flex-wrap gap-1.5">
                             {validOptions.map((option) => {
                               const optionId = option.optionId!;
-                              const checked = selected[0] === optionId;
-                              const isBundled = bundledIds.has(optionId);
+                              const checked = ruleEnabled && selected[0] === optionId;
+                              const isBundled = ruleEnabled && bundledIds.has(optionId);
+                              const optionDisabled = ruleDimmed || isLockedByPreset;
                               return (
                                 <label
                                   key={optionId}
-                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${
-                                    isLockedByPreset ? "cursor-not-allowed opacity-75" : "cursor-pointer"
-                                  } ${
-                                    checked
-                                      ? "border-primary-ink bg-primary/15 shadow-[2px_2px_0_0_#000]"
-                                      : "border-black bg-white hover:bg-gray-50"
-                                  }`}
+                                  className={`inline-flex h-8 items-center gap-2 border-2 px-2.5 text-[11px] transition-colors ${isBundled && checked
+                                      ? "cursor-default border-primary-ink bg-primary/20 shadow-[2px_2px_0_0_#000]"
+                                      : optionDisabled
+                                        ? "cursor-not-allowed border-black/30 bg-gray-100 opacity-40 grayscale"
+                                        : checked
+                                          ? "cursor-pointer border-primary-ink bg-primary/15 shadow-[2px_2px_0_0_#000]"
+                                          : "cursor-pointer border-black bg-white hover:bg-gray-50"
+                                    }`}
                                 >
                                   <input
                                     type="radio"
                                     name={`rule-${id}`}
                                     value={optionId}
-                                    disabled={isLockedByPreset}
+                                    disabled={optionDisabled}
                                     checked={checked}
                                     onChange={() => setChoices({ ...choices, [id]: [optionId] })}
                                     className="size-3.5 shrink-0 accent-[var(--color-primary-ink)]"
@@ -801,16 +943,25 @@ export default function ApiCommissionForm() {
 
                     const isQuantity = rule.selectionType === "QUANTITY";
                     const isText = rule.selectionType === "TEXT_INPUT";
-                    const isLockedByPreset = !isQuantity && !isText && selected.some((optionId) => bundledIds.has(optionId));
+                    const quantityErrorText = isQuantity && ruleEnabled ? quantityError(rule, quantityInput(rule)) : undefined;
+                    const isLockedChoiceByPreset = !isQuantity && !isText && ruleEnabled && selected.some((optionId) => bundledIds.has(optionId));
+                    const bundledSingleOption = isLockedChoiceByPreset
+                      ? validOptions.find((opt) => bundledIds.has(opt.optionId!))
+                      : undefined;
 
                     return (
-                      <div key={id}>
-                        <label className="block text-[11px] font-black uppercase text-text-main">
-                          <span className="inline-flex items-center gap-1.5">
+                      <div key={id} className={ruleDimmed ? "opacity-45 grayscale" : ""}>
+                        <div className="block text-[11px] font-black uppercase text-text-main">
+                          <span className="inline-flex flex-wrap items-center gap-1.5">
                             <span>
                               {rule.configName}
-                              {rule.isRequired && <span aria-hidden className="ml-0.5 text-red-600">*</span>}
+                              {ruleEnabled && rule.isRequired && <span aria-hidden className="ml-0.5 text-red-600">*</span>}
                             </span>
+                            {ruleDimmed && (
+                              <span className="border border-black/40 bg-gray-100 px-1.5 py-0.5 text-[9px] font-bold text-text-muted">
+                                Không áp dụng cho gói
+                              </span>
+                            )}
                             {rule.description && (
                               <span title={rule.description} className="cursor-help text-text-muted" aria-label={rule.description}>
                                 <Info size={12} />
@@ -820,26 +971,61 @@ export default function ApiCommissionForm() {
 
                           {isText || isQuantity ? (
                             <input
+                              aria-label={rule.configName}
                               className={CONTROL_CLASS}
-                              required={rule.isRequired}
+                              required={ruleEnabled && rule.isRequired}
+                              disabled={ruleDimmed}
                               type={isQuantity ? "number" : "text"}
                               min={rule.minQuantity ?? undefined}
                               max={rule.maxQuantity ?? undefined}
                               maxLength={500}
+                              step={isQuantity ? 1 : undefined}
+                              aria-invalid={isQuantity && quantityErrorText ? true : undefined}
                               placeholder={
-                                isQuantity && rule.minQuantity != null
-                                  ? `Tối thiểu ${rule.minQuantity}`
-                                  : rule.description || undefined
+                                ruleDimmed
+                                  ? "Không áp dụng cho gói đang chọn"
+                                  : isQuantity && quantityRangeText(rule)
+                                    ? quantityRangeText(rule)
+                                    : rule.description || undefined
                               }
-                              value={values[id] ?? ""}
-                              onChange={(event) => setValues({ ...values, [id]: event.target.value })}
+                              value={isQuantity ? quantityInput(rule) : values[id] ?? ""}
+                              onChange={(event) => {
+                                if (!ruleDimmed) {
+                                  setValues({ ...values, [id]: event.target.value });
+                                }
+                              }}
                             />
+                          ) : isLockedChoiceByPreset && bundledSingleOption ? (
+                            <div className="mt-1 space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-primary-ink bg-primary/20 px-2.5 py-1.5 text-xs shadow-[2px_2px_0_0_#000]">
+                                <span className="font-black text-black">{optionLabel(bundledSingleOption)}</span>
+                                <span className="border border-black bg-primary px-1.5 py-0.5 text-[10px] font-black uppercase text-black">
+                                  Đã gồm gói
+                                </span>
+                              </div>
+                              {validOptions.length > 1 && (
+                                <div className="flex flex-wrap gap-1">
+                                  {validOptions
+                                    .filter((opt) => opt.optionId !== bundledSingleOption.optionId)
+                                    .map((opt) => (
+                                      <span
+                                        key={opt.optionId}
+                                        aria-disabled="true"
+                                        className="inline-flex cursor-not-allowed items-center border border-black/30 bg-gray-100 px-2 py-0.5 text-[10px] font-semibold text-black opacity-40 grayscale"
+                                      >
+                                        {optionLabel(opt)}
+                                      </span>
+                                    ))}
+                                </div>
+                              )}
+                            </div>
                           ) : (
                             <select
-                              className={`${CONTROL_CLASS} cursor-pointer`}
-                              required={rule.isRequired}
-                              disabled={isLockedByPreset}
-                              value={selected[0] ?? ""}
+                              aria-label={rule.configName}
+                              className={`${CONTROL_CLASS} ${ruleDimmed ? "cursor-not-allowed bg-gray-100" : "cursor-pointer"}`}
+                              required={ruleEnabled && rule.isRequired}
+                              disabled={ruleDimmed || isLockedChoiceByPreset}
+                              value={ruleEnabled ? selected[0] ?? "" : ""}
                               onChange={(event) =>
                                 setChoices({
                                   ...choices,
@@ -847,7 +1033,9 @@ export default function ApiCommissionForm() {
                                 })
                               }
                             >
-                              <option value="">Chọn {rule.configName}</option>
+                              <option value="">
+                                {ruleDimmed ? "Không áp dụng cho gói" : `Chọn ${rule.configName}`}
+                              </option>
                               {validOptions.map((option) => (
                                 <option key={option.optionId} value={option.optionId}>
                                   {optionLabel(option)} ({optionPriceTag(option, bundledIds.has(option.optionId!))})
@@ -855,12 +1043,18 @@ export default function ApiCommissionForm() {
                               ))}
                             </select>
                           )}
-                        </label>
+                        </div>
 
-                        {isQuantity && rule.options?.[0] && (
-                          <p className="mt-1 text-[10px] font-semibold tabular-nums text-primary-ink">
-                            Đơn giá: {optionPriceTag(rule.options[0])} / đơn vị · Tạm tính: {formatPrice(selectedPrice / 100)}
+                        {quantityErrorText ? (
+                          <p role="alert" className="mt-1 text-[10px] font-semibold text-red-600">
+                            {quantityErrorText}
                           </p>
+                        ) : (
+                          isQuantity && ruleEnabled && rule.options?.[0] && (
+                            <p className="mt-1 text-[10px] font-semibold tabular-nums text-primary-ink">
+                              {`${rule.ruleKey === FRAME_COUNT_RULE_KEY && quantityRangeText(rule) ? `${quantityRangeText(rule)} · ` : ""}Đơn giá: ${optionPriceTag(rule.options[0])} / ${quantityUnitLabel(rule)} · Tạm tính: ${formatPrice(selectedPrice / 100)}`}
+                            </p>
+                          )
                         )}
                       </div>
                     );
@@ -937,7 +1131,7 @@ export default function ApiCommissionForm() {
               </button>
             ) : (
               <span className="text-[11px] font-bold text-primary-ink">
-                Kiểm tra chi phí & bấm Gửi →
+                {isGuest ? "Đăng nhập để gửi yêu cầu →" : "Kiểm tra chi phí & bấm Gửi →"}
               </span>
             )}
           </div>
@@ -949,7 +1143,7 @@ export default function ApiCommissionForm() {
             aria-labelledby="commission-price-heading"
             className="neo-box-no-hover flex flex-col justify-between bg-white p-3.5 sm:p-4 lg:h-full lg:min-h-0"
           >
-            <div className="min-h-0 flex-1">
+            <div className="min-h-0 flex-1 lg:overflow-y-auto">
               <div className="mb-2.5 flex items-center gap-2 border-b-2 border-black pb-2">
                 <Receipt size={16} className="text-primary-ink" />
                 <h2 id="commission-price-heading" className="text-sm font-black uppercase">
@@ -1030,24 +1224,51 @@ export default function ApiCommissionForm() {
 
               <button
                 type="submit"
-                disabled={busy || user?.role !== "CUSTOMER"}
+                disabled={busy || (!isGuest && user?.role !== "CUSTOMER")}
                 aria-busy={busy}
                 className="btn-primary mt-2.5 flex h-10 w-full items-center justify-center gap-2 text-xs font-black uppercase"
               >
-                {busy ? "Đang gửi yêu cầu…" : "Gửi yêu cầu thiết kế"}
+                {createdPath
+                  ? "Đã gửi, đang chuyển trang…"
+                  : busy
+                    ? "Đang gửi yêu cầu…"
+                    : isGuest
+                      ? "Đăng nhập để gửi yêu cầu"
+                      : "Gửi yêu cầu thiết kế"}
               </button>
 
-              {user?.role !== "CUSTOMER" && (
-                <p className="mt-2 text-center text-[11px] font-bold text-red-600">
-                  Vui lòng{" "}
-                  <Link href={loginPath(ROUTES.newCommission)} className="underline">
-                    đăng nhập tài khoản khách hàng
-                  </Link>{" "}
-                  để gửi yêu cầu.
+              <ConsentCheckbox
+                checked={agreedToSla}
+                onChange={(checked) => {
+                  setAgreedToSla(checked);
+                  setError("");
+                }}
+                disabled={busy}
+                className="mt-2.5"
+              >
+                Tôi đã đọc và đồng ý với{" "}
+                <PolicyLink href={ROUTES.commissionSla}>Cam kết dịch vụ</PolicyLink>.
+              </ConsentCheckbox>
+
+              {(createdPath || slowSubmit) && (
+                <p role="status" className="mt-2 text-center text-[11px] font-bold text-text-muted">
+                  {createdPath ? (
+                    <>
+                      Yêu cầu đã được tạo. Nếu trang chưa tự chuyển,{" "}
+                      <a href={createdPath} className="underline">bấm vào đây</a>.
+                    </>
+                  ) : (
+                    <>
+                      Yêu cầu đang được xử lý lâu hơn bình thường. Đừng gửi lại; hãy kiểm tra{" "}
+                      <a href={ROUTES.profile.commissions} className="underline">danh sách yêu cầu</a>{" "}
+                      trước khi thử lại.
+                    </>
+                  )}
                 </p>
               )}
 
-              <div className="mt-2.5 flex items-start gap-2 border-t border-black/15 pt-2 text-[11px] leading-snug font-medium text-text-muted">
+              {/* Màn hình thấp: ẩn ghi chú (đã có trong SLA) để nhường chỗ cho bảng giá. */}
+              <div className="mt-2.5 flex items-start gap-2 border-t border-black/15 pt-2 text-[11px] lg:[@media(max-height:779px)]:hidden leading-snug font-medium text-text-muted">
                 <ShieldCheck size={14} className="mt-0.5 shrink-0 text-primary-ink" />
                 <span>
                   Nhân viên xác nhận báo giá trước khi mở thanh toán. Phòng trao đổi với họa sĩ mở ngay sau khi thanh toán.

@@ -77,7 +77,7 @@ export default function CommissionRevisionTimeline({
           <p className="whitespace-pre-wrap break-words">{item.description}</p>
           <p className="font-semibold">{item.usesFreeQuota ? "Dùng lượt miễn phí" : formatPrice(item.revisionFee)}</p>
           {item.estimatedHours != null && <p>Dự kiến {item.estimatedHours} giờ{item.estimateSource === "SYSTEM_DEFAULT" ? " (hệ thống)" : ""}</p>}
-          {item.designerDueAt && <p>Hạn designer bàn giao {date(item.designerDueAt)}</p>}
+          {item.designerDueAt && <p>Hạn nhà thiết kế bàn giao {date(item.designerDueAt)}</p>}
           {item.customerDueAt && <p>Hạn hiển thị cho khách {date(item.customerDueAt)}</p>}
         </article>
       ))}
@@ -101,7 +101,7 @@ export default function CommissionRevisionTimeline({
               }
             />
           </label>
-          <p className="text-sm">Hạn của khách được cộng thêm 24 giờ so với hạn bàn giao của designer.</p>
+          <p className="text-sm">Hạn của khách được cộng thêm 24 giờ so với hạn bàn giao của nhà thiết kế.</p>
           {error && <p role="alert" className="text-sm font-bold text-red-700">{error}</p>}
           <button
             disabled={busy}

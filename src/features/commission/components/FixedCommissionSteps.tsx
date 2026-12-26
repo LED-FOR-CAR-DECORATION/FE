@@ -3,8 +3,10 @@ import { useEffect, useId, useState } from "react";
 import { CheckCircle2, Plus, Trash2, Upload, X } from "lucide-react";
 import {
   COMMISSION_DESIGN_FIELDS, MAX_COMMISSION_FRAMES, MIN_COMMISSION_FRAMES,
-  formatCommissionMoney, type CommissionDesign, type CommissionDesignField,
+  type CommissionDesign, type CommissionDesignField,
 } from "../config/fixedPricing";
+import { formatPrice } from "@/lib/currency";
+import { useAutoGrowTextarea } from "@/hooks/useAutoGrowTextarea";
 
 export const commissionButton = "rounded-lg bg-[#155e59] px-4 py-2.5 font-semibold text-white hover:bg-[#0e4b47] disabled:opacity-50";
 const field = "mt-1 block w-full rounded-lg border border-[#819e8c] bg-white p-2.5 text-[#26352f]";
@@ -33,7 +35,7 @@ export function CommissionDesignPicker({ design, onChange, fields = COMMISSION_D
       ))}
       {design.format === "gif" && (
         <label>
-          Số frame ({MIN_COMMISSION_FRAMES}–{MAX_COMMISSION_FRAMES})
+          Số khung hình ({MIN_COMMISSION_FRAMES}–{MAX_COMMISSION_FRAMES})
           <input className={field} type="number" min={MIN_COMMISSION_FRAMES} max={MAX_COMMISSION_FRAMES}
             step={1} value={design.frames} onChange={(event) => onChange({ ...design, frames: event.target.value })} />
         </label>
@@ -81,6 +83,7 @@ export function CommissionBrief({ note, onNote, references, onFiles, onRemove, e
     event.currentTarget.value = "";
   }
 
+  const noteInput = useAutoGrowTextarea(note, compact ? 240 : 420);
   return (
     <div className={compact ? "space-y-3" : "space-y-5"}>
       <div>
@@ -93,8 +96,9 @@ export function CommissionBrief({ note, onNote, references, onFiles, onRemove, e
           </span>
         </div>
         <textarea
+          ref={noteInput}
           id="commission-brief-note"
-          className={`block w-full border-2 border-black bg-gray-50 text-sm font-medium text-text-main transition-colors focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-60 ${
+          className={`block w-full resize-none border-2 border-black bg-gray-50 text-sm font-medium text-text-main transition-colors focus:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black disabled:cursor-not-allowed disabled:opacity-60 ${
             compact ? "p-2.5 text-xs" : "p-3"
           }`}
           rows={compact ? 3 : 5}
@@ -233,11 +237,11 @@ export function CommissionPayment({ code, amount, onPay, onBack }: {
     <div className="space-y-4">
       <p>Thanh toán SePay mô phỏng. Tài khoản nhận tiền là tài khoản demo.</p>
       <dl className="space-y-2 rounded-lg bg-white p-4">
-        <div><dt>Số tiền</dt><dd className="font-bold">{formatCommissionMoney(amount)}</dd></div>
+        <div><dt>Số tiền</dt><dd className="font-bold">{formatPrice(amount)}</dd></div>
         <div><dt>Nội dung chuyển khoản</dt><dd className="font-mono font-bold">{code}</dd></div>
       </dl>
       <CommissionActions>
-        <button type="button" onClick={onBack}>Quay lại brief</button>
+        <button type="button" onClick={onBack}>Quay lại mô tả yêu cầu</button>
         <button type="button" className={commissionButton} onClick={onPay}>Mô phỏng thanh toán thành công</button>
       </CommissionActions>
     </div>

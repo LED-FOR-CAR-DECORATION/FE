@@ -1,6 +1,7 @@
 import { ApiError } from "@/api_client";
 import { request } from "@/api_client/core/request";
 import { OpenAPI } from "./client";
+import { getApiErrorMessage } from "./auth";
 import type { CustomerCommissionSummaryItem } from "@/api_client/models/CustomerCommissionSummaryItem";
 import { getCustomerCommission } from "@/features/commission/services/customer-commission.api";
 
@@ -27,10 +28,13 @@ export interface CustomerActiveSubscription {
   planName: string | null;
   isLifetime: boolean;
   durationDays: number | null;
+  durationSeconds: number | null;
+  memberTier: string | null;
   allAccessCharacters: boolean;
   maxCommissionRevisions: number;
   remainingCommissionRevisions: number;
   maxMobileProfiles: number;
+  maxDiyDesigns: number;
   activatedAt: string;
   expiresAt: string | null;
   paidPrice: number | null;
@@ -44,9 +48,12 @@ export interface CustomerSubscriptionHistoryItem {
   planName: string | null;
   isLifetime: boolean;
   durationDays: number | null;
+  durationSeconds: number | null;
+  memberTier: string | null;
   allAccessCharacters: boolean;
   maxCommissionRevisions: number;
   maxMobileProfiles: number;
+  maxDiyDesigns: number;
   status: string;
   activatedAt: string;
   expiresAt: string | null;
@@ -58,6 +65,8 @@ export interface CustomerSubscriptionBenefits {
   allAccessCharacters: boolean;
   defaultMobileProfiles: number;
   maxMobileProfiles: number;
+  defaultDiyDesigns: number;
+  maxDiyDesigns: number;
   defaultCommissionRevisions: number;
   maxCommissionRevisions: number;
   upgradeCreditAvailable: number;
@@ -89,19 +98,8 @@ export function formatOwnedCharactersError(
     if (error.status === 403) {
       return "Chỉ tài khoản Khách hàng mới có thể truy cập thư viện nhân vật đã mua.";
     }
-    const serverMessage =
-      error.body &&
-      typeof error.body === "object" &&
-      typeof (error.body as { message?: unknown }).message === "string"
-        ? (error.body as { message: string }).message
-        : null;
-    if (serverMessage) return serverMessage;
   }
-
-  if (error instanceof Error && error.message) {
-    return error.message;
-  }
-  return fallbackMessage;
+  return getApiErrorMessage(error, fallbackMessage);
 }
 
 /** Item thô từ BE; BE mới có thêm sourceType/commissionId/submissionId (API #7). */
@@ -118,8 +116,8 @@ async function fetchRawOwnedItems(includeCommissions: boolean): Promise<RawOwned
     url: "/api/customer/characters/owned",
     query: includeCommissions ? { includeCommissions: true } : undefined,
     errors: {
-      401: "Authentication is required.",
-      403: "Access is denied.",
+      401: "Vui lòng đăng nhập để xem thư viện nhân vật đã sở hữu.",
+      403: "Bạn không có quyền truy cập danh sách này.",
     },
   });
   return Array.isArray(res.data) ? res.data : [];
@@ -202,7 +200,7 @@ export async function fetchCustomerGallery(
   const beSupportsCommissions = raw.length > 0 && raw.every((item) => typeof item.sourceType === "string");
   const commissions = beSupportsCommissions
     ? raw.filter((item) => item.sourceType === "COMMISSION").map(mapCommissionItem)
-    : await fetchAcceptedCommissionArtwork(options.loadCommissionDetail);
+    : await fetchAcceptedCommissionArtwork(options.loadCommissionDetail).catch(() => []);
   return [...purchases, ...commissions].sort((a, b) =>
     (Date.parse(b.purchasedAt) || 0) - (Date.parse(a.purchasedAt) || 0),
   );
@@ -238,12 +236,15 @@ function normalizeActiveSubscription(
     planName: raw.planName ?? null,
     isLifetime: Boolean(raw.isLifetime),
     durationDays: raw.durationDays ?? null,
-    allAccessCharacters: Boolean(raw.allAccessCharacters),
+    durationSeconds: raw.durationSeconds ?? null,
+    memberTier: raw.memberTier ?? null,
+    allAccessCharacters: false,
     maxCommissionRevisions: Number(raw.maxCommissionRevisions ?? 0),
     remainingCommissionRevisions: Number(
       raw.remainingCommissionRevisions ?? raw.maxCommissionRevisions ?? 0,
     ),
     maxMobileProfiles: Number(raw.maxMobileProfiles ?? 3),
+    maxDiyDesigns: Number(raw.maxDiyDesigns ?? 3),
     activatedAt: raw.activatedAt ?? "",
     expiresAt: raw.expiresAt ?? null,
     paidPrice: raw.paidPrice != null ? Number(raw.paidPrice) : null,
@@ -255,8 +256,8 @@ export async function fetchActiveCustomerSubscription(): Promise<CustomerActiveS
     method: "GET",
     url: "/api/customer/subscriptions/active",
     errors: {
-      401: "Authentication is required.",
-      403: "Access is denied.",
+      401: "Vui lòng đăng nhập để xem thư viện nhân vật đã sở hữu.",
+      403: "Bạn không có quyền truy cập danh sách này.",
     },
   });
 
@@ -286,8 +287,8 @@ export async function fetchCustomerSubscriptionBenefits(): Promise<CustomerSubsc
     method: "GET",
     url: "/api/customer/subscriptions/benefits",
     errors: {
-      401: "Authentication is required.",
-      403: "Access is denied.",
+      401: "Vui lòng đăng nhập để xem thư viện nhân vật đã sở hữu.",
+      403: "Bạn không có quyền truy cập danh sách này.",
     },
   });
 
@@ -304,9 +305,12 @@ export async function fetchCustomerSubscriptionBenefits(): Promise<CustomerSubsc
         planName: item.planName ?? null,
         isLifetime: Boolean(item.isLifetime),
         durationDays: item.durationDays ?? null,
-        allAccessCharacters: Boolean(item.allAccessCharacters),
+        durationSeconds: item.durationSeconds ?? null,
+        memberTier: item.memberTier ?? null,
+        allAccessCharacters: false,
         maxCommissionRevisions: Number(item.maxCommissionRevisions ?? 0),
         maxMobileProfiles: Number(item.maxMobileProfiles ?? 3),
+        maxDiyDesigns: Number(item.maxDiyDesigns ?? 3),
         status: item.status ?? "EXPIRED",
         activatedAt: item.activatedAt ?? "",
         expiresAt: item.expiresAt ?? null,
@@ -316,12 +320,14 @@ export async function fetchCustomerSubscriptionBenefits(): Promise<CustomerSubsc
 
   return {
     hasActiveSubscription: Boolean(raw?.hasActiveSubscription),
-    allAccessCharacters: Boolean(raw?.allAccessCharacters),
+    allAccessCharacters: false,
     defaultMobileProfiles: Number(raw?.defaultMobileProfiles ?? 3),
     maxMobileProfiles: Number(raw?.maxMobileProfiles ?? 3),
+    defaultDiyDesigns: Number(raw?.defaultDiyDesigns ?? 3),
+    maxDiyDesigns: Number(raw?.maxDiyDesigns ?? 3),
     defaultCommissionRevisions: Number(raw?.defaultCommissionRevisions ?? 1),
     maxCommissionRevisions: Number(raw?.maxCommissionRevisions ?? 1),
-    upgradeCreditAvailable: Number(raw?.upgradeCreditAvailable ?? 0),
+    upgradeCreditAvailable: 0,
     activeSubscriptions,
     subscriptionHistory,
   };

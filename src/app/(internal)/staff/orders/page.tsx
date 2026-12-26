@@ -18,6 +18,7 @@ import {
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { staffOrderPath } from "@/config/routes";
+import { formatPrice } from "@/lib/currency";
 
 type DisplayStatus = OrderStatus | "Paid";
 
@@ -500,7 +501,7 @@ export default function StaffOrdersPage() {
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-2.5 text-right font-mono text-sm font-black text-black tabular-nums">
-                        {order.total.toLocaleString("vi-VN")} VNĐ
+                        {formatPrice(order.total)}
                       </td>
 
                       <td className="whitespace-nowrap px-4 py-2.5">

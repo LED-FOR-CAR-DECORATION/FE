@@ -19,17 +19,17 @@ export const COMMISSION_STATUS_META: Record<string, CommissionStatusMeta> = {
   },
   PENDING_PAYMENT: {
     label: "Chờ thanh toán",
-    helper: "Thanh toán đơn đặt cọc để mở phòng trao đổi trực tiếp với họa sĩ.",
+    helper: "Thanh toán toàn bộ yêu cầu để mở phòng trao đổi trực tiếp với họa sĩ.",
     tone: "warning",
   },
   PAID: {
-    label: "Đã thanh toán · Chờ phân công",
+    label: "Chờ phân công",
     helper: "Phòng trao đổi đã mở — hệ thống đang phân công họa sĩ phụ trách.",
     tone: "info",
   },
   IN_PROGRESS: {
     label: "Đang thiết kế",
-    helper: "Họa sĩ đang thực hiện bản vẽ. Bạn có thể trao đổi trực tiếp trong phòng chat.",
+    helper: "Họa sĩ đang thực hiện bản vẽ. Bạn có thể trao đổi trực tiếp trong phòng trò chuyện.",
     tone: "info",
   },
   INTERNAL_REVIEW: {
@@ -126,11 +126,14 @@ export function formatCommissionDate(iso?: string | null, withTime = false): str
         year: "numeric",
         hour: "2-digit",
         minute: "2-digit",
+        hourCycle: "h23",
+        timeZone: "Asia/Ho_Chi_Minh",
       }
     : {
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
+        timeZone: "Asia/Ho_Chi_Minh",
       });
 }
 
